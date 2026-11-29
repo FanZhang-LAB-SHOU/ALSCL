@@ -1,17 +1,23 @@
 #' @title Plot log residuals of the survey index from an ACL or ALSCL fit
 #'
-#' @description Plot observed log survey index minus fitted Elog_index.
-#' The facet_by argument selects the layout of these same residuals:
-#' 1) "length" plots residuals over time, with one facet per length group;
-#' 2) "year" plots residuals over length, with one facet per model time step.
-#' Missing and zero observations
-#' are excluded using the fit's stored observations, including saved fits without
-#' a live TMB object. Saved fits use the observation mask in the TMB data.
+#' @description Plots the residuals of the survey index of a fit, the
+#' observed log survey index minus the fitted log index (report$Elog_index),
+#' with a smoother, to show patterns over time or length that the model does
+#' not reproduce. The facet_by argument selects the layout of the same
+#' residuals:
+#' 1) "length" plots them over time, with one facet per length bin;
+#' 2) "year" plots them over length, with one facet per time step.
 #'
-#' @param model_result An ACL or ALSCL fitted result with report$resid_index,
-#'   stored observations and time/length metadata.
-#' @param f Numeric. The smoother span for the loess smooth line in the plot. This gives the proportion of points in the plot which
-#' influence the smooth at each value. Larger values result in more smoothing. Default is 0.4.
+#' Missing and zero observations
+#' are left out, using the observations stored in the fit, so a saved fit
+#' without a TMB object can be plotted.
+#'
+#' @param model_result A fit from \code{run_acl} or \code{run_alscl}, with
+#'   report$resid_index, the stored observations and the time steps and
+#'   length bins.
+#' @param f Numeric. Span of the loess smoother, the proportion of points that
+#'   influence the smooth at each value; larger values smooth more. Default
+#'   is 0.4.
 #' Within each facet, missing observations break the residual line and trend.
 #' An isolated observation is drawn as a point. Consecutive runs of two to five
 #' observations use a linear trend; longer runs use loess with at least five neighbors.
@@ -25,40 +31,51 @@
 #' @param facet_ncol Integer or NULL. Number of columns of panels. NULL chooses
 #'   it from the number of panels, for example 5 columns for 15 panels and 6
 #'   for 23.
-#' @param facet_scales Character. The "scales" argument for the facet_wrap function in ggplot2. Default is "free".
-#'   Letter case does not matter.
+#' @param facet_scales Character. Facet scales: "fixed", "free_x", "free_y" or
+#'   "free" (default). Letter case does not matter.
 #' @param facet_by Character. "length" (default) draws one panel per length bin
 #'   with time on the x axis; "year" draws one panel per time step with length
 #'   on the x axis. This changes the layout, not the residual definition.
 #'   Letter case does not matter.
-#' @param resid_cap Finite positive numeric scalar or NULL. Symmetrically cap
-#'   residuals at +/- this value; NULL disables capping.
-#'   This changes the display only. Report the threshold and which points
-#'   are affected when using capping.
-#' @param return_data A logical indicating whether to return the processed data alongside the plot. Default is FALSE.
-#' @param ... The former argument name type, accepted with a warning.
+#' @param resid_cap One finite positive number or NULL. Residuals beyond
+#'   +/- this value are drawn at the cap; NULL (default) draws them as they
+#'   are. The cap changes the display only; report the threshold and the
+#'   points it affects when you use it.
+#' @param return_data Logical. TRUE returns the plotted data with the plot.
+#'   Default FALSE.
+#' @param ... The deprecated argument name type, accepted with a warning.
 #'
 #' @param title Character, FALSE or NULL. NULL (default) draws the default
 #'   title, FALSE (or NA or "") draws no title, and a character string is
 #'   drawn as the title. The default titles and the show_title setting are
 #'   described in \code{\link{acl_theme_set}()}.
-#' @param xlab Character or NULL. Custom x-axis label. If NULL, uses global theme setting.
-#' @param ylab Character or NULL. Custom y-axis label. If NULL, uses global theme setting.
-#' @param font_family Character or NULL. Custom font family. If NULL, uses global theme setting (default "sans").
-#' @param title_size Numeric or NULL. Plot title size in pt. If NULL, uses global theme (default 14).
-#' @param axis_title_size Numeric or NULL. Axis title size in pt. If NULL, uses global theme (default 12).
-#' @param axis_text_size Numeric or NULL. Axis tick label size in pt. If NULL, uses global theme (default 10).
-#' @param strip_text_size Numeric or NULL. Facet label size in pt. If NULL, uses global theme (default 10).
-#' @param legend_text_size Numeric or NULL. Legend text size in pt. If NULL, uses global theme (default 10).
-#' @param x_breaks Numeric vector or NULL. Custom x-axis breaks (e.g. \code{seq(1, 20, by = 2)}).
+#' @param xlab Character or NULL. Custom x-axis label; NULL uses the global
+#'   setting.
+#' @param ylab Character or NULL. Custom y-axis label; NULL uses the global
+#'   setting.
+#' @param font_family Character or NULL. Font family; NULL uses the global
+#'   setting (default "sans").
+#' @param title_size Numeric or NULL. Plot title size in pt; NULL uses the
+#'   global setting (default 14).
+#' @param axis_title_size Numeric or NULL. Axis title size in pt; NULL uses
+#'   the global setting (default 12).
+#' @param axis_text_size Numeric or NULL. Axis tick label size in pt; NULL
+#'   uses the global setting (default 10).
+#' @param strip_text_size Numeric or NULL. Facet label size in pt; NULL uses
+#'   the global setting (default 10).
+#' @param legend_text_size Numeric or NULL. Legend text size in pt; NULL uses
+#'   the global setting (default 10).
+#' @param x_breaks Numeric vector or NULL. Custom x-axis breaks, time steps with facet_by = "length", for example \code{seq(2000, 2020, by = 5)}, and lengths with facet_by = "year", for example \code{seq(10, 50, by = 10)}.
 #'   NULL inherits the global x_breaks setting when at least one of its values
 #'   lies on this axis; otherwise the breaks are chosen automatically. The
 #'   automatic number of breaks decreases as the number of facet columns
 #'   increases, and tick labels that would overprint are omitted.
-#' @param base_theme Character or NULL. Base ggplot2 theme name (e.g. "theme_bw"). NULL = global setting.
-#'   Letter case does not matter.
-#' @param title_hjust Numeric or NULL. Title horizontal alignment: 0 = left, 0.5 = center, 1 = right. NULL = global setting.
-#' @return A ggplot object representing the facet plot of residuals.
+#' @param base_theme Character or NULL. Base ggplot2 theme name, for example
+#'   "theme_bw"; NULL uses the global setting. Letter case does not matter.
+#' @param title_hjust Numeric or NULL. Horizontal alignment of the title, 0
+#'   for left, 0.5 for centered and 1 for right; NULL uses the global setting.
+#' @return A ggplot object, or a list with plot and data (the plotted values) when
+#'   return_data = TRUE.
 #'
 #' @examples
 #' \donttest{

@@ -98,14 +98,12 @@ test_that("retrospective maps must describe the complete original time grid", {
     args$map <- list(dev_log_R = 1:5)
     expect_error(ALSCL:::.acl_retro_map(args, peel, "acl"), "must be factors")
   }
+  # Every fit fails with this map, so the call stops with the reason.
   args$map <- list(dev_log_R = factor(rep(NA, 4)))
-  for (fun in list(retro_acl, retro_alscl)) {
-    expect_warning(result <- fun(args, nyear = 2, silent = TRUE),
-      "Mohn's rho is unavailable")
-    expect_equal(result$errors$Peel, 0:2)
-    expect_true(all(grepl("complete input time grid", result$errors$error)))
-    expect_equal(nrow(result$results), 0L)
-  }
+  for (fun in list(retro_acl, retro_alscl))
+    expect_error(fun(args, nyear = 2, silent = TRUE),
+      "The full fit and every retrospective peel failed. Each fit stopped with: Map length does not match parameter dev_log_R on the complete input time grid.",
+      fixed = TRUE)
 })
 
 test_that("time-dependent maps work in actual sequential and socket retrospectives", {

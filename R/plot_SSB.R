@@ -1,9 +1,11 @@
 utils::globalVariables(c("LengthGroup", "Count", "SSB_at_age"))
 #' @title Plot spawning stock biomass in total, at length or at age over time
 #'
-#' @description Plots spawning stock biomass (SSB, \code{type = "SSB"}),
-#' spawning stock biomass at length (\code{type = "SBL"}) or spawning stock
-#' biomass at age (\code{type = "SBA"}) from ACL or ALSCL model results.
+#' @description Plots the estimated spawning stock biomass of a fit over time,
+#' in total (SSB, \code{type = "SSB"}), at length (\code{type = "SBL"}) or at
+#' age (\code{type = "SBA"}), with optional confidence intervals. For a
+#' comparison with an age-based assessment, the SSB from a maturity ogive by
+#' age can be added.
 #'
 #' @param model_result A list from \code{run_acl} or \code{run_alscl}.
 #' @param line_size Numeric or NULL. NULL inherits the global line_size setting
@@ -13,7 +15,7 @@ utils::globalVariables(c("LengthGroup", "Count", "SSB_at_age"))
 #' @param line_color Character or NULL. NULL inherits the global stock_color
 #'   setting, or line_color when that is NULL.
 #' @param line_type Character. Line type. Default is "solid".
-#' @param se Logical. Whether to plot confidence intervals. Default is FALSE.
+#' @param se Logical. Draw 95% confidence intervals. Default FALSE.
 #' @param se_color Character or NULL. Color of the interval. NULL takes the
 #'   color of the line, or the global se_color when it was set to a color
 #'   other than the band color of the palette.
@@ -32,27 +34,37 @@ utils::globalVariables(c("LengthGroup", "Count", "SSB_at_age"))
 #' @param facet_ncol Integer or NULL. Number of columns of panels. NULL chooses
 #'   it from the number of panels, for example 5 columns for 15 panels and 6
 #'   for 23.
-#' @param facet_scales Character. Scales for facet wrap. Default is "free".
-#'   Letter case does not matter.
-#' @param return_data Logical. Whether to return processed data. Default is FALSE.
+#' @param facet_scales Character. Facet scales: "fixed", "free_x", "free_y" or
+#'   "free" (default). Letter case does not matter.
+#' @param return_data Logical. TRUE returns the plotted data with the plot.
+#'   Default FALSE.
 #' @param title Character, FALSE or NULL. NULL (default) draws the default
 #'   title, FALSE (or NA or "") draws no title, and a character string is
 #'   drawn as the title. The default titles and the show_title setting are
 #'   described in \code{\link{acl_theme_set}()}.
-#' @param xlab Character or NULL. Custom x-axis label. If NULL, uses global theme setting.
-#' @param ylab Character or NULL. Custom y-axis label. If NULL, uses global theme setting.
-#' @param font_family Character or NULL. Custom font family. If NULL, uses global theme setting (default "sans").
-#' @param title_size Numeric or NULL. Plot title size in pt. If NULL, uses global theme (default 14).
-#' @param axis_title_size Numeric or NULL. Axis title size in pt. If NULL, uses global theme (default 12).
-#' @param axis_text_size Numeric or NULL. Axis tick label size in pt. If NULL, uses global theme (default 10).
-#' @param strip_text_size Numeric or NULL. Facet label size in pt. If NULL, uses global theme (default 10).
-#' @param legend_text_size Numeric or NULL. Legend text size in pt. If NULL, uses global theme (default 10).
-#' @param x_breaks Numeric vector or NULL. Custom x-axis breaks (e.g. \code{seq(1, 20, by = 2)}).
+#' @param xlab Character or NULL. Custom x-axis label; NULL uses the global
+#'   setting.
+#' @param ylab Character or NULL. Custom y-axis label; NULL uses the global
+#'   setting.
+#' @param font_family Character or NULL. Font family; NULL uses the global
+#'   setting (default "sans").
+#' @param title_size Numeric or NULL. Plot title size in pt; NULL uses the
+#'   global setting (default 14).
+#' @param axis_title_size Numeric or NULL. Axis title size in pt; NULL uses
+#'   the global setting (default 12).
+#' @param axis_text_size Numeric or NULL. Axis tick label size in pt; NULL
+#'   uses the global setting (default 10).
+#' @param strip_text_size Numeric or NULL. Facet label size in pt; NULL uses
+#'   the global setting (default 10).
+#' @param legend_text_size Numeric or NULL. Legend text size in pt; NULL uses
+#'   the global setting (default 10).
+#' @param x_breaks Numeric vector or NULL. Custom x-axis breaks, for example \code{seq(2000, 2020, by = 5)} on a time axis.
 #'   NULL inherits the global x_breaks setting when at least one of its values
 #'   lies on this axis; otherwise the breaks are chosen automatically.
-#' @param base_theme Character or NULL. Base ggplot2 theme name (e.g. "theme_bw"). NULL = global setting.
-#'   Letter case does not matter.
-#' @param title_hjust Numeric or NULL. Title horizontal alignment: 0 = left, 0.5 = center, 1 = right. NULL = global setting.
+#' @param base_theme Character or NULL. Base ggplot2 theme name, for example
+#'   "theme_bw"; NULL uses the global setting. Letter case does not matter.
+#' @param title_hjust Numeric or NULL. Horizontal alignment of the title, 0
+#'   for left, 0.5 for centered and 1 for right; NULL uses the global setting.
 #' @param maturity_at_age NULL (default) or the proportion mature at age, as
 #'   `maturity` in [ssb_at_age()]: a vector with one value per age class or a
 #'   matrix by age class and time step. With `type = "SSB"`, the SSB from this
@@ -62,17 +74,18 @@ utils::globalVariables(c("LengthGroup", "Count", "SSB_at_age"))
 #'   [ssb_at_age()], used with `maturity_at_age`.
 #'
 #' @details ALSCL reports SSB, SBL and SBA with standard errors. ACL reports SSB
-#'   with standard errors and SBL estimates only; SBA is unavailable. A missing
-#'   quantity or requested standard error produces an explicit error. With \code{se = TRUE}
+#'   with standard errors and SBL estimates only; SBA is unavailable. A quantity
+#'   or standard error that the fit does not report is an error. With \code{se = TRUE}
 #'   the default interval is lognormal:
 #'   \code{exp(log(estimate) +/- 1.96 * SE / estimate)}, where the estimate and
 #'   its standard error (SE) are those stored in \code{model_result$est_std}.
 #'   It cannot fall below zero. \code{interval = "wald"}, or
-#'   \code{acl_theme_set(interval = "wald")}, restores the symmetric interval
-#'   \code{estimate +/- 1.96 * SE} used by earlier versions. An estimate that is
+#'   \code{acl_theme_set(interval = "wald")}, gives the symmetric interval
+#'   \code{estimate +/- 1.96 * SE}. An estimate that is
 #'   exactly zero, such as spawning stock biomass in a length bin with no
-#'   mature fish, keeps the Wald bounds. Inspect fit diagnostics before using
-#'   uncertainty intervals.
+#'   mature fish, keeps the Wald upper bound, and its lower bound is set to
+#'   zero. Check the numerical checks of the fit before
+#'   using the intervals.
 #'
 #' @details The models calculate SSB from the proportion mature at length.
 #'   With `maturity_at_age`, the figure adds the SSB calculated by
@@ -100,7 +113,8 @@ utils::globalVariables(c("LengthGroup", "Count", "SSB_at_age"))
 #'   The point uses the global point_size setting and the estimate's line color.
 #' @details With the global y_zero setting (TRUE under the default style) the
 #'   y axis of every panel starts at zero.
-#' @return A ggplot object or a list with plot and data.
+#' @return A ggplot object, or a list with plot and data (the plotted values)
+#'   when return_data = TRUE.
 #' @examples
 #' \donttest{
 #' fit <- run_acl(YTF_example, silent = TRUE)

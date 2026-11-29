@@ -2,7 +2,7 @@
 % Please edit documentation in R/sim_cal.R
 \name{sim_cal}
 \alias{sim_cal}
-\title{Calculate Biological and Fishing Variables for Simulation}
+\title{Calculate the biological and fishing variables of a simulation}
 \usage{
 sim_cal(params)
 }
@@ -10,8 +10,9 @@ sim_cal(params)
 \item{params}{A list of parameters from \code{initialize_params()}.
 Must contain \code{model_type} ("age_based" or "length_based") to
 determine the matrix orientation and whether to build growth transitions.
-Length midpoints must lie inside the matching open-tail bins; geometry is
-checked again so that manually edited parameter lists cannot bypass it.
+Length midpoints must lie inside their bins, whose outer two are open;
+the bins are checked again here, so a parameter list edited by hand
+cannot skip the check.
 Fishing selectivity is \code{params$sel_type = "flat"} or \code{"dome"}. For
 a dome, set \code{sel_L50_asc < sel_L95_asc} for the ascending length curve
 and \code{sel_L50_desc > sel_L95_desc} for the descending length curve.}
@@ -19,33 +20,34 @@ and \code{sel_L50_desc > sel_L95_desc} for the descending length curve.}
 \value{
 A list containing:
 \describe{
-\item{model_type}{Character: "age_based" or "length_based"}
-\item{LatA}{Length-at-age vector}
-\item{W_at_len}{Weight-at-length vector}
-\item{mat}{Maturity-at-length vector}
-\item{q_surv}{Survey catchability-at-length vector}
+\item{model_type}{"age_based" or "length_based".}
+\item{LatA}{Length at age.}
+\item{W_at_len}{Weight at length.}
+\item{mat}{Proportion mature at length.}
+\item{q_surv}{Survey catchability at length.}
 \item{sel}{Fishing selectivity at age for age_based or at length for
 length_based. For an age-based dome, each age's value is the average
 of the length-specific selectivities weighted by its probabilities
 of length given age.}
 \item{pla}{Probability of length given age. Rows are ages and columns
-are length groups for age_based; this orientation is transposed for
-length_based. Each age's probabilities sum to one.}
-\item{Gij}{Growth transition probabilities for length_based: row i and
-column j give the probability of moving from length group j to i in
-one model time step. Each column sums to one.}
-\item{nlen, len_mid, len_lower, len_upper}{Length bin dimensions and coordinates}
+length bins for age_based, and the other way round for
+length_based. The probabilities of each age sum to one.}
+\item{Gij}{Growth transition probabilities for length_based. Row i
+and column j give the probability of moving from length bin j to i
+in one time step, and each column sums to one.}
+\item{nlen, len_mid, len_lower, len_upper}{Number, midpoints and
+bounds of the length bins.}
 \item{biology_inputs}{The biological parameters and age/length coordinates
 used to construct these arrays. sim_data() checks them against params;
 rerun sim_cal(params) after changing biological inputs.}
 }
 }
 \description{
-This function calculates derived biological variables (length-at-age,
-weight-at-length, maturity, selectivity, survey catchability) and the
-age-length probability matrix for the selected operating model. Both
-pathways construct pla, the probability of length given age. The length-based
-pathway additionally constructs Gij, the growth transition matrix.
+Computes from a parameter list of \code{\link[=initialize_params]{initialize_params()}} the arrays that
+\code{\link[=sim_data]{sim_data()}} needs: length at age, weight at length, maturity, fishing
+selectivity, survey catchability, and the probability of length given
+age (pla), plus the growth transition matrix (Gij) for the length-based
+operating model.
 }
 \examples{
 pa <- initialize_params(species = "flatfish")

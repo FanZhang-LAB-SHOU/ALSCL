@@ -38,7 +38,7 @@ The file name, invisibly.
 }
 \description{
 Saves a plot with \code{ggplot2::ggsave()}. A width or height that is not
-given comes from \code{\link{acl_figure_size}()}: with both missing the
+given comes from \code{\link{acl_figure_size}()}. With both missing the
 recommended size is used, and a given width gets the matching height.
 The default resolution is 300 dots per inch and the background is white.
 }

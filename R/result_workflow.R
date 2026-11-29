@@ -227,33 +227,41 @@
   max(years)
 }
 
-#' Extract fixed-effect parameter estimates on a specified scale
-#' @param fit A fitted ACL or ALSCL result. Older lists remain supported.
-#' @param scale Natural scale (default), or the internal optimizer scale.
+#' Extract the scalar parameter estimates of a fit
+#'
+#' Returns a table of the scalar parameters of a fit, with estimates,
+#' standard errors and approximate confidence intervals on the natural or the
+#' optimizer scale. The table also lists the fixed parameters when the fit has
+#' a recipe, so it shows which values were estimated and which were assumed.
+#'
+#' @param fit A fitted ACL or ALSCL result, including a saved fit read with
+#'   [read_assessment()].
+#' @param scale `"natural"` (default) or `"internal"`, the optimizer scale.
 #'   Letter case does not matter.
 #' @param conf_level Nominal confidence level of approximate Wald intervals,
 #'   strictly between zero and one.
 #' @return A data frame with parameter, scale, status, estimate, std_error,
-#'   conf_low, conf_high and numerical_ok. Fixed parameters are included when a recipe exists;
-#'   their standard errors and intervals are NA. Without a recipe, only free
-#'   fixed effects can be identified. Random effects are not included.
+#'   conf_low, conf_high and numerical_ok. Fixed parameters are included when
+#'   the fit has a recipe, with NA standard errors and intervals; without a
+#'   recipe, only the estimated parameters can be identified. Random effects
+#'   are not included.
 #' @details Natural-scale estimates use exp for log and mean_log parameters,
 #'   plogis for logit parameters (2 * plogis - 1 with correlation_range =
 #'   "symmetric"), identity for ACL t0 and t0_lower + exp for ALSCL log_t0. The natural-scale SE
 #'   uses the delta method; interval endpoints transform an internal-scale Wald
-#'   interval. exp(mean_log_F) and exp(mean_log_R) are baseline process levels,
-#'   not arithmetic averages over time. Parameter names retain their exact
-#'   internal spelling to make the transformation explicit. Unavailable or
-#'   invalid covariance entries produce NA uncertainty, never zero uncertainty.
-#'   numerical_ok records the numerical screen of the fit, the same verdict
-#'   that summary() reports; intervals from a fit failing
-#'   this screen must not be interpreted as validated uncertainty.
+#'   interval. exp(mean_log_F) and exp(mean_log_R) are the medians of the F
+#'   and recruitment processes, not arithmetic means over time. Parameter
+#'   names keep their spelling in the code, which shows the transformation.
+#'   Unavailable or invalid covariance entries give NA uncertainty, never
+#'   zero. numerical_ok is the verdict of the numerical checks of the fit,
+#'   the same that summary() reports; do not read the intervals of a fit that
+#'   fails these checks as valid uncertainty.
 #'
 #'   Fixed and inactive parameters are listed by inspecting the stored recipe
-#'   with [inspect_parameters()]. An archive written by an earlier release can
-#'   hold inputs that the current input checks reject. In that case the table
-#'   contains the estimated parameters only, a warning gives the reason, and
-#'   the reason is stored in the "inspection_error" attribute.
+#'   with [inspect_parameters()]. A saved fit can hold inputs that the current
+#'   input checks reject. The table then contains the estimated parameters
+#'   only, a warning gives the reason, and the reason is stored in the
+#'   "inspection_error" attribute.
 #' @examples
 #' \donttest{
 #' fit <- run_acl(YTF_example, silent = TRUE)
@@ -324,12 +332,21 @@ extract_parameters <- function(fit, scale = c("natural", "internal"), conf_level
 }
 
 #' Extract population estimates with explicit time and group coordinates
-#' @param fit A fitted ACL or ALSCL result, including a portable saved result.
+#'
+#' Returns the estimated population quantities of a fit (spawning stock
+#' biomass, recruitment, biomass, abundance, catch and fishing mortality, in
+#' total, at age or at length) as one long table with the time step, age and
+#' length of every row, standard errors and confidence intervals. Use it to
+#' report, tabulate or plot the estimates outside the package.
+#'
+#' @param fit A fitted ACL or ALSCL result, including a saved fit read with
+#'   [read_assessment()].
 #' @param quantities Character vector of reported population quantities. F resolves
-#'   to age-specific F for ACL and length-specific FL for ALSCL. Supported outputs
-#'   include SSB, Rec, B, N, CN, CB, NA, NL, BA, BL, SBA, SBL, CNA, CNL, CBA,
-#'   CBL, F, FL, FA and the joint NLA/BLA/SBLA/CNLA/CBLA arrays when reported.
-#'   Numbers at age can be requested as N_at_age, an alias of NA: a table with
+#'   to age-specific F for ACL and length-specific FL for ALSCL. Both models
+#'   report SSB, Rec, B, N, CN, NA, NL, BL, SBL, CNA and F. ALSCL also
+#'   reports CB, BA, SBA, CNL, CBA, CBL, FL, FA and the joint arrays NLA, BLA,
+#'   SBLA, CNLA and CBLA; asking an ACL fit for these is an error.
+#'   Numbers at age can be requested as N_at_age, an alias of NA. A table with
 #'   the label "NA" loses that label when it is written to a CSV file and read
 #'   back with the default settings of \code{read.csv()}, which read "NA" as a
 #'   missing value (use N_at_age, or \code{na.strings = ""} when reading).
@@ -340,48 +357,48 @@ extract_parameters <- function(fit, scale = c("natural", "internal"), conf_level
 #'   on the reported scale, strictly between zero and one.
 #' @param interval Form of the interval. `"lognormal"` (default) is
 #'   `exp(log(estimate) +/- z * SE / estimate)`, as in the plots of the
-#'   package and in [self_test()]. `"wald"` is `estimate +/- z * SE`, the
-#'   default before version 2.5.0, and gives the former bounds.
+#'   package and in [self_test()]. `"wald"` is `estimate +/- z * SE`.
 #'   Letter case does not matter.
 #' @return A long data frame with quantity, report_name, year, age, length,
 #'   length_label, estimate, std_error, conf_low, conf_high, numerical_ok and
-#'   extrapolated. Unavailable SEs remain NA. No averaging of F or annualization
-#'   is performed. numerical_ok is the numerical screen of the fit, the same
-#'   verdict that summary() reports. extrapolated is TRUE for rows that are
-#'   predictions of the model rather than estimates that the survey informs:
-#'   rows that depend on the fishing mortality rate (F) of the terminal
-#'   period, and every row after the last period with a survey observation
-#'   (see Details).
+#'   extrapolated. Unavailable standard errors stay NA, and F is neither
+#'   averaged nor converted to an annual rate. numerical_ok is the verdict of
+#'   the numerical checks of the fit, the same that summary() reports.
+#'   extrapolated is TRUE for rows that are predictions of the model rather
+#'   than estimates that the survey informs, namely rows that depend on the
+#'   fishing mortality rate (F) of the last time step and every row after the
+#'   last time step with a survey observation (see Details).
 #' @details Estimates come from report. Complete finite nonnegative standard errors
 #'   come from exact matching rows of est_std. Incomplete uncertainty for a quantity
 #'   remains NA, and so do its interval bounds. Lognormal intervals of a
 #'   positive estimate stay positive. An estimate of zero, or one whose
 #'   lognormal upper bound overflows, keeps the Wald bounds with the lower
 #'   bound stopped at zero, and a negative estimate keeps the Wald bounds.
-#'   Wald intervals are not truncated at zero. FA uses source ages
-#'   and source periods of the cohort-survival interval, not destination labels.
+#'   Wald intervals are not truncated at zero. FA is labelled with the age
+#'   and time step at the start of the survival interval of the cohort, not
+#'   at its end.
 #'
-#'   No observation informs F in the terminal period. The survey index of a
-#'   period measures abundance at the start of that period, and abundance at
-#'   the start of a period depends on F in earlier periods only. The reported
-#'   terminal-period F (F and FL) is therefore the first-order autoregressive
-#'   (AR(1)) prediction from the preceding period, and its standard error
-#'   reflects the F process, not data. Terminal-period catch in number (CN,
-#'   CNA, CNL, CNLA) and catch in weight (CB, CBA, CBL, CBLA) are the product of
-#'   an abundance that the data inform and this predicted F. These rows have
-#'   extrapolated = TRUE, as do the terminal-period rows of ALSCL F at age
-#'   (FA). When the last periods have no positive survey observation, F and
-#'   catch are predictions from the last period with an observation onwards,
-#'   and every other quantity (SSB, B, N, Rec and the quantities at age and at
-#'   length) is a prediction in the periods after it; all these rows have
-#'   extrapolated = TRUE.
+#'   No observation informs F in the last time step. The survey index of a
+#'   time step measures abundance at its start, which depends on F in earlier
+#'   time steps only. The reported F of the last time step (F and FL) is
+#'   therefore the first-order autoregressive (AR(1)) prediction from the
+#'   time step before, and its standard error reflects the F process, not
+#'   data. Catch in number (CN, CNA, CNL, CNLA) and catch in weight (CB, CBA,
+#'   CBL, CBLA) of the last time step are the product of an abundance that
+#'   the data inform and this predicted F. These rows have
+#'   extrapolated = TRUE, as do the rows of ALSCL F at age (FA) of the last
+#'   time step. When the last time steps have no positive survey observation,
+#'   F and catch are predictions from the last time step with an observation
+#'   onwards, and every other quantity (SSB, B, N, Rec and the quantities at
+#'   age and at length) is a prediction in the time steps after it; all
+#'   these rows have extrapolated = TRUE.
 #'
-#'   For ALSCL, FA covers every age, including the plus group, and every
-#'   period. The fitted report (\code{fit$report$FA}) holds the ages before
-#'   the plus group and the periods before the last, with standard errors; the
-#'   other cells are computed from the reported numbers at length and age and
-#'   total mortality at length by the same formula, and their standard errors
-#'   are NA.
+#'   For ALSCL, FA covers every age, including the plus group, and every time
+#'   step. The fitted report (\code{fit$report$FA}) holds the ages before
+#'   the plus group and the time steps before the last, with standard errors.
+#'   The other cells are computed by the same formula from the reported
+#'   numbers at length and age and total mortality at length, and their
+#'   standard errors are NA.
 #' @examples
 #' \donttest{
 #' fit <- run_acl(YTF_example, silent = TRUE)
@@ -418,6 +435,8 @@ extract_estimates <- function(fit, quantities = c("SSB", "Rec", "B", "N", "CN", 
     value <- fit$report[[nm]]
     # F at age is completed with the plus group and the last period.
     if (nm == "FA" && isTRUE(.acl_F_at_age(fit)$complete)) value <- .acl_F_at_age(fit)$FA
+    if (is.null(value) && !is.null(fit$model_type))
+      stop("Quantity '", quantity, "' is not reported by ", fit$model_type, " fits.", call. = FALSE)
     if (!is.numeric(value) || !length(value) || any(!is.finite(value)))
       stop("Quantity '", quantity, "' is unavailable or contains nonfinite estimates.", call. = FALSE)
     # F at age from earlier versions has no plus-group row and no last period.
@@ -475,6 +494,12 @@ extract_estimates <- function(fit, quantities = c("SSB", "Rec", "B", "N", "CN", 
 }
 
 #' Summarize an assessment fit
+#'
+#' Collects the numerical checks, the parameter estimates on the natural
+#' scale, the advice and plausibility notes and the fixed inputs of a fit in
+#' one object, and prints them. Printing a fit gives a shorter overview. Read
+#' the summary before you interpret the estimates of a fit.
+#'
 #' @param object A fitted alscl_fit object.
 #' @param digits Number of significant digits of the printed values; NULL
 #'   prints 4.
@@ -486,13 +511,18 @@ extract_estimates <- function(fit, quantities = c("SSB", "Rec", "B", "N", "CN", 
 #'   failed, the objective and the number of estimated parameters. Printing
 #'   its summary gives the numerical checks and the estimated and the fixed
 #'   parameters in two blocks, named in words with the name used in code
-#'   beside them. The returned objects are not changed by printing.
-#' @details The numerical screen is computed once and is the same in the
-#'   diagnostics row and in the parameter table. A fit without stored
-#'   diagnostics is screened from its stored optimizer code, gradient, Hessian
-#'   status and boundary status. A stored assessment whose inputs do not pass
-#'   the current input checks is still summarized: the parameter table then
-#'   contains the estimated parameters only, and notes gives the reason.
+#'   beside them. A parameter that the F structure does not use (the
+#'   correlation of F across groups with F_structure = "year", status
+#'   "inactive" in the parameter table) is listed with the fixed parameters
+#'   and marked "not used with this F structure". The returned objects are
+#'   not changed by printing.
+#' @details The verdict of the numerical checks is computed once and is the
+#'   same in the diagnostics row and in the parameter table. For a fit
+#'   without stored diagnostics it is computed from the stored optimizer code,
+#'   gradient, Hessian status and boundary status. A saved fit whose inputs do
+#'   not pass the current input checks is still summarized; the parameter
+#'   table then contains the estimated parameters only, and notes gives the
+#'   reason.
 #'   For an ALSCL fit in which growth stops below Linf under the midpoint
 #'   growth transition, growth_check holds the message described in the
 #'   Details of [run_alscl()].
@@ -504,9 +534,8 @@ extract_estimates <- function(fit, quantities = c("SSB", "Rec", "B", "N", "CN", 
 #'   advice holds what to do about parameters that are at their limit in
 #'   practice and about upper bounds that can be widened, and plausibility
 #'   holds the plausibility notes of the fit; both are described in the
-#'   Details of [run_acl()] and are absent when the fit has none. A fit of an
-#'   earlier version stores neither and is summarized from its stored
-#'   diagnostics.
+#'   Details of [run_acl()] and are absent when the fit has none or does not
+#'   store them.
 #' @examples
 #' \donttest{
 #' fit <- run_acl(YTF_example, silent = TRUE)
@@ -567,8 +596,10 @@ print.summary.alscl_fit <- function(x, digits = NULL, ...) {
   if (length(issues)) .acl_cat_list("Issues", issues)
   if (length(x$inputs)) .acl_cat_wrapped(paste0("Fixed inputs: ", paste(x$inputs, collapse = "; ")), before = "\n")
   parameters <- x$parameters
-  estimated <- parameters[parameters$status != "fixed", , drop = FALSE]
-  fixed <- parameters[parameters$status == "fixed", , drop = FALSE]
+  # An inactive parameter (the correlation across groups under a shared F)
+  # is not estimated: it is listed with the fixed parameters and marked.
+  estimated <- parameters[!parameters$status %in% c("fixed", "inactive"), , drop = FALSE]
+  fixed <- parameters[parameters$status %in% c("fixed", "inactive"), , drop = FALSE]
   if (nrow(estimated)) {
     cat("\nEstimated parameters (natural scale, 95% confidence interval):\n")
     .acl_cat_table(data.frame(Parameter = .acl_parameter_name(estimated$parameter),
@@ -578,7 +609,8 @@ print.summary.alscl_fit <- function(x, digits = NULL, ...) {
   }
   if (nrow(fixed)) {
     cat("\nFixed parameters (natural scale):\n")
-    .acl_cat_table(data.frame(Parameter = .acl_parameter_name(fixed$parameter),
+    .acl_cat_table(data.frame(Parameter = paste0(.acl_parameter_name(fixed$parameter),
+                                                 ifelse(fixed$status == "inactive", " (not used with this F structure)", "")),
       Value = .acl_signif_text(fixed$estimate, digits), `Name in code` = fixed$parameter, check.names = FALSE),
       wrap = 1L, right = 2L)
   }
@@ -724,11 +756,17 @@ print.alscl_fit <- function(x, ...) {
 }
 
 #' Extract optimizer coefficients and covariance
+#'
+#' Returns the estimated scalar parameters of a fit on the optimizer scale
+#' and their covariance matrix, as coef() and vcov() do for other model fits
+#' in R. Use [extract_parameters()] for estimates on the natural scale.
+#'
 #' @param object A fitted alscl_fit object.
 #' @param ... Reserved for future methods.
-#' @return coef returns free fixed effects on the optimizer scale. vcov returns
-#'   their covariance matrix, or NULL when unavailable. Fixed and random effects
-#'   are excluded; use extract_parameters for natural-scale estimates.
+#' @return coef returns the estimated scalar parameters on the optimizer
+#'   scale, and vcov their covariance matrix, or NULL when it is unavailable.
+#'   Parameters fixed by the map and random effects are excluded; use
+#'   extract_parameters for natural-scale estimates.
 #' @details vcov returns NULL when no covariance was stored, and when the
 #'   stored matrix contains nonfinite values or is not positive definite, as
 #'   happens when the Hessian is singular. The stored matrix remains available
@@ -751,20 +789,27 @@ vcov.alscl_fit <- function(object, ...) {
 }
 
 #' Fitted values, log-likelihood and number of observations of an assessment fit
-#' @param object A fitted alscl_fit object, including a portable saved result.
+#'
+#' Methods of the R generics fitted(), logLik() and nobs() for a fit, so that
+#' AIC() and BIC() work on it. fitted() gives the fitted log survey index of
+#' every observation.
+#'
+#' @param object A fitted alscl_fit object, including a saved fit read with
+#'   [read_assessment()].
 #' @param ... Reserved for future methods; unused arguments are rejected.
 #' @return fitted returns a data frame with year, length, length_label and
 #'   fitted_log, the fitted natural-log survey index, with rows ordered by
 #'   time and then length as in [residuals.alscl_fit()]. logLik returns an
 #'   object of class logLik: the negative of the minimized objective, with df
-#'   equal to the number of free fixed-effect parameters and nobs equal to the
+#'   equal to the number of estimated scalar parameters and nobs equal to the
 #'   number of observations in the likelihood. nobs returns that number of
 #'   observations.
 #' @details The objective is the Laplace approximation of the marginal
 #'   negative log-likelihood, with random effects integrated out. AIC() and
 #'   BIC() computed from logLik therefore equal the values reported by
-#'   [diagnostic_metrics()] and [compare_models()]. They count fixed effects
-#'   only and are valid for comparing fits to the same observations. Zero and
+#'   [diagnostic_metrics()] and [compare_models()]. They count the scalar
+#'   parameters only and are valid for comparing fits to the same
+#'   observations. Zero and
 #'   missing observations are excluded from the likelihood and from nobs.
 #' @examples
 #' \donttest{
@@ -920,13 +965,19 @@ logLik.alscl_fit_error <- function(object, ...)
   list(fit = fit, notes = notes)
 }
 
-#' Save a portable assessment and its complete refit recipe
-#' @param fit A fitted result.
+#' Save a fit and its refit recipe to a file
+#'
+#' Writes a saved fit, with the estimates, the input tables and every setting
+#' needed to refit the model but without the TMB object of the session. A saved
+#' fit can be read in a new session with [read_assessment()], summarized and
+#' plotted without refitting, and refitted with [refit_model()].
+#'
+#' @param fit A fitted result, including a saved fit read with [read_assessment()].
 #' @param file Destination RDS file. Its parent directory must exist.
-#' @param x Optional complete input bundle for an older fit without a recipe.
-#' @param overwrite Allow replacement of an existing archive; default FALSE.
-#' @return The normalized archive path, invisibly. The original fit is unchanged.
-#' @details The archive excludes the session-specific TMB object, and stores a
+#' @param x Optional complete input bundle, for a fit without a recipe.
+#' @param overwrite Logical. Replace an existing file; default FALSE.
+#' @return The normalized path of the file, invisibly. The fit is unchanged.
+#' @details The file excludes the TMB object of the session and stores a
 #'   schema version, fitted estimates, input tables, map, bounds, settings and
 #'   software versions. New fits also record available source revisions, MD5
 #'   hashes of the model template and shared header, and platform, BLAS, LAPACK
@@ -934,9 +985,9 @@ logLik.alscl_fit_error <- function(object, ...)
 #'   recorded source files; a checkout revision alone does not establish that
 #'   the working tree was clean. R source-file hashes are also recorded when
 #'   available in a source tree; ordinary installed packages need not retain
-#'   those files. Missing source metadata remains unavailable, and no
-#'   source revision is inferred for an older fit supplied with x. For such a
-#'   fit, result fields that it lacks (observations, time labels, ages, length
+#'   those files. Missing source metadata stays unavailable, and no source
+#'   revision is inferred for a fit without a recipe supplied with x. For such
+#'   a fit, result fields that it lacks (observations, time labels, ages, length
 #'   bins, time step and F structure) are filled from x, so that residuals,
 #'   estimates and plots remain available after the live TMB object is
 #'   dropped. Observations are compared with the data in the live TMB object
@@ -944,12 +995,12 @@ logLik.alscl_fit_error <- function(object, ...)
 #'   the fields that came from x. The file uses R serialization version 3,
 #'   which records the character encoding of length labels and column names.
 #'   Concurrent saves to the same path use a temporary lock directory during
-#'   the final rename. With overwrite = FALSE, only the first save can publish
-#'   the archive. If an interrupted process leaves a lock, confirm that the
-#'   writer has stopped before removing the lock directory named in the error.
-#'   A fresh session can summarize and plot it without a live
-#'   TMB pointer. refit_model rebuilds a live model; cross-version numerical
-#'   equality is not promised. Only read archives from trusted sources.
+#'   the final rename. With overwrite = FALSE, only the first save writes the
+#'   file. If an interrupted process leaves a lock, confirm that the writer
+#'   has stopped before removing the lock directory named in the error. A new
+#'   session can summarize and plot the saved fit without a TMB object.
+#'   refit_model rebuilds the TMB object; a refit with other software versions
+#'   can differ numerically. Read saved fits only from trusted sources.
 #' @examples
 #' \donttest{
 #' fit <- run_acl(YTF_example, silent = TRUE)
@@ -1000,9 +1051,14 @@ save_assessment <- function(fit, file, x = NULL, overwrite = FALSE) {
   invisible(normalizePath(file, winslash = "/"))
 }
 
-#' Read a portable assessment archive
+#' Read a saved fit from a file
+#'
+#' Reads a fit written by [save_assessment()]. The result can be summarized,
+#' plotted and passed to the extract and workflow functions; it has no TMB
+#' object until [refit_model()] rebuilds one.
+#'
 #' @param file RDS file created by save_assessment.
-#' @return An alscl_fit object with a recipe and no live TMB obj.
+#' @return An alscl_fit object with a recipe and no TMB object (obj).
 #' @examples
 #' \donttest{
 #' fit <- run_acl(YTF_example, silent = TRUE)
@@ -1010,7 +1066,7 @@ save_assessment <- function(fit, file, x = NULL, overwrite = FALSE) {
 #' save_assessment(fit, path)
 #' saved <- read_assessment(path)
 #'
-#' # The archive has no TMB object, and the estimates are unchanged
+#' # The saved fit has no TMB object, and the estimates are unchanged
 #' is.null(saved$obj)
 #' all.equal(coef(saved), coef(fit))
 #' plot_SSB(saved)
@@ -1029,22 +1085,29 @@ read_assessment <- function(file) {
 }
 
 #' Refit a stored assessment with optional argument overrides
-#' @param fit An assessment containing a complete recipe, including read_assessment output.
+#'
+#' Fits the model again from the recipe stored in a fit, with the same
+#' inputs and settings unless arguments of the call replace them. Use it to
+#' rebuild the TMB object of a saved fit or to change one setting, such as
+#' M, and keep all others.
+#'
+#' @param fit A fit with a complete recipe, including a saved fit read with
+#'   [read_assessment()].
 #' @param ... Named run_acl or run_alscl argument overrides. Lists replace the
 #'   corresponding whole list, and explicit NULL is preserved. Output file writing
 #'   is disabled unless output = TRUE is explicitly requested.
 #' @return A fresh fitted result with a live TMB object and an updated recipe.
-#' @details Recorded framework and standard-error settings are applied during the
-#'   fit and restored afterward. Uses the recorded original starts, not a claim of
-#'   portable executable pointers. Refitting with different software may differ.
-#'   When recorded metadata is available, a change in model- or R-source hashes,
-#'   source revision, or ALSCL, TMB, Matrix or RcppEigen version produces a
-#'   warning before fitting. Missing metadata in older archives remains
-#'   supported. Platform and build information is retained for inspection;
-#'   it does not establish cross-platform numerical equality. A stored map can
-#'   hold a named NULL entry for a parameter that the model does not have,
-#'   which release 2.4.3 accepted and ignored; such an entry is dropped before
-#'   refitting unless map is overridden.
+#' @details The recorded framework and standard-error settings are applied
+#'   during the fit and restored afterwards. The refit starts from the
+#'   recorded original starting values, and a refit with other software can
+#'   give other results. When the recipe records them, a change in the hashes
+#'   of the model or R sources, in the source revision or in the version of
+#'   ALSCL, TMB, Matrix or RcppEigen gives a warning before fitting; a recipe
+#'   without these records is accepted. Platform and build information is
+#'   kept for inspection and does not show that results agree across
+#'   platforms. A stored map can hold a named NULL entry for a parameter that
+#'   the model does not have; such an entry is dropped before refitting
+#'   unless map is given in the call.
 #' @examples
 #' \donttest{
 #' fit <- run_acl(YTF_example, silent = TRUE)

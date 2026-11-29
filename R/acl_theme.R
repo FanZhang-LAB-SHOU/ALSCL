@@ -1,21 +1,23 @@
-#' ALSCL plot theme configuration
+#' Read the ALSCL plot theme settings
 #'
-#' Global settings for all ALSCL plot functions, including model comparison plots.
-#' Change titles, axis labels, font family, colors, line sizes, and
-#' comparison plot styles in one place. The default style, \code{style = "default"},
+#' Returns the global settings that all ALSCL plot functions read, including
+#' the comparison plots, such as titles, axis labels, font family, colors,
+#' line sizes and the style of comparison plots; \code{\link{acl_theme_set}()}
+#' changes them in one place. The default style, \code{style = "default"},
 #' draws stock size, fishing mortality, recruitment and catch each in its own
 #' color, draws total recruitment and total catch as bars, starts the y axis
 #' of these plots at zero, and uses bold left-aligned titles and facet labels
-#' without boxes. \code{style = "classic"} restores the colors and forms of
-#' ALSCL 2.4.5 (see \code{\link{acl_theme_set}()}). \code{\link{theme_acl}()}
-#' and \code{\link{acl_palette}()} give your own ggplots the same look.
+#' without boxes. \code{style = "classic"} uses the npg palette, centered
+#' plain titles, lines for every series and grey boxed facet labels.
+#' \code{\link{theme_acl}()} and \code{\link{acl_palette}()} give your own
+#' ggplots the same look.
 #'
-#' @section Usage:
+#' @section Common settings:
 #' \preformatted{
 #' # View current settings
 #' acl_theme()
 #'
-#' # The colors and forms of ALSCL 2.4.5, then back to the default style
+#' # The classic style, then back to the default style
 #' acl_theme_set(style = "classic")
 #' acl_theme_set(style = "default")
 #'
@@ -24,25 +26,28 @@
 #' acl_theme_set(base_theme = "theme_classic")
 #' acl_theme_set(compare_line_size = 2)
 #'
-#' # ACL vs ALSCL comparison style
+#' # Colors and line types of the two fits in comparison plots
 #' acl_theme_set(
 #'   compare_colors = c("steelblue", "tomato"),
 #'   compare_linetypes = c("solid", "dashed")
 #' )
 #'
-#' # Same model, different parameters
+#' # Two ACL fits of the same survey data, with M = 0.2 (the setting of
+#' # YTF_example) and M = 0.3
+#' result1 <- run_acl(YTF_example, silent = TRUE)
+#' result2 <- run_acl(YTF_example, M = 0.3, silent = TRUE)
 #' acl_theme_set(
-#'   compare_colors = c("M=0" = "blue", "M=0.3" = "red")
+#'   compare_colors = c("M=0.2" = "blue", "M=0.3" = "red")
 #' )
 #' plot_compare_ts(result1, result2,
-#'   model1_name = "M=0", model2_name = "M=0.3")
+#'   model1_name = "M=0.2", model2_name = "M=0.3")
 #'
-#' # Or just override per-call (no global setting needed)
+#' # Colors for one plot only, without changing the global settings
 #' plot_compare_ts(result1, result2,
 #'   model1_name = "Run A", model2_name = "Run B",
 #'   colors = c("darkgreen", "purple"))
 #'
-#' # All plots return ggplot objects, so you can layer:
+#' # All plots return ggplot objects, so ggplot2 layers can be added
 #' plot_compare_ts(result1, result2) +
 #'   ggplot2::theme(legend.position = "top") +
 #'   ggplot2::labs(title = "My Title")
@@ -471,12 +476,11 @@ NULL
 # Public API
 # ---------------------------------------------------------------------------
 
-#' Get the current ALSCL plot theme
+#' Read the ALSCL plot theme settings
 #'
-#' Returns the current global theme settings used by all ALSCL plot functions.
-#'
-#' @param what Optional character. Retrieve a specific element, e.g.
-#'   \code{"titles"}, \code{"font_family"}, \code{"compare_colors"}.
+#' @param what Character or NULL. Name of one setting to return, for example
+#'   \code{"titles"}, \code{"font_family"} or \code{"compare_colors"}; NULL
+#'   (default) returns all settings.
 #'   Letter case does not matter.
 #' @return A list of current settings, or a single element if \code{what}
 #'   is specified.
@@ -505,114 +509,103 @@ acl_theme <- function(what = NULL) {
 
 #' Set ALSCL plot theme options
 #'
-#' Modify one or more global theme settings. Partial updates are supported:
-#' only the fields you specify will be changed; all others keep their
-#' current values.
+#' Changes the global settings that every ALSCL plot function reads, such as
+#' the style, colors, fonts, line widths, titles, axis labels and the layout of
+#' comparison plots. Only the settings named in the call change; all others
+#' keep their current values. The settings apply to the plots created
+#' afterwards.
 #'
 #' @param base_theme Character. Base ggplot2 theme name: "bw", "minimal",
 #'   "classic", "gray", "grey", "light", "linedraw", "dark" or "void", with or
 #'   without the "theme_" prefix. Any other value is an error.
 #'   Letter case does not matter.
-#' @param font_family Character. Font family for all text.
+#' @param font_family Character. Font family for all text; \code{""} uses
+#'   the default font of the graphics device.
 #' @param title_size Numeric. Plot title size in pt.
-#' @param title_hjust Numeric. Title alignment (0=left, 0.5=center, 1=right).
-#'   Set by the style: 0 under "default", 0.5 under "classic".
-#' @param axis_title_size Numeric. Axis title size.
-#' @param axis_text_size Numeric. Axis tick label size.
-#' @param strip_text_size Numeric. Facet label size.
-#' @param legend_text_size Numeric. Legend text size.
-#' @param x_breaks Numeric vector or NULL. Custom x-axis breaks. One setting
-#'   serves time, age and length axes. A plot uses it only when at least one
-#'   break lies within the range of its x axis; otherwise that plot chooses its
-#'   breaks automatically. Calendar-year breaks therefore do not blank age or
-#'   length axes. Pass NULL explicitly to restore automatically selected breaks;
-#'   omitting the argument leaves the current setting unchanged.
-#' @param x_expand Numeric vector of length 2. X-axis expansion.
-#' @param line_color Character. Default line color for single-model plots.
-#' @param line_size Numeric. Default line width for single-model plots: 1
-#'   under the default style, 1.5 under "classic".
-#'   Plot arguments set to NULL inherit this value; explicit widths take priority.
-#'   While it keeps the value of the style, facets of 5 to 12 panels draw their
-#'   lines at two thirds of it and facets of more panels at half of it; another
-#'   value set here is used as given. The same holds for compare_line_size.
-#' @param point_size Numeric. Default point size for all point plots (2.5).
-#'   Plot arguments set to NULL inherit this value unless a comparison-specific
-#'   override is set. Explicit per-call sizes take priority.
-#' @param se_color Character. Default CI color.
-#' @param se_alpha Numeric. Default transparency of interval ribbons (0.3
-#'   under the default style, 0.2 under "classic").
-#'   Plot arguments set to NULL inherit this value; explicit alpha takes priority.
-#'   Error bars are drawn opaque unless a plot call supplies se_alpha.
+#' @param title_hjust Numeric. Title alignment, 0 for left, 0.5 for centered
+#'   and 1 for right; 0 under the default style and 0.5 under "classic".
+#' @param axis_title_size,axis_text_size,strip_text_size,legend_text_size
+#'   Numeric. Sizes in pt of the axis titles, the axis tick labels, the
+#'   facet labels and the legend text.
+#' @param x_breaks Numeric vector or NULL. Breaks of the x axis. One setting
+#'   serves time, age and length axes, and a plot uses it only when at least
+#'   one break lies within the range of its x axis, so calendar-year breaks
+#'   do not blank age or length axes. Pass NULL explicitly to restore
+#'   automatic breaks; leaving the argument out keeps the current setting.
+#' @param x_expand Numeric vector of length 2. Expansion of the x axis.
+#' @param line_color Character. Default line color of single-model plots.
+#' @param line_size Numeric. Line width of single-model plots: 1 under the
+#'   default style, 1.5 under "classic". Plot arguments set to NULL take this
+#'   value, and widths given in a plot call take priority. While it keeps
+#'   the value of the style, facets of 5 to 12 panels draw their lines at two
+#'   thirds of it and facets of more panels at half of it; another value set
+#'   here is used as given. The same holds for compare_line_size.
+#' @param point_size Numeric. Point size of all plots (default 2.5). Plot
+#'   arguments set to NULL take this value unless compare_point_size is set
+#'   for comparison plots; sizes given in a plot call take priority.
+#' @param se_color Character. Default color of confidence intervals. NA draws
+#'   intervals without a color, as \code{se_color = NA} does in a plot call.
+#' @param se_alpha Numeric. Transparency of interval ribbons (0.3 under the
+#'   default style, 0.2 under "classic"). Plot arguments set to NULL take this
+#'   value. Error bars are drawn opaque unless a plot call gives se_alpha.
 #' @param interval Character. Default 95% interval for positive quantities
 #'   (abundance, biomass, spawning stock biomass, recruitment, catch and
 #'   fishing mortality): \code{"lognormal"} (default) or \code{"wald"}. See
 #'   \code{\link{plot_abundance}} for the formulas.
 #'   Letter case does not matter.
-#' @param compare_colors Character vector of 2 colors. Can be unnamed (positional)
-#'   or named. The first color is always model1, second is model2. A vector
-#'   with fewer than two colors is an error.
-#'   Examples: \code{c("blue", "red")}, \code{c(ACL = "blue", ALSCL = "red")},
-#'   \code{c("M=0" = "steelblue", "M=0.5" = "tomato")}.
-#' @param compare_linetypes Character vector of 2 linetypes. Same rules as colors.
-#' @param compare_line_size Numeric. Line width for comparison plots: 0.9
+#' @param compare_colors Character vector of two colors, unnamed (the first
+#'   for model1, the second for model2) or named by model, for example
+#'   \code{c("blue", "red")}, \code{c(ACL = "blue", ALSCL = "red")} or
+#'   \code{c("M=0" = "steelblue", "M=0.5" = "tomato")}. A vector with fewer
+#'   than two colors is an error.
+#' @param compare_linetypes Character vector of two line types, with the same
+#'   rules as compare_colors.
+#' @param compare_line_size Numeric. Line width of comparison plots: 0.9
 #'   under the default style, 1.2 under "classic".
-#' @param compare_point_size Numeric or NULL. Optional point-size override for
-#'   comparison plots. The default NULL inherits point_size. Existing explicit
-#'   values remain supported; a plot's point_size argument takes priority.
-#'   Pass NULL explicitly to clear a comparison-specific override.
-#' @param compare_se_alpha Numeric. CI ribbon alpha for comparison plots
-#'   (0.25 under the default style, 0.15 under "classic").
-#' @param compare_legend_pos Character. Legend position for comparison plots.
+#' @param compare_point_size Numeric or NULL. Point size of comparison plots.
+#'   NULL (default) takes point_size, and a point_size given in a plot call
+#'   takes priority. Pass NULL explicitly to clear a value set before.
+#' @param compare_se_alpha Numeric. Transparency of interval ribbons in
+#'   comparison plots (0.25 under the default style, 0.15 under "classic").
+#' @param compare_legend_pos Character. Legend position of comparison plots:
+#'   "bottom" (default), "top", "left", "right", "none" or "inside" (inside
+#'   the panel).
 #'   Letter case does not matter.
-#' @param compare_facet_ncol Integer or NULL. Facet columns of comparison
-#'   plots. NULL (default) chooses the columns from the number of panels, as
-#'   the single-model plots do; pass NULL explicitly to restore it.
-#' @param compare_facet_scales Character. Facet scales for comparison plots.
+#' @param compare_facet_ncol Integer or NULL. Number of columns of panels of
+#'   comparison plots. NULL (default) chooses it from the number of panels,
+#'   as the single-model plots do; pass NULL explicitly to restore it.
+#' @param compare_facet_scales Character. Facet scales of comparison plots:
+#'   "fixed", "free_x", "free_y" or "free".
 #'   Letter case does not matter.
-#' @param palette Character or NULL. Categorical palette: "default", the
-#'   colors of the default style (dark blue, orange, teal, yellow, light
-#'   blue, green, sky blue, dark green), or the ggsci palettes "npg",
-#'   "aaas", "nejm", "lancet" and "jama". Changing it resets palette-derived colors
-#'   (line, interval, point, observation, smoother, comparison and heat map colors);
-#'   explicit color arguments in the same call take precedence. No arguments
-#'   leaves settings unchanged; use acl_theme_reset() to reset.
+#' @param palette Character or NULL. Categorical palette: "default" or one
+#'   of the ggsci palettes "npg", "aaas", "nejm", "lancet" and "jama". A new
+#'   palette resets the colors derived from it (line, interval, point,
+#'   observation, smoother, comparison and heat map colors), and color
+#'   arguments of the same call take precedence. The four quantity colors
+#'   (stock_color, F_color, recruitment_color and catch_color) are not
+#'   changed by a palette, so after \code{palette = "npg"} under the default
+#'   style stock size is still drawn in "#047c6c".
 #'   Letter case does not matter.
 #' @param point_color,observed_color,smooth_color,hline_color Character or NULL.
 #'   Default point, observation, smoother and reference-line colors.
 #' @param low_col,high_col Character or NULL. Colors at the low and high ends
 #'   of heat maps.
 #' @param titles Named list. Override specific titles. The keys are listed in
-#'   \code{acl_theme("titles")}; the former keys CatL_year, CatL_year_dist and
-#'   compare_annualF are accepted with a warning.
+#'   \code{acl_theme("titles")}; the deprecated keys CatL_year,
+#'   CatL_year_dist and compare_annualF are accepted with a warning.
 #' @param xlab Named list. Override specific x-axis labels.
 #' @param ylab Named list. Override specific y-axis labels. The default
-#'   fishing mortality label gains the time basis of the fit, for example
-#'   "(per year)" or "(per quarter)"; a customized \code{F} label is used verbatim.
-#'   The survey key
-#'   labels survey indices independently of catch abundance; when unset,
-#'   survey plots retain a legacy customized abundance label or use Survey index.
-#'   Set a named label to NULL to restore its default, for example
+#'   fishing mortality label adds the time basis of the fit, for example
+#'   "(per year)" or "(per quarter)"; a customized \code{F} label is used as
+#'   given. The survey key labels survey indices; when it is unset, survey
+#'   plots use a customized abundance label or else "Survey index". Set a
+#'   named label to NULL to restore its default, for example
 #'   \code{ylab = list(survey = NULL)}.
 #' @param style Character or NULL. A preset of the colors and forms of all
-#'   plots. \code{"default"}, used when no style is set, draws stock size,
-#'   fishing mortality, recruitment and catch each in its own color, draws
-#'   total recruitment and total catch as bars, starts the y axis of these plots at zero, puts the
-#'   legend below the plot, and uses bold left-aligned titles, plain facet
-#'   labels and a black panel border, without grid lines.
-#'   \code{"classic"} restores the colors and forms of ALSCL 2.4.5 (the npg
-#'   palette, centered plain titles, lines for every series, y axes not forced
-#'   to zero and grey boxed facet labels, without grid lines). Under both
-#'   styles the default texts in the figures, the number of facet columns and
-#'   the tick labels follow the rules of version 2.5.0. Setting a style
-#'   replaces palette, grid, title_face, title_hjust, title_color, the four
-#'   quantity colors (stock_color, F_color, recruitment_color, catch_color),
-#'   bars, y_zero, se_alpha, compare_se_alpha, strip, legend_position,
-#'   axis_color, line_size, compare_line_size and the palette-derived colors
-#'   with the values of the
-#'   preset. Other arguments of the same call are applied after the preset
-#'   and win. Setting a single key changes only that key, so styles can be
-#'   mixed. The name "standard", which ALSCL 2.5.0 used for the default style
-#'   and its palette, is still accepted with a warning.
+#'   plots: \code{"default"}, used when no style is set, or
+#'   \code{"classic"}. Other arguments of the same call are applied after
+#'   the preset and win. "standard" is accepted, with a warning, as an old
+#'   name for "default". See "Styles" in Details.
 #'   Letter case does not matter.
 #' @param grid Character or NULL. Grid lines: \code{"none"} (no grid lines,
 #'   the default of both styles) or \code{"y"} (horizontal major lines only,
@@ -621,13 +614,11 @@ acl_theme <- function(what = NULL) {
 #' @param title_face Character or NULL. Face of plot titles: "bold" ("default"),
 #'   "plain" ("classic"), "italic" or "bold.italic".
 #'   Letter case does not matter.
-#' @param title_color Character or NULL. Color of plot titles: "black" in
-#'   both styles. \code{"quantity"} gives the title the theme color of the
-#'   quantity that the plot shows (stock size, fishing mortality, recruitment or
-#'   catch) and black for other plots, darkened where needed for a contrast
-#'   ratio of at least 4.5 to 1 with white so that the title reads well (lines
-#'   and bars keep the exact color); any other color name or code is used as
-#'   given.
+#' @param title_color Character or NULL. Color of plot titles: "black" (both
+#'   styles), any color name or code, or \code{"quantity"}, which gives the
+#'   title the color of the quantity that the plot shows (stock size, fishing
+#'   mortality, recruitment or catch), darkened where needed to a contrast
+#'   ratio of at least 4.5 to 1 with white, and black to other plots.
 #'   Letter case does not matter.
 #' @param show_title Logical or NULL. Draw the default titles of the plots
 #'   (TRUE, the default of both styles). FALSE removes them from every plot;
@@ -636,19 +627,19 @@ acl_theme <- function(what = NULL) {
 #'   the panels. A key of \code{titles} set to \code{""} or \code{NA} removes
 #'   the title of that plot only.
 #' @param x_angle Numeric or NULL. Angle in degrees of the tick labels of
-#'   time axes in multi-panel figures. NULL (default) draws them horizontal
-#'   when they fit the width of the panels with a clear gap and at 45 degrees
-#'   when they do not; 0 keeps them horizontal and thins them instead; another
-#'   number uses that angle. Single-panel figures keep horizontal labels
-#'   unless a number other than 0 is set. A \code{axis.text.x} element added
-#'   with \code{+ ggplot2::theme()} wins.
+#'   time axes in multi-panel figures. NULL (default) slants them by 45
+#'   degrees only when they would touch, 0 keeps them horizontal and labels
+#'   fewer years, and another number fixes the angle. Single-panel figures
+#'   keep horizontal labels unless a number other than 0 is set, and an
+#'   \code{axis.text.x} element added with \code{+ ggplot2::theme()} takes
+#'   precedence.
 #' @param stock_color,F_color,recruitment_color,catch_color Character or NULL.
 #'   Line or bar colors of stock size (plot_SSB(), plot_biomass(),
 #'   plot_abundance()), fishing mortality (plot_fishing_mortality(), the F
 #'   deviations of plot_deviance()), recruitment (plot_recruitment(), the
 #'   recruitment deviations of plot_deviance()) and catch (plot_catch(), the
 #'   fitted series of plot_relative_catch()). The default style uses
-#'   "#047c6c", "#ed5f26", "#28b3e8" and "#002b5f"; NULL ("classic") uses
+#'   "#047c6c", "#ed5f26", "#28b3e8" and "#002b5f", and NULL ("classic") uses
 #'   line_color. Interval bands of these plots take the color of their line
 #'   unless se_color is set to a color other than the band color of the
 #'   palette. Pass NULL explicitly to clear a color.
@@ -671,14 +662,36 @@ acl_theme <- function(what = NULL) {
 #' @param axis_color Character or NULL. With the default base theme
 #'   ("theme_bw"), the color of the panel border, axis text and ticks, on a
 #'   white panel ("black" under "default"). NULL ("classic") keeps the base theme.
-#' @param ... The former argument name compare_linewidth, accepted with a warning.
-#' @return Invisible previous settings. Save these or the result of acl_theme(),
-#'   then restore them with \code{do.call(acl_theme_set, old)}.
+#' @param ... The deprecated argument name compare_linewidth, accepted with a
+#'   warning.
+#' @return The settings before the call, invisibly, as the full list that
+#'   acl_theme() returns. Restore them with \code{do.call(acl_theme_set, old)}.
+#' @details Calling acl_theme_set() without arguments changes nothing, and
+#'   acl_theme_reset() restores the defaults.
+#'
+#'   ## Styles
+#'
+#'   \code{"default"} draws stock size, fishing mortality, recruitment and
+#'   catch each in its own color, draws total recruitment and total catch as
+#'   bars, starts the y axis of these plots at zero, puts the legend below
+#'   the plot, and uses bold left-aligned titles, plain facet labels and a
+#'   black panel border. \code{"classic"} uses the npg palette, centered
+#'   plain titles, lines for every series, y axes that follow the data and
+#'   grey boxed facet labels. Neither draws grid lines, and the default
+#'   texts, the number of facet columns and the tick labels are the same
+#'   under both. A style sets palette, grid, title_face, title_hjust,
+#'   title_color, the four quantity colors, bars, y_zero, se_alpha,
+#'   compare_se_alpha, strip, legend_position, axis_color, line_size,
+#'   compare_line_size and the palette-derived colors, and setting a single
+#'   key changes only that key, so styles can be mixed.
+#'   [Colors and export](https://fanzhang-lab-shou.github.io/ALSCL/articles/plot-customization.html#theme)
+#'   gives the values of both styles, the six palettes and the rule for the
+#'   year labels of time axes.
 #' @section Plots combined in a figure of your own:
 #'   A single-panel plot such as \code{plot_SSB()} chooses its year labels for
-#'   a figure of its own, and the package cannot know the width it gets when
-#'   you place it next to other plots, for example in a patchwork of three
-#'   columns, where the labels may touch. Before making the plots, set
+#'   a figure of its own and cannot know the width it gets next to other
+#'   plots, for example in a patchwork of three columns, where the labels
+#'   may touch. Before making the plots, set
 #'   \code{acl_theme_set(x_angle = 45)} to slant the labels, or set fewer
 #'   labels with \code{x_breaks}, for example
 #'   \code{acl_theme_set(x_breaks = seq(2000, 2020, by = 5))}.
@@ -687,46 +700,41 @@ acl_theme <- function(what = NULL) {
 #' @family acl_theme
 #' @export
 #' @examples
-#' # --- Set just one thing ---
-#' # The first call returns the previous settings, which are restored at the end.
+#' # Set one thing. The first call returns the previous settings, which are
+#' # restored at the end.
 #' old <- acl_theme_set(base_theme = "theme_classic")
 #' acl_theme_set(font_family = "Times New Roman")
 #' acl_theme_set(compare_line_size = 2)
 #'
-#' # --- The colors and forms of ALSCL 2.4.5 ---
+#' # The classic style
 #' acl_theme_set(style = "classic")
 #' acl_theme("style")
 #'
-#' # --- The default style with another palette and horizontal grid lines ---
+#' # The default style with another palette and horizontal grid lines
 #' acl_theme_set(style = "default", palette = "npg")
 #' acl_theme_set(grid = "y")
 #'
-#' # --- No default titles; a title given in a plot call is still drawn ---
+#' # No default titles; a title given in a plot call is still drawn
 #' acl_theme_set(show_title = FALSE)
 #'
-#' # --- Slanted year labels for plots placed side by side ---
+#' # Slanted year labels for plots placed side by side
 #' acl_theme_set(x_angle = 45)
 #'
-#' # --- Compare ACL vs ALSCL (default) ---
+#' # Colors and line types of the two fits in comparison plots
 #' acl_theme_set(
 #'   compare_colors = c("steelblue", "tomato"),
 #'   compare_linetypes = c("solid", "longdash")
 #' )
 #'
-#' # --- Compare same model, different parameters ---
+#' # Colors and line types named by model, for two fits of the same model
 #' acl_theme_set(
 #'   compare_colors    = c("M=0" = "#2166AC", "M=0.3" = "#B2182B"),
 #'   compare_linetypes = c("M=0" = "solid",   "M=0.3" = "dotted")
 #' )
-#' # plot_compare_ts(result_M0, result_M03,
-#' #   model1_name = "M=0", model2_name = "M=0.3")
+#' # Colors given in a plot call override the theme for that plot only, for
+#' # example plot_compare_ts(fit1, fit2, colors = c("darkgreen", "purple")).
 #'
-#' # --- Or just override per-call, no global setting needed ---
-#' # plot_compare_ts(result1, result2,
-#' #   model1_name = "Run A", model2_name = "Run B",
-#' #   colors = c("darkgreen", "purple"))
-#'
-#' # --- Restore the previous settings ---
+#' # Restore the previous settings
 #' do.call(acl_theme_set, old)
 acl_theme_set <- function(base_theme = NULL, font_family = NULL, title_size = NULL,
                           title_hjust = NULL,
@@ -767,8 +775,10 @@ acl_theme_set <- function(base_theme = NULL, font_family = NULL, title_size = NU
   if (!is.null(strip)) strip <- .acl_match_choice(strip, c("plain", "box"), "strip")
   if (!is.null(legend_position))
     legend_position <- .acl_match_choice(legend_position, .acl_legend_positions[1:5], "legend_position")
+  # Comparison plots also draw the legend "inside" the panel, as the
+  # legend_pos argument of these plots allows.
   if (!is.null(compare_legend_pos))
-    compare_legend_pos <- .acl_match_choice(compare_legend_pos, .acl_legend_positions[1:5], "compare_legend_pos")
+    compare_legend_pos <- .acl_match_choice(compare_legend_pos, .acl_legend_positions, "compare_legend_pos")
   if (!is.null(compare_facet_scales))
     compare_facet_scales <- .acl_facet_scales(compare_facet_scales, "compare_facet_scales")
   if (!is.null(base_theme)) {
@@ -788,9 +798,11 @@ acl_theme_set <- function(base_theme = NULL, font_family = NULL, title_size = NU
        compare_facet_ncol != round(compare_facet_ncol)))
     stop("compare_facet_ncol must be NULL or one whole number of 1 or more, for example 2.", call. = FALSE)
   # Sizes, transparencies, axis settings, colors, line types and label lists.
+  # "" is the default font of the graphics device, as in the plot functions.
   if (!is.null(font_family) && (!is.character(font_family) || length(font_family) != 1L ||
-                                is.na(font_family) || !nzchar(font_family)))
-    stop("font_family must be one font family name, for example \"sans\" or \"serif\".", call. = FALSE)
+                                is.na(font_family)))
+    stop("font_family must be one font family name, for example \"sans\" or \"serif\", ",
+         "or \"\" for the default font of the graphics device.", call. = FALSE)
   for (key in c("title_size", "axis_title_size", "axis_text_size", "strip_text_size", "legend_text_size",
                 "line_size", "point_size", "compare_line_size", "compare_point_size"))
     .acl_check_size(get(key), key)
@@ -810,9 +822,12 @@ acl_theme_set <- function(base_theme = NULL, font_family = NULL, title_size = NU
   if (!is.null(x_breaks) && (!is.numeric(x_breaks) || !length(x_breaks) || any(!is.finite(x_breaks))))
     stop("x_breaks must be NULL or a vector of finite numbers, for example seq(2000, 2020, by = 5).",
          call. = FALSE)
-  for (key in c("line_color", "se_color", "point_color", "observed_color", "smooth_color", "hline_color",
+  for (key in c("line_color", "point_color", "observed_color", "smooth_color", "hline_color",
                 "low_col", "high_col"))
     if (!is.null(get(key))) .acl_check_color(get(key), key)
+  # NA draws intervals without a color, as se_color = NA does in a plot call.
+  if (!is.null(se_color) && !(length(se_color) == 1L && is.atomic(se_color) && is.na(se_color)))
+    .acl_check_color(se_color, "se_color", "or NA")
   if (!is.null(compare_colors)) {
     bad <- compare_colors[!vapply(compare_colors, .acl_is_color, logical(1))]
     if (length(bad))
@@ -892,9 +907,9 @@ acl_theme_set <- function(base_theme = NULL, font_family = NULL, title_size = NU
 #' Reset the ALSCL plot theme to its defaults
 #'
 #' Restores every theme setting to the package default, the default style
-#' (\code{style = "default"}), and reports this with a message, which \code{suppressMessages()}
-#' silences. Use \code{acl_theme_set(style = "classic")} for the colors and
-#' forms of ALSCL 2.4.5.
+#' (\code{style = "default"}), and reports this with a message, which
+#' \code{suppressMessages()} silences. Use
+#' \code{acl_theme_set(style = "classic")} for the classic style.
 #'
 #' @return \code{NULL}, invisibly.
 #' @family acl_theme
@@ -1109,10 +1124,10 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
   log_sigma_log_R = "Standard deviation of log recruitment",
   log_std_log_F = "Standard deviation of log fishing mortality rate",
   log_sigma_log_F = "Standard deviation of log fishing mortality rate",
-  log_std_log_N0 = "Standard deviation of log initial numbers at age",
-  log_sigma_log_N0 = "Standard deviation of log initial numbers at age",
-  log_std_index = "Standard deviation of the log survey index",
-  log_sigma_index = "Standard deviation of the log survey index",
+  log_std_log_N0 = "Standard deviation of the deviations of initial log numbers at age",
+  log_sigma_log_N0 = "Standard deviation of the deviations of initial log numbers at age",
+  log_std_index = "Standard deviation of the observation error (log scale)",
+  log_sigma_index = "Standard deviation of the observation error (log scale)",
   logit_log_R = "Correlation of log recruitment between time steps",
   logit_log_F_y = "Correlation of log fishing mortality rate between time steps",
   logit_log_F_a = "Correlation of log fishing mortality rate between ages",
@@ -2646,21 +2661,24 @@ acl_get_theme <- function() {
 #'
 #' Returns the width and height in inches at which a plot reads well when
 #' saved. The plot functions return ggplot or patchwork objects whose saved
-#' size is the caller's choice; this function computes a size from the
-#' layout of the plot: the rows and columns of panels, the title, subtitle
-#' and caption, slanted year labels, and a legend below the panels. A single
-#' time series gets about 8 x 4.5 inches; faceted plots and multi-panel
-#' figures about 10 inches of width and 1.5 to 1.9 inches of height per row
-#' of panels; plots of one quantity against another, such as
-#' \code{plot_SSB_Rec()} and quantile-quantile plots, a near-square shape;
-#' and heat maps a shape whose cells are neither very flat nor very tall.
+#' size the caller chooses, and this function computes a size from the
+#' layout of the plot, that is, from the rows and columns of panels, the
+#' title, subtitle and caption, slanted year labels and a legend below the
+#' panels. A single time series gets about 8 x 4.5 inches, and faceted plots
+#' and multi-panel figures about 10 inches of width and 1.5 to 1.9 inches of
+#' height per row of panels. Plots of one quantity against another, such as
+#' \code{plot_SSB_Rec()} and quantile-quantile plots, get a near-square
+#' shape, and heat maps a shape whose cells are neither very flat nor very
+#' tall.
 #'
 #' @param plot A ggplot or patchwork object, such as the result of a plot
 #'   function of the package.
 #' @param width Numeric or NULL. Width in inches. NULL chooses the width from
-#'   the layout; a number fixes the width and returns the matching height.
-#' @return A named numeric vector \code{c(width = , height = )} in inches,
-#'   each between 3 and 14.
+#'   the layout; a number fixes the width, which is used as given, and
+#'   returns the height computed for it.
+#' @return A named numeric vector \code{c(width = , height = )} in inches. A
+#'   width or height that the function chooses lies between 3 and 14 inches;
+#'   a width given is returned unchanged (rounded to two decimals).
 #' @seealso \code{\link{acl_save_plot}()}, which saves a plot at this size.
 #' @family acl_theme
 #' @export
@@ -2684,8 +2702,10 @@ acl_figure_size <- function(plot, width = NULL) {
     grDevices::dev.off()
     if (previous > 1L) grDevices::dev.set(previous)
   }, add = TRUE)
+  # The range of 3 to 14 inches applies to the sizes chosen here; a width
+  # given by the caller is used as given.
   bounded <- function(x) min(14, max(3, x))
-  width <- bounded(width %||% .acl_figure_width(plot))
+  width <- width %||% bounded(.acl_figure_width(plot))
   height <- bounded(.acl_figure_height(plot, width))
   c(width = round(width, 2), height = round(height, 2))
 }
@@ -2693,7 +2713,7 @@ acl_figure_size <- function(plot, width = NULL) {
 #' Save a plot at its recommended size
 #'
 #' Saves a plot with \code{ggplot2::ggsave()}. A width or height that is not
-#' given comes from \code{\link{acl_figure_size}()}: with both missing the
+#' given comes from \code{\link{acl_figure_size}()}. With both missing the
 #' recommended size is used, and a given width gets the matching height.
 #' The default resolution is 300 dots per inch and the background is white.
 #'

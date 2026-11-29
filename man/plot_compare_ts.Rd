@@ -23,43 +23,49 @@ plot_compare_ts(
 )
 }
 \arguments{
-\item{model1}{First model result (reference).}
+\item{model1}{The first fit, from \code{run_acl} or \code{run_alscl} (the
+reference).}
 
-\item{model2}{Second model result (alternative).}
+\item{model2}{The second fit (the alternative).}
 
 \item{quantities}{Character vector. Quantities to compare. Accepts: "SSB", "R" (or "Rec"),
 "B", "N", "CN", "CB". Default c("SSB","R","B","N","CN"), the
 quantities reported with uncertainty by both ACL and ALSCL. CB can be
 requested explicitly when both supplied results contain it.
-For F, use \code{plot_compare_F_ts()} and explicitly choose the group
-mean or apical summary; F is not a scalar time series in the model reports.
+For F, use \code{plot_compare_F_ts()} and choose the group mean or the
+apical summary, because the fits report F by age or length, not as one
+series.
 Letter case does not matter, so \code{"ssb"} gives the same as \code{"SSB"} and \code{"rec"} the same as \code{"Rec"}.}
 
 \item{se}{Logical. Show 95\% confidence intervals. Default FALSE.}
 
-\item{model1_name, model2_name}{Character. Labels. Auto-detected if NULL.}
+\item{model1_name, model2_name}{Character. Labels of the two fits; NULL
+takes them from the model types.}
 
-\item{colors}{Character vector of 2 colors, named by model or in model
-order. NULL = use global theme. A vector with fewer than two colors gives
-a warning and the global setting is used.}
+\item{colors}{Character vector of two colors, named by model or in model
+order. NULL uses the global compare_colors setting. A vector with fewer
+than two colors gives a warning, and the global setting is used.}
 
-\item{linetypes}{Character vector of 2 linetypes, with the same rules as
-\code{colors}. NULL = use global theme.}
+\item{linetypes}{Character vector of two line types, with the same rules
+as \code{colors}. NULL uses the global compare_linetypes setting.}
 
-\item{line_size}{Numeric or NULL. Line width; NULL uses the global compare_line_size.}
+\item{line_size}{Numeric or NULL. Line width; NULL uses the global
+compare_line_size setting.}
 
 \item{facet_ncol}{Integer or NULL. Number of columns of panels. NULL uses
 the global compare_facet_ncol setting, which by default chooses it from
 the number of panels. With five quantities the legend fills the empty
 cell.}
 
-\item{facet_scales}{Character or NULL. Facet scales; NULL uses the global compare_facet_scales.
+\item{facet_scales}{Character or NULL. Facet scales; NULL uses the global
+compare_facet_scales setting.
 Letter case does not matter.}
 
-\item{return_data}{Logical. Return data alongside plot. Default FALSE.}
+\item{return_data}{Logical. TRUE returns the plotted data with the plot.
+Default FALSE.}
 
-\item{...}{Former argument names, accepted with a warning: linewidth for
-line_size, ncol for facet_ncol and scales for facet_scales.}
+\item{...}{The deprecated argument names linewidth (for line_size), ncol
+(for facet_ncol) and scales (for facet_scales), accepted with a warning.}
 
 \item{interval}{Character or NULL. The interval drawn when \code{se = TRUE}.
 \code{"lognormal"} is \code{exp(log(estimate) +/- 1.96 * SE / estimate)} and
@@ -75,18 +81,21 @@ drawn as the title. The default titles and the show_title setting are
 described in \code{\link{acl_theme_set}()}.}
 }
 \value{
-A ggplot object (can be further modified with + theme(), + labs(), etc.)
+A ggplot object, which can be modified with + theme(), + labs() and so
+on, or a list with plot and data (the plotted values) when
+return_data = TRUE.
 }
 \description{
-Plots spawning stock biomass (SSB), recruitment, total biomass, total
-abundance and catch from two models on the same axes. The plot uses the
-global theme and can be extended with \code{+ ggplot2::theme()} or any
-ggplot2 layer.
+Plots the spawning stock biomass (SSB), recruitment, total biomass, total
+abundance and catch of two fits of the same survey data on the same axes,
+one panel per quantity, to compare the population trends that they
+estimate. The plot uses the global theme and can be extended with
+\code{+ ggplot2::theme()} or any ggplot2 layer.
 }
 \details{
 Every requested quantity must be a finite series matching its model's
-time metadata. Unknown or unavailable quantities are errors, rather than
-silently omitted panels. With se = TRUE, both models must have complete,
+time steps. An unknown or unavailable quantity is an error. With
+se = TRUE, both models must have complete,
 finite estimates and finite nonnegative standard errors for every requested
 quantity. Use se = FALSE when uncertainty is unavailable.
 A model with one estimate in a panel is drawn as a point, with an error

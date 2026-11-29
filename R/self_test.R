@@ -50,9 +50,9 @@
 #' population from data like the observed ones when its assumptions hold.
 #'
 #' @param fit A fitted ACL or ALSCL result with its recipe, including a saved
-#'   assessment read with [read_assessment()]. It must pass the numerical
-#'   checks (`fit$diagnostics$numerical_ok`).
-#' @param nsim Positive integer; number of simulated data sets. Default 20.
+#'   fit read with [read_assessment()]. It must pass the numerical checks
+#'   (`fit$diagnostics$numerical_ok`).
+#' @param nsim Positive integer. Number of simulated data sets (default 20).
 #' @param seed Optional nonnegative integer seed for the simulation; see
 #'   [simulate_fit()]. The refits are deterministic, so a seed makes the whole
 #'   self-test repeatable.
@@ -65,8 +65,9 @@
 #'   Letter case does not matter.
 #' @param nstarts NULL (default) uses the number of starts of the source fit.
 #'   A positive integer sets the number of starts of every refit.
-#' @param ncores Maximum number of socket workers. Each worker fits one
-#'   simulated data set at a time; the starts of a refit run one after another.
+#' @param ncores Integer. Maximum number of socket workers. Each worker fits
+#'   one simulated data set at a time, and the starts of a refit run one
+#'   after another.
 #' @param quantities Time series to compare, from `"SSB"` (spawning stock
 #'   biomass), `"Rec"` (recruitment), `"F"` (fishing mortality rate), `"B"`
 #'   (total biomass) and `"N"` (total abundance). Default `c("SSB", "Rec", "F")`.
@@ -84,7 +85,8 @@
 #'   Letter case does not matter.
 #' @param preserve_missing Logical; passed to [simulate_fit()]. Default TRUE
 #'   keeps missing and zero survey cells as they are in the observations.
-#' @param silent Suppress fitting progress messages; default TRUE.
+#' @param silent Logical. Suppress the progress messages of the refits;
+#'   default TRUE.
 #' @param save_fits Logical; keep the refits (without the TMB object) in the
 #'   result. Default FALSE.
 #' @return An object of class `alscl_self_test`, a list with:
@@ -124,11 +126,14 @@
 #'   `summary()` returns the settings, `screen`, `series_summary`,
 #'   `parameter_summary` and `failures`; `print()` prints that summary.
 #'   [plot_self_test()] draws the relative errors.
-#' @details **What is simulated.** With `process = "conditional"` every data
-#'   set keeps the fitted population (the estimated recruitment, fishing
-#'   mortality and initial deviations) and only the observation error is drawn
-#'   again, so the truth is the same population in every replicate: the
-#'   estimates of the source fit. This tests the observation model and the
+#' @details
+#'   ## What is simulated
+#'
+#'   With `process = "conditional"` every data set keeps the fitted
+#'   population (the estimated recruitment, fishing mortality and initial
+#'   deviations) and only the observation error is drawn again, so the truth,
+#'   the estimates of the source fit, is the same population in every
+#'   replicate. This tests the observation model and the
 #'   numerical behaviour of the estimation for that one population. With
 #'   `process = "resample"` new recruitment, F and initial deviations are drawn
 #'   from their estimated distribution (variances and correlations) before the
@@ -139,13 +144,15 @@
 #'   catchability, growth and maturity stay as in the source fit in both
 #'   modes. Relative errors are computed against the truth of each replicate.
 #'
-#'   **Truth of the scalar parameters.** The truth of a scalar parameter is
+#'   ## Truth of the scalar parameters
+#'
+#'   The truth of a scalar parameter is
 #'   its estimate in the source fit, in both modes. In conditional mode the
 #'   deviations are the fitted values, not a draw from their distribution,
 #'   and their arithmetic mean need not be zero. The truth of mean_log_F (log
 #'   fishing mortality rate) and mean_log_R (log recruitment) is still the
-#'   source estimate: at the estimate, the mean parameter of an AR(1) process
-#'   is close to the weighted mean of the fitted process that the AR(1) density
+#'   source estimate, because at the estimate the mean parameter of an AR(1)
+#'   process is close to the weighted mean of the fitted process that the AR(1) density
 #'   implies, in which the first and last time steps (and groups) weigh more,
 #'   not its arithmetic mean, and a refit that recovers the process recovers
 #'   this weighted mean. The level of F and recruitment is measured by the
@@ -153,7 +160,9 @@
 #'   trade off with the deviations, for example init_Z with the mean of the
 #'   initial deviations, are also better judged by the time series.
 #'
-#'   **Refits.** Each refit uses the model, structure, map, bounds, fixed
+#'   ## Refits
+#'
+#'   Each refit uses the model, structure, map, bounds, fixed
 #'   values and fixed inputs of the source fit, from its recipe. With
 #'   `start = "original"` it also uses the starting values and the number of
 #'   starts of the source fit, so that the refits search for the optimum as
@@ -165,7 +174,9 @@
 #'   optimizer starts near the answer. Comparing the two shows whether the
 #'   starting values matter.
 #'
-#'   **Summaries.** Bias is the median relative error over the replicates
+#'   ## Summaries
+#'
+#'   Bias is the median relative error over the replicates
 #'   that pass the numerical checks, as in Stock and Miller (2021), and the
 #'   median absolute relative error measures the size of the errors. Refits that
 #'   fail the checks stay in `replicates`, `series` and `parameters` but not in
@@ -177,7 +188,9 @@
 #'   zero and is large when the truth is near zero, as for t0 or a correlation
 #'   near zero; `error` gives the absolute error.
 #'
-#'   **Interpretation.** A self-test in which the estimates recover the truth
+#'   ## Interpretation
+#'
+#'   A self-test in which the estimates recover the truth
 #'   shows that the model can estimate its parameters from data like these
 #'   when its assumptions hold (Deroba et al. 2015). It says nothing about the
 #'   bias from a wrong natural mortality rate, survey catchability or growth

@@ -27,59 +27,61 @@ sim_acl(
 \item{iter_range}{A numeric vector of distinct nonnegative integer replicate
 IDs to fit (default 4:100). Zero is valid, matching the seeds accepted by
 sim_data(). File names use the integer form of each ID, for example
-sim_rep100000 for 1e5, whatever the number formatting options are.}
+sim_rep100000 for the ID 100000, whatever the number formatting options
+are.}
 
-\item{sim_data_path}{A character string specifying the path to the folder containing the simulation data files (default is the current working directory).
-Recorded observation years are retained. Older files without time metadata
-use a first observation year of 2000.}
+\item{sim_data_path}{Character. Folder that holds the replicate files;
+the default "." is the working directory. The observation years
+recorded in a file are used, and a file without them starts in 2000.}
 
-\item{output_dir}{Character, the directory where simulation results will be saved.(default is the current working directory).}
+\item{output_dir}{Character. Folder where the fits are saved; the default
+"." is the working directory. Each fit is saved as a file
+result_rep_\if{html}{\out{<ID>}}, so the defaults write 97 files (result_rep_4 to
+result_rep_100) into the working directory.}
 
-\item{parameters}{A list containing the custom initial values for the parameters (default is NULL).}
+\item{parameters}{A named list of starting values that replace the
+defaults (default NULL).}
 
-\item{parameters.L}{A list containing the custom lower bounds for the parameters (default is NULL).}
+\item{parameters.L}{A named list of lower bounds that replace the defaults
+(default NULL).}
 
-\item{parameters.U}{A list containing the custom upper bounds for the parameters (default is NULL).}
+\item{parameters.U}{A named list of upper bounds that replace the defaults
+(default NULL).}
 
-\item{map}{A list containing the custom values for the map elements (default is NULL).}
+\item{map}{A named list of TMB map factors, as in \code{\link[=run_acl]{run_acl()}} (default
+NULL, the default fixes).}
 
 \item{M}{Natural mortality rate per model time step used in every fit. The
 default, NULL, uses the natural mortality rate recorded in each replicate
 file by sim_data(). A supplied value must equal the recorded rate unless
 allow_M_mismatch is TRUE. Files without a recorded rate require M.}
 
-\item{ncores}{Integer. Number of CPU cores to use. 1 = sequential (default).
-Uses socket workers on all platforms.
-Use \code{parallel::detectCores()} to see available cores.}
+\item{ncores}{Integer. Number of socket workers, each fitting one
+replicate at a time; 1 (default) fits them one after the other.
+\code{parallel::detectCores()} gives the number of cores.}
 
-\item{train_times}{Number of optimization passes per independent start.}
+\item{train_times}{Positive integer. Number of optimizer passes from each
+start.}
 
-\item{control}{Named nlminb control settings.}
+\item{control}{A named list of nlminb() control settings.}
 
-\item{F_structure}{Fishing-mortality structure. \code{"group_year"} (default)
-retains the age-by-year (ACL) or length-by-year (ALSCL) AR(1) field.
-\code{"year"} uses one shared F per time step with a one-dimensional AR(1)
-density; the unused group correlation is automatically fixed and omitted
-from reports. Other default map rules still apply. Subannual data share F
-per model step, not per calendar year.
-Letter case does not matter.}
+\item{F_structure}{Structure of fishing mortality (F). \code{"group_year"}
+(default) has F by age (ACL) or length bin (ALSCL) and time step, with
+AR(1) deviations over both. \code{"year"} has one F per time step, shared by
+all ages or lengths, with AR(1) deviations over time steps; the unused
+correlation across ages or lengths is fixed and left out of the reports,
+and the other default fixes still apply. With quarterly time steps the
+shared F is one value per quarter. Letter case does not matter.}
 
-\item{polish}{Logical. By default, apply up to five safeguarded Newton steps
-to the selected fit, requiring a positive-definite Hessian, in-bounds
-parameters, a smaller maximum gradient and objective increase at most
-\code{1e-8} (roundoff tolerance). When the gradient is still 0.001 or more
-after these steps, a second pass of up to five steps accepts an objective
-increase within the working precision of the objective,
-\code{sqrt(.Machine$double.eps)} times its size. FALSE skips refinement. Raw optimizer codes
-remain unchanged; inspect \code{optimizer_history}, \code{refinement}, and
-\code{diagnostics} separately. This may change estimates at numerical precision.
-On checked TMB versions, the refinement Hessian shares the sd_cores limit
-when forked processes are selected; other sessions compute it sequentially.
-refinement$hessian_calculations records methods, cores and fallback notes.}
+\item{polish}{Logical. TRUE (default) finishes the selected fit with up to
+five Newton steps, each kept only when the Hessian is positive definite
+and the maximum gradient decreases; FALSE skips them. The Details of
+\code{\link[=run_acl]{run_acl()}} list all conditions under "Starts, bounds and refinement".}
 
-\item{nstarts}{Positive integer; number of independent optimization starts
-per simulated dataset. Defaults to 1, independently of ncores. Starts run
-sequentially within each replicate; ncores controls parallel replicates.}
+\item{nstarts}{Positive integer. Number of independent starts for each
+replicate (default 1, whatever ncores is). The starts of a replicate run
+one after the other; ncores sets how many replicates run at the same
+time.}
 
 \item{allow_M_mismatch}{Logical. FALSE (default) stops when a supplied M
 differs from the natural mortality rate recorded in a replicate file.
@@ -88,7 +90,7 @@ TRUE fits the supplied M, for a study of misspecified natural mortality.}
 \item{structure}{Optional model structures of the fitted model, as in
 \code{\link[=run_acl]{run_acl()}} and \code{\link[=run_alscl]{run_alscl()}}. The default, an empty list, is the
 original structure. The value need not equal the \code{structure} element of
-the parameter list that generated the replicates: a different value
+the parameter list that generated the replicates. A different value
 fits a model with another structure, for example
 \code{list(initial_deviations = "independent")} for data simulated with
 cumulative initial deviations.}
@@ -97,7 +99,9 @@ cumulative initial deviations.}
 The named list of replicate fits or error records returned by sim_model().
 }
 \description{
-Fit simulation replicates with ACL
+Fits ACL to the replicates that \code{\link[=sim_data]{sim_data()}} saved, as
+\code{sim_model(model = "acl")} does; the help of \code{\link[=sim_model]{sim_model()}} describes the
+arguments and the result.
 }
 \examples{
 \donttest{

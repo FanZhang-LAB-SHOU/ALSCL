@@ -53,6 +53,8 @@ Everything on this website works from an installed package. Only examples that c
 
 To read Excel files on R 4.1, install readxl 1.4.5; the [data preparation example](data-preparation.html#import) selects that version automatically. CSV input needs no extra package.
 
+On R 4.1, install the package S7 0.2.2 before ALSCL with `remotes::install_version("S7", "0.2.2")`. ggplot2 needs S7, and the current version of S7 needs R 4.2.
+
 <h2 id="load">3. Load the package and the example data</h2>
 
 ```r
@@ -64,7 +66,7 @@ str(YTF_example[c("data.CatL", "data.wgt", "data.mat")])
 
 Start every session with `library(ALSCL)`. `YTF_example` is a simulated teaching dataset generated with the biological settings of yellowtail flounder (*Limanda ferruginea*, [species page](https://www.fisheries.noaa.gov/species/yellowtail-flounder)) stored in `YTF`. It contains the survey index table `data.CatL`, the weight table `data.wgt` and the maturity table `data.mat`, with one row per length bin.
 
-You should see version 2.5.2 or later, and `23 obs. of 21 variables` for each table, that is 23 length bins and 21 columns, the first for the length-bin labels and one for each year from 2000 to 2019. Nothing is compiled yet; this step only confirms that the installation works.
+You should see version 2.5.3 or later, and `23 obs. of 21 variables` for each table, that is 23 length bins and 21 columns, the first for the length-bin labels and one for each year from 2000 to 2019. Nothing is compiled yet; this step only confirms that the installation works.
 
 If loading the package gives a warning that TMB was built with another Matrix ABI version, the TMB binary does not match the installed Matrix package, and every fit can then fail with `All optimization starts failed` and `NA/NaN`. Run `install.packages(c("Matrix", "TMB"))` and restart R. If the warning remains, compile TMB with `install.packages("TMB", type = "source")` (on macOS this needs the GNU Fortran compiler named in step 2), restart R and load the package again.
 

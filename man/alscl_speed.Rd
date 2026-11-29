@@ -10,17 +10,17 @@ alscl_speed(
 )
 }
 \arguments{
-\item{sd_cores}{\code{"auto"} or a positive integer: the number of cores
-used within one fit to compute standard errors. It also limits Hessian
-workers during optimizer refinement when forked processes are selected
-and the TMB version is checked. Refinement uses at most one worker per
-free fixed effect and stays sequential for one effect or socket sessions.
-The results are
-identical to those of the sequential calculation. Where forked processes
+\item{sd_cores}{\code{"auto"} or a positive integer, the number of cores
+used within one fit to compute standard errors. It also limits the
+Hessian workers of the optimizer refinement when forked processes are
+selected and the TMB version is checked. The refinement uses at most one
+worker per estimated scalar parameter and stays sequential with one such
+parameter or in socket sessions. The results are identical to those of
+the sequential calculation. Where forked processes
 are safe (macOS and Linux outside GUI front-ends), the Hessian of the
 fixed effects (one column per task) and the delta-method variance of
 each ADREPORT quantity are computed in forked processes. Where forking
-is unavailable or discouraged (see \code{\link[parallel]{mclapply}}): on
+is unavailable or discouraged (see \code{\link[parallel]{mclapply}}), on
 Windows, in GUI or embedded front-ends (R.app, RGui, RStudio, Positron)
 and with Apple's Accelerate BLAS, the delta method runs on socket workers
 when it would take more than about 3 seconds, and the Hessian is computed
@@ -46,14 +46,14 @@ Parallel standard errors are enabled for checked TMB versions 1.9.21 and
 Letter case does not matter.}
 
 \item{framework}{Automatic-differentiation library that TMB compiles the
-model with. \code{"CppAD"} (default) is TMB's default library, used by
-ALSCL 2.0.0 and earlier. Since 2.2.2, optimizer refinement can change
-estimates; parallel standard errors still match sequential calculations
-at the same parameters. This is not a cross-version identity guarantee.
-\code{"TMBad"} evaluates the Laplace approximation and its gradient
-several times faster, but results are not identical: in the tests in
-\url{https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md}, estimates differed by up to 2e-11 (relative) when
-5 fixed effects were estimated and by up to 3e-8 when 10 were estimated.
+model with. \code{"CppAD"} (default) is the default library of TMB, and
+with it parallel standard errors match the sequential calculation at the
+same parameters. \code{"TMBad"} evaluates the Laplace approximation and
+its gradient several times faster, but the results are not identical. In
+the tests in
+\url{https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md},
+estimates differed by up to 2 x 10^-11 (relative) when 5 scalar
+parameters were estimated and by up to 3 x 10^-8 when 10 were estimated.
 A change takes effect at the next fit, which compiles the model once for
 each library.
 Letter case does not matter.}

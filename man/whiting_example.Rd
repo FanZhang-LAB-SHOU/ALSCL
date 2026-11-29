@@ -45,10 +45,8 @@ source of each setting, download dates, citations and licence.}
 }
 \source{
 ICES Database of Trawl Surveys (DATRAS), extraction 12 November
-2026 of the North Sea International Bottom Trawl Survey (NS-IBTS), quarter
-\enumerate{
-\item ICES, Copenhagen, Denmark. \url{https://datras.ices.dk}
-}
+2026 of the North Sea International Bottom Trawl Survey (NS-IBTS), quarter 1.
+ICES, Copenhagen, Denmark. \url{https://datras.ices.dk}
 
 ICES Stock Assessment Database. Copenhagen, Denmark. ICES. Accessed 13
 November 2026. \url{https://standardgraphs.ices.dk}
@@ -79,29 +77,40 @@ the International Council for the Exploration of the Sea (ICES), and the
 results of that assessment. These are observations, not simulated data.
 }
 \details{
-\strong{How the index was built.} Hauls of quarter 1 in IBTS roundfish areas 1
-to 7 made with the GOV (Grande Ouverture Verticale) bottom trawl. Catch per
+\subsection{How the index was built}{
+
+The index uses the hauls of quarter 1 in IBTS roundfish areas 1 to 7 made
+with the GOV (Grande Ouverture Verticale) bottom trawl. Catch per
 unit effort by 1-cm length class of each haul, with zero for hauls without
 whiting, was averaged within each ICES statistical rectangle and then
 across rectangles. The index is a plain mean of the hauls; it is not the
 model-based index that the ICES assessment uses.
+}
 
-\strong{Limits of the data.} One survey in one quarter. The DATRAS product lacks
+\subsection{Limits of the data}{
+
+The index comes from one survey in one quarter. The DATRAS product lacks
 63 of the 398 valid hauls of 2009 and 56 of the 389 valid hauls of 2012
 (\code{survey_coverage$hauls_missing}); the index of these years is built from
 the remaining hauls. The survey started to change to a new trawl in 2025,
 and the index of 2025 and 2026 does not separate the hauls made with it
 (see \code{provenance$gear}). Weight and maturity at length are one curve each
 for all years.
+}
 
-\strong{Settings.} M, survey catchability and cv_len are fixed inputs, chosen as
+\subsection{Settings}{
+
+M, survey catchability and cv_len are fixed inputs, chosen as
 recorded in \code{provenance$settings}: M from the maximum age read (Then et al.
 2015), the number of age classes from M, cv_len from the age readings, and
 a logistic survey catchability that is an assumption. The survey index does
 not inform the level of M or of survey catchability. The growth parameters
 in \code{fit_config} are starting values; Linf, k and t0 are estimated.
+}
 
-\strong{Age readings.} Otoliths are collected by length class, so the aged fish
+\subsection{Age readings}{
+
+Otoliths are collected by length class, so the aged fish
 are not a random sample of the catch and a plain mean of their lengths at
 age is biased towards large fish. For each year, the proportion at age
 among the fish aged in each 1-cm class (an age-length key) was multiplied
@@ -112,17 +121,22 @@ the quantity that \code{length_at_age(fit, "survey")} returns for a fit.
 years of a period with at least 5 aged fish of the age. Ages follow the
 ICES convention, in which age 1 is reached in the first quarter 1 after the
 year of hatching.
+}
 
-\strong{ICES tables.} \code{ices$M} and \code{ices$maturity} are the input tables of the
+\subsection{ICES tables}{
+
+\code{ices$M} and \code{ices$maturity} are the input tables of the
 assessment of whiting in Subarea 4 and Division 7.d (ICES 2026), with ages
 6 and older in one group; \code{ices$assessment} is the summary of that
 assessment. \code{ices$M} (1983 to 2022) and \code{ices$maturity} (1991 to 2021)
 were checked against Tables 22.15 and 22.14 of the whiting section of the
-report (ICES 2026) and equal them in every cell. The assessment uses catch data and several surveys, so it is an
-external comparison and not a true value.
+report (ICES 2026) and equal them in every cell. The assessment uses catch
+data and several surveys, so it is an external comparison and not a true
+value.
 
 The script \code{data-raw/whiting_example.R} builds the object from the files in
 \verb{data-raw/whiting_example/}.
+}
 }
 \examples{
 data(whiting_example)
@@ -131,7 +145,8 @@ whiting_example$fit_args[c("rec.age", "nage", "M", "sel_L50", "sel_L95")]
 subset(whiting_example$age_readings$length_at_age, period == "1983-2026")
 check_alscl_data(whiting_example, "alscl")$summary
 
-# A short series for a quick fit: the first 20 years, same settings
+# A short series for a quicker fit, the first 20 years with the same
+# settings
 short <- whiting_example
 for (tab in c("data.CatL", "data.wgt", "data.mat"))
   short[[tab]] <- short[[tab]][, 1:21]
@@ -147,7 +162,7 @@ fit$diagnostics$numerical_ok
 Then, A. Y., Hoenig, J. M., Hall, N. G. and Hewitt, D. A.
 (2015). Evaluating the predictive performance of empirical estimators of
 natural mortality rate using information on over 200 fish species. ICES
-Journal of Marine Science 72, 82--92. \doi{10.1093/icesjms/fsu136}.
+Journal of Marine Science 72, 82-92. \doi{10.1093/icesjms/fsu136}.
 }
 \seealso{
 \link{YTF_example} for simulated data with known truth;

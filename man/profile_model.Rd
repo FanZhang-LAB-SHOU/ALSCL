@@ -13,42 +13,51 @@ profile_model(
 )
 }
 \arguments{
-\item{fit}{A fitted model retaining its recipe and final opt$par.}
+\item{fit}{A fitted model that keeps its recipe and its final opt$par.}
 
-\item{parameter}{One internal parameter name in names(fit$opt$par), for example
-"log_Linf". Fixed parameters and random-effect vectors are not supported.
+\item{parameter}{One parameter name from names(fit$opt$par), as spelled in
+the code, for example "log_Linf". Fixed parameters and random-effect
+vectors cannot be profiled.
 Letter case does not matter.}
 
 \item{values}{A nonempty vector of distinct finite grid values.}
 
-\item{scale}{Scale of values. "natural" uses exp for log_* and mean_log_\emph{,
-plogis for logit_} parameters and identity for t0. Parameter names always
+\item{scale}{Scale of values. "natural" uses exp for \verb{log_*} and \verb{mean_log_*},
+plogis for \verb{logit_*} parameters and identity for t0. Parameter names always
 remain the internal names. "internal" uses optimizer coordinates directly.
 Letter case does not matter.}
 
-\item{ncores}{Maximum independent socket workers. Inner fitting and standard
-errors use one worker, retaining the original number of starts.}
+\item{ncores}{Integer. Maximum number of socket workers, each fitting one
+grid value. Each of these fits computes its standard errors with one
+worker and keeps the number of starts of the original fit.}
 }
 \value{
 A list with parameter, scale, grid (including objective, delta_nll,
-numerical diagnostics, warnings and errors), named portable fits and settings.
+numerical diagnostics, warnings and errors), the named fits without
+their TMB objects,
+settings, reference_objective (the objective of the original fit),
+reference_numerical_ok (the numerical checks of the original fit),
+elapsed (seconds), model and workers.
 delta_nll is relative to the original fit; negative values are not clipped.
 workers is the number of socket workers that were used.
 }
 \description{
-Fix one scalar at each grid value and refit the remaining free parameters and
-random effects. External inputs such as M or survey catchability must instead
-be investigated with fit_scenarios().
+Computes a likelihood profile. One estimated scalar parameter is fixed at
+each value of a grid, and the other estimated parameters and the random
+effects are refitted; the change of the objective shows how well the data
+determine that parameter. Inputs such as M or survey catchability are not
+parameters; study them with \code{\link[=fit_scenarios]{fit_scenarios()}}.
 }
 \details{
-At least one other free scalar must remain, as required by the fitting
-core. Grid values must satisfy the original optimizer bounds. Other free
-scalar starts are initialized at the fitted optimum; fixed parameters and
-named NULL map releases are preserved. A delta_nll below -1e-6 triggers a
-warning to recheck the original fit; tiny negative differences can reflect
-roundoff. Check the grid fit's numerical status as well. The profile is
-conditional on the model and fixed-parameter settings. No confidence intervals or chi-square
-cutoffs are inferred, and failed numerical screens remain visible.
+At least one other scalar parameter must be estimated. Grid
+values must lie within the optimizer bounds of the original fit. The
+other estimated parameters start from the fitted optimum, and fixed
+parameters and named NULL releases of the map are kept. A delta_nll
+below -1 x 10^-6 gives a warning to check the original fit; very small
+negative differences can come from roundoff. Check the numerical checks
+of each grid fit as well. The profile is conditional on the model and on
+the fixed parameters. It gives no confidence interval or chi-square
+cutoff, and grid fits that fail the numerical checks stay in grid.
 }
 \examples{
 \donttest{

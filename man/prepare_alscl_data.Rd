@@ -15,11 +15,12 @@ prepare_alscl_data(
 )
 }
 \arguments{
-\item{data.CatL}{Survey table, or a named list containing all three tables.}
+\item{data.CatL}{The survey index table, or a named list containing all
+three tables.}
 
-\item{data.wgt}{Weight-at-length table.}
+\item{data.wgt}{The weight table (weight at length).}
 
-\item{data.mat}{Maturity-at-length table.}
+\item{data.mat}{The maturity table (proportion mature at length).}
 
 \item{file}{CSV directory or Excel workbook when format is not "tables".}
 
@@ -32,30 +33,36 @@ number, a matrix by age and time step or, for ALSCL, a vector by length;
 survey_q can be a vector by length or a matrix by length and time step;
 survey_q_age is an optional survey catchability multiplier by age. See
 \code{\link[=run_alscl]{run_alscl()}} for these forms. Keep the three tables outside this list.
-The ALSCL-only arguments len_lower and len_upper are deprecated: they
-cannot change a fit, ACL fits ignore them, and they will be removed.}
+The ALSCL arguments len_lower and len_upper are deprecated; they cannot
+change a fit, ACL fits ignore them, and they will be removed. A setting
+that only one model takes (bounds for ACL, t0_lower for ALSCL) can be
+kept here. A fit of the other model leaves it out with a message that
+names it, so the bundle works for both models.}
 
 \item{fit_config}{Optional named list with acl and/or alscl model-specific
 settings. A model without an entry uses the shared fit_args only.}
 }
 \value{
-A structured input list with the three tables, fit_args and optional
-fit_config. It can be saved with saveRDS() and reused in either model.
+An input bundle with the three tables, fit_args and optional
+fit_config. It can be saved with saveRDS() and used with either model.
 }
 \description{
-Construct a bundle accepted directly by \code{\link[=run_acl]{run_acl()}} and \code{\link[=run_alscl]{run_alscl()}}. The
-constructor checks table alignment and values without compiling or fitting.
-Supply biological inputs explicitly in fit_args; no stock biology, time step
-or parameter map is inferred from a file. Run \code{\link[=check_alscl_data]{check_alscl_data()}} to validate
-the complete configuration for a particular model before fitting.
+Builds an input bundle, the named list that \code{\link[=run_acl]{run_acl()}} and \code{\link[=run_alscl]{run_alscl()}}
+take as their first argument, from the three survey tables and the
+fitting settings. The tables are checked for alignment and values without
+compiling or fitting. Supply the biological settings in fit_args; no stock
+biology, time step or map is read from a file. Run \code{\link[=check_alscl_data]{check_alscl_data()}}
+to check the complete input bundle for a model before fitting.
 }
 \details{
-Settings follow the ordinary bundle precedence: shared fit_args,
-selected fit_config, then explicit arguments to run_acl/run_alscl. List-valued
-overrides replace complete lists. Named NULL map releases are preserved.
-Zeros remain zeros; the model's zero_action decides whether to exclude or
-reject them. Missing survey periods must be explicit columns with complete
-weights and maturity. This constructor never fills or reorders periods.
+Settings are taken in this order, each replacing the one
+before: the shared fit_args, the fit_config of the model, then the
+arguments of the call to run_acl() or run_alscl(). A list given in the
+call replaces the whole stored list, and named NULL releases in a map
+are kept. Zeros stay zeros; the zero_action of the fit decides whether
+they are left out or rejected. Time steps without survey data must be
+columns of their own, with complete weights and maturity. The function
+never fills in or reorders time steps.
 
 Only the three tables, fit_args and fit_config are fitting settings. A
 fitting argument stored at the top level of the returned list, for example

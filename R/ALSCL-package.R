@@ -1,6 +1,6 @@
 #' @description
 #' ALSCL fits two stock assessment models to survey abundance indices at
-#' length with Template Model Builder (TMB): the age-structured
+#' length with Template Model Builder (TMB), the age-structured
 #' catch-at-length model (ACL) and the age- and length-structured
 #' statistical catch-at-length model (ALSCL) of Zhang and Cadigan (2022). It
 #' estimates recruitment, fishing mortality and stock size over time, and

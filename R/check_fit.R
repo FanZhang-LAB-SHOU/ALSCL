@@ -1,6 +1,13 @@
 #' Extract observation residuals from an assessment fit
 #'
-#' @param object A fitted ACL or ALSCL result, including a portable saved result.
+#' Returns the residuals of the survey index of a fit (observed minus fitted
+#' log index, raw or divided by the fitted observation standard deviation)
+#' with the time step and length bin of every observation, as residuals()
+#' does for other model fits in R. [check_fit()] and [plot_residuals()] look
+#' for patterns in them.
+#'
+#' @param object A fitted ACL or ALSCL result, including a saved fit read
+#'   with [read_assessment()].
 #' @param type `"log"` returns observed minus fitted log index; `"standardized"`
 #'   divides this difference by the fitted observation standard deviation.
 #'   Letter case does not matter.
@@ -9,10 +16,11 @@
 #'   sd_log, included and residual. Zero and missing observations are excluded
 #'   from the likelihood and have NA residuals. Rows are ordered by time, then
 #'   length. The original observations are retained, including zeros.
-#' @details These are conditional residuals evaluated at the fitted latent
-#'   effects. Standardizing does not make them independent or provide calibrated
-#'   model tests. Observation SD is on the log scale. A live TMB object is not
-#'   required when observations and reports were retained in the saved result.
+#' @details These are conditional residuals, evaluated at the fitted random
+#'   effects. Standardized residuals are not independent and are not a
+#'   calibrated test of the model. The observation standard deviation is on
+#'   the log scale. A saved fit that keeps its observations and report needs
+#'   no TMB object.
 #'
 #'   Standardized conditional residuals do not have unit standard deviation
 #'   when the model is correct. The fitted random effects absorb part of the
@@ -88,18 +96,25 @@ residuals.alscl_fit <- function(object, type = c("log", "standardized"), ...) {
 
 #' Check patterns in the conditional residuals of the survey index
 #'
+#' Computes the correlations between the standardized residuals of each
+#' length bin at lags of one to `max_lag` time steps, and draws a heat map of
+#' the residuals, the lag correlations and a normal quantile-quantile plot.
+#' Use it to look for patterns over time and length that the model does not
+#' reproduce.
+#'
 #' @param fit A fitted ACL or ALSCL result.
 #' @param max_lag Positive integer. Maximum lag in model time steps.
 #' @return A list containing standardized `residuals`, `lag_correlations`,
 #'   pooled `qq_data`, `plots` (heatmap, lag, qq), `time_step` and interpretation
-#'   notes. Each length/lag pair reports the number of available observed pairs,
+#'   notes. Each pair of length bin and lag reports the number of observed pairs,
 #'   correlation and status. Fewer than three pairs or constant paired values
 #'   yield NA, not an artificial zero correlation.
-#' @details Missing periods are never compressed: lag one means one model step,
-#'   including for quarterly data. Correlations use observations separated by
-#'   the requested actual time lag. These descriptive checks use fitted latent
-#'   effects and are not independent residual tests, simulation envelopes or
-#'   evidence of model adequacy. The plots follow the settings of
+#' @details Time steps without observations are kept, so lag one is always
+#'   one time step, also for quarterly data, and correlations use
+#'   observations separated by the requested time lag. The checks are
+#'   descriptive. They use the fitted random effects, so they are not
+#'   independent residual tests, and they do not show that the model is
+#'   adequate. The plots follow the settings of
 #'   [acl_theme_set()]; the heat map never shows grid lines. Their titles are
 #'   the title keys check_residuals, check_lag and check_qq, which
 #'   `acl_theme_set(titles = )` changes or removes;
@@ -109,8 +124,9 @@ residuals.alscl_fit <- function(object, type = c("log", "standardized"), ...) {
 #'   residuals divided by the fitted observation standard deviation (SD)
 #'   against standard normal quantiles, with the line of equality as the
 #'   reference. This reference is not the distribution of the residuals under
-#'   a correct model: the fitted random effects absorb part of the observation
-#'   error, so the points of a correctly specified model have a slope below
+#'   a correct model, because the fitted random effects absorb part of the
+#'   observation error, so the points of a correctly specified model have a
+#'   slope below
 #'   one (0.91 to 0.96 in simulation tests with the package examples) and lie
 #'   inside the line at both tails. Read curvature and asymmetry of the
 #'   points, not their distance from the line, as signs of skewness or heavy

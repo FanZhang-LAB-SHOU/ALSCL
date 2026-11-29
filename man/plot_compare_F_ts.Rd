@@ -20,28 +20,30 @@ plot_compare_F_ts(
 )
 }
 \arguments{
-\item{model1}{First model result (reference).}
+\item{model1}{The first fit, from \code{run_acl} or \code{run_alscl} (the
+reference).}
 
-\item{model2}{Second model result (alternative).}
+\item{model2}{The second fit (the alternative).}
 
-\item{model1_name, model2_name}{Character. Labels. Auto-detected if NULL.}
+\item{model1_name, model2_name}{Character. Labels of the two fits; NULL
+takes them from the model types.}
 
-\item{method}{Character. How to summarize F across groups in each model
-time step.
-\code{"apical"} (default): maximum F across groups.
-\code{"mean"}: unweighted arithmetic mean across groups.
+\item{method}{Character. How F is summarized over the groups of each time
+step: \code{"apical"} (default), the maximum, or \code{"mean"}, the
+unweighted arithmetic mean.
 Letter case does not matter.}
 
-\item{colors}{Character vector of 2 colors, named by model or in model
-order. NULL = use global theme. A vector with fewer than two colors gives
-a warning and the global setting is used.}
+\item{colors}{Character vector of two colors, named by model or in model
+order. NULL uses the global compare_colors setting. A vector with fewer
+than two colors gives a warning, and the global setting is used.}
 
-\item{linetypes}{Character vector of 2 linetypes, with the same rules as
-\code{colors}. NULL = use global theme.}
+\item{linetypes}{Character vector of two line types, with the same rules
+as \code{colors}. NULL uses the global compare_linetypes setting.}
 
-\item{line_size}{Numeric or NULL. Line width; NULL uses the global compare_line_size.}
+\item{line_size}{Numeric or NULL. Line width; NULL uses the global
+compare_line_size setting.}
 
-\item{...}{The former argument name linewidth, accepted with a warning.}
+\item{...}{The deprecated argument name linewidth, accepted with a warning.}
 
 \item{point_size}{Numeric or NULL. Point size. NULL inherits the comparison
 point-size override, if set, or the global point_size setting.}
@@ -72,10 +74,11 @@ A ggplot object. With the global y_zero setting (TRUE under the
 default style) the y axis starts at zero.
 }
 \description{
-One summary value of the fishing mortality rate (F) per model time step for
-each fit, on the same axes. Quarterly fits stay quarterly; nothing is
-annualized. The y-axis label gives the time basis of the rate and the
-caption states the groups that each summary covers.
+Plots one summary of the fishing mortality rate (F) per time step for each
+of two fits, on the same axes. F stays a rate per time step, so quarterly
+fits are not converted to annual rates. The y-axis label gives the time
+basis of the rate, and the caption states the groups that each summary
+covers.
 }
 \examples{
 \donttest{

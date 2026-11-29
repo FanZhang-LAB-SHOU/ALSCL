@@ -41,21 +41,21 @@ utils::globalVariables(c("median_re", "low_re", "high_re", "Quantity", "Paramete
 #'   band. Default `c(0.1, 0.9)`, the 10th and 90th percentiles across
 #'   replicates.
 #' @param line_size Numeric or NULL. NULL inherits the global line_size setting.
-#' @param line_color Character or NULL. Colour of the median line and points;
+#' @param line_color Character or NULL. Color of the median line and points;
 #'   NULL inherits the global line_color setting.
-#' @param se_color Character or NULL. Colour of the band; NULL inherits the
+#' @param se_color Character or NULL. Color of the band; NULL inherits the
 #'   global se_color setting.
 #' @param se_alpha Numeric or NULL. Opacity of the band; NULL inherits the
 #'   global se_alpha setting.
 #' @param point_size Numeric or NULL. Size of the median of a parameter; NULL
 #'   inherits the global point_size setting.
-#' @param facet_ncol Numeric or NULL. Number of columns of the time-series
+#' @param facet_ncol Integer or NULL. Number of columns of the time-series
 #'   panels. NULL chooses it from the number of panels.
 #' @param facet_scales Character. Scales of the time-series panels: "fixed",
 #'   "free", "free_x" or "free_y". Default is "free_y".
 #'   Letter case does not matter.
-#' @param return_data Logical. Whether to return the plotted data with the
-#'   plot. Default is FALSE.
+#' @param return_data Logical. TRUE returns the plotted data with the plot.
+#'   Default FALSE.
 #' @inheritParams plot_SSB
 #' @return A ggplot object (a patchwork for `what = "both"`), or a list with
 #'   `plot`, `series` and `parameters` (the plotted medians and percentiles,
@@ -64,8 +64,11 @@ utils::globalVariables(c("median_re", "low_re", "high_re", "Quantity", "Paramete
 #'   percent; the truth of each replicate is described in [self_test()].
 #'   Refits that fail the numerical checks are not drawn; the subtitle gives
 #'   the number of refits drawn. Parameters are on the natural scale of
-#'   [extract_parameters()] and keep its names. A parameter whose truth is zero
-#'   has no relative error and is not drawn.
+#'   [extract_parameters()]. The plot labels them in words, for example
+#'   "Median recruitment". With `return_data = TRUE` the column `parameter`
+#'   of `parameters` holds the name used in code, for example "mean_log_R",
+#'   and the column `Parameter` the label of the plot. A parameter whose
+#'   truth is zero has no relative error and is not drawn.
 #'
 #'   The title uses the theme key `self_test`; the axis labels use
 #'   `xlab$year` and `ylab$relative_error`.

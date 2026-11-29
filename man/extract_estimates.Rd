@@ -12,13 +12,15 @@ extract_estimates(
 )
 }
 \arguments{
-\item{fit}{A fitted ACL or ALSCL result, including a portable saved result.}
+\item{fit}{A fitted ACL or ALSCL result, including a saved fit read with
+\code{\link[=read_assessment]{read_assessment()}}.}
 
 \item{quantities}{Character vector of reported population quantities. F resolves
-to age-specific F for ACL and length-specific FL for ALSCL. Supported outputs
-include SSB, Rec, B, N, CN, CB, NA, NL, BA, BL, SBA, SBL, CNA, CNL, CBA,
-CBL, F, FL, FA and the joint NLA/BLA/SBLA/CNLA/CBLA arrays when reported.
-Numbers at age can be requested as N_at_age, an alias of NA: a table with
+to age-specific F for ACL and length-specific FL for ALSCL. Both models
+report SSB, Rec, B, N, CN, NA, NL, BL, SBL, CNA and F. ALSCL also
+reports CB, BA, SBA, CNL, CBA, CBL, FL, FA and the joint arrays NLA, BLA,
+SBLA, CNLA and CBLA; asking an ACL fit for these is an error.
+Numbers at age can be requested as N_at_age, an alias of NA. A table with
 the label "NA" loses that label when it is written to a CSV file and read
 back with the default settings of \code{read.csv()}, which read "NA" as a
 missing value (use N_at_age, or \code{na.strings = ""} when reading).
@@ -31,23 +33,26 @@ on the reported scale, strictly between zero and one.}
 
 \item{interval}{Form of the interval. \code{"lognormal"} (default) is
 \verb{exp(log(estimate) +/- z * SE / estimate)}, as in the plots of the
-package and in \code{\link[=self_test]{self_test()}}. \code{"wald"} is \verb{estimate +/- z * SE}, the
-default before version 2.5.0, and gives the former bounds.
+package and in \code{\link[=self_test]{self_test()}}. \code{"wald"} is \verb{estimate +/- z * SE}.
 Letter case does not matter.}
 }
 \value{
 A long data frame with quantity, report_name, year, age, length,
 length_label, estimate, std_error, conf_low, conf_high, numerical_ok and
-extrapolated. Unavailable SEs remain NA. No averaging of F or annualization
-is performed. numerical_ok is the numerical screen of the fit, the same
-verdict that summary() reports. extrapolated is TRUE for rows that are
-predictions of the model rather than estimates that the survey informs:
-rows that depend on the fishing mortality rate (F) of the terminal
-period, and every row after the last period with a survey observation
-(see Details).
+extrapolated. Unavailable standard errors stay NA, and F is neither
+averaged nor converted to an annual rate. numerical_ok is the verdict of
+the numerical checks of the fit, the same that summary() reports.
+extrapolated is TRUE for rows that are predictions of the model rather
+than estimates that the survey informs, namely rows that depend on the
+fishing mortality rate (F) of the last time step and every row after the
+last time step with a survey observation (see Details).
 }
 \description{
-Extract population estimates with explicit time and group coordinates
+Returns the estimated population quantities of a fit (spawning stock
+biomass, recruitment, biomass, abundance, catch and fishing mortality, in
+total, at age or at length) as one long table with the time step, age and
+length of every row, standard errors and confidence intervals. Use it to
+report, tabulate or plot the estimates outside the package.
 }
 \details{
 Estimates come from report. Complete finite nonnegative standard errors
@@ -56,30 +61,31 @@ remains NA, and so do its interval bounds. Lognormal intervals of a
 positive estimate stay positive. An estimate of zero, or one whose
 lognormal upper bound overflows, keeps the Wald bounds with the lower
 bound stopped at zero, and a negative estimate keeps the Wald bounds.
-Wald intervals are not truncated at zero. FA uses source ages
-and source periods of the cohort-survival interval, not destination labels.
+Wald intervals are not truncated at zero. FA is labelled with the age
+and time step at the start of the survival interval of the cohort, not
+at its end.
 
-No observation informs F in the terminal period. The survey index of a
-period measures abundance at the start of that period, and abundance at
-the start of a period depends on F in earlier periods only. The reported
-terminal-period F (F and FL) is therefore the first-order autoregressive
-(AR(1)) prediction from the preceding period, and its standard error
-reflects the F process, not data. Terminal-period catch in number (CN,
-CNA, CNL, CNLA) and catch in weight (CB, CBA, CBL, CBLA) are the product of
-an abundance that the data inform and this predicted F. These rows have
-extrapolated = TRUE, as do the terminal-period rows of ALSCL F at age
-(FA). When the last periods have no positive survey observation, F and
-catch are predictions from the last period with an observation onwards,
-and every other quantity (SSB, B, N, Rec and the quantities at age and at
-length) is a prediction in the periods after it; all these rows have
-extrapolated = TRUE.
+No observation informs F in the last time step. The survey index of a
+time step measures abundance at its start, which depends on F in earlier
+time steps only. The reported F of the last time step (F and FL) is
+therefore the first-order autoregressive (AR(1)) prediction from the
+time step before, and its standard error reflects the F process, not
+data. Catch in number (CN, CNA, CNL, CNLA) and catch in weight (CB, CBA,
+CBL, CBLA) of the last time step are the product of an abundance that
+the data inform and this predicted F. These rows have
+extrapolated = TRUE, as do the rows of ALSCL F at age (FA) of the last
+time step. When the last time steps have no positive survey observation,
+F and catch are predictions from the last time step with an observation
+onwards, and every other quantity (SSB, B, N, Rec and the quantities at
+age and at length) is a prediction in the time steps after it; all
+these rows have extrapolated = TRUE.
 
-For ALSCL, FA covers every age, including the plus group, and every
-period. The fitted report (\code{fit$report$FA}) holds the ages before
-the plus group and the periods before the last, with standard errors; the
-other cells are computed from the reported numbers at length and age and
-total mortality at length by the same formula, and their standard errors
-are NA.
+For ALSCL, FA covers every age, including the plus group, and every time
+step. The fitted report (\code{fit$report$FA}) holds the ages before
+the plus group and the time steps before the last, with standard errors.
+The other cells are computed by the same formula from the reported
+numbers at length and age and total mortality at length, and their
+standard errors are NA.
 }
 \examples{
 \donttest{

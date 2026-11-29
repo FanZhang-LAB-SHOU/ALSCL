@@ -5,7 +5,7 @@ On this page you see every scalar parameter of both models, its transformation t
 | ACL key | ALSCL key | Transform to natural scale | Meaning |
 |---|---|---|---|
 | `log_init_Z` | `log_init_Z` | exp |Total mortality parameter used to construct the initial age structure|
-| `log_std_log_N0` | `log_sigma_log_N0` | exp |SD of independent log-number increments between initial age classes|
+| `log_std_log_N0` | `log_sigma_log_N0` | exp |Standard deviation of the deviations of initial log numbers at age|
 | `mean_log_R` | `mean_log_R` | exp |Log recruitment process mean; exp gives its natural-scale median|
 | `log_std_log_R` | `log_sigma_log_R` | exp |Marginal SD of log recruitment deviations|
 | `logit_log_R` | `logit_log_R` | plogis; 2 * plogis - 1 with `correlation_range = "symmetric"` |Recruitment correlation, between 0 and 1 by default and between -1 and 1 with the symmetric range|
@@ -18,7 +18,7 @@ On this page you see every scalar parameter of both models, its transformation t
 | `t0` | `log_t0` |Identity (ACL); `t0_lower` + exp (ALSCL)|Age at length zero, t0, of the von Bertalanffy curve; in ALSCL it lies above `t0_lower`, which is 0 by default, so it is positive unless you set a negative `t0_lower`|
 | `log_cv_len` | `log_cv_len` | exp |Coefficient of variation of length among fish of the same age|
 | none | `log_cv_grow` | exp |Coefficient of variation of growth increments|
-| `log_std_index` | `log_sigma_index` | exp |Standard deviation of the log survey index|
+| `log_std_index` | `log_sigma_index` | exp |Standard deviation of the observation error (log scale)|
 
 <h2 id="inspect">1. Inspect a preset</h2>
 
@@ -36,7 +36,7 @@ p$parameters.U$log_sigma_index <- log(0.5)
 fixed_index <- list(log_sigma_index = factor(NA))
 ```
 
-`create_parameters()` returns the three lists for the model and preset. A changed start or bound leaves the parameter free; only a `map` entry such as `fixed_index` fixes it. The random effects `dev_log_R`, `dev_log_F` and `dev_log_N0` have no key above. [Choose the fitting settings](fitting-controls.html#correlation-range) explains `correlation_range` and `t0_lower`. `create_parameters(model_type = "acl", bounds = "wide")` returns the ACL lists with the ALSCL bounds of five parameters ([Choose the fitting settings](fitting-controls.html#starts)). In ALSCL with the original structure, `Linf` and `k` set the growth increment at length, and the standard deviations of the F and recruitment processes are marginal standard deviations in both models; [Model principles](model-theory.html#paper-differences) explains both.
+`create_parameters()` returns the three lists for the model and preset. A changed start or bound does not change whether a parameter is estimated; a `map` entry such as `fixed_index` fixes it. The random effects `dev_log_R`, `dev_log_F` and `dev_log_N0` have no key above. [Choose the fitting settings](fitting-controls.html#correlation-range) explains `correlation_range` and `t0_lower`. `create_parameters(model_type = "acl", bounds = "wide")` returns the ACL lists with the ALSCL bounds of five parameters ([Choose the fitting settings](fitting-controls.html#starts)). In ALSCL with the original structure, `Linf` and `k` set the growth increment at length, and the standard deviations of the F and recruitment processes are marginal standard deviations in both models; [Model principles](model-theory.html#paper-differences) explains both.
 
 <h2 id="next">What next</h2>
 

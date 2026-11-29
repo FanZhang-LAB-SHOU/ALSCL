@@ -1,14 +1,25 @@
 #' Diagnose a fitted assessment model
-#' @param data.CatL Length labels followed by time columns.
-#' @param model_result A fitted model result.
+#'
+#' Prints the numerical checks of a fit and returns a table of statistics of
+#' the fit to the survey index together with the checks. Use it as the first
+#' look at a new fit, before the estimates.
+#'
+#' @param data.CatL The survey index table that was fitted, with length
+#'   labels followed by time columns.
+#' @param model_result A fit from \code{run_acl} or \code{run_alscl}.
 #' @param x A table returned by \code{diagnose_model()}.
 #' @param digits Number of significant digits of the printed values.
 #' @param ... Not used.
-#' @return A data frame with the columns Metric and Value: the fit statistics
+#' @return A data frame with the columns Metric and Value, holding the fit statistics
 #'   of [diagnostic_metrics()] followed by the numerical checks. Value is
 #'   numeric; a check that is TRUE or FALSE has the value 1 or 0 and is
 #'   printed as TRUE or FALSE. The table prints with values to 4 significant
-#'   digits and a legend of the fit statistics.
+#'   digits and a legend of the fit statistics. Before it returns,
+#'   diagnose_model() prints the optimizer convergence code, the maximum
+#'   absolute gradient, the Hessian check and the bound check, and for fits
+#'   that store diagnostics the numerical checks, the natural-scale boundary
+#'   check, the refinement status and the numbers of parameters at their
+#'   limit in practice and of plausibility notes.
 #' @details The fit statistics compare the observed and the fitted survey
 #'   index at length over the positive observations: MSE and RMSE, the mean
 #'   squared error and its square root; MAE, the mean absolute error; MAD, the
@@ -23,8 +34,8 @@
 #'   The numerical checks are the optimizer convergence code ("Optimizer
 #'   converged" is TRUE for code 0), the maximum absolute gradient, whether a
 #'   parameter is at a bound of the optimizer and whether the Hessian is
-#'   positive definite, reported separately. A successful
-#'   optimizer code alone does not establish reliable statistical inference.
+#'   positive definite, reported separately. An optimizer code of 0 alone
+#'   does not show that the estimates and their standard errors can be used.
 #'   For fits that store them, the numbers of parameters at their limit in
 #'   practice and of plausibility notes are added; see the Details of
 #'   [run_acl()] and \code{model_result$diagnostics}.

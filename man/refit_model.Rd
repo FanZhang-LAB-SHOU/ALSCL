@@ -7,7 +7,8 @@
 refit_model(fit, ...)
 }
 \arguments{
-\item{fit}{An assessment containing a complete recipe, including read_assessment output.}
+\item{fit}{A fit with a complete recipe, including a saved fit read with
+\code{\link[=read_assessment]{read_assessment()}}.}
 
 \item{...}{Named run_acl or run_alscl argument overrides. Lists replace the
 corresponding whole list, and explicit NULL is preserved. Output file writing
@@ -17,20 +18,23 @@ is disabled unless output = TRUE is explicitly requested.}
 A fresh fitted result with a live TMB object and an updated recipe.
 }
 \description{
-Refit a stored assessment with optional argument overrides
+Fits the model again from the recipe stored in a fit, with the same
+inputs and settings unless arguments of the call replace them. Use it to
+rebuild the TMB object of a saved fit or to change one setting, such as
+M, and keep all others.
 }
 \details{
-Recorded framework and standard-error settings are applied during the
-fit and restored afterward. Uses the recorded original starts, not a claim of
-portable executable pointers. Refitting with different software may differ.
-When recorded metadata is available, a change in model- or R-source hashes,
-source revision, or ALSCL, TMB, Matrix or RcppEigen version produces a
-warning before fitting. Missing metadata in older archives remains
-supported. Platform and build information is retained for inspection;
-it does not establish cross-platform numerical equality. A stored map can
-hold a named NULL entry for a parameter that the model does not have,
-which release 2.4.3 accepted and ignored; such an entry is dropped before
-refitting unless map is overridden.
+The recorded framework and standard-error settings are applied
+during the fit and restored afterwards. The refit starts from the
+recorded original starting values, and a refit with other software can
+give other results. When the recipe records them, a change in the hashes
+of the model or R sources, in the source revision or in the version of
+ALSCL, TMB, Matrix or RcppEigen gives a warning before fitting; a recipe
+without these records is accepted. Platform and build information is
+kept for inspection and does not show that results agree across
+platforms. A stored map can hold a named NULL entry for a parameter that
+the model does not have; such an entry is dropped before refitting
+unless map is given in the call.
 }
 \examples{
 \donttest{

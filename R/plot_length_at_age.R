@@ -157,8 +157,8 @@ utils::globalVariables(c("age", "mean_length", "year", "AgeClass", "Series", "Pe
 #' [plot_VB()] shows the mean of the same values over the time steps against
 #' age.
 #'
-#' @param fit A fitted ACL or ALSCL result, including a saved assessment read
-#'   with [read_assessment()].
+#' @param fit A fitted ACL or ALSCL result, including a saved fit read with
+#'   [read_assessment()].
 #' @param observed NULL or a data frame of observed mean length at age from
 #'   age readings, drawn as points. Required columns: `age` (an age class of
 #'   the fit, as in `fit$age`), `mean_length` and `year` (the time step, on
@@ -186,7 +186,7 @@ utils::globalVariables(c("age", "mean_length", "year", "AgeClass", "Series", "Pe
 #' @param line_type Character. Line type. Default is "solid".
 #' @param point_size Numeric or NULL. Size of the observed points; NULL
 #'   inherits the global point_size setting.
-#' @param observed_color Character or NULL. Colour of the observed points with
+#' @param observed_color Character or NULL. Color of the observed points with
 #'   `facet_by = "age"`; NULL inherits the global observed_color setting. With
 #'   `facet_by = "none"` the points take the color of their age class.
 #' @param observed_name Character. Name of the observed points in the legend
@@ -194,10 +194,10 @@ utils::globalVariables(c("age", "mean_length", "year", "AgeClass", "Series", "Pe
 #' @param facet_ncol Integer or NULL. Number of columns of panels. NULL chooses
 #'   it from the number of panels, for example 5 columns for 15 panels and 6
 #'   for 23.
-#' @param facet_scales Character. Scales for facet wrap. Default is "free".
-#'   Letter case does not matter.
-#' @param return_data Logical. Whether to return the plotted data with the
-#'   plot. Default is FALSE.
+#' @param facet_scales Character. Facet scales: "fixed", "free_x", "free_y" or
+#'   "free" (default). Letter case does not matter.
+#' @param return_data Logical. TRUE returns the plotted data with the plot.
+#'   Default FALSE.
 #' @inheritParams plot_SSB
 #' @return A ggplot object, or a list with `plot` and `data` when
 #'   `return_data = TRUE`. `data` has one row per age class and time step:
@@ -206,7 +206,7 @@ utils::globalVariables(c("age", "mean_length", "year", "AgeClass", "Series", "Pe
 #'   come from the estimated numbers by length bin, age class and time step,
 #'   so they change over time with growth, recruitment and mortality at
 #'   length. For an ACL fit they come from the age-length key, which is the
-#'   same in every time step: the lines are then horizontal on the population
+#'   same in every time step, so the lines are horizontal on the population
 #'   basis, and on the survey basis they change only when the supplied survey
 #'   catchability changes over time. Each length bin is represented by its
 #'   midpoint, so the mean of an age class with a large share of its fish in

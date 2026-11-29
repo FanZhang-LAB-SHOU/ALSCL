@@ -2,7 +2,7 @@
 % Please edit documentation in R/sim_data.R
 \name{sim_data}
 \alias{sim_data}
-\title{Simulate Fishery Dynamics}
+\title{Simulate a fish population and its survey}
 \usage{
 sim_data(
   bio_vars,
@@ -20,7 +20,10 @@ sim_data(
 
 \item{sim_year}{Total simulation years; NULL uses params$nyear.}
 
-\item{output_dir}{Directory for saving results (default: current directory).}
+\item{output_dir}{Directory where the replicates are saved; the default
+"." is the working directory. Each replicate is saved as a file
+sim_rep\if{html}{\out{<ID>}}, so the defaults write 97 files (sim_rep4 to sim_rep100)
+into the working directory.}
 
 \item{iter_range}{Distinct nonnegative integer replicate IDs, also used as
 random seeds (default 4:100). Zero is valid. The same IDs can be passed to
@@ -31,31 +34,32 @@ NULL returns the replicate with ID max(iter_range). All requested
 replicates are still saved to output_dir.}
 }
 \value{
-A list containing simulated fishery data for the observation window
-(post-burn-in), including SN_at_len, N_at_len, N_at_age, SSB, etc.
-Matrix dimensions are retained for a one-period observation window.
+A list with the simulated data of the observation window (after
+the burn-in), including SN_at_len, N_at_len, N_at_age and SSB. Matrices
+keep their dimensions also for an observation window of one time step.
 The \code{years} vector starts at \code{params$first.year} and advances by
 \code{growth_step}; burn-in must be an exact number of time steps.
 }
 \description{
-This function simulates fish population dynamics using either an age-based
-(flatfish/krill) or length-based (tuna) operating model. The model type is
-determined automatically from the \code{bio_vars$model_type} field set by
-\code{sim_cal()}.
+Runs the operating model of the package, which simulates the population
+dynamics and the survey of one or more replicates, each with its own
+random seed, and saves each replicate to a file for \code{\link[=sim_model]{sim_model()}}. The
+operating model is age-based (flatfish and krill presets) or
+length-based (tuna preset), as \code{bio_vars$model_type} from
+\code{sim_cal()} sets.
 }
 \details{
-\strong{Age-based pathway} (M7 flatfish, krill): Standard forward-projection
-of \code{N_at_age}, converted to abundance at length using the age-length
-probability matrix (pla). F is age-dependent.
+The age-based operating model projects the numbers at age forward and
+converts them to numbers at length with the probability of length given
+age (pla); F depends on age. The length-based operating model projects
+the numbers by length and age, \code{nla[length, age]}, with the growth
+transition matrix Gij; F depends on length, and the time steps can be
+quarters.
 
-\strong{Length-based pathway} (M6 tuna): Joint length-age abundance
-\code{nla[length, age]} advances over time using growth transition matrix
-Gij. F is
-length-dependent. Supports quarterly (sub-annual) time steps.
-
-Natural mortality and the F_mean process baseline must be finite
-and nonnegative. F_mean scales exponentiated AR(1) log deviations before
-fishing selectivity is applied; it is not the arithmetic mean F.
+Natural mortality and F_mean, the median of the F process, must
+be finite and nonnegative. F_mean scales exponentiated AR(1) log
+deviations before fishing selectivity is applied; it is not the
+arithmetic mean of F.
 Zero total mortality produces zero catch through the continuous Baranov
 limit. Invalid biological arrays are rejected before simulation; a replicate
 with nonfinite output is rejected before its file is written. Age-length
@@ -66,12 +70,13 @@ must be finite and nonnegative. AR(1) coefficients may be negative but must
 lie strictly between -1 and 1. Beverton-Holt alpha and initial recruitment
 may be zero; beta must be positive. These process inputs are checked before
 creating the output directory or drawing random numbers.
-Length geometry is checked against the fitted-model bin convention, and
-available biological-array coordinates must match the parameter list.
-Biological inputs and arrays must agree with params: after changing
-growth, ages, time step, length bins, catchability, weight, maturity or
-selectivity, rerun sim_cal(params). Older biological lists without input
-metadata are accepted when their arrays match the current parameters.
+The length bins are checked against the convention of the fitted
+models, and the coordinates of the biological arrays must match the
+parameter list. The biological inputs and arrays must agree with params,
+so rerun sim_cal(params) after changing growth, ages, time step, length
+bins, catchability, weight, maturity or selectivity. A biological list
+without a record of its inputs is accepted when its arrays match the
+current parameters.
 Process settings (including mortality, recruitment and observation error),
 simulation duration and output controls can change without recalculating
 biology. These checks run before creating files or drawing random numbers.
@@ -91,8 +96,8 @@ combine with either form as in \code{\link[=run_alscl]{run_alscl()}}. After a lo
 as the 80 years of the "flatfish" preset, the initial numbers have
 little effect on the returned years; use burn_in = 0 in
 \code{\link[=initialize_params]{initialize_params()}} to return the first simulated year.
-Survey observations retain true zeros and small positive values; no
-artificial positive floor is applied. Survey biomass equals survey
+Survey observations keep true zeros and small positive values; no
+positive floor is applied. Survey biomass equals survey
 abundance times weight at length. Fitting still treats zeros as missing
 by default (or rejects them with zero_action = "error"); an all-zero survey
 cannot be fitted by the lognormal observation model.

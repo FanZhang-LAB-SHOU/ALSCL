@@ -11,14 +11,18 @@ read_survey_csv(folder)
 }
 \value{
 A named list containing numeric data.CatL, data.wgt and data.mat
-tables. No missing periods, weights or maturity values are imputed.
+tables. Missing time steps, weights and maturity values are not filled
+in.
+The weight and maturity tables must be complete; a missing value there
+is an error.
 }
 \description{
 Read \code{data.CatL.csv}, \code{data.wgt.csv} and \code{data.mat.csv} from one directory.
 Each table has length labels in its first column and numeric time labels
-in the remaining headers. Numeric text and factor labels are converted
-safely; blank cells and \code{NA} denote missing values. Tables retain their
-original row and column order. Biological inputs are supplied separately.
+in the remaining headers. Numbers stored as text or factors are converted
+to numbers, and blank cells and \code{NA} are missing values. The tables keep
+their row and column order. The biological settings are added afterwards
+with \code{\link[=prepare_alscl_data]{prepare_alscl_data()}}.
 }
 \examples{
 # Write the three example tables as CSV files, then read them back
@@ -30,7 +34,7 @@ for (name in c("data.CatL", "data.wgt", "data.mat"))
 tables <- read_survey_csv(folder)
 tables$data.CatL[1:3, 1:4]
 
-# Add the biological inputs and check the configuration before fitting
+# Add the biological settings and check the input bundle before fitting
 x <- prepare_alscl_data(tables, fit_args = YTF_example$fit_args)
 check_alscl_data(x, "acl")$valid
 unlink(folder, recursive = TRUE)

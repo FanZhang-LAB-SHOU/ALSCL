@@ -7,27 +7,31 @@
 generate_map(map = NULL)
 }
 \arguments{
-\item{map}{A list containing the custom values for the map elements (default is NULL).
+\item{map}{A named list of map entries that replace the defaults
+(default NULL). These entries are fixed by default (factor(NA)).
 \itemize{
-\item log_std_log_F: Custom value for log_std_log_F (default is NA).
-\item logit_log_F_y: Custom value for logit_log_F_y (default is NA).
-\item logit_log_F_a: Custom value for logit_log_F_a (default is NA).
-\item t0: Custom value for t0 (default is NA).
-Growth parameters log_vbk and log_Linf are free unless explicitly mapped.
-}}
+\item log_std_log_F
+\item logit_log_F_y
+\item logit_log_F_a
+\item t0
+}
+
+Growth parameters log_vbk and log_Linf are free unless explicitly mapped.}
 }
 \value{
-A list representing the generated map with custom or default values.
+A named list of map factors.
 }
 \description{
-This function generates a map for the stock assessment model with either custom or default values.
-Users can provide custom values for specific map elements, and the function will use the default values for the others.
+Returns the ACL map with the default fixes, merged with the entries of a
+given list, which replace the defaults of the parameters they name. Use
+it to see or extend the default fixes of ACL.
 }
 \details{
-This helper uses ACL defaults and drops named NULL entries from its
-result. When releasing default fixes through run_acl(), pass the named NULL
-list directly as map rather than wrapping it in generate_map(): the fitter
-would otherwise reapply defaults for the removed entries.
+The function uses the ACL defaults and drops named NULL entries
+from its result. To release default fixes in run_acl(), pass the list
+with named NULL entries directly as map, not through generate_map(),
+because the fit would otherwise apply the defaults of the dropped entries
+again.
 }
 \examples{
 # ACL parameters that are fixed by default

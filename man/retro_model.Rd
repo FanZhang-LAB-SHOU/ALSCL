@@ -66,235 +66,184 @@ retro_model(
 )
 }
 \arguments{
-\item{nyear}{Integer. Number of retrospective peels. Default is 5. Each
-successive peel removes peel_step further model time steps. With the
-default peel_step = 1, one peel removes one model time step (one quarter
-for quarterly data).}
+\item{nyear}{Integer. Number of retrospective peels (default 5). Each
+peel removes \code{peel_step} more time steps; with the default
+\code{peel_step = 1}, one peel removes one time step (one quarter for
+quarterly data).}
 
-\item{data.CatL}{Survey abundance indices at length or the same named input bundle used
-by \code{\link[=run_acl]{run_acl()}} or \code{\link[=run_alscl]{run_alscl()}}. For example, \code{retro_acl(x, nyear = 3)}.}
+\item{data.CatL}{An input bundle such as \link{YTF_example}, as used by
+\code{\link[=run_acl]{run_acl()}} and \code{\link[=run_alscl]{run_alscl()}}, or the survey index table, for example
+\code{retro_acl(x, nyear = 3)}.}
 
-\item{data.wgt}{The weight data.}
+\item{data.wgt, data.mat}{The weight and maturity tables, when \code{data.CatL}
+is a table.}
 
-\item{data.mat}{The maturity data.}
+\item{rec.age}{Recruitment age in years.}
 
-\item{rec.age}{The recruitment age.}
+\item{nage}{Number of age classes including the plus group.}
 
-\item{nage}{The number of age classes.}
-
-\item{M}{Natural mortality rate per model time step, in one of the forms
-that \code{\link[=run_acl]{run_acl()}} or \code{\link[=run_alscl]{run_alscl()}} accepts. A matrix by age and time step
-has one column per time step of the complete data; each peel uses the
-columns of the time steps that it keeps. The same holds for survey_q
+\item{M}{Natural mortality rate per time step, in one of the forms that
+\code{\link[=run_acl]{run_acl()}} or \code{\link[=run_alscl]{run_alscl()}} accepts. A matrix by age and time step has
+one column per time step of the complete data, and each peel uses the
+columns of the time steps that it keeps. The same holds for \code{survey_q}
 given as a matrix by length and time step.}
 
-\item{sel_L50}{Length at 50 percent survey catchability. NULL when
-survey_q is supplied.}
+\item{sel_L50, sel_L95}{Lengths at 50 and 95 percent survey catchability;
+NULL when \code{survey_q} is supplied.}
 
-\item{sel_L95}{Length at 95 percent survey catchability. NULL when
-survey_q is supplied.}
-
-\item{model_type}{Character. Model to use: \code{"acl"} (default) or \code{"alscl"}.
+\item{model_type}{Character. Model to fit: \code{"acl"} (default) or \code{"alscl"}.
 Letter case does not matter.}
 
-\item{growth_step}{Time step in years. NULL uses recruitment age when below 1, otherwise 1.}
+\item{growth_step}{Time between consecutive ages in years. NULL uses
+rec.age when it is below 1, and 1 otherwise.}
 
-\item{parameters}{Optional custom starting parameter list.}
+\item{parameters, parameters.L, parameters.U}{Optional starting values and
+lower and upper bounds, as in \code{\link[=run_acl]{run_acl()}}.}
 
-\item{parameters.L}{Optional lower bounds for parameters.}
+\item{map}{Optional TMB map for fixing or tying parameters. Maps for
+dev_log_R and dev_log_F must match the time steps of the complete data,
+and each peel keeps the entries of its earliest time steps, with their
+fixed entries and ties, and drops unused factor levels. F maps are in
+group-by-time column-major order (one group with
+\code{F_structure = "year"}). Other maps, including dev_log_N0 and named NULL
+releases, are used unchanged. Fixed entries or ties of dev_log_R or
+dev_log_F are accepted only when the standard deviation and the
+correlations of that process are fixed too, as in \code{\link[=run_acl]{run_acl()}};
+otherwise the full fit and every peel fail, and the call stops with the
+reason.}
 
-\item{parameters.U}{Optional upper bounds for parameters.}
+\item{len_mid, len_border}{Optional length-bin midpoints and interior
+borders, as in \code{\link[=run_acl]{run_acl()}}.}
 
-\item{map}{Optional TMB map argument for fixing or tying parameters.
-Maps for dev_log_R and dev_log_F must match the complete input time grid.
-Each peel retains the corresponding earliest periods, preserving fixed
-entries and ties and dropping unused factor levels. F maps use group-by-time
-column-major order (one group with F_structure = "year"). Other maps,
-including dev_log_N0 and named NULL releases, are unchanged.}
+\item{len_lower, len_upper}{Deprecated, and will be removed (ALSCL only).
+The first lower bound must be -Inf, the last upper bound Inf and the
+other bounds must match len_border, so these arguments cannot change a
+fit.}
 
-\item{len_mid}{Optional numeric vector of length bin midpoints.}
-
-\item{len_border}{Optional numeric vector of length bin borders.}
-
-\item{len_lower}{Deprecated. Optional lower bin boundaries (ALSCL only). The
-first entry must be -Inf and the remaining entries must match len_border,
-so the argument cannot change a fit. It will be removed.}
-
-\item{len_upper}{Deprecated. Optional upper bin boundaries (ALSCL only). The
-final entry must be Inf and the preceding entries must match len_border,
-so the argument cannot change a fit. It will be removed.}
-
-\item{train_times}{Positive integer. Number of consecutive optimization passes
-per start. Default is 1; nstarts controls the number of independent starts.}
+\item{train_times}{Positive integer. Number of optimizer passes from each
+start (default 1); \code{nstarts} sets the number of independent starts.}
 
 \item{ncores}{Integer. Number of socket workers for the full fit and the
-peels. Default is 1. With more than one worker, the full fit and the peels
-run in one batch; estimates are the same as with one worker. A bundle's
-fitting ncores is ignored: specify this argument explicitly. Each fit runs
-its nstarts sequentially with ncores = 1, avoiding nested fitting workers.}
+peels (default 1). With more than one worker, the full fit and the peels
+run in one batch, and the estimates are the same as with one worker.
+The ncores of a bundle is not used, so give this argument in the call.
+Each fit runs its starts one after the other with one worker, so that
+workers do not start workers.}
 
-\item{silent}{Logical. Suppress progress messages when TRUE. Numerical-screen
-warnings are still reported. Default is FALSE.}
+\item{silent}{Logical. TRUE suppresses the progress messages; warnings of
+the numerical checks are still given. Default FALSE.}
 
-\item{plot}{Logical. If TRUE, include plot in return value. Default is FALSE.
-When no finite estimates are available, return plot = NULL with a warning;
-fit_diagnostics and errors remain available.}
+\item{plot}{Logical. TRUE adds the plot to the result (default FALSE).
+When no fit has finite estimates, \code{plot} is NULL with a warning, and
+\code{fit_diagnostics} and \code{errors} are still returned.}
 
-\item{line_size}{Numeric or NULL. NULL inherits the global line_size setting
-(1 under the default style, 1.5 under classic). While that setting keeps
-the value of the style, facets of more than
-four panels draw thinner lines.}
+\item{line_size, point_size, point_shape, facet_scales, facet_ncol, facet_nrow, title, xlab, ylab, font_family, title_size, axis_title_size, axis_text_size, strip_text_size, legend_text_size, x_breaks, base_theme, title_hjust, rho_digits, rho_position, rho_size}{Settings of the plot returned with \code{plot = TRUE}, described in
+\code{\link[=plot_retro]{plot_retro()}}, which draws the same plot again from the result.}
 
-\item{point_size}{Numeric or NULL. Point size for endpoints; NULL inherits the global point_size setting (default 2.5).}
+\item{F_structure}{Structure of fishing mortality (F). \code{"group_year"}
+(default) has F by age (ACL) or length bin (ALSCL) and time step, with
+AR(1) deviations over both. \code{"year"} has one F per time step, shared by
+all ages or lengths, with AR(1) deviations over time steps; the unused
+correlation across ages or lengths is fixed and left out of the reports,
+and the other default fixes still apply. With quarterly time steps the
+shared F is one value per quarter. Letter case does not matter.}
 
-\item{point_shape}{Numeric. Point shape for endpoints. Default is 21.}
+\item{polish}{Logical. TRUE (default) finishes the selected fit with up to
+five Newton steps, each kept only when the Hessian is positive definite
+and the maximum gradient decreases; FALSE skips them. The Details of
+\code{\link[=run_acl]{run_acl()}} list all conditions under "Starts, bounds and refinement".}
 
-\item{facet_scales}{Character. Facet scales argument. Default is "free".
-Letter case does not matter.}
+\item{zero_action}{\code{"missing"} (default) treats zero observations as
+missing; \code{"error"} stops at them. NA is always missing, and negative or
+infinite values are an error. Letter case does not matter.}
 
-\item{facet_ncol}{Integer or NULL. Number of columns of panels. NULL chooses
-it from the number of panels, for example 5 columns for 15 panels and 6
-for 23.}
+\item{control}{A named list of \code{nlminb()} control settings, for example
+\code{list(iter.max = 3000)}.}
 
-\item{facet_nrow}{Integer or NULL. Number of facet rows.}
+\item{nstarts}{Positive integer. Number of independent starts of each full
+and peel fit, run one after the other within the fit; default 1, or the
+nstarts of the bundle.}
 
-\item{title}{Character, FALSE or NULL. NULL (default) draws the default
-title, FALSE (or NA or "") draws no title, and a character string is
-drawn as the title. The default titles and the show_title setting are
-described in \code{\link{acl_theme_set}()}.}
-
-\item{xlab}{Character or NULL. Custom x-axis label.}
-
-\item{ylab}{Character or NULL. Custom y-axis label.}
-
-\item{font_family}{Character or NULL. Font family.}
-
-\item{title_size}{Numeric or NULL. Title size in pt.}
-
-\item{axis_title_size}{Numeric or NULL. Axis title size in pt.}
-
-\item{axis_text_size}{Numeric or NULL. Axis tick label size in pt.}
-
-\item{strip_text_size}{Numeric or NULL. Facet label size in pt.}
-
-\item{legend_text_size}{Numeric or NULL. Legend text size in pt.}
-
-\item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks.}
-
-\item{base_theme}{Character or NULL. Base ggplot2 theme name.
-Letter case does not matter.}
-
-\item{title_hjust}{Numeric or NULL. Title horizontal alignment.}
-
-\item{rho_digits}{Integer. Decimal places for Mohn's rho display. Default is 4.}
-
-\item{rho_position}{Character. Position of rho text. Default is "top_right".
-Letter case does not matter.}
-
-\item{rho_size}{Numeric. Font size of rho text. Default is 3.5.}
-
-\item{F_structure}{Fishing-mortality structure. \code{"group_year"} (default)
-retains the age-by-year (ACL) or length-by-year (ALSCL) AR(1) field.
-\code{"year"} uses one shared F per time step with a one-dimensional AR(1)
-density; the unused group correlation is automatically fixed and omitted
-from reports. Other default map rules still apply. Subannual data share F
-per model step, not per calendar year.
-Letter case does not matter.}
-
-\item{polish}{Logical. By default, apply up to five safeguarded Newton steps
-to the selected fit, requiring a positive-definite Hessian, in-bounds
-parameters, a smaller maximum gradient and objective increase at most
-\code{1e-8} (roundoff tolerance). When the gradient is still 0.001 or more
-after these steps, a second pass of up to five steps accepts an objective
-increase within the working precision of the objective,
-\code{sqrt(.Machine$double.eps)} times its size. FALSE skips refinement. Raw optimizer codes
-remain unchanged; inspect \code{optimizer_history}, \code{refinement}, and
-\code{diagnostics} separately. This may change estimates at numerical precision.
-On checked TMB versions, the refinement Hessian shares the sd_cores limit
-when forked processes are selected; other sessions compute it sequentially.
-refinement$hessian_calculations records methods, cores and fallback notes.}
-
-\item{zero_action}{Exclude zero observations as missing (historical behavior),
-or reject them with "error". NA is always missing; negative/infinite values fail.
-Letter case does not matter.}
-
-\item{control}{A named list of nlminb control settings.}
-
-\item{nstarts}{Positive integer. Number of independent starts per full/peel
-fit, run sequentially within each fit. Defaults to 1 or the bundle's nstarts.}
-
-\item{model}{Same as model_type, accepted for consistency with the other
+\item{model}{Same as \code{model_type}, accepted for consistency with the other
 workflow functions. Supply one of the two.}
 
-\item{peel_step}{Positive integer. Number of model time steps that each
-successive peel removes. Default is 1. For quarterly data, peel_step = 4
-gives annual peels: peel k then ends k years before the terminal period.}
+\item{peel_step}{Positive integer. Number of time steps that each further
+peel removes (default 1). For quarterly data, \code{peel_step = 4} gives
+annual peels, and peel k then ends k years before the last time step.}
 
-\item{structure, start_spread, t0_lower}{Passed to every full and peel fit; see
-\code{\link{run_alscl}}. A bundle's own settings are used unless these are
-supplied explicitly. An ALSCL \code{structure} that changes only some of the
+\item{structure, start_spread, t0_lower}{Passed to every full and peel fit;
+see \code{\link[=run_alscl]{run_alscl()}}. A bundle's own settings are used unless these are
+given in the call. An ALSCL \code{structure} that changes only some of the
 four settings of the set \code{"von_bertalanffy"} gives the message described
-in \code{\link{run_alscl}} once for the call, unless \code{silent = TRUE}.}
+in \code{\link[=run_alscl]{run_alscl()}} once for the call, unless \code{silent = TRUE}.}
 
 \item{survey_q, survey_q_age}{Survey catchability at length and survey
 catchability multiplier by age, passed to every full and peel fit; see
-\code{\link[=run_alscl]{run_alscl()}}. A bundle's own settings are used unless these are
-supplied explicitly.}
+\code{\link[=run_acl]{run_acl()}}. A bundle's own settings are used unless these are given in
+the call.}
 
-\item{bounds}{Passed to every full and peel fit of ACL; see
-\code{\link{run_acl}}. A bundle's own setting is used unless this is
-supplied explicitly. ALSCL has no such argument.}
+\item{bounds}{Passed to every full and peel fit of ACL; see \code{\link[=run_acl]{run_acl()}}. A
+bundle's own setting is used unless this is given in the call. ALSCL has
+no such argument.}
 
-\item{...}{The former argument names facet_col and facet_row, accepted with a warning.}
+\item{...}{The deprecated argument names facet_col and facet_row,
+accepted with a warning.}
 }
 \value{
-A list containing \code{results}, \code{rho_text}, \code{last_points}, \code{model_type},
-and optionally \code{plot}. \code{fit_diagnostics} records the full fit (Peel = 0)
-and every requested peel, including errors and numerical status.
-It also retains the selected optimizer message and pass, all pass codes
-and messages, the refinement status, steps and pre-refinement gradient,
-and the warnings raised by each fit.
-Missing records from older or failed fits remain NA. A successful pass can
-coexist with a failed restart in the history; read the selected pass and
-final numerical screen together.
-\code{rho_by_peel} contains screened Rho, diagnostic RawRho and Valid for each
-quantity and peel. \code{rho_text$Rho} is NA when any required fit or endpoint
-is invalid. \code{raw_rho_text} retains an unscreened mean for diagnosis only;
-it is NA if any terminal comparison is missing. \code{errors} lists fit errors.
-\code{results} retains available estimates, with NumericalOK and RawRho flags.
-\code{peel_step} records the number of time steps removed per peel and
-\code{workers} the number of workers used.
+A list. \code{results} holds the estimates of every fit that has them,
+with the flags NumericalOK and RawRho, and \code{last_points} the terminal
+estimates. \code{rho_text} holds Variable, Rho, Valid, ValidPeels and
+RequestedPeels, and in Year the position of the rho text on the x axis
+of the plot, not a time step of the data; its Rho is NA when a required
+fit or terminal estimate is invalid. \code{rho_by_peel} holds Rho (from fits
+that pass the numerical checks), RawRho (from every fit, for diagnosis)
+and Valid for each quantity and peel, and \code{raw_rho_text} holds the mean
+of RawRho, NA when a terminal comparison is missing.
+
+\code{fit_diagnostics} records the full fit (Peel = 0) and every requested
+peel: errors, the numerical checks, the selected optimizer message and
+pass, the codes and messages of all passes, the refinement status,
+steps and gradient before refinement, and the warnings of each fit.
+Records that a failed fit lacks are NA. The history can hold a failed
+restart next to a successful pass, so read the selected pass together
+with the final numerical checks. \code{errors} lists the fit errors.
+\code{model_type}, \code{peel_step}, \code{workers} (the number of workers used) and
+\code{nstarts} (the number of starts of each fit) record the settings, and
+\code{plot} holds the plot when \code{plot = TRUE}.
 }
 \description{
-Conduct a retrospective analysis by sequentially removing the most recent
-time steps of data and re-fitting the model. Computes Mohn's rho for SSB,
-Recruitment, Biomass, and Abundance to quantify retrospective bias.
-Supports both ACL and ALSCL model types via the \code{model_type} argument.
+Runs a retrospective analysis. The model is fitted to the complete data
+and refitted with the last time steps removed, one peel at a time, and
+Mohn's rho measures how much the estimates of SSB, recruitment, biomass
+and abundance at the end of each peel differ from those of the full fit.
+\code{model_type} selects ACL or ALSCL; \code{\link[=retro_acl]{retro_acl()}} and \code{\link[=retro_alscl]{retro_alscl()}} are
+shorter calls for one model.
 }
 \details{
-Bundle settings use the same precedence as \code{\link[=run_acl]{run_acl()}}: shared
-fit_args, selected fit_config, then explicit call arguments. Explicit map,
-parameters and control replace the complete corresponding list, including
-NULL. zero_action, control and nstarts are forwarded to every full/peel fit.
-The full fit and every requested peel must pass the numerical screen, and
-have finite terminal estimates with a nonzero reference, before a quantity's
-Mohn's rho is reported. Invalid or failed fits are not silently dropped.
-
-A parameter that the map fixes has the same value in the full fit and in
-every peel. When map fixes mean_log_R and parameters gives no value for
-it, the value is derived once from the complete observations (the log of
-the mean total survey index over periods, minus the log of the first
-value of survey_q_age when that is supplied) and used in every fit.
-Earlier versions derived it again from the truncated data of each peel.
-
-Warnings raised while fitting are recorded in fit_diagnostics$warnings for
-the fit that raised them, including fits on socket workers, and one
-summary warning names these fits.
+Settings of an input bundle are taken in the order of \code{\link[=run_acl]{run_acl()}}:
+fit_args, the fit_config of the model, then the arguments of the call. A
+\code{map}, \code{parameters} or \code{control} given in the call replaces the whole
+stored list, also when it is NULL. zero_action, control and nstarts are
+passed to every full and peel fit.
 
 Mohn's rho is the mean over peels of the relative difference between the
 terminal estimate of a peel and the estimate of the full fit for the same
-period. With peel_step = 1 on quarterly data this is a mean over quarterly
-peels. Use peel_step = 4 for a rho based on annual peels.
+time step. With \code{peel_step = 1} on quarterly data it is a mean over
+quarterly peels; use \code{peel_step = 4} for a rho based on annual peels. A
+rho is reported for a quantity only when the full fit and every
+requested peel pass the numerical checks and have finite terminal
+estimates, with a reference estimate that is not zero. Fits that fail
+are kept in the result.
+
+A parameter that the map fixes has the same value in the full fit and in
+every peel. When the map fixes mean_log_R and \code{parameters} gives no
+value for it, the value is derived once from the complete data (the log
+of the mean total survey index over time steps, minus the log of the
+first value of \code{survey_q_age} when that is given) and used in every fit.
+
+Warnings raised while fitting are recorded in \code{fit_diagnostics$warnings}
+for the fit that raised them, also for fits on socket workers, and one
+summary warning names these fits.
 }
 \examples{
 \donttest{
@@ -305,4 +254,8 @@ retro$rho_text
 retro$fit_diagnostics[, c("Peel", "RetrospectiveYear", "numerical_ok")]
 plot_retro(retro)
 }
+}
+\seealso{
+\code{\link[=plot_retro]{plot_retro()}};
+\href{https://fanzhang-lab-shou.github.io/ALSCL/articles/retrospectives.html}{Run a retrospective analysis}.
 }

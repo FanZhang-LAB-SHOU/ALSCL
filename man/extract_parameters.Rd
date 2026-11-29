@@ -2,14 +2,15 @@
 % Please edit documentation in R/result_workflow.R
 \name{extract_parameters}
 \alias{extract_parameters}
-\title{Extract fixed-effect parameter estimates on a specified scale}
+\title{Extract the scalar parameter estimates of a fit}
 \usage{
 extract_parameters(fit, scale = c("natural", "internal"), conf_level = 0.95)
 }
 \arguments{
-\item{fit}{A fitted ACL or ALSCL result. Older lists remain supported.}
+\item{fit}{A fitted ACL or ALSCL result, including a saved fit read with
+\code{\link[=read_assessment]{read_assessment()}}.}
 
-\item{scale}{Natural scale (default), or the internal optimizer scale.
+\item{scale}{\code{"natural"} (default) or \code{"internal"}, the optimizer scale.
 Letter case does not matter.}
 
 \item{conf_level}{Nominal confidence level of approximate Wald intervals,
@@ -17,31 +18,35 @@ strictly between zero and one.}
 }
 \value{
 A data frame with parameter, scale, status, estimate, std_error,
-conf_low, conf_high and numerical_ok. Fixed parameters are included when a recipe exists;
-their standard errors and intervals are NA. Without a recipe, only free
-fixed effects can be identified. Random effects are not included.
+conf_low, conf_high and numerical_ok. Fixed parameters are included when
+the fit has a recipe, with NA standard errors and intervals; without a
+recipe, only the estimated parameters can be identified. Random effects
+are not included.
 }
 \description{
-Extract fixed-effect parameter estimates on a specified scale
+Returns a table of the scalar parameters of a fit, with estimates,
+standard errors and approximate confidence intervals on the natural or the
+optimizer scale. The table also lists the fixed parameters when the fit has
+a recipe, so it shows which values were estimated and which were assumed.
 }
 \details{
 Natural-scale estimates use exp for log and mean_log parameters,
 plogis for logit parameters (2 * plogis - 1 with correlation_range =
 "symmetric"), identity for ACL t0 and t0_lower + exp for ALSCL log_t0. The natural-scale SE
 uses the delta method; interval endpoints transform an internal-scale Wald
-interval. exp(mean_log_F) and exp(mean_log_R) are baseline process levels,
-not arithmetic averages over time. Parameter names retain their exact
-internal spelling to make the transformation explicit. Unavailable or
-invalid covariance entries produce NA uncertainty, never zero uncertainty.
-numerical_ok records the numerical screen of the fit, the same verdict
-that summary() reports; intervals from a fit failing
-this screen must not be interpreted as validated uncertainty.
+interval. exp(mean_log_F) and exp(mean_log_R) are the medians of the F
+and recruitment processes, not arithmetic means over time. Parameter
+names keep their spelling in the code, which shows the transformation.
+Unavailable or invalid covariance entries give NA uncertainty, never
+zero. numerical_ok is the verdict of the numerical checks of the fit,
+the same that summary() reports; do not read the intervals of a fit that
+fails these checks as valid uncertainty.
 
 Fixed and inactive parameters are listed by inspecting the stored recipe
-with \code{\link[=inspect_parameters]{inspect_parameters()}}. An archive written by an earlier release can
-hold inputs that the current input checks reject. In that case the table
-contains the estimated parameters only, a warning gives the reason, and
-the reason is stored in the "inspection_error" attribute.
+with \code{\link[=inspect_parameters]{inspect_parameters()}}. A saved fit can hold inputs that the current
+input checks reject. The table then contains the estimated parameters
+only, a warning gives the reason, and the reason is stored in the
+"inspection_error" attribute.
 }
 \examples{
 \donttest{

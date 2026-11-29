@@ -14,11 +14,13 @@ plot_compare_F(
 )
 }
 \arguments{
-\item{model1}{First model result (reference).}
+\item{model1}{The first fit, from \code{run_acl} or \code{run_alscl} (the
+reference).}
 
-\item{model2}{Second model result (alternative).}
+\item{model2}{The second fit (the alternative).}
 
-\item{model1_name, model2_name}{Character. Labels. Auto-detected if NULL.}
+\item{model1_name, model2_name}{Character. Labels of the two fits; NULL
+takes them from the model types.}
 
 \item{palette}{Character or NULL. Fill colors of the heat maps. NULL uses
 the global low_col and high_col settings (white to dark blue under the
@@ -37,12 +39,14 @@ described in \code{\link{acl_theme_set}()}.}
 A ggplot object.
 }
 \description{
-Compare the fishing mortality heat maps of two models
+Draws the fishing mortality rate of two fits as two heat maps side by
+side, by age (ACL) or length bin (ALSCL) and time step.
 }
 \details{
 ACL rows use the ages stored in each fit. The oldest age class is a
-plus group and is marked with a plus sign, for example "Age 15+". Older
-fits without age metadata show age-group numbers. ALSCL rows follow the
+plus group and is marked with a plus sign, for example "Age 15+". Fits
+saved without the ages show the numbers of the age classes. ALSCL rows
+follow the
 fitted length bins. An ACL fit and an ALSCL fit have different rows, so
 their heatmaps cannot be compared row by row. For a summary of both fits
 over the same ages, use \code{plot_compare_F_ts(basis = "age")}.

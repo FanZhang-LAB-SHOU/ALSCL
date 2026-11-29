@@ -82,19 +82,22 @@ utils::globalVariables(c(
 
 #' Compare the time series of two models
 #'
-#' Plots spawning stock biomass (SSB), recruitment, total biomass, total
-#' abundance and catch from two models on the same axes. The plot uses the
-#' global theme and can be extended with \code{+ ggplot2::theme()} or any
-#' ggplot2 layer.
+#' Plots the spawning stock biomass (SSB), recruitment, total biomass, total
+#' abundance and catch of two fits of the same survey data on the same axes,
+#' one panel per quantity, to compare the population trends that they
+#' estimate. The plot uses the global theme and can be extended with
+#' \code{+ ggplot2::theme()} or any ggplot2 layer.
 #'
-#' @param model1 First model result (reference).
-#' @param model2 Second model result (alternative).
+#' @param model1 The first fit, from \code{run_acl} or \code{run_alscl} (the
+#'   reference).
+#' @param model2 The second fit (the alternative).
 #' @param quantities Character vector. Quantities to compare. Accepts: "SSB", "R" (or "Rec"),
 #'   "B", "N", "CN", "CB". Default c("SSB","R","B","N","CN"), the
 #'   quantities reported with uncertainty by both ACL and ALSCL. CB can be
 #'   requested explicitly when both supplied results contain it.
-#'   For F, use \code{plot_compare_F_ts()} and explicitly choose the group
-#'   mean or apical summary; F is not a scalar time series in the model reports.
+#'   For F, use \code{plot_compare_F_ts()} and choose the group mean or the
+#'   apical summary, because the fits report F by age or length, not as one
+#'   series.
 #'   Letter case does not matter, so \code{"ssb"} gives the same as \code{"SSB"} and \code{"rec"} the same as \code{"Rec"}.
 #' @param se Logical. Show 95% confidence intervals. Default FALSE.
 #' @param interval Character or NULL. The interval drawn when \code{se = TRUE}.
@@ -104,31 +107,37 @@ utils::globalVariables(c(
 #'   fall below zero. NULL inherits the global \code{interval} setting (default
 #'   "lognormal"). Point estimates are the same for both.
 #'   Letter case does not matter.
-#' @param model1_name,model2_name Character. Labels. Auto-detected if NULL.
-#' @param colors Character vector of 2 colors, named by model or in model
-#'   order. NULL = use global theme. A vector with fewer than two colors gives
-#'   a warning and the global setting is used.
-#' @param linetypes Character vector of 2 linetypes, with the same rules as
-#'   \code{colors}. NULL = use global theme.
-#' @param line_size Numeric or NULL. Line width; NULL uses the global compare_line_size.
+#' @param model1_name,model2_name Character. Labels of the two fits; NULL
+#'   takes them from the model types.
+#' @param colors Character vector of two colors, named by model or in model
+#'   order. NULL uses the global compare_colors setting. A vector with fewer
+#'   than two colors gives a warning, and the global setting is used.
+#' @param linetypes Character vector of two line types, with the same rules
+#'   as \code{colors}. NULL uses the global compare_linetypes setting.
+#' @param line_size Numeric or NULL. Line width; NULL uses the global
+#'   compare_line_size setting.
 #' @param facet_ncol Integer or NULL. Number of columns of panels. NULL uses
 #'   the global compare_facet_ncol setting, which by default chooses it from
 #'   the number of panels. With five quantities the legend fills the empty
 #'   cell.
-#' @param facet_scales Character or NULL. Facet scales; NULL uses the global compare_facet_scales.
+#' @param facet_scales Character or NULL. Facet scales; NULL uses the global
+#'   compare_facet_scales setting.
 #'   Letter case does not matter.
-#' @param return_data Logical. Return data alongside plot. Default FALSE.
+#' @param return_data Logical. TRUE returns the plotted data with the plot.
+#'   Default FALSE.
 #' @param title Character, FALSE or NULL. NULL (default) draws the default
 #'   title, FALSE (or NA or "") draws no title, and a character string is
 #'   drawn as the title. The default titles and the show_title setting are
 #'   described in \code{\link{acl_theme_set}()}.
-#' @param ... Former argument names, accepted with a warning: linewidth for
-#'   line_size, ncol for facet_ncol and scales for facet_scales.
+#' @param ... The deprecated argument names linewidth (for line_size), ncol
+#'   (for facet_ncol) and scales (for facet_scales), accepted with a warning.
 #'
-#' @return A ggplot object (can be further modified with + theme(), + labs(), etc.)
+#' @return A ggplot object, which can be modified with + theme(), + labs() and so
+#'   on, or a list with plot and data (the plotted values) when
+#'   return_data = TRUE.
 #' @details Every requested quantity must be a finite series matching its model's
-#'   time metadata. Unknown or unavailable quantities are errors, rather than
-#'   silently omitted panels. With se = TRUE, both models must have complete,
+#'   time steps. An unknown or unavailable quantity is an error. With
+#'   se = TRUE, both models must have complete,
 #'   finite estimates and finite nonnegative standard errors for every requested
 #'   quantity. Use se = FALSE when uncertainty is unavailable.
 #'   A model with one estimate in a panel is drawn as a point, with an error
@@ -286,6 +295,9 @@ plot_compare_ts <- function(model1, model2,
 
 #' Compare the fishing mortality heat maps of two models
 #'
+#' Draws the fishing mortality rate of two fits as two heat maps side by
+#' side, by age (ACL) or length bin (ALSCL) and time step.
+#'
 #' @inheritParams plot_compare_ts
 #' @param palette Character or NULL. Fill colors of the heat maps. NULL uses
 #'   the global low_col and high_col settings (white to dark blue under the
@@ -295,8 +307,9 @@ plot_compare_ts <- function(model1, model2,
 #'   "magma".
 #'   Letter case does not matter.
 #' @details ACL rows use the ages stored in each fit. The oldest age class is a
-#'   plus group and is marked with a plus sign, for example "Age 15+". Older
-#'   fits without age metadata show age-group numbers. ALSCL rows follow the
+#'   plus group and is marked with a plus sign, for example "Age 15+". Fits
+#'   saved without the ages show the numbers of the age classes. ALSCL rows
+#'   follow the
 #'   fitted length bins. An ACL fit and an ALSCL fit have different rows, so
 #'   their heatmaps cannot be compared row by row. For a summary of both fits
 #'   over the same ages, use \code{plot_compare_F_ts(basis = "age")}.
@@ -419,34 +432,38 @@ plot_compare_F <- function(model1, model2,
 
 #' Compare the residual diagnostics of two models
 #'
-#' Four panels of log residuals (log observed survey index minus log fitted
-#' index): histogram, normal quantile-quantile (QQ) plot, mean residual by time
-#' step, and absolute residual by length bin.
-#' A single unified color legend is displayed (default: bottom center).
+#' Draws four panels of the log residuals of two fits (log observed survey
+#' index minus log fitted index), a histogram, a normal quantile-quantile (QQ)
+#' plot, the mean residual by time step and the absolute residual by length
+#' bin, to compare how well the two fits reproduce the same data. One color
+#' legend is shown, by default below the panels.
 #'
 #' @inheritParams plot_compare_ts
-#' @param data.CatL Survey index table used for both fits: a length-bin column
+#' @param data.CatL Survey index table used for both fits, with a length-bin column
 #'   followed by one column of survey indices per time step.
 #' @param bins Integer. Histogram bins. Default 35.
-#' @param point_size Numeric or NULL. Size of QQ and mean-residual points.
-#'   NULL inherits the comparison point-size override, if set, or global point_size.
-#' @param legend_pos Character. Legend position. NULL = use global theme (default "bottom").
+#' @param point_size Numeric or NULL. Size of the QQ and mean-residual points.
+#'   NULL inherits the comparison point-size override, if set, or the global
+#'   point_size setting.
+#' @param legend_pos Character or NULL. Legend position; NULL uses the global
+#'   compare_legend_pos setting (default "bottom").
 #'   Letter case does not matter.
-#' @param qq_alpha Numeric. QQ point transparency. Default 0.6.
+#' @param qq_alpha Numeric. Transparency of the QQ points. Default 0.6.
 #' @param errorbar_width Numeric or NULL. Error bar cap width in years. NULL
 #'   (default) uses a quarter of the time step.
-#' @param ... The former argument name linewidth, accepted with a warning.
-#' @return A ggplot object (combined 4-panel via patchwork).
-#' @details These are in-sample residuals. Known time labels, length labels,
-#'   positive-observation values and missing-data masks must match both fitted
-#'   results. Zeros and NA are excluded as in fitting. Saved fits without
-#'   stored observation metadata remain usable, but their original-data alignment
-#'   cannot be fully verified. Data frames, matrices and tibbles use the same
-#'   numeric conversion as the fitting functions.
-#'   The mean-residual axis retains the full fitted time range, including
-#'   unobserved first or last periods. The line breaks at unobserved periods. Isolated
-#'   observed periods remain visible as points; an SD bar requires at least
-#'   two observed length bins in that period.
+#' @param ... The deprecated argument name linewidth, accepted with a warning.
+#' @return A patchwork object (a ggplot object that combines the four panels).
+#' @details These are in-sample residuals. The time labels, length labels,
+#'   positive observations and missing values that a fit records must match
+#'   both fitted results. Zeros and NA are left out as in fitting. For a saved
+#'   fit that does not store its observations, the alignment with the data
+#'   cannot be fully checked. Data frames, matrices and tibbles are converted
+#'   to numbers as in fitting.
+#'   The mean-residual axis keeps the full fitted time range, including time
+#'   steps without observations at the start or the end, and the line breaks
+#'   at time steps without observations. A time step observed alone stays
+#'   visible as a point, and a standard deviation bar needs at least two
+#'   observed length bins in that time step.
 #' @examples
 #' \donttest{
 #' # Fit both models to the last ten years of the example data. The shorter
@@ -590,32 +607,31 @@ plot_compare_residuals <- function(model1, model2, data.CatL,
 
 #' Compare mean length at age and the length distribution at age of two fits
 #'
-#' Left panel: mean length at age of each model, calculated on the same basis
-#' for both ([length_at_age()]) and averaged over the time steps. For an ACL
+#' Compares the growth of two fits in two panels. The left panel shows mean
+#' length at age of each model, calculated on the same basis for both
+#' ([length_at_age()]) and averaged over the time steps. For an ACL
 #' fit the values come from its age-length key, and for an ALSCL fit from the
 #' fitted numbers by length bin and age class. Observed mean length at age
 #' from age readings can be added as points (`observed`), and a von
 #' Bertalanffy curve fitted to observed age-length pairs with \code{nls()}
-#' can be added as a reference (`ref_data`). Right panel: heatmaps of the
-#' probability of length given age, side by side, on the same basis and for
-#' the same time steps.
+#' can be added as a reference (`ref_data`). The right panel shows heat maps
+#' of the probability of length given age, side by side, on the same basis and
+#' for the same time steps.
 #'
 #' The left panel does not draw curves from the growth parameters. In ACL,
 #' Linf, k and t0 are the parameters of a von Bertalanffy curve of mean length
 #' at age. In ALSCL they set the growth increment at length and the mean
 #' length of recruits, so the parameters of the two models have different
-#' meanings and are not compared (see [length_at_age()]). Earlier versions
-#' drew one curve from the parameters of each model and listed Linf and k of
-#' both models in the subtitle.
+#' meanings and are not compared (see [length_at_age()]).
 #'
 #' @inheritParams plot_compare_ts
 #' @param age_range Numeric vector of length 2, or NULL. NULL draws all age
 #'   classes of both fits. An explicit range must be finite and increasing
 #'   and selects the age classes within it; each fit needs at least one.
 #' @param ref_data Optional data.frame with columns \code{Age} and \code{Length}
-#'   containing observed age-length measurements (e.g. from otolith readings).
-#'   If provided, a VB curve is fitted via \code{nls()} and overlaid as a
-#'   reference, with the raw data as scatter points. The reference curve is
+#'   containing observed age-length measurements, for example from otolith
+#'   readings. A von Bertalanffy curve is fitted to them with \code{nls()} and
+#'   drawn as a reference, with the measurements as points. The reference curve is
 #'   drawn only at ages at or above its fitted t0, within the plotted ages. A
 #'   fit with invalid growth parameters or no positive age span in that range
 #'   is omitted with a warning; model lines and observed points are retained.
@@ -626,14 +642,17 @@ plot_compare_residuals <- function(model1, model2, data.CatL,
 #'   Bertalanffy curve from age readings".
 #' @param ref_color Character. Color for the reference curve and its points,
 #'   and for the points of `observed`. Default "grey30".
-#' @param ref_linetype Character. Linetype for reference curve. Default "dotdash".
-#' @param show_points Logical. Show raw data points from \code{ref_data}. Default TRUE.
-#' @param point_size Numeric. Size of data points. NULL = use global theme.
+#' @param ref_linetype Character. Line type of the reference curve. Default
+#'   "dotdash".
+#' @param show_points Logical. Draw the points of \code{ref_data}. Default TRUE.
+#' @param point_size Numeric or NULL. Size of data points. NULL inherits the
+#'   comparison point-size override (compare_point_size), if set, or the
+#'   global point_size.
 #' @param point_alpha Numeric. Transparency of the raw data points of
 #'   \code{ref_data}. Default 0.4.
-#' @param nls_start Named list. Starting values for nls. Default attempts
-#'   auto-detection from data range.
-#' @param ... The former argument name linewidth, accepted with a warning.
+#' @param nls_start Named list or NULL. Starting values for nls(); NULL
+#'   (default) sets them from the range of the data.
+#' @param ... The deprecated argument name linewidth, accepted with a warning.
 #' @param observed NULL or a data frame of observed mean length at age from
 #'   age readings, drawn as points in the left panel. Required columns: `age`
 #'   (years) and `mean_length`. Optional columns: `sd_length` (or `sd`), drawn
@@ -652,7 +671,7 @@ plot_compare_residuals <- function(model1, model2, data.CatL,
 #' @param observed_name Character. Name of the points of `observed` in the
 #'   legend, distinct from both model labels and from `ref_name`. Default is
 #'   "Age readings".
-#' @return A ggplot object.
+#' @return A patchwork object (a ggplot object that combines the two panels).
 #' @details Both panels need the ages, the length-bin midpoints and the time
 #'   steps of each fit, and an ALSCL fit needs its numbers by length, age and
 #'   time step. Results without them give an error. The heatmap cells sit at
@@ -937,38 +956,47 @@ plot_compare_growth <- function(model1, model2, age_range = NULL,
 
 #' Compare observed and fitted survey indices at length
 #'
+#' Plots the observed survey index at length together with the fitted index
+#' of two fits, one panel per time step, to compare how well they reproduce
+#' the length compositions of the survey.
+#'
 #' @inheritParams plot_compare_ts
-#' @param data.CatL Survey index table used for both fits: a length-bin column
+#' @param data.CatL Survey index table used for both fits, with a length-bin column
 #'   followed by one column of survey indices per time step.
-#' @param years Numeric vector of years to show. Default NULL = all years.
-#'   Use e.g. \code{years = seq(1991, 2011, by = 2)} to select specific years.
+#' @param years Numeric vector of the time steps to show; NULL (default) shows
+#'   all of them.
+#'   Use for example \code{years = seq(2000, 2018, by = 2)} to show every second
+#'   year of YTF_example (2000 to 2019).
 #' @param facet_ncol Integer or NULL. Number of columns of panels. NULL
 #'   (default) uses the global compare_facet_ncol setting, which by default
 #'   chooses it from the number of panels.
 #' @param facet_scales Character or NULL. Facet scales. NULL (default) uses
 #'   the global compare_facet_scales setting ("free_y" unless changed).
 #'   Letter case does not matter.
-#' @param obs_color Character. Color for observed points. Default "grey40".
+#' @param obs_color Character. Color of the observed points. Default "grey40".
 #' @param point_size Numeric or NULL. Size of observed points. NULL uses an
 #'   explicit obs_size first, then the comparison point-size override, if set,
 #'   or the global point_size setting.
-#' @param obs_size Numeric or NULL. Compatibility name for the observed point
-#'   size. An explicit point_size takes priority when both are supplied.
+#' @param obs_size Numeric or NULL. Another name for the size of the observed
+#'   points; an explicit point_size takes priority when both are supplied.
 #' @param obs_alpha Numeric. Transparency of observed points. Default 0.6.
 #' @param obs_shape Integer. Shape of observed points. Default 16.
-#' @param legend_pos Character. Legend position. NULL = use global theme.
+#' @param legend_pos Character or NULL. Legend position; NULL uses the global
+#'   compare_legend_pos setting.
 #'   Letter case does not matter.
 #' @return A ggplot object.
-#' @details Positive observations and their missing-data mask must match both
-#'   fitted results whenever stored observations are available. Known length and
-#'   time metadata must also match. Zeros and NA are omitted from observed points
-#'   as in fitting; prediction curves retain every length in each selected period
-#'   and must be finite at every plotted cell. Saved fits lacking observation
-#'   metadata remain usable, but original-data alignment cannot be fully verified.
-#'   Data frames, matrices and tibbles use the fitting functions' numeric conversion.
+#' @details The positive observations and missing values must match both
+#'   fitted results when the fits store their observations, and the length
+#'   bins and time steps that the fits record must match too. Zeros and NA are
+#'   left out of the observed points as in fitting; the predicted curves keep
+#'   every length of each selected time step and must be finite at every
+#'   plotted cell. For a saved fit that does not store its observations, the
+#'   alignment with the data cannot be fully checked. Data frames, matrices
+#'   and tibbles are converted to numbers as in fitting.
 #'   The y-axis uses the global survey label, independently of the catch label.
-#'   If survey is unset, a legacy custom abundance label is retained; otherwise
-#'   the default is Survey index. The plotted predictions are exp(Elog_index).
+#'   When the survey label is unset, a customized abundance label is used;
+#'   otherwise the default is "Survey index". The plotted predictions are
+#'   exp(Elog_index), the exponential of the predicted log survey index.
 #' @export
 #'
 #' @examples
@@ -1073,8 +1101,13 @@ plot_compare_CatL <- function(model1, model2, data.CatL, years = NULL,
 
 #' Compare the fit statistics of two models
 #'
+#' Draws the fit statistics of two fits to the same survey data (errors, R
+#' squared, percentage error, information criteria and the number of
+#' estimated parameters) as bars, one panel per group of statistics, to
+#' compare them side by side.
+#'
 #' @inheritParams plot_compare_ts
-#' @param data.CatL Survey index table used for both fits: a length-bin column
+#' @param data.CatL Survey index table used for both fits, with a length-bin column
 #'   followed by one column of survey indices per time step.
 #' @param metrics Character vector selecting which panels to show. Options:
 #'   \code{"error"} (root mean squared error, RMSE, and mean absolute error,
@@ -1082,20 +1115,23 @@ plot_compare_CatL <- function(model1, model2, data.CatL, years = NULL,
 #'   absolute percentage error), \code{"IC"} (Akaike information criterion,
 #'   AIC, Bayesian information criterion, BIC, and the negative
 #'   log-likelihood), \code{"npar"} (number of estimated parameters).
-#'   Default NULL = all five panels. E.g. \code{metrics = c("error", "R2", "IC")}.
+#'   NULL (default) shows all five panels, and for example
+#'   \code{metrics = c("error", "R2", "IC")} three of them.
 #'   Letter case does not matter.
 #' @param facet_ncol Integer or NULL. Number of columns of panels. NULL
 #'   chooses it from the number of panels, and the legend fills an empty
 #'   cell.
-#' @param legend_pos Character. Legend position. NULL = use global theme.
+#' @param legend_pos Character or NULL. Legend position; NULL uses the global
+#'   compare_legend_pos setting.
 #'   Letter case does not matter.
-#' @param label_size Numeric. Size in mm of the values printed at the ends of
-#'   the bars, at least 8 pt. Default 3.2.
+#' @param label_size Numeric. Size in mm (the unit of ggplot2 text sizes) of
+#'   the values printed at the ends of the bars. A size below 2.81 mm (8 pt)
+#'   is raised to 2.81 mm. Default 3.2 mm (about 9 pt).
 #' @param bar_width Numeric. Height of the pair of bars of one statistic, as
 #'   a share of its row. Default 0.6.
 #' @param bar_alpha Numeric. Bar transparency. Default 0.85.
-#' @param ... The former argument name ncol, accepted with a warning.
-#' @return A ggplot object.
+#' @param ... The deprecated argument name ncol, accepted with a warning.
+#' @return A patchwork object (a ggplot object that combines the panels).
 #' @details Each panel shows one row of horizontal bars per statistic, the
 #'   first model above the second, with each value printed horizontally just
 #'   beyond the end of its bar, with three significant digits. R-squared runs
@@ -1309,18 +1345,20 @@ plot_compare_metrics <- function(model1, model2, data.CatL,
 
 #' Compare supplied survey catchability at length
 #'
-#' Connects the supplied catchability values directly, preserving their range.
-#' The values are fixed model inputs, not estimated fishery selectivity.
+#' Draws the survey catchability at length of two fits in one panel and
+#' connects the supplied values directly, without rescaling them. Survey
+#' catchability is a fixed input of the models, not an estimated fishery
+#' selectivity.
 #' @inheritParams plot_compare_ts
 #' @param point_size Numeric or NULL. Point size. NULL inherits the comparison
 #'   point-size override, if set, or the global point_size setting.
-#' @param ... The former argument name linewidth, accepted with a warning.
+#' @param ... The deprecated argument name linewidth, accepted with a warning.
 #' @return A ggplot object.
-#' @details Saved assessments are supported without refitting. Survey
-#'   catchability is reconstructed from the saved recipe's sel_L50 and sel_L95
-#'   at the fitted length midpoints, or taken from its survey_q when the fit
-#'   used survey catchability at length supplied directly. Older fits without
-#'   a recipe use log_q from their live TMB object. When survey_q was
+#' @details A saved fit is drawn without refitting. Survey catchability is
+#'   computed from sel_L50 and sel_L95 of its recipe at the fitted length
+#'   midpoints, or taken from its survey_q when the fit used survey
+#'   catchability at length supplied directly. A fit without a recipe uses
+#'   log_q from its live TMB object. When survey_q was
 #'   supplied by length and time step, one line is drawn for each distinct
 #'   curve and a caption says so. A survey catchability multiplier by age
 #'   (survey_q_age) is not shown.
@@ -1388,16 +1426,16 @@ plot_compare_selectivity <- function(model1, model2,
 
 #' Compare the fishing mortality rate by time step
 #'
-#' One summary value of the fishing mortality rate (F) per model time step for
-#' each fit, on the same axes. Quarterly fits stay quarterly; nothing is
-#' annualized. The y-axis label gives the time basis of the rate and the
-#' caption states the groups that each summary covers.
+#' Plots one summary of the fishing mortality rate (F) per time step for each
+#' of two fits, on the same axes. F stays a rate per time step, so quarterly
+#' fits are not converted to annual rates. The y-axis label gives the time
+#' basis of the rate, and the caption states the groups that each summary
+#' covers.
 #'
 #' @inheritParams plot_compare_ts
-#' @param method Character. How to summarize F across groups in each model
-#'   time step.
-#'   \code{"apical"} (default): maximum F across groups.
-#'   \code{"mean"}: unweighted arithmetic mean across groups.
+#' @param method Character. How F is summarized over the groups of each time
+#'   step: \code{"apical"} (default), the maximum, or \code{"mean"}, the
+#'   unweighted arithmetic mean.
 #'   Letter case does not matter.
 #' @param basis Character. The groups over which F is summarized.
 #'   \code{"native"} (default) uses the F matrix that each model estimates: F at
@@ -1416,7 +1454,7 @@ plot_compare_selectivity <- function(model1, model2,
 #'   Letter case does not matter.
 #' @param point_size Numeric or NULL. Point size. NULL inherits the comparison
 #'   point-size override, if set, or the global point_size setting.
-#' @param ... The former argument name linewidth, accepted with a warning.
+#' @param ... The deprecated argument name linewidth, accepted with a warning.
 #' @return A ggplot object. With the global y_zero setting (TRUE under the
 #'   default style) the y axis starts at zero.
 #' @examples
@@ -1537,12 +1575,11 @@ plot_compare_F_ts <- function(model1, model2,
 }
 
 
-#' Former name of plot_compare_F_ts()
+#' Deprecated name of plot_compare_F_ts()
 #'
-#' Deprecated. \code{plot_compare_annual_F()} summarizes F per model time step
-#' and never annualized quarterly values, so it is now called
-#' \code{\link{plot_compare_F_ts}()}. This alias warns once per session and
-#' will be removed in a later release.
+#' Deprecated alias of \code{\link{plot_compare_F_ts}()}, which summarizes F
+#' per time step without converting quarterly rates to annual rates. The
+#' alias warns once per session and will be removed.
 #'
 #' @param ... Arguments passed to \code{plot_compare_F_ts()}.
 #' @return A ggplot object.

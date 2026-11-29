@@ -105,26 +105,33 @@
 
 #' Fit sensitivity scenarios on a common set of observations
 #'
-#' Apply explicitly named changes to an input bundle. This is sensitivity to
-#' assumptions, not a profile likelihood or an automatic model ranking.
-#' @param x A bundle accepted by run_acl() or run_alscl().
+#' Fits one model several times to the same input bundle, each time with
+#' the changes that a named scenario lists, for example another M or another
+#' fixed value, and collects the estimates of all scenarios in one table.
+#' Use it to show how the results depend on assumptions; it ranks no
+#' scenario and computes no likelihood profile ([profile_model()]).
+#' @param x An input bundle accepted by run_acl() or run_alscl().
 #' @param scenarios Nonempty named list of named argument lists. Each list
-#'   overrides the common settings, including complete parameters/map lists.
-#'   A named NULL is preserved. An empty list defines the reference scenario.
-#'   Data tables cannot be changed: compare scenarios on the same observations.
+#'   replaces the common settings it names, including whole parameters and
+#'   map lists, and a named NULL is kept. An empty list is the reference
+#'   scenario. The data tables cannot be changed, so all scenarios use the
+#'   same observations.
 #' @param model Model to fit, "acl" (default) or "alscl".
 #'   Letter case does not matter.
-#' @param ncores Maximum number of independent socket workers.
-#' @param F_summary Group summary for F at each model time step: "mean" is the
-#'   unweighted mean over ages (ACL) or lengths (ALSCL); "apical" is the maximum.
-#'   These are descriptive summaries, not abundance-weighted mortality, and
-#'   subannual F remains per model step rather than being annualized.
+#' @param ncores Integer. Maximum number of socket workers, each fitting one
+#'   scenario.
+#' @param F_summary Summary of F over ages (ACL) or lengths (ALSCL) in each
+#'   time step: "mean" is the unweighted mean and "apical" the maximum. Neither
+#'   is weighted by abundance, and F stays a rate per time step, also for
+#'   quarterly data.
 #'   Letter case does not matter.
 #' @param ... Common overrides of the fitting arguments, applied before scenarios.
-#' @return A list with named portable fits (including error records of class
-#'   "alscl_fit_error"), resolved
-#'   settings, status, batch elapsed time, estimates and model. The estimates
-#'   table retains failed numerical screens rather than silently discarding them.
+#' @return A list with the named fits, without their TMB objects (including
+#'   error records of class "alscl_fit_error"), the resolved settings,
+#'   status, the elapsed time of the batch, estimates, model, F_summary (the
+#'   group summary of F used in estimates) and workers (the number of
+#'   workers used). The estimates table keeps the scenarios that failed the
+#'   numerical checks, with their status.
 #' @details Each scenario is fitted by one worker. When scenarios run on
 #'   parallel workers (ncores greater than 1), each worker computes standard
 #'   errors on one core. With ncores = 1 the standard errors use the session
@@ -132,8 +139,8 @@
 #'   scenario runs the nstarts of the bundle or of the call; when neither sets
 #'   it, one start is used, the rule of hindcast_model() and retro_model().
 #'   Warnings are recorded in status.
-#'   Results omit session-specific obj pointers in both serial and parallel modes;
-#'   use refit_model() when a live TMB objective is needed. No ranking is applied.
+#'   The fits do not keep the TMB object of the session, also when they run
+#'   one after the other; use refit_model() when the TMB object is needed.
 #' @examples
 #' \donttest{
 #' z <- fit_scenarios(YTF_example,

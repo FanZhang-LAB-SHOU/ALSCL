@@ -45,6 +45,9 @@
       return(rep(NA_real_, nrow(x)))
     }
     if (is.factor(value)) value <- as.character(value)
+    # Text cells that are empty or hold "NA" are missing values, as in
+    # read_survey_csv() and prepare_alscl_data().
+    if (is.character(value)) value[!is.na(value) & trimws(value) %in% c("", "NA")] <- NA_character_
     # TRUE/FALSE and complex numbers are not observations; only an
     # all-missing logical column is accepted.
     number <- if (is.complex(value) || is.logical(value)) rep(NA_real_, length(value)) else
@@ -69,13 +72,32 @@
          dimnames = list(NULL, names(x)))
 }
 
+# The message for a table whose layout differs from that of data.CatL.
+# read.csv() with its default check.names = TRUE puts an "X" before time
+# names such as 2000; when that is the only difference, the message says so.
+.acl_table_mismatch <- function(name, times, reference) {
+  strip <- function(x) sub("^X", "", as.character(x))
+  prefix <- length(times) == length(reference) && !identical(as.character(times), as.character(reference)) &&
+    identical(strip(times), strip(reference))
+  paste0(name, " must match data.CatL length labels and time columns, including order.",
+         if (prefix) paste0(" The time columns differ only by a leading \"X\" (for example \"",
+                            times[times != reference][1L], "\" and \"", reference[times != reference][1L],
+                            "\"), which read.csv() adds unless check.names = FALSE. Use the same column names ",
+                            "in the three tables."))
+}
+
 .acl_length_number_pattern <- "[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
 .acl_length_interval_pattern <- paste0("^(", .acl_length_number_pattern, ")\\s*-\\s*(", .acl_length_number_pattern, ")$")
 
 .acl_length_bins <- function(labels, len_mid = NULL, len_border = NULL,
                              len_lower = NULL, len_upper = NULL) {
   labels <- trimws(as.character(labels)); n <- length(labels)
-  if (n < 2L || anyNA(labels) || anyDuplicated(labels)) stop("At least two distinct length bins are required.", call. = FALSE)
+  if (anyNA(labels) || any(!nzchar(labels)))
+    stop("Every length bin needs a label in the first column; row ", which(is.na(labels) | !nzchar(labels))[1L],
+         " has none.", call. = FALSE)
+  if (anyDuplicated(labels))
+    stop("Length labels must be unique; \"", labels[anyDuplicated(labels)], "\" appears more than once.", call. = FALSE)
+  if (n < 2L) stop("At least two length bins are required.", call. = FALSE)
   number <- .acl_length_number_pattern
   single <- grepl(paste0("^", number, "$"), labels, perl = TRUE)
   lower <- upper <- mid <- rep(NA_real_, n)
@@ -104,8 +126,12 @@
         }
       }
     }
-    if (all(!is.na(lower)) && all(!is.na(upper))) {
-      if (any(upper <= lower) || any(abs(upper[-n] - lower[-1L]) > 1e-8)) stop("Length intervals must have positive widths and be contiguous.", call. = FALSE)
+    # With len_mid and len_border both supplied, the intervals of the labels
+    # are not used, so labels with gaps such as "10-14", "15-19" are allowed.
+    if (all(!is.na(lower)) && all(!is.na(upper)) && (is.null(len_mid) || is.null(len_border))) {
+      if (any(upper <= lower) || any(abs(upper[-n] - lower[-1L]) > 1e-8))
+        stop("Length intervals must have positive widths and be contiguous. For labels with gaps, such as ",
+             "\"10-14\", \"15-19\", supply len_mid and len_border.", call. = FALSE)
       if (!is.finite(mid[1L]) && n > 2L) mid[1L] <- upper[1L] - (upper[2L] - lower[2L]) / 2
       if (!is.finite(mid[n]) && n > 2L) mid[n] <- lower[n] + (upper[n-1L] - lower[n-1L]) / 2
     }
@@ -165,7 +191,8 @@
   if (anyDuplicated(names(catl)[-1L])) stop("Time column names must be unique.", call. = FALSE)
   for (nm in names(frames)[-1L]) {
     x <- frames[[nm]]
-    if (!identical(dim(x), dim(catl)) || !identical(as.character(x[[1L]]), as.character(catl[[1L]])) || !identical(names(x)[-1L], names(catl)[-1L])) stop(nm, " must match data.CatL length labels and time columns, including order.", call. = FALSE)
+    if (!identical(dim(x), dim(catl)) || !identical(as.character(x[[1L]]), as.character(catl[[1L]])) || !identical(names(x)[-1L], names(catl)[-1L]))
+      stop(.acl_table_mismatch(nm, names(x)[-1L], names(catl)[-1L]), call. = FALSE)
   }
   numeric_matrix <- function(x, name) .acl_numeric_matrix(x[-1L], name, x[[1L]])
   obs <- numeric_matrix(catl, "data.CatL"); weight <- numeric_matrix(frames$data.wgt, "data.wgt"); mat <- numeric_matrix(frames$data.mat, "data.mat")

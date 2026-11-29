@@ -247,9 +247,9 @@ test_that("simulation rejects unsupported maps and invalid or failed fits explic
         paste0(name, " must be TRUE or FALSE"))
   expect_error(simulate_fit(fit, process = "other"), "process must be one of")
   failed <- fit; failed$diagnostics$numerical_ok <- FALSE
-  expect_error(simulate_fit(failed), "failed the numerical screen")
+  expect_error(simulate_fit(failed), "failed the numerical checks")
   expect_warning(allowed <- simulate_fit(failed, seed = 10, allow_failed_fit = TRUE),
-    "failed the numerical screen")
+    "failed the numerical checks")
   expect_identical(allowed$metadata$source_fit_status, "failed")
   expect_true(allowed$metadata$failed_fit_override)
   unknown <- fit; unknown$diagnostics <- NULL

@@ -131,9 +131,32 @@ test_that("full-fit failure retains every peel diagnostic and records errors", {
   expect_equal(sort(unique(out$results$Peel)), 1:2)
 })
 
-test_that("requested plotting preserves diagnostics when every fit fails", {
+test_that("a retrospective whose every fit fails stops with the reason", {
   f <- fixture_frames()
   handler <- function(args) stop("deliberate fit failure")
+  local_mocked_bindings(run_acl = retro_test_mock("acl", handler),
+                        run_alscl = retro_test_mock("alscl", handler), .package = "ALSCL")
+  for (fun in list(retro_acl, retro_alscl))
+    expect_error(fun(f, nyear = 2, plot = TRUE, silent = TRUE),
+                 "The full fit and every retrospective peel failed. Each fit stopped with: deliberate fit failure",
+                 fixed = TRUE)
+  # Different messages: the full fit's message is given.
+  local_mocked_bindings(run_acl = retro_test_mock("acl", function(args)
+    stop("failure with ", ncol(args$data.CatL) - 1L, " time steps.")), .package = "ALSCL")
+  expect_error(retro_acl(f, nyear = 2, silent = TRUE),
+               "The full fit stopped with: failure with 5 time steps. Some peels stopped with other messages.",
+               fixed = TRUE)
+})
+
+test_that("requested plotting preserves diagnostics when no fit has estimates", {
+  f <- fixture_frames()
+  # The full fit returns no estimates and the peels fail.
+  handler <- function(args) {
+    if (ncol(args$data.CatL) - 1L < 5L) stop("deliberate fit failure")
+    fit <- retro_test_fit(args)
+    fit$report <- list()
+    fit
+  }
   local_mocked_bindings(run_acl = retro_test_mock("acl", handler),
                         run_alscl = retro_test_mock("alscl", handler), .package = "ALSCL")
   for (fun in list(retro_acl, retro_alscl)) {
@@ -150,7 +173,7 @@ test_that("requested plotting preserves diagnostics when every fit fails", {
     expect_null(out$plot)
     expect_equal(nrow(out$results), 0L)
     expect_equal(out$fit_diagnostics$Peel, 0:2)
-    expect_equal(out$errors$Peel, 0:2)
+    expect_equal(out$errors$Peel, 1:2)
     expect_true(all(out$errors$error == "deliberate fit failure"))
     expect_true(all(is.na(out$rho_text$Rho)))
   }
@@ -260,13 +283,16 @@ test_that("missing optimizer history in legacy and failed peels remains missing"
   expect_true(all(d$numerical_ok[c(1, 3)]))
 })
 
-test_that("all failed fits return diagnostics and plot errors clearly", {
+test_that("failed fits without estimates return diagnostics and plot errors clearly", {
   f <- fixture_frames()
   local_mocked_bindings(run_acl = retro_test_mock("acl", function(args) {
-    stop("no fit available")
+    if (ncol(args$data.CatL) - 1L < 5L) stop("no fit available")
+    fit <- retro_test_fit(args)
+    fit$report <- list()
+    fit
   }), .package = "ALSCL")
   expect_warning(out <- retro_acl(f, nyear = 2, silent = TRUE), "Mohn's rho is unavailable")
-  expect_equal(nrow(out$errors), 3L)
+  expect_equal(nrow(out$errors), 2L)
   expect_equal(nrow(out$results), 0L)
   expect_error(plot_retro(out), "No retrospective estimates")
 })

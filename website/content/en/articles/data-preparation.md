@@ -23,7 +23,7 @@ Both models read three tables with the same layout: the survey index table `data
 | Other cells | One number per bin and time step; nothing else inside the grid |
 | All three tables | Identical bins, time labels and order |
 
-Under the three headings below, each table of the example is shown in full; the workbook and the CSV files in `docs/data` hold the same values. Scroll inside a table to see every time step: the header row and the `LengthBin` column stay in view. The line under each table gives the unit and a link to the CSV file.
+Under the three headings below, each table of the example is shown in full; the workbook and the CSV files in `docs/data` hold the same values. Scroll inside a table to see every time step. The header row and the `LengthBin` column stay in view. The line under each table gives the unit and a link to the CSV file.
 
 <h3 id="survey-table">Survey index table data.CatL</h3>
 
@@ -97,7 +97,7 @@ In the age-length probability calculation, the first and last bins absorb the no
 |---|---|---|
 | `rec.age` | Age of the youngest age class in the model, in years | Age at which fish first appear in the survey |
 | `nage` | Number of age classes, including the oldest (plus) group | Choose the starting age A of the plus group on the age grid, in years. Set `nage = 1 + (A - rec.age) / growth_step` |
-| `M` | Natural mortality rate per time step: a single number, or one of the forms of the next subsection | The value of an accepted assessment of the stock where there is one. Otherwise an estimate from maximum age: an annual rate of 5.4 divided by the maximum age in years ([Hamel and Cope 2022](https://doi.org/10.1016/j.fishres.2022.106477)). Divide an annual value by 4 for quarterly steps |
+| `M` | Natural mortality rate per time step, as a single number or in one of the forms of the next subsection | The value of an accepted assessment of the stock where there is one. Otherwise an estimate from maximum age, an annual rate of 5.4 divided by the maximum age in years ([Hamel and Cope 2022](https://doi.org/10.1016/j.fishres.2022.106477)). Divide an annual value by 4 for quarterly steps |
 | `sel_L50`, `sel_L95` | Lengths at which survey catchability reaches 50% and 95% of its maximum, which is fixed at 1. Leave both out when `survey_q` is supplied | Calibration or comparative fishing trials for the survey gear. If borrowing a curve, document the assumption and test sensitivity to it. |
 | `survey_q`, `survey_q_age` | Optional. Survey catchability at length supplied directly, and a survey catchability multiplier by age class | Next subsection |
 | `growth_step` | Years per time step | Step 2 |

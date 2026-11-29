@@ -1,34 +1,44 @@
 #' Fit simulated datasets with either assessment model
 #'
-#' This function runs a stock assessment model using the specified iteration range.
-#' Supports parallel execution on multiple CPU cores for faster computation.
+#' Fits ACL or ALSCL to the replicates that [sim_data()] saved, one fit per
+#' replicate, and saves each fit next to the replicates. The replicates can
+#' be fitted in parallel on several cores. [summarize_simulations()]
+#' compares the fits with the true values of the simulation.
 #'
 #' @param iter_range A numeric vector of distinct nonnegative integer replicate
 #'   IDs to fit (default 4:100). Zero is valid, matching the seeds accepted by
 #'   sim_data(). File names use the integer form of each ID, for example
-#'   sim_rep100000 for 1e5, whatever the number formatting options are.
-#' @param sim_data_path A character string specifying the path to the folder containing the simulation data files (default is the current working directory).
-#'   Recorded observation years are retained. Older files without time metadata
-#'   use a first observation year of 2000.
-#' @param output_dir Character, the directory where simulation results will be saved.(default is the current working directory).
-#' @param parameters A list containing the custom initial values for the parameters (default is NULL).
-#' @param parameters.L A list containing the custom lower bounds for the parameters (default is NULL).
-#' @param parameters.U A list containing the custom upper bounds for the parameters (default is NULL).
-#' @param map A list containing the custom values for the map elements (default is NULL).
+#'   sim_rep100000 for the ID 100000, whatever the number formatting options
+#'   are.
+#' @param sim_data_path Character. Folder that holds the replicate files;
+#'   the default "." is the working directory. The observation years
+#'   recorded in a file are used, and a file without them starts in 2000.
+#' @param output_dir Character. Folder where the fits are saved; the default
+#'   "." is the working directory. Each fit is saved as a file
+#'   result_rep_<ID>, so the defaults write 97 files (result_rep_4 to
+#'   result_rep_100) into the working directory.
+#' @param parameters A named list of starting values that replace the
+#'   defaults (default NULL).
+#' @param parameters.L A named list of lower bounds that replace the defaults
+#'   (default NULL).
+#' @param parameters.U A named list of upper bounds that replace the defaults
+#'   (default NULL).
+#' @param map A named list of TMB map factors, as in [run_acl()] (default
+#'   NULL, the default fixes).
 #' @param M Natural mortality rate per model time step used in every fit. The
 #'   default, NULL, uses the natural mortality rate recorded in each replicate
 #'   file by sim_data(). A supplied value must equal the recorded rate unless
 #'   allow_M_mismatch is TRUE. Files without a recorded rate require M.
-#' @param ncores Integer. Number of CPU cores to use. 1 = sequential (default).
-#'   Uses socket workers on all platforms.
-#'   Use \code{parallel::detectCores()} to see available cores.
+#' @param ncores Integer. Number of socket workers, each fitting one
+#'   replicate at a time; 1 (default) fits them one after the other.
+#'   \code{parallel::detectCores()} gives the number of cores.
 #' @param allow_M_mismatch Logical. FALSE (default) stops when a supplied M
 #'   differs from the natural mortality rate recorded in a replicate file.
 #'   TRUE fits the supplied M, for a study of misspecified natural mortality.
 #' @param structure Optional model structures of the fitted model, as in
 #'   [run_acl()] and [run_alscl()]. The default, an empty list, is the
 #'   original structure. The value need not equal the `structure` element of
-#'   the parameter list that generated the replicates: a different value
+#'   the parameter list that generated the replicates. A different value
 #'   fits a model with another structure, for example
 #'   `list(initial_deviations = "independent")` for data simulated with
 #'   cumulative initial deviations.
@@ -64,29 +74,31 @@
 #' unlink(folder, recursive = TRUE)
 #' }
 #' @export
-#' @param train_times Number of optimization passes per independent start.
-#' @param control Named nlminb control settings.
+#' @param train_times Positive integer. Number of optimizer passes from each
+#'   start.
+#' @param control A named list of nlminb() control settings.
 #' @param model Model fitted to each simulation, "acl" (default) or "alscl".
 #'   Letter case does not matter.
-#' @param nstarts Positive integer; number of independent optimization starts
-#'   per simulated dataset. Defaults to 1, independently of ncores. Starts run
-#'   sequentially within each replicate; ncores controls parallel replicates.
-#' @details M and F are per model time step, including quarterly simulations.
-#'   Each replicate uses one fitting worker, including when nstarts is greater
+#' @param nstarts Positive integer. Number of independent starts for each
+#'   replicate (default 1, whatever ncores is). The starts of a replicate run
+#'   one after the other; ncores sets how many replicates run at the same
+#'   time.
+#' @details M and F are rates per time step, also in quarterly simulations.
+#'   Each replicate is fitted by one worker, also when nstarts is greater
 #'   than 1. When replicates run on parallel workers (ncores greater than 1),
-#'   each worker computes standard errors on one core to avoid nested
-#'   parallelism. With ncores = 1 the standard errors use the session setting
-#'   of alscl_speed(); the results are identical. Each
-#'   successful result retains nstarts, workers and start_diagnostics from the
-#'   core fit. train_times controls successive optimization passes from each
-#'   start, whereas nstarts controls independent initial values. Model-specific
-#'   parameters and maps must match the selected model. sim_acl() retains the
-#'   original ACL interface; sim_alscl()
-#'   provides the corresponding ALSCL convenience interface.
-#'   Recorded survey catchability must agree with its logistic metadata before
-#'   fitting. Older files with only valid logistic metadata remain supported;
-#'   if metadata are absent, a logistic curve is recovered from q_surv and
-#'   checked against the complete recorded vector.
+#'   each worker computes the standard errors on one core, so that workers do
+#'   not start workers. With ncores = 1 the standard errors use the session
+#'   setting of alscl_speed(); the results are identical. Each successful
+#'   result keeps nstarts, workers and start_diagnostics of its fit.
+#'   train_times sets the successive optimizer passes from each start, and
+#'   nstarts the number of independent starts. The parameters and maps must
+#'   be those of the selected model. sim_acl() and sim_alscl() are shorter
+#'   calls for one model.
+#'   The survey catchability recorded in a replicate must agree with its
+#'   logistic parameters before fitting. A file that records only valid
+#'   logistic parameters is accepted; when these are absent, a logistic curve
+#'   is recovered from q_surv and checked against the complete recorded
+#'   vector.
 #'   Standard errors are computed for every replicate because
 #'   summarize_simulations() uses them for interval coverage.
 sim_model <- function(iter_range = 4:100, sim_data_path = ".", output_dir = ".",
@@ -162,6 +174,11 @@ sim_model <- function(iter_range = 4:100, sim_data_path = ".", output_dir = ".",
 }
 
 #' Fit simulation replicates with ACL
+#'
+#' Fits ACL to the replicates that [sim_data()] saved, as
+#' `sim_model(model = "acl")` does; the help of [sim_model()] describes the
+#' arguments and the result.
+#'
 #' @inheritParams sim_model
 #' @return The named list of replicate fits or error records returned by sim_model().
 #' @examples
@@ -190,7 +207,12 @@ sim_acl <- function(iter_range = 4:100, sim_data_path = ".", output_dir = ".",
 }
 
 #' Fit simulation replicates with ALSCL
-#' @param ... Arguments passed to sim_model(), excluding model and nstarts.
+#'
+#' Fits ALSCL to the replicates that [sim_data()] saved, as
+#' `sim_model(model = "alscl")` does; the help of [sim_model()] describes the
+#' arguments and the result.
+#'
+#' @param ... Arguments passed to sim_model(), other than model and nstarts.
 #' @inheritParams sim_model
 #' @return The named list of replicate fits or error records returned by sim_model().
 #' @examples
@@ -220,8 +242,10 @@ sim_alscl <- function(..., nstarts = 1) sim_model(..., model = "alscl", nstarts 
   # Earlier versions named files with the default number format (sim_rep1e+05).
   legacy <- file.path(sim_data_path, paste0("sim_rep", iter))
   if (!file.exists(file) && file.exists(legacy)) file <- legacy
+  if (!file.exists(file))
+    stop("Simulation file sim_rep", .acl_replicate_id(iter), " not found in ", sim_data_path, ".", call. = FALSE)
   load(file, envir = e)
-  if (is.null(e$sim.data)) stop("Simulation file does not contain sim.data.")
+  if (is.null(e$sim.data)) stop("Simulation file does not contain sim.data.", call. = FALSE)
   e$sim.data
 }
 
@@ -306,11 +330,11 @@ sim_alscl <- function(..., nstarts = 1) sim_model(..., model = "alscl", nstarts 
 #' bins, labelled by the length-bin midpoints. Columns are the model time
 #' steps recorded in the replicate.
 #'
-#' @param sm A simulated replicate: the list returned by \code{sim_data()} or
+#' @param sm A simulated replicate, the list returned by \code{sim_data()} or
 #'   the \code{sim.data} object loaded from a \code{sim_rep<id>} file.
 #' @param pa Optional parameter list from \code{\link{initialize_params}} that
 #'   generated the replicate. It supplies \code{len_mid}, \code{growth_step}
-#'   and \code{first.year} for older replicates that do not record them.
+#'   and \code{first.year} for replicates that do not record them.
 #'   Length-bin midpoints in \code{pa} must match those recorded in \code{sm}.
 #' @param first_year Optional first observation year. It replaces the years
 #'   recorded in \code{sm}.
@@ -320,7 +344,7 @@ sim_alscl <- function(..., nstarts = 1) sim_model(..., model = "alscl", nstarts 
 #'   model time step. The rows are labelled with the length midpoints only.
 #'   To fit the tables, also pass the interior borders of the length bins,
 #'   \code{len_border = sm$len_border}, and the midpoints, as
-#'   \code{\link{sim_model}} does: without them the borders are placed
+#'   \code{\link{sim_model}} does. Without them the borders are placed
 #'   halfway between midpoints, which differs from the simulated bins when
 #'   the bins have unequal widths (for example the krill preset).
 #' @details The function stops when the dimensions of \code{SN_at_len},

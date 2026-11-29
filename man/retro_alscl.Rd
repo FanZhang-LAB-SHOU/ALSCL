@@ -19,36 +19,29 @@ retro_alscl(
 )
 }
 \arguments{
-\item{nyear}{Integer. Number of retrospective peels. Default is 5.}
+\item{nyear}{Integer. Number of retrospective peels (default 5).}
 
-\item{data.CatL}{Survey abundance indices at length or a named input bundle, as in
-\code{retro_alscl(x, nyear = 3)}.}
+\item{data.CatL}{An input bundle such as \link{YTF_example}, or the survey
+index table, as in \code{\link[=run_alscl]{run_alscl()}}.}
 
-\item{data.wgt}{The weight data.}
+\item{data.wgt, data.mat, rec.age, nage, M, sel_L50, sel_L95, growth_step}{The
+weight and maturity tables and the settings of \code{\link[=run_alscl]{run_alscl()}}, needed
+only when \code{data.CatL} is a table.}
 
-\item{data.mat}{The maturity data.}
-
-\item{rec.age}{The recruitment age.}
-
-\item{nage}{The number of age classes.}
-
-\item{M}{Natural mortality rate per model time step; see \code{\link[=retro_model]{retro_model()}}.}
-
-\item{sel_L50}{Length at 50 percent survey catchability.}
-
-\item{sel_L95}{Length at 95 percent survey catchability.}
-
-\item{growth_step}{Time step in years. NULL uses rec.age when it is below
-one, otherwise one, as in \code{\link[=run_alscl]{run_alscl()}}; a bundle supplies its own value.}
-
-\item{...}{Additional arguments passed to \code{\link[=retro_model]{retro_model()}}.}
+\item{...}{Other arguments of \code{\link[=retro_model]{retro_model()}}, for example \code{nstarts},
+\code{F_structure}, \code{structure}, \code{t0_lower}, \code{plot} or \code{silent}. A \code{model} or
+\code{model_type} that names ALSCL is ignored, and one that names ACL is an
+error.}
 }
 \value{
-A list. See \code{\link[=retro_model]{retro_model()}}.
+The list that \code{\link[=retro_model]{retro_model()}} returns.
 }
 \description{
-Convenience wrapper that calls \code{retro_model(..., model_type = "alscl")}.
-See \code{\link[=retro_model]{retro_model()}} for full documentation of all parameters.
+Runs a retrospective analysis of the ALSCL model, which refits the model
+with the last time steps removed and measures with Mohn's rho how the
+terminal estimates change. It calls \code{\link[=retro_model]{retro_model()}} with
+\code{model_type = "alscl"}, whose help describes the arguments, the result
+and the conditions for a valid Mohn's rho.
 }
 \examples{
 \donttest{

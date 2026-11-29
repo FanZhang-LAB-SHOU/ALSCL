@@ -41,43 +41,56 @@ plot_CatL(
 )
 }
 \arguments{
-\item{model_result}{A fitted result with report$Elog_index, observed survey data
-and time/length metadata.}
+\item{model_result}{A fit from \code{run_acl} or \code{run_alscl}, with
+report$Elog_index, the stored observations and the time steps and length
+bins.}
 
 \item{point_size}{Numeric or NULL. Point size for observations, including isolated points in year facets; NULL inherits the global point_size setting (default 2.5).}
 
 \item{point_color}{Character or NULL. NULL inherits the global observed_color setting.}
 
-\item{point_shape}{Numeric. Specifies the shape of the point in the plot. Default is 16 (filled circle). Common: 1=open circle, 16=filled circle, 17=triangle, 15=square.}
+\item{point_shape}{Numeric. Shape of the points. Default is 16, a filled
+circle; 1 is an open circle, 15 a square and 17 a triangle.}
 
-\item{line_size}{Numeric or NULL. Line thickness for facet_by = "length"; NULL inherits global line_size.}
+\item{line_size}{Numeric or NULL. Line width for facet_by = "length"; NULL
+inherits the global line_size setting.}
 
 \item{line_color}{Character or NULL. NULL inherits the global line_color setting.}
 
 \item{line_type}{Character. Line type for facet_by = "length" plot. Default is "solid".}
 
-\item{line_size1}{Numeric or NULL. Estimated-line thickness for facet_by = "year"; NULL uses 1.2 times global line_size (1.2 under the default style).}
+\item{line_size1}{Numeric or NULL. Width of the fitted line for
+facet_by = "year"; NULL uses 1.2 times the global line_size (1.2 under
+the default style).
+While the global line_size keeps the value of the style, the NULL
+widths of line_size, line_size1 and line_size2 are thinner in plots of
+more than four panels, two thirds for 5 to 12 panels and half for more
+(0.6 and 0.33 with 20 panels).}
 
 \item{line_color1}{Character or NULL. NULL inherits the global line_color setting.}
 
-\item{line_type1}{Character. Line type for estimated line. Default is "solid".}
+\item{line_type1}{Character. Line type of the fitted line. Default is "solid".}
 
-\item{line_alpha1}{Numeric. Transparency for estimated line (0-1). Default is 1.}
+\item{line_alpha1}{Numeric. Transparency (alpha, between 0 and 1) of the
+fitted line. Default is 1.}
 
-\item{line_size2}{Numeric or NULL. Observed-line thickness for facet_by = "year"; NULL uses two-thirds of global line_size (0.67 under the default style).}
+\item{line_size2}{Numeric or NULL. Width of the observed line for
+facet_by = "year"; NULL uses two thirds of the global line_size (0.67
+under the default style).}
 
 \item{line_color2}{Character or NULL. NULL inherits the global observed_color setting.}
 
-\item{line_type2}{Character. Line type for observed line. Default is "solid".}
+\item{line_type2}{Character. Line type of the observed line. Default is "solid".}
 
-\item{line_alpha2}{Numeric. Transparency for observed line (0-1). Default is 0.6.}
+\item{line_alpha2}{Numeric. Transparency (alpha, between 0 and 1) of the
+observed line. Default is 0.6.}
 
 \item{facet_ncol}{Integer or NULL. Number of columns of panels. NULL chooses
 it from the number of panels, for example 5 columns for 15 panels and 6
 for 23.}
 
-\item{facet_scales}{Character. Specifies scales for facet_wrap. Default is "free".
-Letter case does not matter.}
+\item{facet_scales}{Character. Facet scales: "fixed", "free_x", "free_y" or
+"free" (default). Letter case does not matter.}
 
 \item{facet_by}{Character. "length" (default) draws one panel per length bin
 with time on the x axis; "year" draws one panel per time step with length
@@ -88,59 +101,76 @@ Letter case does not matter.}
 fitted values to the original survey-index scale; fitted curves represent
 conditional medians. FALSE keeps the log scale.}
 
-\item{return_data}{A logical indicating whether to return the processed data alongside the plot. Default is FALSE.}
+\item{return_data}{Logical. TRUE returns the plotted data with the plot.
+Default FALSE.}
 
 \item{title}{Character, FALSE or NULL. NULL (default) draws the default
 title, FALSE (or NA or "") draws no title, and a character string is
 drawn as the title. The default titles and the show_title setting are
 described in \code{\link{acl_theme_set}()}.}
 
-\item{xlab}{Character or NULL. Custom x-axis label. If NULL, uses global theme setting.}
+\item{xlab}{Character or NULL. Custom x-axis label; NULL uses the global
+setting.}
 
 \item{ylab}{Character or NULL. Custom y-axis label, used verbatim. NULL uses
 Survey index on the original scale and Log survey index on the natural-log
 scale. A global survey label replaces Survey index and gains a Log prefix
-on the log scale. If survey is unset, a legacy custom abundance label
-is retained. Explicit ylab takes priority.}
+on the log scale; when the survey label is unset, a customized global
+abundance label is used. An explicit ylab takes priority.}
 
-\item{font_family}{Character or NULL. Custom font family. If NULL, uses global theme setting (default "sans").}
+\item{font_family}{Character or NULL. Font family; NULL uses the global
+setting (default "sans").}
 
-\item{title_size}{Numeric or NULL. Plot title size in pt. If NULL, uses global theme (default 14).}
+\item{title_size}{Numeric or NULL. Plot title size in pt; NULL uses the
+global setting (default 14).}
 
-\item{axis_title_size}{Numeric or NULL. Axis title size in pt. If NULL, uses global theme (default 12).}
+\item{axis_title_size}{Numeric or NULL. Axis title size in pt; NULL uses
+the global setting (default 12).}
 
-\item{axis_text_size}{Numeric or NULL. Axis tick label size in pt. If NULL, uses global theme (default 10).}
+\item{axis_text_size}{Numeric or NULL. Axis tick label size in pt; NULL
+uses the global setting (default 10).}
 
-\item{strip_text_size}{Numeric or NULL. Facet label size in pt. If NULL, uses global theme (default 10).}
+\item{strip_text_size}{Numeric or NULL. Facet label size in pt; NULL uses
+the global setting (default 10).}
 
-\item{legend_text_size}{Numeric or NULL. Legend text size in pt. If NULL, uses global theme (default 10).}
+\item{legend_text_size}{Numeric or NULL. Legend text size in pt; NULL uses
+the global setting (default 10).}
 
-\item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks (e.g. \code{seq(1, 20, by = 2)}).
+\item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks, time steps with facet_by = "length", for example \code{seq(2000, 2020, by = 5)}, and lengths with facet_by = "year", for example \code{seq(10, 50, by = 10)}.
 NULL inherits the global x_breaks setting when at least one of its values
 lies on this axis; otherwise the breaks are chosen automatically. The
 automatic number of breaks decreases as the number of facet columns
 increases, and tick labels that would overprint are omitted.}
 
-\item{base_theme}{Character or NULL. Base ggplot2 theme name (e.g. "theme_bw"). NULL = global setting.
-Letter case does not matter.}
+\item{base_theme}{Character or NULL. Base ggplot2 theme name, for example
+"theme_bw"; NULL uses the global setting. Letter case does not matter.}
 
-\item{title_hjust}{Numeric or NULL. Title horizontal alignment: 0 = left, 0.5 = center, 1 = right. NULL = global setting.}
+\item{title_hjust}{Numeric or NULL. Horizontal alignment of the title, 0
+for left, 0.5 for centered and 1 for right; NULL uses the global setting.}
 
-\item{...}{The former argument name type, accepted with a warning.}
+\item{...}{The deprecated argument name type, accepted with a warning.}
 }
 \value{
-A ggplot object representing the plot.
+A ggplot object, or a list with plot, data1 (the fitted values)
+and data2 (the observations) when return_data = TRUE.
 }
 \description{
-Compare observed survey indices with their fitted lognormal medians over time
-or across length bins. Elog_index contains predicted natural-log survey indices;
-exp_transform = TRUE displays their original-scale medians.
-The resulting plot is a line graph, with data points represented by distinct markers.
-Facets separate length groups or time periods.
+Plots the observed survey index of a fit together with the fitted index,
+over time for each length bin or across lengths for each time step, to
+show how well the model reproduces the data. The fitted index is the
+predicted log survey index (report$Elog_index); with exp_transform = TRUE
+both are shown on the original scale, where the fitted values are
+lognormal medians.
+With \code{facet_by = "length"} each panel is a length bin with time on the
+x axis, the fitted index is a line and the observations are points. With
+\code{facet_by = "year"} each panel is a time step with length on the x
+axis, and the fitted and the observed index are both lines (an isolated
+observation is a point).
 }
 \details{
-Predicted and observed matrices are aligned by position with fitted
-year and length metadata, independently of optional matrix dimnames. Missing
+The predicted and observed matrices are matched by position to the
+time steps and length bins of the fit; their row and column names are
+not used. Missing
 and zero observations leave gaps. An isolated observation is drawn as a point.
 A legend below the panels names the observed and the fitted series, with
 the widths and transparencies of their lines.

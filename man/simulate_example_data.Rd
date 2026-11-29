@@ -2,7 +2,7 @@
 % Please edit documentation in R/simulate_example_data.R
 \name{simulate_example_data}
 \alias{simulate_example_data}
-\title{Simulate Example Data for ALSCL Package}
+\title{Simulate simple example survey data}
 \usage{
 simulate_example_data(
   years = 2000:2025,
@@ -32,17 +32,20 @@ Default 2000:2025. Use \code{sim_data()} for subannual simulations.}
 
 \item{bin_breaks}{Numeric vector of bin boundary points. Defines n+1
 boundaries for n bins. Default \code{c(0, 20, 25, 30, 35, 40, 45, 50, 55, 60)}
-giving 9 bins: 0-20, 20-25, 25-30, ..., 55-60. Works with any bin width
-(1mm, 2mm, 3mm, 5mm, etc.) and unequal widths. Values must be finite
-and produce positive midpoints; they are sorted and deduplicated before use. The exterior
-values define the first/last midpoints and labels, while the first and last
-probability bins absorb the distribution tails, as in the fitting models.}
+gives 9 bins, 0-20, 20-25, 25-30, ..., 55-60. Bins of any width, equal
+or unequal, are accepted. Values must be finite and give positive
+midpoints; they are sorted and duplicates removed before use. The outer
+values set the first and last midpoints and labels, and the first and
+last bins take in the tails of the length distribution, as in the
+fitted models.}
 
-\item{Linf}{Numeric. VB asymptotic length. Default 55.}
+\item{Linf}{Numeric. Von Bertalanffy asymptotic length. Default 55.}
 
-\item{vbk}{Numeric. VB growth coefficient. Default 0.45.}
+\item{vbk}{Numeric. Von Bertalanffy growth coefficient per year. Default
+0.45.}
 
-\item{t0}{Numeric. VB theoretical age at length 0. Default -0.1.}
+\item{t0}{Numeric. Von Bertalanffy theoretical age at length 0, in years.
+Default -0.1.}
 
 \item{M}{Finite nonnegative numeric. Natural mortality per annual model
 time step. Default 0.8.}
@@ -59,7 +62,8 @@ L50_sel. Default 36.}
 \item{L95_mat}{Numeric. Length at 95 percent maturity, greater than
 L50_mat. Default 40.}
 
-\item{wgt_a}{Numeric. Weight-length parameter a in W = a * L^b. Default 2.2e-6.}
+\item{wgt_a}{Numeric. Weight-length parameter a in W = a * L^b. Default
+0.0000022 (2.2 x 10^-6).}
 
 \item{wgt_b}{Numeric. Weight-length parameter b in W = a * L^b. Default 3.2.}
 
@@ -67,13 +71,15 @@ L50_mat. Default 40.}
 the returned years (default 0.3). Zero gives zero fishing mortality in every
 year. The time-varying trajectory is rescaled to this realized mean.}
 
-\item{cv_catch}{Numeric. CV of multiplicative lognormal observation noise
-on the survey abundance index. Default 0.3.}
+\item{cv_catch}{Numeric. Coefficient of variation of the multiplicative
+lognormal observation error of the survey abundance index. Default 0.3.}
 
-\item{rec_sigma}{Numeric. SD of log-recruitment variation. Default 0.5.}
+\item{rec_sigma}{Numeric. Standard deviation of log recruitment. Default
+0.5.}
 
-\item{seed}{Integer or NULL. Random seed for reproducibility. Default NULL
-(different result each run). Set e.g. \code{seed = 42} for reproducible output.}
+\item{seed}{Integer or NULL. Random seed. NULL (default) gives another
+result in each run; a seed, for example \code{seed = 42}, gives the same
+result every time.}
 
 \item{save_csv}{Logical. Save the three tables as the CSV files
 data.CatL.csv, data.wgt.csv and data.mat.csv in output_dir, the names
@@ -86,25 +92,27 @@ does not exist. Default ".", the working directory.}
 \value{
 A list with components:
 \describe{
-\item{data.CatL}{Survey abundance-index data.frame: length-bin labels
-followed by annual time columns.}
-\item{data.wgt}{Weight-at-length data.frame (same structure)}
-\item{data.mat}{Maturity-at-length data.frame (same structure)}
-\item{true_params}{List of true parameter values used in simulation}
+\item{data.CatL}{The survey index table, a data frame with the
+length-bin labels followed by annual time columns.}
+\item{data.wgt}{The weight table, with the same layout.}
+\item{data.mat}{The maturity table, with the same layout.}
+\item{true_params}{List of the true parameter values of the
+simulation.}
 }
 }
 \description{
-Generates synthetic survey abundance indices, individual weights and
-maturity proportions at length for a generic short-lived species.
-Supports unequal length-bin widths for documentation, tests and tutorials.
+Generates a survey abundance index, individual weights and maturity
+proportions at length for a generic short-lived species, with length bins
+of equal or unequal width. The simple population model makes quick
+teaching and test data; \code{\link[=sim_data]{sim_data()}} runs the full operating model.
 }
 \details{
 Biological inputs must be finite scalars, Linf and vbk must be
 positive, t0 must be below recruitment age 1, and variation parameters and
 the weight coefficient must be nonnegative. Invalid inputs and nonfinite
 simulated values are rejected before any CSV files are created or replaced.
-The age-length key uses the same open-tail probabilities as the ACL core;
-this does not make the quick recruitment process identical to a fitted model.
+The age-length key uses the same open-tail probabilities as ACL, but the
+recruitment process differs from that of the fitted models.
 The simulated population differs from the default fitting assumptions in
 three ways: t0 is -0.1 (the ACL default map fixes t0 at 1/60), the initial
 numbers at age have no deviations, and fishing mortality follows a smooth
@@ -116,18 +124,18 @@ the example for settings that match the data. Progress is reported with
 \code{message()}.
 }
 \examples{
-# Quick usage with defaults (9 bins like real krill data)
+# The defaults give 9 length bins
 sim <- simulate_example_data(seed = 42)
 sim$data.CatL[, 1]
 # [1] "0-20" "20-25" "25-30" "30-35" "35-40" "40-45" "45-50" "50-55" "55-60"
 
-# Equal-width 5mm bins
+# Bins of equal width 5
 sim2 <- simulate_example_data(bin_breaks = seq(10, 60, by = 5))
 
 # Custom unequal bins
 sim3 <- simulate_example_data(bin_breaks = c(0, 15, 25, 35, 45, 60))
 
-# Save CSVs for sharing, and read them back
+# Save the tables as CSV files and read them back
 folder <- tempfile("example_data")
 sim <- simulate_example_data(seed = 42, save_csv = TRUE, output_dir = folder)
 list.files(folder)

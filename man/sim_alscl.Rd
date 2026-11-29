@@ -7,17 +7,20 @@
 sim_alscl(..., nstarts = 1)
 }
 \arguments{
-\item{...}{Arguments passed to sim_model(), excluding model and nstarts.}
+\item{...}{Arguments passed to sim_model(), other than model and nstarts.}
 
-\item{nstarts}{Positive integer; number of independent optimization starts
-per simulated dataset. Defaults to 1, independently of ncores. Starts run
-sequentially within each replicate; ncores controls parallel replicates.}
+\item{nstarts}{Positive integer. Number of independent starts for each
+replicate (default 1, whatever ncores is). The starts of a replicate run
+one after the other; ncores sets how many replicates run at the same
+time.}
 }
 \value{
 The named list of replicate fits or error records returned by sim_model().
 }
 \description{
-Fit simulation replicates with ALSCL
+Fits ALSCL to the replicates that \code{\link[=sim_data]{sim_data()}} saved, as
+\code{sim_model(model = "alscl")} does; the help of \code{\link[=sim_model]{sim_model()}} describes the
+arguments and the result.
 }
 \examples{
 \donttest{

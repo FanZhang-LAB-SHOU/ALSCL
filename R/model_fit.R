@@ -281,8 +281,9 @@
 # the user supplied gives a warning; a default start gives a message.
 .acl_report_clamped <- function(clamped, silent = FALSE) {
   if (is.null(clamped) || !nrow(clamped)) return(invisible(NULL))
-  describe <- function(x) paste(sprintf("%s (%.6g moved to %.6g; bounds %.6g to %.6g)",
-    x$parameter, x$start, x$used, x$lower, x$upper), collapse = "; ")
+  number <- function(v) .acl_sentence_number(v, 6L)
+  describe <- function(x) paste(sprintf("%s (%s moved to %s; bounds %s to %s)",
+    x$parameter, number(x$start), number(x$used), number(x$lower), number(x$upper)), collapse = "; ")
   user <- clamped[clamped$supplied, , drop = FALSE]
   if (nrow(user))
     warning("Supplied starting values outside their bounds were moved to the nearest bound: ",
@@ -386,7 +387,13 @@
   report <- obj$report()
   if (F_structure == "year")
     report[[if (model == "ACL") "phi_log_F_a" else "phi_log_F_l"]] <- NULL
-  sdresult <- tryCatch(.acl_sdreport(obj, opt$par),
+  # A covariance matrix that is not positive definite can have negative
+  # variances, and their square root gives the warning "NaNs produced", in
+  # TMB::sdreport() and in summary() below. The standard errors keep NaN,
+  # and the diagnostics report that matrix, so only this warning is muffled.
+  muffle_nan <- function(w) if (grepl("NaNs produced", conditionMessage(w), fixed = TRUE))
+    invokeRestart("muffleWarning")
+  sdresult <- tryCatch(withCallingHandlers(.acl_sdreport(obj, opt$par), warning = muffle_nan),
     error = function(e) {warning("Standard errors unavailable: ", conditionMessage(e)); NULL})
   # Numerical Hessian evaluations can leave the live TMB object at a perturbed
   # parameter, including after a failed standard-error calculation. Restore the
@@ -399,13 +406,7 @@
          call. = FALSE)
   sd_info <- if (is.null(sdresult)) NULL else attr(sdresult, "acl_sd_info")
   if (!silent && !is.null(sd_info)) message(.acl_sd_message(sd_info))
-  # A covariance matrix that is not positive definite can have negative
-  # variances, and their square root in summary() gives the warning
-  # "NaNs produced". The standard errors keep NaN, and the diagnostics report
-  # that matrix, so only this warning is muffled.
-  est_std <- if (is.null(sdresult)) NULL else withCallingHandlers(summary(sdresult),
-    warning = function(w) if (grepl("NaNs produced", conditionMessage(w), fixed = TRUE))
-      invokeRestart("muffleWarning"))
+  est_std <- if (is.null(sdresult)) NULL else withCallingHandlers(summary(sdresult), warning = muffle_nan)
   covariance <- if (is.null(sdresult)) NULL else sdresult$cov.fixed
   if (!is.null(covariance)) dimnames(covariance) <- list(names(opt$par), names(opt$par))
   distances <- c(opt$par - bounds$lower, bounds$upper - opt$par)

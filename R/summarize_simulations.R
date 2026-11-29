@@ -1,48 +1,60 @@
 #' Summarize simulation bias, uncertainty coverage and fitting failures
-#' @param fits Named list of fitted results or error records, such as sim_model output.
+#'
+#' Compares the estimates of fits to simulated replicates with the true
+#' values of the simulation, and returns the bias, the root mean square
+#' error (RMSE) and the coverage of the confidence intervals of each
+#' quantity, together with the number and the reasons of the fits that
+#' failed. Use it to judge how well a model recovers a known population.
+#'
+#' @param fits Named list of fitted results or error records, such as the
+#'   output of sim_model().
 #' @param truth Named list with exactly the same replicate names as fits. Each
 #'   element supplies year and a finite vector for every requested quantity.
-#'   Coordinates must match the fitted periods; values are never recycled.
+#'   The time coordinates must match the fitted time steps; values are never
+#'   recycled.
 #'   Time coordinates and quantity values must be numeric vectors, not matrices
 #'   or arrays; grouped quantities must be aggregated explicitly before calling.
 #' @param quantities Time-series quantities to assess, from SSB, Rec, B, N, CN, CB.
 #'   Letter case does not matter, so \code{"rec"} gives the same as \code{"Rec"}.
+#'   ACL fits do not report CB; a quantity that none of the fits reports is
+#'   an error.
 #' @param conf_level Nominal confidence level of the intervals based on
 #'   reported standard errors, strictly between zero and one. The returned
 #'   coverage is the observed fraction of usable intervals containing truth.
 #' @param interval Form of the interval whose coverage is reported.
 #'   `"lognormal"` (default) is `exp(log(estimate) +/- z * SE / estimate)`, as
 #'   in [extract_estimates()], the plots of the package and [self_test()].
-#'   `"wald"` is `estimate +/- z * SE`, the default before version 2.5.0, and
-#'   gives the former bounds and coverage.
+#'   `"wald"` is `estimate +/- z * SE`.
 #'   Letter case does not matter.
 #' @return A list with summary (pooled over replicates and time by quantity),
-#'   replicates (numerical status, elapsed seconds and errors), and estimates
-#'   (every replicate/time/truth/estimate pair, including failed or invalid fits).
+#'   replicates (numerical status, elapsed seconds and errors), estimates
+#'   (every replicate/time/truth/estimate pair, including failed or invalid fits),
+#'   conf_level (the confidence level used), summary_converged and failures.
 #'   Summary denominators distinguish attempted replicates, valid fits, valid
 #'   estimate pairs and usable intervals. Bias and RMSE use valid estimate pairs;
 #'   coverage uses only valid fits with available finite standard errors.
 #'   summary_converged repeats the statistics of summary for all converged
-#'   fits, whether or not they pass the numerical screen. failures counts the
-#'   replicates that fail the screen by reason: n_replicates is the number of
-#'   replicates with that reason and n_sole the number for which it is the only
-#'   reason. In replicates, converged marks converged fits and failure_reasons
+#'   fits, whether or not they pass the numerical checks. failures counts
+#'   the replicates that fail the checks, by reason; n_replicates is the
+#'   number of replicates with that reason and n_sole the number for which it
+#'   is the only reason. In replicates, converged marks converged fits and failure_reasons
 #'   lists the reasons of each replicate. In estimates, converged and
 #'   covered_converged give the same information for each estimate pair.
-#' @details Numerical failures remain in the output but do not enter bias, RMSE
-#'   or coverage. This conditional summary must be interpreted together with the
-#'   reported failure rate. Missing uncertainty is not treated as a failed interval.
-#'   A converged fit returned no error and has a finite objective and a maximum
-#'   absolute gradient below 1e-3, the gradient threshold of the numerical
-#'   screen. Such a fit can still fail the screen, for example because an
-#'   estimated correlation or SD lies at a natural-scale boundary or the
-#'   Hessian is not positive definite. Compare summary with summary_converged
-#'   to see whether the fits excluded by the screen change bias, RMSE or
-#'   coverage, and read failures before treating the failure rate as a
-#'   convergence rate.
-#'   Relative bias excludes zero truth values. F and grouped arrays are excluded
-#'   because aggregation requires an explicit definition and its uncertainty.
-#'   Operating-model simulations are not automatically a fitted parametric bootstrap.
+#' @details Fits that fail the numerical checks stay in the output but do
+#'   not enter bias, RMSE or coverage, so read the summary together with the
+#'   failure rate. Missing uncertainty does not count as a failed interval.
+#'   A converged fit returned no error and has a finite objective and a
+#'   maximum absolute gradient below 0.001, the gradient threshold of the
+#'   numerical checks. Such a fit can still fail the checks, for example
+#'   because an estimated correlation or standard deviation lies at a
+#'   natural-scale boundary or the Hessian is not positive definite. Compare
+#'   summary with summary_converged to see whether the fits that fail the
+#'   checks change bias, RMSE or coverage, and read failures before treating
+#'   the failure rate as a convergence rate.
+#'   Relative bias leaves out true values of zero. F and quantities by age or
+#'   length are not summarized, because a summary over ages or lengths needs
+#'   its own definition and uncertainty. Replicates simulated from an
+#'   operating model are not a parametric bootstrap of a fit.
 #' @examples
 #' \donttest{
 #' # Simulate two replicates of a ten-year survey and fit ACL to each
@@ -81,6 +93,19 @@ summarize_simulations <- function(fits, truth, quantities = c("SSB", "Rec"), con
     stop("quantities must contain distinct time-series names: SSB, Rec, B, N, CN or CB, in any letter case.",
          call. = FALSE)
   truth <- truth[names(fits)]
+  # A quantity that no fit with a report holds (CB of ACL fits) would give
+  # an empty summary that looks complete.
+  reported <- Filter(function(fit) is.list(fit) && is.list(fit$report), fits)
+  if (length(reported)) {
+    absent <- quantities[vapply(quantities, function(q)
+      all(vapply(reported, function(fit) is.null(fit$report[[q]]), logical(1))), logical(1))]
+    if (length(absent)) {
+      models <- unique(unlist(lapply(reported, function(fit) fit$model_type)))
+      stop(.acl_word_list(absent), if (length(absent) > 1L) " are" else " is", " not reported by ",
+           if (length(models)) paste(paste(models, collapse = " and "), "fits") else "these fits",
+           "; leave ", if (length(absent) > 1L) "them" else "it", " out of quantities.", call. = FALSE)
+    }
+  }
   statuses <- rows <- vector("list", length(fits))
   for (i in seq_along(fits)) {
     fit <- fits[[i]]; target <- truth[[i]]; id <- names(fits)[i]

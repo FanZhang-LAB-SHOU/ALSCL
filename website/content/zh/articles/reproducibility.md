@@ -23,7 +23,7 @@ writeLines(capture.output(sessionInfo()), "sessionInfo.txt")
 
 `sessionInfo()` 补充操作系统、BLAS 和 LAPACK 库以及已加载的软件包；把它的输出和保存的文件放在一起。从拟合模型模拟调查数据时，结果还取决于随机种子，`simulate_fit()` 会把它记录在 `metadata$seed` 中。
 
-当文件已存在（请设置 `overwrite = TRUE`）、文件夹不存在，或缺少重新拟合所需的输入和设置时，`save_assessment()` 会报错。对于缺少输入记录的旧拟合，可用 `x` 提供原始输入列表。
+当文件已存在（请设置 `overwrite = TRUE`）、文件夹不存在，或缺少重新拟合所需的输入和设置时，`save_assessment()` 会报错。缺少输入记录时，可用 `x` 提供原始输入列表，据此重建记录。
 
 <h2 id="reproduce">2. 在以后重现拟合</h2>
 
@@ -85,7 +85,7 @@ a <- run_acl(x, silent = TRUE)
 list.files(getOption("ALSCL.tmb.cache"))
 ```
 
-每个模型的第一次拟合把它的 C++ 模板编译到缓存的一个文件夹中，文件夹名是一个键，由模型源文件和头文件的 MD5 值、R、TMB 和 RcppEigen 版本、`framework`、R 的构建平台以及 R 的 C++ 设置（`Makeconf` 文件中的编译器条目，以及站点和用户的 `Makevars` 文件）计算得到；键相同的拟合直接加载库，不再编译。因此，在多台计算机之间或同一台计算机的两个 R 构建之间共用的缓存文件夹，会为每一个各保留一份编译好的库；较早版本的软件包写入的持久缓存会重新编译一次。默认缓存位于 `tempdir()` 之下，R 在会话结束时删除它。在第一次拟合之前设置 `ALSCL.tmb.cache`，例如写在 `.Rprofile` 中，编译好的模型就能在会话之间保留；socket 进程加载会话编译好的库。
+每个模型的第一次拟合把它的 C++ 模板编译到缓存的一个文件夹中，文件夹名是一个键，由模型源文件和头文件的 MD5 值、R、TMB 和 RcppEigen 版本、`framework`、R 的构建平台以及 R 的 C++ 设置（`Makeconf` 文件中的编译器条目，以及站点和用户的 `Makevars` 文件）计算得到；键相同的拟合直接加载库，不再编译。因此，在多台计算机之间或同一台计算机的两个 R 构建之间共用的缓存文件夹，会为每一个各保留一份编译好的库。默认缓存位于 `tempdir()` 之下，R 在会话结束时删除它。在第一次拟合之前设置 `ALSCL.tmb.cache`，例如写在 `.Rprofile` 中，编译好的模型就能在会话之间保留；socket 进程加载会话编译好的库。
 
 编译需要 C++ 编译器：
 

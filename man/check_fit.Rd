@@ -14,19 +14,24 @@ check_fit(fit, max_lag = 5)
 \value{
 A list containing standardized \code{residuals}, \code{lag_correlations},
 pooled \code{qq_data}, \code{plots} (heatmap, lag, qq), \code{time_step} and interpretation
-notes. Each length/lag pair reports the number of available observed pairs,
+notes. Each pair of length bin and lag reports the number of observed pairs,
 correlation and status. Fewer than three pairs or constant paired values
 yield NA, not an artificial zero correlation.
 }
 \description{
-Check patterns in the conditional residuals of the survey index
+Computes the correlations between the standardized residuals of each
+length bin at lags of one to \code{max_lag} time steps, and draws a heat map of
+the residuals, the lag correlations and a normal quantile-quantile plot.
+Use it to look for patterns over time and length that the model does not
+reproduce.
 }
 \details{
-Missing periods are never compressed: lag one means one model step,
-including for quarterly data. Correlations use observations separated by
-the requested actual time lag. These descriptive checks use fitted latent
-effects and are not independent residual tests, simulation envelopes or
-evidence of model adequacy. The plots follow the settings of
+Time steps without observations are kept, so lag one is always
+one time step, also for quarterly data, and correlations use
+observations separated by the requested time lag. The checks are
+descriptive. They use the fitted random effects, so they are not
+independent residual tests, and they do not show that the model is
+adequate. The plots follow the settings of
 \code{\link[=acl_theme_set]{acl_theme_set()}}; the heat map never shows grid lines. Their titles are
 the title keys check_residuals, check_lag and check_qq, which
 \code{acl_theme_set(titles = )} changes or removes;
@@ -36,8 +41,9 @@ The quantile-quantile (QQ) plot shows the pooled conditional log
 residuals divided by the fitted observation standard deviation (SD)
 against standard normal quantiles, with the line of equality as the
 reference. This reference is not the distribution of the residuals under
-a correct model: the fitted random effects absorb part of the observation
-error, so the points of a correctly specified model have a slope below
+a correct model, because the fitted random effects absorb part of the
+observation error, so the points of a correctly specified model have a
+slope below
 one (0.91 to 0.96 in simulation tests with the package examples) and lie
 inside the line at both tails. Read curvature and asymmetry of the
 points, not their distance from the line, as signs of skewness or heavy

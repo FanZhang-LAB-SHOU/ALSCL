@@ -7,25 +7,30 @@
 diagnostic_metrics(data.CatL, model_result)
 }
 \arguments{
-\item{data.CatL}{Length labels followed by time columns.}
+\item{data.CatL}{The survey index table that was fitted, with length
+labels followed by time columns.}
 
-\item{model_result}{A fitted ACL or ALSCL result.}
+\item{model_result}{A fit from \code{run_acl} or \code{run_alscl}.}
 }
 \value{
 A data frame with Metric and Value. Undefined metrics are NA.
 }
 \description{
-Compute survey-fit and information-criterion diagnostics
+Returns, as a table, statistics of the fit to the survey index at length
+(mean squared and absolute errors, MASE, R squared, percentage errors and
+the others that \code{\link[=diagnose_model]{diagnose_model()}} lists) and the AIC and BIC of a fit.
+Use them to compare fits to the same survey data.
 }
 \details{
 Only finite positive observations are included. MASE divides MAE by
 the pooled absolute one-step differences within each length-bin time series;
 pairs containing missing or zero observations are excluded. MAD is the mean
 absolute deviation of observations about their mean.
-These are in-sample diagnostics: known time labels, length-bin order,
-positive-observation masks and values must match the fitted result. Older
-results without this metadata remain usable, but their alignment cannot be
-fully verified. Nonfinite predictions at observed cells are rejected,
+These are in-sample diagnostics. The time labels, the order of the
+length bins, the positive observations and their values must match those
+that the fitted result records; for a result without these records the
+alignment cannot be fully checked. Nonfinite predictions at observed
+cells are rejected,
 including overflow when converting log predictions to the response scale.
 }
 \examples{

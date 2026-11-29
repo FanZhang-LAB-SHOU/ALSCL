@@ -2,7 +2,7 @@
 % Please edit documentation in R/result_workflow.R
 \name{read_assessment}
 \alias{read_assessment}
-\title{Read a portable assessment archive}
+\title{Read a saved fit from a file}
 \usage{
 read_assessment(file)
 }
@@ -10,10 +10,12 @@ read_assessment(file)
 \item{file}{RDS file created by save_assessment.}
 }
 \value{
-An alscl_fit object with a recipe and no live TMB obj.
+An alscl_fit object with a recipe and no TMB object (obj).
 }
 \description{
-Read a portable assessment archive
+Reads a fit written by \code{\link[=save_assessment]{save_assessment()}}. The result can be summarized,
+plotted and passed to the extract and workflow functions; it has no TMB
+object until \code{\link[=refit_model]{refit_model()}} rebuilds one.
 }
 \examples{
 \donttest{
@@ -22,7 +24,7 @@ path <- tempfile(fileext = ".rds")
 save_assessment(fit, path)
 saved <- read_assessment(path)
 
-# The archive has no TMB object, and the estimates are unchanged
+# The saved fit has no TMB object, and the estimates are unchanged
 is.null(saved$obj)
 all.equal(coef(saved), coef(fit))
 plot_SSB(saved)

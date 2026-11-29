@@ -7,8 +7,8 @@
 relative_catch(fit, years = NULL)
 }
 \arguments{
-\item{fit}{A fitted ACL or ALSCL result, including a saved assessment read
-with \code{\link[=read_assessment]{read_assessment()}}.}
+\item{fit}{A fitted ACL or ALSCL result, including a saved fit read with
+\code{\link[=read_assessment]{read_assessment()}}.}
 
 \item{years}{Time steps over which the mean is calculated, as values of
 \code{fit$year}. NULL (default) uses all time steps. Give the time steps with
@@ -19,12 +19,13 @@ time steps, to place both series on the same scale.}
 A data frame with one row per time step: year (as in \code{fit$year}),
 catch_number and catch_weight (catch divided by its mean over \code{years};
 no unit), extrapolated (TRUE for time steps whose catch is a prediction,
-see Details) and numerical_ok (the numerical screen of the fit).
+see Details) and numerical_ok (the verdict of the numerical checks of
+the fit).
 }
 \description{
-Model catch in numbers and in weight for each time step, each divided by
-its mean over the time steps: the catch relative to its mean. Use it to compare the trend of the model
-catch with reported catch.
+Computes the model catch in numbers and in weight for each time step,
+each divided by its mean over the time steps. Use this catch relative to
+its mean to compare the trend of the model catch with reported catch.
 }
 \details{
 ACL and ALSCL are fitted to a survey index alone. Such a fit has
@@ -38,7 +39,7 @@ divided by the assumed catchability. Only the trend of the model catch
 should be compared with reported catch, and the function therefore
 returns relative values only.
 
-No observation informs F in the terminal time step (see
+No observation informs F in the last time step (see
 \code{\link[=extract_estimates]{extract_estimates()}}). Catch in that time step is a prediction and has
 extrapolated = TRUE. When the last time steps have no positive survey
 observation, catch from the last time step with an observation onwards

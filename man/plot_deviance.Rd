@@ -36,13 +36,14 @@ plot_deviance(
 \arguments{
 \item{model_result}{A list from \code{run_acl} or \code{run_alscl}.}
 
-\item{se}{Logical. Whether to draw 95\% intervals from the standard errors. Default is FALSE.}
+\item{se}{Logical. Draw 95\% confidence intervals from the standard errors.
+Default FALSE.}
 
 \item{point_size}{Numeric or NULL. NULL inherits the global point_size setting (default 2.5).}
 
-\item{point_color}{Character. The color of the point. Default is "white".}
+\item{point_color}{Character. Color of the points. Default is "white".}
 
-\item{point_shape}{Numeric. The shape of the point. Default is 21.}
+\item{point_shape}{Numeric. Shape of the points. Default is 21.}
 
 \item{line_size}{Numeric or NULL. NULL inherits the global line_size setting
 (1 under the default style, 1.5 under classic). While that setting keeps
@@ -53,7 +54,7 @@ four panels draw thinner lines.}
 recruitment_color (type "R") or F_color (type "F") setting, or
 line_color when that is NULL.}
 
-\item{line_type}{Character, the line type.}
+\item{line_type}{Character. Line type.}
 
 \item{se_color}{Character or NULL. Color of the error bars. NULL takes the
 color of the line, or the global se_color when it was set to a color
@@ -67,13 +68,14 @@ uses a quarter of the time step.}
 it from the number of panels, for example 5 columns for 15 panels and 6
 for 23.}
 
-\item{facet_scales}{Scales for facet wrap. Default is "free".
-Letter case does not matter.}
+\item{facet_scales}{Character. Facet scales: "fixed", "free_x", "free_y" or
+"free" (default). Letter case does not matter.}
 
-\item{log}{Logical. TRUE plots log process deviations; FALSE plots the corresponding
-ratios to the process median, obtained by exponentiating the deviations.}
+\item{log}{Logical. TRUE plots the log deviations; FALSE plots their
+exponential, the ratio of recruitment or F to the median of its process.}
 
-\item{type}{Character. "R" for recruitment deviation, "F" for fishing mortality deviation.
+\item{type}{Character. "R" for the recruitment deviations, "F" for the
+fishing mortality deviations.
 Letter case does not matter, so \code{"f"} gives the same as \code{"F"}.}
 
 \item{title}{Character, FALSE or NULL. NULL (default) draws the default
@@ -81,46 +83,57 @@ title, FALSE (or NA or "") draws no title, and a character string is
 drawn as the title. The default titles and the show_title setting are
 described in \code{\link{acl_theme_set}()}.}
 
-\item{xlab}{Character or NULL. Custom x-axis label. If NULL, uses global theme setting.}
+\item{xlab}{Character or NULL. Custom x-axis label; NULL uses the global
+setting.}
 
-\item{ylab}{Character or NULL. Custom y-axis label. If NULL, uses global theme setting.}
+\item{ylab}{Character or NULL. Custom y-axis label; NULL uses the global
+setting.}
 
-\item{font_family}{Character or NULL. Custom font family. If NULL, uses global theme setting (default "sans").}
+\item{font_family}{Character or NULL. Font family; NULL uses the global
+setting (default "sans").}
 
-\item{title_size}{Numeric or NULL. Plot title size in pt. If NULL, uses global theme (default 14).}
+\item{title_size}{Numeric or NULL. Plot title size in pt; NULL uses the
+global setting (default 14).}
 
-\item{axis_title_size}{Numeric or NULL. Axis title size in pt. If NULL, uses global theme (default 12).}
+\item{axis_title_size}{Numeric or NULL. Axis title size in pt; NULL uses
+the global setting (default 12).}
 
-\item{axis_text_size}{Numeric or NULL. Axis tick label size in pt. If NULL, uses global theme (default 10).}
+\item{axis_text_size}{Numeric or NULL. Axis tick label size in pt; NULL
+uses the global setting (default 10).}
 
-\item{strip_text_size}{Numeric or NULL. Facet label size in pt. If NULL, uses global theme (default 10).}
+\item{strip_text_size}{Numeric or NULL. Facet label size in pt; NULL uses
+the global setting (default 10).}
 
-\item{legend_text_size}{Numeric or NULL. Legend text size in pt. If NULL, uses global theme (default 10).}
+\item{legend_text_size}{Numeric or NULL. Legend text size in pt; NULL uses
+the global setting (default 10).}
 
-\item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks (e.g. \code{seq(1, 20, by = 2)}).
-NULL inherits the global x_breaks setting when at least one of its values
-lies on this axis; otherwise the breaks are chosen automatically.}
+\item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks, for example
+\code{seq(2000, 2020, by = 5)} on a time axis. NULL inherits the global
+x_breaks setting when at least one of its values lies on this axis;
+otherwise the breaks are chosen automatically.}
 
-\item{base_theme}{Character or NULL. Base ggplot2 theme name (e.g. "theme_bw"). NULL = global setting.
-Letter case does not matter.}
+\item{base_theme}{Character or NULL. Base ggplot2 theme name, for example
+"theme_bw"; NULL uses the global setting. Letter case does not matter.}
 
-\item{title_hjust}{Numeric or NULL. Title horizontal alignment: 0 = left, 0.5 = center, 1 = right. NULL = global setting.}
+\item{title_hjust}{Numeric or NULL. Horizontal alignment of the title, 0
+for left, 0.5 for centered and 1 for right; NULL uses the global setting.}
 }
 \value{
-A ggplot2 object.
+A ggplot object.
 }
 \description{
-This function calculates the log recruitment deviations and the log
-fishing mortality (F) deviations in the ACL or ALSCL model results.
-For ACL, F deviations are at the age level (A x Y).
-For ALSCL, F deviations are at the length level (L x Y).
+Plots the log recruitment deviations (\code{report$dev_log_R}) or the log
+fishing mortality (F) deviations (\code{report$dev_log_F}) of a fit over
+time, with optional 95\% intervals, to show how recruitment and F vary
+around the medians of their processes. The F deviations are by age and
+time step for ACL and by length bin and time step for ALSCL.
 }
 \details{
 With se = FALSE, estimates come from report$dev_log_R or
-report$dev_log_F without requiring a standard-error table. Older saved
-objects without these reported quantities may use the finite Estimate
-column in est_std. With se = TRUE, a complete table of finite estimates
-and finite nonnegative standard errors is required. Groups and periods
+report$dev_log_F without a table of standard errors; a saved result
+without these reported quantities uses the finite Estimate column of
+est_std. With se = TRUE, a complete table of finite estimates and finite
+nonnegative standard errors is required. Groups and time steps
 must match the model metadata, including the single group for shared F.
 ACL age panels are labelled with the fitted ages in \code{model_result$age};
 the oldest age class is a plus group and is marked with a plus sign, for

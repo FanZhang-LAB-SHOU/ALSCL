@@ -16,7 +16,7 @@ quick <- simulate_example_data(
 str(quick, max.level = 1)
 ```
 
-`simulate_example_data()` is the quick simulator for testing import, fitting and plotting: it returns the three tables `data.CatL`, `data.wgt` and `data.mat` and the generating values `true_params`, and `save_csv = TRUE` writes the three CSV files to `output_dir`. Experiments use the operating model of step 2. An invalid setting, such as `L95_sel` below `L50_sel`, stops the call before any file is written; [Simulate survey data](simulation.html#choose) lists every setting.
+`simulate_example_data()` is the quick simulator for testing import, fitting and plotting. It returns the three tables `data.CatL`, `data.wgt` and `data.mat` and the generating values `true_params`, and `save_csv = TRUE` writes the three CSV files to `output_dir`. Experiments use the operating model of step 2. An invalid setting, such as `L95_sel` below `L50_sel`, stops the call before any file is written; [Simulate survey data](simulation.html#choose) lists every setting.
 
 <h2 id="replicate">2. Generate one replicate with the full operating model</h2>
 

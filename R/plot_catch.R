@@ -1,10 +1,12 @@
 utils::globalVariables(c("AgeGroup", "LengthGroup", "CNL", "CNA"))
 #' Plot catch in numbers in total (CN), at age (CNA) or at length (CNL) over time
 #'
-#' Plots expected fishery catch in numbers. The Baranov catch equation
-#' uses abundance at the start of the time step and the instantaneous rates
-#' of fishing and natural mortality during the step.
-#' Supports total catch ("CN"), catch at age ("CNA"), and catch at length ("CNL").
+#' Plots the expected fishery catch in numbers of a fit over time, in total
+#' (\code{type = "CN"}), at age (\code{type = "CNA"}) or at length
+#' (\code{type = "CNL"}), with optional confidence intervals. The Baranov
+#' catch equation gives the catch from the abundance at the start of the time
+#' step and the instantaneous rates of fishing and natural mortality during
+#' the step.
 #'
 #' @param model_result A list from \code{run_acl} or \code{run_alscl}.
 #' @param line_size Numeric or NULL. NULL inherits the global line_size setting
@@ -14,11 +16,11 @@ utils::globalVariables(c("AgeGroup", "LengthGroup", "CNL", "CNA"))
 #' @param line_color Character or NULL. Line or bar color. NULL inherits the
 #'   global catch_color setting, or line_color when that is NULL.
 #' @param line_type Character. Line type. Default is "solid".
-#' @param se Logical. Whether to plot confidence intervals. Default is FALSE.
+#' @param se Logical. Draw 95% confidence intervals. Default FALSE.
 #' @param se_color Character or NULL. Color of the interval. NULL takes the
 #'   color of the line, or the global se_color when it was set to a color
-#'   other than the band color of the palette. Error bars on bars are dark
-#'   grey unless se_color is given.
+#'   other than the band color of the palette. Error bars on bars have a light
+#'   outline and are dark grey unless se_color is given.
 #' @param se_alpha Numeric or NULL. Transparency of the interval ribbon. NULL
 #'   inherits the global se_alpha setting (0.3 under the default style, 0.2
 #'   under classic). Error bars are opaque unless se_alpha is given.
@@ -32,49 +34,59 @@ utils::globalVariables(c("AgeGroup", "LengthGroup", "CNL", "CNA"))
 #' @param facet_ncol Integer or NULL. Number of columns of panels. NULL chooses
 #'   it from the number of panels, for example 5 columns for 15 panels and 6
 #'   for 23.
-#' @param facet_scales Character. Scales for facet wrap. Default is "free".
-#'   Letter case does not matter.
+#' @param facet_scales Character. Facet scales: "fixed", "free_x", "free_y" or
+#'   "free" (default). Letter case does not matter.
 #' @param type Character. "CN" (total), "CNA" (at age), or "CNL" (at length). Default is "CN".
 #'   Letter case does not matter, so \code{"cnl"} gives the same as \code{"CNL"}.
-#' @param return_data Logical. Whether to return processed data. Default is FALSE.
+#' @param return_data Logical. TRUE returns the plotted data with the plot.
+#'   Default FALSE.
 #' @param title Character, FALSE or NULL. NULL (default) draws the default
 #'   title, FALSE (or NA or "") draws no title, and a character string is
 #'   drawn as the title. The default titles and the show_title setting are
 #'   described in \code{\link{acl_theme_set}()}.
-#' @param xlab Character or NULL. Custom x-axis label. If NULL, uses global theme setting.
-#' @param ylab Character or NULL. Custom y-axis label. If NULL, uses global theme setting.
-#' @param font_family Character or NULL. Custom font family. If NULL, uses global theme setting (default "sans").
-#' @param title_size Numeric or NULL. Plot title size in pt. If NULL, uses global theme (default 14).
-#' @param axis_title_size Numeric or NULL. Axis title size in pt. If NULL, uses global theme (default 12).
-#' @param axis_text_size Numeric or NULL. Axis tick label size in pt. If NULL, uses global theme (default 10).
-#' @param strip_text_size Numeric or NULL. Facet label size in pt. If NULL, uses global theme (default 10).
-#' @param legend_text_size Numeric or NULL. Legend text size in pt. If NULL, uses global theme (default 10).
-#' @param x_breaks Numeric vector or NULL. Custom x-axis breaks (e.g. \code{seq(1, 20, by = 2)}).
+#' @param xlab Character or NULL. Custom x-axis label; NULL uses the global
+#'   setting.
+#' @param ylab Character or NULL. Custom y-axis label; NULL uses the global
+#'   setting.
+#' @param font_family Character or NULL. Font family; NULL uses the global
+#'   setting (default "sans").
+#' @param title_size Numeric or NULL. Plot title size in pt; NULL uses the
+#'   global setting (default 14).
+#' @param axis_title_size Numeric or NULL. Axis title size in pt; NULL uses
+#'   the global setting (default 12).
+#' @param axis_text_size Numeric or NULL. Axis tick label size in pt; NULL
+#'   uses the global setting (default 10).
+#' @param strip_text_size Numeric or NULL. Facet label size in pt; NULL uses
+#'   the global setting (default 10).
+#' @param legend_text_size Numeric or NULL. Legend text size in pt; NULL uses
+#'   the global setting (default 10).
+#' @param x_breaks Numeric vector or NULL. Custom x-axis breaks, for example \code{seq(2000, 2020, by = 5)} on a time axis.
 #'   NULL inherits the global x_breaks setting when at least one of its values
 #'   lies on this axis; otherwise the breaks are chosen automatically.
-#' @param base_theme Character or NULL. Base ggplot2 theme name (e.g. "theme_bw"). NULL = global setting.
-#'   Letter case does not matter.
-#' @param title_hjust Numeric or NULL. Title horizontal alignment: 0 = left, 0.5 = center, 1 = right. NULL = global setting.
+#' @param base_theme Character or NULL. Base ggplot2 theme name, for example
+#'   "theme_bw"; NULL uses the global setting. Letter case does not matter.
+#' @param title_hjust Numeric or NULL. Horizontal alignment of the title, 0
+#'   for left, 0.5 for centered and 1 for right; NULL uses the global setting.
 #' @param geom Character or NULL. Form of total catch (\code{type = "CN"}).
 #'   "bar" draws bars 0.8 of a time step wide, with error bars when
 #'   \code{se = TRUE}. "line" draws a line, with a ribbon when
-#'   \code{se = TRUE}. NULL (default) follows the global bars setting: bars
+#'   \code{se = TRUE}. NULL (default) follows the global bars setting, with bars
 #'   under the default style and a line under "classic". Catch at age and
 #'   at length are always lines.
 #'   Letter case does not matter.
 #'
 #' @details ALSCL reports CN, CNA and CNL with standard errors. ACL reports CN
-#'   with standard errors and CNA estimates only; CNL is unavailable. A missing
-#'   quantity or requested standard error produces an explicit error. With \code{se = TRUE}
+#'   with standard errors and CNA estimates only; CNL is unavailable. A quantity
+#'   or standard error that the fit does not report is an error. With \code{se = TRUE}
 #'   the default interval is lognormal:
 #'   \code{exp(log(estimate) +/- 1.96 * SE / estimate)}, where the estimate and
 #'   its standard error (SE) are those stored in \code{model_result$est_std}.
 #'   It cannot fall below zero. \code{interval = "wald"}, or
-#'   \code{acl_theme_set(interval = "wald")}, restores the symmetric interval
-#'   \code{estimate +/- 1.96 * SE} used by earlier versions. An estimate that is
-#'   exactly zero, such as spawning stock biomass in a length bin with no
-#'   mature fish, keeps the Wald bounds. Inspect fit diagnostics before using
-#'   uncertainty intervals.
+#'   \code{acl_theme_set(interval = "wald")}, gives the symmetric interval
+#'   \code{estimate +/- 1.96 * SE}. An estimate that is
+#'   exactly zero keeps the Wald upper bound, and its lower bound is set to
+#'   zero. Check the numerical checks of the fit before
+#'   using the intervals.
 #'
 #' @details Age panels are labelled with the fitted ages in \code{model_result$age}.
 #'   The oldest age class is a plus group and is marked with a plus sign, for
@@ -93,7 +105,8 @@ utils::globalVariables(c("AgeGroup", "LengthGroup", "CNL", "CNA"))
 #'   The point uses the global point_size setting and the estimate's line color.
 #' @details With the global y_zero setting (TRUE under the default style) the
 #'   y axis of every panel starts at zero.
-#' @return A ggplot object or a list with plot and data.
+#' @return A ggplot object, or a list with plot and data (the plotted values)
+#'   when return_data = TRUE.
 #' @examples
 #' \donttest{
 #' fit <- run_acl(YTF_example, silent = TRUE)

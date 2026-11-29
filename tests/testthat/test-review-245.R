@@ -41,11 +41,11 @@ test_that("project_model() and simulate_fit() reject an older fit whose stored f
   L <- length(fit$len_mid)
   args <- list(F = matrix(0.1, length(fit$age), 2), recruitment = c(100, 100),
                weight = matrix(1, L, 2), maturity = matrix(1, L, 2))
-  expect_error(do.call(project_model, c(list(old), args)), "failed the numerical screen")
+  expect_error(do.call(project_model, c(list(old), args)), "failed the numerical checks")
   expect_warning(projection <- do.call(project_model, c(list(old, allow_failed_fit = TRUE), args)),
-                 "failed the numerical screen")
+                 "failed the numerical checks")
   expect_identical(projection$assumptions$source_fit_status, "failed")
-  expect_error(simulate_fit(old), "failed the numerical screen")
+  expect_error(simulate_fit(old), "failed the numerical checks")
 })
 
 test_that("whole-number times of a quarterly fit are first quarters", {
