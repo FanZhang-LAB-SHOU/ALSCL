@@ -98,8 +98,10 @@ the global setting (default 10).}
 the global setting (default 10).}
 
 \item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks, for example \code{seq(2000, 2020, by = 5)} on a time axis.
-NULL inherits the global x_breaks setting when at least one of its values
-lies on this axis; otherwise the breaks are chosen automatically.}
+NULL inherits the global x_breaks setting on an axis of the kind its
+values fit: a time axis when at least one of them lies on the axis, an
+age or length axis when those on the axis span at least half of it
+(see \code{\link[=acl_theme_set]{acl_theme_set()}}); otherwise the breaks are chosen automatically.}
 
 \item{base_theme}{Character or NULL. Base ggplot2 theme name, for example
 "theme_bw"; NULL uses the global setting. Letter case does not matter.}
@@ -130,8 +132,11 @@ the mean. A dotted horizontal line marks the value 1, the mean of each
 series over those time steps.
 
 No observation informs the fishing mortality rate in the last time
-step, so the model catch in that time step is a prediction;
-\code{return_data = TRUE} marks it in the column \code{extrapolated}.
+step, so the model catch in that time step is a prediction, as it is in
+every time step from the last one with a survey observation on. The
+plot draws the line through these time steps dashed, with an open point
+at each of them, and says so in a caption, and \code{return_data = TRUE}
+marks them in the column \code{extrapolated}.
 
 For an ACL result with neither a live TMB object nor a stored recipe,
 catch in weight is unavailable and \code{type = "weight"} is an error.

@@ -136,13 +136,14 @@ plot_natural_mortality <- function(fit, line_size = NULL, line_color = NULL, lin
     data <- data.frame(Length = mid, Value = input$M)
     p <- ggplot2::ggplot(data, ggplot2::aes(x = Length, y = Value)) + line + points
     x_key <- "length"; form <- "By length, the same in every time step"
-    scale_x <- .acl_scale_x(x_breaks, n_breaks = 10, values = mid)
+    scale_x <- .acl_scale_x(x_breaks, n_breaks = 10, values = mid, axis = "length")
   } else if (constant) {
     data <- data.frame(Age = ages, Value = input$M[, 1L])
     p <- ggplot2::ggplot(data, ggplot2::aes(x = Age, y = Value)) + line + points
     x_key <- "age"; form <- "By age class, the same in every time step"
-    scale_x <- .acl_scale_x(x_breaks, n_breaks = 10, values = ages, auto_breaks = .acl_age_breaks(ages, 10),
-                            labels = .acl_age_axis_labels(ages[length(ages)]), check_overlap = TRUE)
+    scale_x <- .acl_scale_x(x_breaks, n_breaks = 10, values = ages, auto_breaks = .acl_age_breaks(ages),
+                            labels = .acl_age_axis_labels(ages[length(ages)]), check_overlap = TRUE,
+                            axis = "age")
   } else {
     labels <- .acl_age_labels(fit, length(ages))
     data <- data.frame(Year = rep(times, each = length(ages)), Age = rep(ages, times = length(times)),
@@ -249,14 +250,15 @@ plot_survey_catchability <- function(fit, type = c("length", "age"),
       ggplot2::geom_line(linewidth = line_size, color = line_color, linetype = line_type) +
       ggplot2::geom_point(size = point_size, color = line_color)
     scale_x <- .acl_scale_x(x_breaks, n_breaks = 10, values = info$ages,
-                            auto_breaks = .acl_age_breaks(info$ages, 10),
-                            labels = .acl_age_axis_labels(info$ages[length(info$ages)]), check_overlap = TRUE)
+                            auto_breaks = .acl_age_breaks(info$ages),
+                            labels = .acl_age_axis_labels(info$ages[length(info$ages)]), check_overlap = TRUE,
+                            axis = "age")
     x_key <- "age"; y_key <- "survey_q_age"; title_key <- "survey_q_age"
   } else {
     q <- .acl_plot_catchability(fit)
     mid <- fit$len_mid
     x_key <- "length"; y_key <- "survey_q"; title_key <- "survey_q"
-    scale_x <- .acl_scale_x(x_breaks, n_breaks = 10, values = mid)
+    scale_x <- .acl_scale_x(x_breaks, n_breaks = 10, values = mid, axis = "length")
     if (!is.matrix(q)) {
       data <- data.frame(Length = mid, Value = q)
       p <- ggplot2::ggplot(data, ggplot2::aes(x = Length, y = Value)) +

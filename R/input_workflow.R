@@ -29,24 +29,84 @@
     stop(label, " requires a label column, two time columns and two length bins.",
          call. = FALSE)
   x <- as.data.frame(x, stringsAsFactors = FALSE, check.names = FALSE)
-  if (is.null(names(x)) || anyNA(names(x)) || any(!nzchar(names(x))) ||
-      anyDuplicated(names(x)))
-    stop(label, " must have unique, non-empty column names.", call. = FALSE)
-  x[[1L]] <- trimws(as.character(x[[1L]]))
-  if (anyNA(x[[1L]]) || any(!nzchar(x[[1L]])) || anyDuplicated(x[[1L]]))
-    stop(label, " length labels must be present and unique.", call. = FALSE)
+  header <- names(x)
+  if (is.null(header))
+    stop(label, " must have column names: a name for the length labels and one time label per column.",
+         call. = FALSE)
+  # Each message names the table and the column or row, so that the cell can
+  # be found in the file.
+  unnamed <- which(is.na(header) | !nzchar(trimws(header)))
+  if (length(unnamed))
+    stop(label, ": column ", unnamed[1L], " has no name in the header row",
+         if (unnamed[1L] > 1L) paste0(" (it follows the column ", header[unnamed[1L] - 1L], ")"),
+         ". Give every time column a time label, or delete the column.", call. = FALSE)
+  repeated <- which(duplicated(header))
+  if (length(repeated))
+    stop(label, ": the column name ", header[repeated[1L]], " appears more than once (columns ",
+         .acl_word_list(which(header == header[repeated[1L]])), "). Every time column needs its own label.",
+         call. = FALSE)
+  labels <- trimws(as.character(x[[1L]]))
+  missing <- which(is.na(labels) | !nzchar(labels))
+  if (length(missing)) {
+    i <- missing[1L]
+    cells <- trimws(vapply(x[i, -1L], function(v) as.character(v)[1L], character(1)))
+    empty <- all(is.na(cells) | cells %in% c("", "NA"))
+    stop(label, ": row ", i, " below the header row",
+         if (i > 1L && !is.na(labels[i - 1L])) paste0(" (after length bin ", labels[i - 1L], ")"),
+         if (empty) " is empty. Delete empty rows inside the table." else
+           " has values but no length label in the first column.", call. = FALSE)
+  }
+  repeated <- which(duplicated(labels))
+  if (length(repeated))
+    stop(label, ": the length label \"", labels[repeated[1L]], "\" appears more than once (rows ",
+         .acl_word_list(which(labels == labels[repeated[1L]])), " below the header row).", call. = FALSE)
+  x[[1L]] <- labels
+  # A cell that is not a number stops here, with the length bin, the time
+  # step and the value.
+  .acl_numeric_matrix(x[-1L], label, labels)
   for (i in seq.int(2L, ncol(x))) {
     # Preserve native floating-point observations exactly. A round-trip through
     # as.character() can discard significant digits and alter a fitted result.
     if (is.numeric(x[[i]]) && !is.complex(x[[i]])) next
     old <- trimws(as.character(x[[i]]))
     old[is.na(old) | old %in% c("", "NA")] <- NA_character_
-    value <- suppressWarnings(as.numeric(old))
-    if (any(is.na(value) & !is.na(old)))
-      stop(label, " contains a nonnumeric cell in time column ", names(x)[i],
-           call. = FALSE)
-    x[[i]] <- value
+    x[[i]] <- suppressWarnings(as.numeric(old))
   }
+  x
+}
+
+# Weights and maturity must be complete: the first cells (up to three) that
+# are missing or out of range, as "length bin 14, time step 2003: NA", for
+# the messages of the readers and the fitting functions.
+.acl_check_biology <- function(weight, maturity, labels) {
+  cells <- function(values, bad) {
+    where <- which(bad, arr.ind = TRUE)
+    times <- sub("^X", "", colnames(values) %||% as.character(seq_len(ncol(values))))
+    shown <- utils::head(seq_len(nrow(where)), 3L)
+    text <- vapply(shown, function(k) paste0("length bin ", trimws(as.character(labels[where[k, 1L]])),
+      ", time step ", times[where[k, 2L]], ": ", format(values[where[k, 1L], where[k, 2L]])), character(1))
+    more <- nrow(where) - length(shown)
+    paste0(paste(text, collapse = "; "), if (more > 0L) paste0("; and ", more, " more cell", if (more > 1L) "s"))
+  }
+  bad <- !is.finite(weight) | weight < 0
+  if (any(bad))
+    stop("Weights must be finite and nonnegative. data.wgt has ", cells(weight, bad), ".", call. = FALSE)
+  bad <- !is.finite(maturity) | maturity < 0 | maturity > 1
+  if (any(bad))
+    stop("Maturity must be finite and in [0, 1]. data.mat has ", cells(maturity, bad), ".", call. = FALSE)
+  invisible(TRUE)
+}
+
+# Rows below a table and columns to its right whose cells (and header) are
+# all empty, as a spreadsheet program writes to a CSV file when cells next to
+# the table carry formatting. read_survey_excel() does not import them.
+.acl_drop_empty_edges <- function(x) {
+  empty <- function(v) is.na(v) | !nzchar(trimws(as.character(v))) | trimws(as.character(v)) == "NA"
+  while (nrow(x) > 0L && all(empty(unlist(x[nrow(x), ], use.names = FALSE))))
+    x <- x[-nrow(x), , drop = FALSE]
+  while (ncol(x) > 0L && empty(names(x)[ncol(x)]) && all(empty(x[[ncol(x)]])))
+    x <- x[, -ncol(x), drop = FALSE]
+  rownames(x) <- NULL
   x
 }
 
@@ -69,12 +129,7 @@
   survey <- .acl_survey_data(d)
   if (any(!is.finite(survey$years)) || any(diff(survey$years) <= 0))
     stop("Time columns must have increasing numeric labels.", call. = FALSE)
-  weights <- as.matrix(tables$data.wgt[-1L])
-  maturity <- as.matrix(tables$data.mat[-1L])
-  if (any(!is.finite(weights)) || any(weights < 0))
-    stop("Weights must be finite and nonnegative.", call. = FALSE)
-  if (any(!is.finite(maturity)) || any(maturity < 0 | maturity > 1))
-    stop("Maturity must be finite and in [0, 1].", call. = FALSE)
+  .acl_check_biology(as.matrix(tables$data.wgt[-1L]), as.matrix(tables$data.mat[-1L]), d[[1L]])
   tables
 }
 
@@ -84,14 +139,18 @@
 #' Each table has length labels in its first column and numeric time labels
 #' in the remaining headers. Numbers stored as text or factors are converted
 #' to numbers, and blank cells and `NA` are missing values. The tables keep
-#' their row and column order. The biological settings are added afterwards
-#' with [prepare_alscl_data()].
+#' their row and column order. Rows below a table and columns to its right
+#' that are completely empty, header included, are dropped: a spreadsheet
+#' program writes them when cells next to the table carry formatting, and
+#' [read_survey_excel()] does not import them either. The biological
+#' settings are added afterwards with [prepare_alscl_data()].
 #' @param folder Directory containing the three CSV files.
 #' @return A named list containing numeric data.CatL, data.wgt and data.mat
 #'   tables. Missing time steps, weights and maturity values are not filled
 #'   in.
 #'   The weight and maturity tables must be complete; a missing value there
-#'   is an error.
+#'   is an error. Error messages name the table and the length bin or row,
+#'   and for a cell also the time step and the value.
 #' @seealso [prepare_alscl_data()], [check_alscl_data()]
 #' @examples
 #' # Write the three example tables as CSV files, then read them back
@@ -117,8 +176,8 @@ read_survey_csv <- function(folder) {
   if (any(!file.exists(files)))
     stop("Missing survey CSV files: ",
          paste(basename(files[!file.exists(files)]), collapse = ", "), call. = FALSE)
-  tables <- stats::setNames(lapply(files, function(path) utils::read.csv(path,
-    check.names = FALSE, colClasses = "character", na.strings = c("", "NA"))), names)
+  tables <- stats::setNames(lapply(files, function(path) .acl_drop_empty_edges(utils::read.csv(path,
+    check.names = FALSE, colClasses = "character", na.strings = c("", "NA")))), names)
   .acl_input_tables(tables)
 }
 
@@ -180,6 +239,11 @@ read_survey_csv <- function(folder) {
 #'   error names the sheet and the cells. This check reads the workbook file
 #'   directly and applies to the `.xlsx` and `.xlsm` formats; cells of a
 #'   workbook in the older `.xls` format cannot be checked in this way.
+#'
+#'   Time labels stored as dates, for example 1 January 2000, would be read
+#'   as the day numbers of Excel (36526), so a header row with a date is an
+#'   error that names the sheet. Enter the time labels as numbers, for
+#'   example 2000 or 2000.25.
 #' @seealso [prepare_alscl_data()], [check_alscl_data()]
 #' @examples
 #' # The typical call is not run: the package has no example workbook, and R
@@ -220,6 +284,18 @@ read_survey_excel <- function(file) {
     stop("The workbook contains Excel error values (for example #DIV/0! or #N/A) in ",
          paste(listing, collapse = "; "),
          ". Correct these cells, or clear them to record missing values.", call. = FALSE)
+  }
+  # Time labels entered as dates would be read as day numbers (36526 for
+  # 1 January 2000), so the header row is read with its cell types first.
+  for (sheet in sheets) {
+    header <- readxl::read_excel(file, sheet = sheet, col_names = FALSE, n_max = 1L,
+                                 col_types = "list", .name_repair = "minimal")
+    cells <- lapply(header[-1L], function(column) column[[1L]])
+    dated <- which(vapply(cells, function(v) inherits(v, c("POSIXt", "Date")), logical(1)))
+    if (length(dated))
+      stop("The header row of sheet ", sheet, " holds dates as time labels (the first is ",
+           format(as.Date(cells[[dated[1L]]])), "). Enter the time labels as numbers, for example 2000 or ",
+           "2000.25, and format these cells as numbers or text.", call. = FALSE)
   }
   tables <- stats::setNames(lapply(sheets, function(sheet) readxl::read_excel(file,
     sheet = sheet, col_types = "text", na = c("", "NA"), .name_repair = "minimal")), sheets)

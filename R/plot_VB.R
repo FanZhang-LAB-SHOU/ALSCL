@@ -83,8 +83,9 @@
 #' @param legend_text_size Numeric or NULL. Legend text size in pt; NULL uses
 #'   the global setting (default 10).
 #' @param x_breaks Numeric vector or NULL. Custom breaks of the age axis, for example \code{seq(1, 15, by = 2)}.
-#'   NULL inherits the global x_breaks setting when at least one of its values
-#'   lies on this axis; otherwise the breaks are chosen automatically.
+#'   NULL inherits the global x_breaks setting when its values on this age
+#'   axis span at least half of it (see [acl_theme_set()]); otherwise the
+#'   breaks are chosen automatically.
 #' @param base_theme Character or NULL. Base ggplot2 theme name, for example
 #'   "theme_bw"; NULL uses the global setting. Letter case does not matter.
 #' @param title_hjust Numeric or NULL. Horizontal alignment of the title, 0
@@ -270,7 +271,7 @@ plot_VB <- function(model_result, age_range = NULL, line_size = NULL, line_color
                            marks = rbind(data.frame(x = data$age, y = data$length),
                                          if (se) data.frame(x = data$age, y = data$upper),
                                          if (!is.null(obs)) data.frame(x = obs$age, y = obs$mean_length))) +
-    .acl_scale_x(x_breaks, n_breaks = 10, values = c(data$age, obs$age)) +
+    .acl_scale_x(x_breaks, n_breaks = 10, values = c(data$age, obs$age), axis = "age") +
     .acl_base_theme(font_family, title_size, axis_title_size, axis_text_size,
                     strip_text_size, legend_text_size, base_theme = base_theme, title_hjust = title_hjust)
   if (has_observed)
@@ -469,8 +470,8 @@ plot_VB <- function(model_result, age_range = NULL, line_size = NULL, line_color
                   caption = .acl_caption(caption)) +
     .acl_scale_x(x_breaks, n_breaks = 10, values = c(data$age, obs$age),
                  auto_breaks = if (has_observed && any(obs$age > max(data$age) | obs$age < min(data$age))) NULL else
-                   .acl_age_breaks(data$age, 10),
-                 labels = .acl_age_axis_labels(plus_age), check_overlap = TRUE) +
+                   .acl_age_breaks(data$age),
+                 labels = .acl_age_axis_labels(plus_age), check_overlap = TRUE, axis = "age") +
     theme_layers
   if (legend) p <- p + .acl_series_theme()
   .acl_show_singletons(p, point_size = point_size)

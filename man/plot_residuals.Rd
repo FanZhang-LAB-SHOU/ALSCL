@@ -68,8 +68,11 @@ Letter case does not matter.}
 
 \item{resid_cap}{One finite positive number or NULL. Residuals beyond
 +/- this value are drawn at the cap; NULL (default) draws them as they
-are. The cap changes the display only; report the threshold and the
-points it affects when you use it.}
+are. The cap changes only the points and lines drawn: the trend lines
+are fitted to the residuals as they are, and with
+\code{return_data = TRUE} the column residual holds the residuals and
+residual_drawn the values drawn. Report the threshold and the points it
+affects when you use it.}
 
 \item{return_data}{Logical. TRUE returns the plotted data with the plot.
 Default FALSE.}
@@ -104,8 +107,11 @@ the global setting (default 10).}
 the global setting (default 10).}
 
 \item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks, time steps with facet_by = "length", for example \code{seq(2000, 2020, by = 5)}, and lengths with facet_by = "year", for example \code{seq(10, 50, by = 10)}.
-NULL inherits the global x_breaks setting when at least one of its values
-lies on this axis; otherwise the breaks are chosen automatically. The
+NULL inherits the global x_breaks setting on the time axis when at least
+one of its values lies on the axis, and on the length axis when its
+values on the axis span at least half of it (see \code{\link[=acl_theme_set]{acl_theme_set()}});
+otherwise the breaks are chosen automatically.
+The
 automatic number of breaks decreases as the number of facet columns
 increases, and tick labels that would overprint are omitted.}
 
@@ -119,7 +125,8 @@ for left, 0.5 for centered and 1 for right; NULL uses the global setting.}
 }
 \value{
 A ggplot object, or a list with plot and data (the plotted values) when
-return_data = TRUE.
+return_data = TRUE. The data hold the residuals in residual and the
+values drawn, capped at resid_cap, in residual_drawn.
 }
 \description{
 Plots the residuals of the survey index of a fit, the
@@ -135,6 +142,10 @@ residuals:
 Missing and zero observations
 are left out, using the observations stored in the fit, so a saved fit
 without a TMB object can be plotted.
+}
+\details{
+A panel of a length bin or time step without observations has
+the x range of the panels with observations.
 }
 \examples{
 \donttest{

@@ -77,8 +77,10 @@ test_that("F plots honor explicit labels breaks and styles before global setting
   expect_equal(unique(b$data[[1]]$colour), "blue")
   expect_equal(unique(b$data[[1]]$linewidth), .4)
   expect_equal(unique(b$data[[1]]$linetype), "dotted")
-  expect_equal(unique(b$data[[2]]$fill), "green")
-  expect_equal(unique(b$data[[2]]$alpha), .1)
+  # The predicted last time step is a dashed line of its own (2.5.4).
+  ribbon <- which(vapply(p$layers, function(l) inherits(l$geom, "GeomRibbon"), logical(1)))
+  expect_equal(unique(b$data[[ribbon]]$fill), "green")
+  expect_equal(unique(b$data[[ribbon]]$alpha), .1)
   expect_equal(ggplot2::calc_element("axis.text.x", b$plot$theme)$family, "mono")
   expect_equal(ggplot2::calc_element("plot.title", b$plot$theme)$size, 19)
 })

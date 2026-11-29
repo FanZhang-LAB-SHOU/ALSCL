@@ -284,7 +284,8 @@ project_model <- function(fit, F, recruitment, weight, maturity, M = NULL,
   if (!legacy && fitted$form == "length" && model == "ACL")
     stop("The fit recipe holds a natural mortality rate by length, which ACL does not use.", call. = FALSE)
   describe <- paste0("a single number, one value per future time step (", horizon, "), or a matrix with ", A,
-    " rows (one per age class) and ", horizon, " columns (one per future time step) or one column")
+    " rows (one per age class) and ", if (horizon == 1L) "one column" else
+      paste0(horizon, " columns (one per future time step) or one column"))
   by_length <- FALSE
   if (is.null(M)) {
     if (legacy) stop("Original fitted M is unavailable; supply M explicitly for this legacy fit.", call. = FALSE)

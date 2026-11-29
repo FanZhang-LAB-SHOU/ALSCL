@@ -27,6 +27,11 @@ the observation would be left out of the likelihood without a message. The
 error names the sheet and the cells. This check reads the workbook file
 directly and applies to the \code{.xlsx} and \code{.xlsm} formats; cells of a
 workbook in the older \code{.xls} format cannot be checked in this way.
+
+Time labels stored as dates, for example 1 January 2000, would be read
+as the day numbers of Excel (36526), so a header row with a date is an
+error that names the sheet. Enter the time labels as numbers, for
+example 2000 or 2000.25.
 }
 \examples{
 # The typical call is not run: the package has no example workbook, and R

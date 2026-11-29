@@ -75,9 +75,14 @@ and 1 for right; 0 under the default style and 0.5 under "classic".}
 facet labels and the legend text.}
 
 \item{x_breaks}{Numeric vector or NULL. Breaks of the x axis. One setting
-serves time, age and length axes, and a plot uses it only when at least
-one break lies within the range of its x axis, so calendar-year breaks
-do not blank age or length axes. Pass NULL explicitly to restore
+serves time, age and length axes, so a plot uses it only on an axis of
+the kind its values fit: a time axis when at least one break lies
+within the range of the axis, an age or length axis when the breaks
+within its range span at least half of it. Calendar-year breaks
+therefore do not blank age or length axes, and age breaks such as 1, 3,
+5 do not label a length axis from 5 to 49. The setting is never used on
+an axis of values, such as the SSB axis of plot_SSB_Rec(). Breaks given
+in a plot call are used as given. Pass NULL explicitly to restore
 automatic breaks; leaving the argument out keeps the current setting.}
 
 \item{x_expand}{Numeric vector of length 2. Expansion of the x axis.}

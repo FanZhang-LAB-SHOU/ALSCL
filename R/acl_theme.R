@@ -528,9 +528,14 @@ acl_theme <- function(what = NULL) {
 #'   Numeric. Sizes in pt of the axis titles, the axis tick labels, the
 #'   facet labels and the legend text.
 #' @param x_breaks Numeric vector or NULL. Breaks of the x axis. One setting
-#'   serves time, age and length axes, and a plot uses it only when at least
-#'   one break lies within the range of its x axis, so calendar-year breaks
-#'   do not blank age or length axes. Pass NULL explicitly to restore
+#'   serves time, age and length axes, so a plot uses it only on an axis of
+#'   the kind its values fit: a time axis when at least one break lies
+#'   within the range of the axis, an age or length axis when the breaks
+#'   within its range span at least half of it. Calendar-year breaks
+#'   therefore do not blank age or length axes, and age breaks such as 1, 3,
+#'   5 do not label a length axis from 5 to 49. The setting is never used on
+#'   an axis of values, such as the SSB axis of plot_SSB_Rec(). Breaks given
+#'   in a plot call are used as given. Pass NULL explicitly to restore
 #'   automatic breaks; leaving the argument out keeps the current setting.
 #' @param x_expand Numeric vector of length 2. Expansion of the x axis.
 #' @param line_color Character. Default line color of single-model plots.
@@ -1418,15 +1423,17 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
 #' Build x-axis scale with breaks and expand
 #'
 #' Explicit breaks from the plot call are always used. The global x_breaks
-#' setting is used only when at least one of its values lies within the range
-#' of \code{values}, the x coordinates of the plot; one global setting cannot
-#' fit time, age and length axes at once. Otherwise the breaks are
-#' \code{auto_breaks}, or pretty breaks when that is NULL, or the breaks of
-#' a time axis when \code{time = TRUE}.
+#' setting is used only on an axis of the kind its values fit (see
+#' \code{.acl_global_breaks()}): one global setting cannot fit time, age and
+#' length axes at once, and it never labels an axis of values. Otherwise the
+#' breaks are \code{auto_breaks}, or pretty breaks when that is NULL, or the
+#' breaks of a time axis when \code{time = TRUE}.
 #' @param x_breaks Breaks given in the plot call, or NULL.
 #' @param n_breaks Target number of automatic breaks.
 #' @param values Numeric x coordinates of the plot, or NULL when unknown.
-#' @param auto_breaks Numeric vector of automatic breaks, or NULL.
+#' @param auto_breaks Numeric vector or function of automatic breaks, or
+#'   NULL. The breaks of \code{.acl_age_breaks()} also give the axis
+#'   unlabelled minor tick marks at the fitted ages.
 #' @param labels Labels or labelling function passed to the scale.
 #' @param check_overlap Logical. Omit automatic tick labels that would
 #'   overprint in narrow facets.
@@ -1434,12 +1441,16 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
 #'   years by the rule of \code{.acl_time_axis()}, the first and the last
 #'   year always among them, and unlabelled minor tick marks between them.
 #'   \code{.acl_tidy_axes()} adapts both to the layout.
+#' @param axis Kind of axis for the global x_breaks setting: "time", "age",
+#'   "length" or "value". The default is "time" for a time axis and "value"
+#'   otherwise.
 #' @keywords internal
 .acl_scale_x <- function(x_breaks = NULL, n_breaks = 10, values = NULL,
                          auto_breaks = NULL, labels = ggplot2::waiver(),
-                         check_overlap = FALSE, time = FALSE) {
+                         check_overlap = FALSE, time = FALSE,
+                         axis = if (time) "time" else "value") {
   brks <- if (!is.null(x_breaks)) x_breaks else
-    .acl_global_breaks(values)
+    .acl_global_breaks(values, axis)
   expd <- acl_theme("x_expand")
   if (is.null(expd)) expd <- c(0.01, 0.01)
   automatic <- is.null(brks)
@@ -1455,6 +1466,12 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
   } else if (automatic) {
     brks <- if (is.null(auto_breaks)) .acl_whole_breaks(n_breaks) else auto_breaks
     if (check_overlap) guide <- ggplot2::guide_axis(check.overlap = TRUE)
+    # An age axis (.acl_age_breaks()) has unlabelled minor ticks.
+    age <- .acl_breaks_attr(brks, "acl_age")
+    if (!is.null(age)) {
+      minor <- .acl_age_minor(age$ages, age$minor)
+      guide <- ggplot2::guide_axis(minor.ticks = TRUE, check.overlap = check_overlap)
+    }
   }
   scale <- ggplot2::scale_x_continuous(
     breaks = brks, minor_breaks = minor, labels = labels,
@@ -1632,15 +1649,17 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
   if (is.numeric(limits) && length(limits) == 2L && all(is.finite(limits))) sort(limits) else NULL
 }
 
-# Minor breaks of a time axis: every `minor` years, plus the first and the
-# last time step of the series, so that both ends are marked.
+# Minor breaks of a time axis: every `minor` years within the time range of
+# the series, `range`, plus its first and last time step, so that both ends
+# are marked and no tick marks a year outside the data, however far the
+# expansion of the axis reaches.
 .acl_time_minor <- function(minor, range) {
   force(minor); force(range)
   function(limits) {
     if (length(limits) != 2L || !all(is.finite(limits)) ||
         max(limits) < range[1L] - 1e-8 || min(limits) > range[2L] + 1e-8) return(numeric())
-    from <- ceiling(min(limits) / minor - 1e-8) * minor
-    to <- floor(max(limits) / minor + 1e-8) * minor
+    from <- ceiling(max(min(limits), range[1L]) / minor - 1e-8) * minor
+    to <- floor(min(max(limits), range[2L]) / minor + 1e-8) * minor
     ticks <- if (to >= from) seq(from, to, by = minor) else numeric()
     ends <- range[range >= min(limits) - 1e-8 & range <= max(limits) + 1e-8]
     sort(unique(round(c(ticks, ends), 8)))
@@ -1676,18 +1695,26 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
   }, acl_n_breaks = n)
 }
 
-# The global x_breaks setting, or NULL when none of its values lies on an
-# axis with these coordinates.
-.acl_global_breaks <- function(values = NULL) {
+# The global x_breaks setting for an axis of kind `axis`, or NULL when it
+# does not suit that axis. One setting serves time, age and length axes, so
+# it is used only on an axis of the kind its values fit: on a time axis when
+# at least one break lies on it; on an age or length axis when the breaks
+# that lie on it span at least half of its range, so that age breaks such as
+# 1, 3, 5 do not label a length axis from 5 to 49; never on an axis of
+# values such as the SSB axis of plot_SSB_Rec(). `values` are the x
+# coordinates of the plot.
+.acl_global_breaks <- function(values = NULL, axis = "time") {
   breaks <- acl_theme("x_breaks")
-  if (is.null(breaks) || is.null(values)) return(breaks)
+  if (is.null(breaks) || identical(axis, "value")) return(NULL)
+  if (is.null(values)) return(breaks)
   values <- suppressWarnings(as.numeric(values))
   values <- values[is.finite(values)]
   if (!length(values) || !is.numeric(breaks)) return(breaks)
   limits <- range(values)
   tolerance <- 1e-8 * max(1, abs(limits))
-  if (any(breaks >= limits[1L] - tolerance & breaks <= limits[2L] + tolerance, na.rm = TRUE))
-    breaks else NULL
+  inside <- breaks[is.finite(breaks) & breaks >= limits[1L] - tolerance & breaks <= limits[2L] + tolerance]
+  if (identical(axis, "time")) return(if (length(inside)) breaks else NULL)
+  if (length(inside) >= 2L && diff(range(inside)) >= 0.5 * diff(limits) - tolerance) breaks else NULL
 }
 
 # Number of automatic axis breaks that fit one panel of a facet_wrap() layout
@@ -1702,19 +1729,21 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
 
 
 # Default number of columns for `n` facet panels: panels clearly wider than
-# tall at a figure width of about 10 inches (at most 6 columns), as few empty
-# cells as possible and no last row with a single panel where a better grid
-# exists. 4 panels give 2 x 2, 15 give 5 x 3, 20 give 5 x 4 and 23 give
-# 6 x 4. A facet_ncol or facet_nrow given in the call wins. `chars` is the
-# number of characters of the longest facet label: when the labels would
-# wrap onto two lines in that layout (.acl_strip_wraps()), the layout takes
-# the most columns that keep them on one line, avoiding a last row with a
-# single panel where it can, so that 23 panels labelled "Length bin 122.5"
-# give 5 x 5.
+# tall at a figure width of about 10 inches (at most 6 columns up to 36
+# panels), never more rows than columns, as few empty cells as possible and
+# no last row with a single panel where a better grid exists. 4 panels give
+# 2 x 2, 15 give 5 x 3, 20 give 5 x 4, 21 give 6 x 4, 23 give 6 x 4 and 33
+# give 6 x 6; more than 36 panels need more than 6 columns. A facet_ncol or
+# facet_nrow given in the call wins. `chars` is the number of characters of
+# the longest facet label: when the labels would wrap onto two lines in that
+# layout (.acl_strip_wraps()), the layout takes the most columns that keep
+# them on one line, avoiding a last row with a single panel where it can,
+# so that 23 panels labelled "Length bin 122.5" give 5 x 5.
 .acl_facet_columns <- function(n, chars = 0L) {
   n <- max(1L, as.integer(n))
   if (n <= 3L) return(n)
-  options <- 2:min(6L, n)
+  options <- 2:max(6L, ceiling(sqrt(n)))
+  options <- options[options <= n & ceiling(n / options) <= options]
   cost <- vapply(options, function(cols) {
     rows <- ceiling(n / cols)
     (cols * rows - n) + 3 * (rows > 1L && n %% cols == 1L) + 2 * abs(log(cols / rows / 1.4))
@@ -1926,12 +1955,95 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
   if (nzchar(prefix)) paste(prefix, labels) else labels
 }
 
-# Automatic breaks on a numeric age axis: at most n_breaks fitted ages,
-# evenly spaced and always including the oldest age class, which carries
-# the plus-group mark.
-.acl_age_breaks <- function(age, n_breaks = 8) {
-  step <- max(1L, ceiling(length(age) / n_breaks))
-  rev(rev(age)[seq.int(1L, length(age), by = step)])
+# Age axes follow the rule of the time axes (.acl_time_axis()). The first
+# and the last fitted age are always labelled; the last carries the
+# plus-group mark of .acl_age_axis_labels(). Labels between them sit on the
+# multiples of a step of .acl_label_steps, no smaller than the step that a
+# time axis takes for as many years (.acl_time_label_step()), and the first
+# at which their horizontal labels do not touch in a panel of a figure with
+# `cols` columns. Minor tick marks, without labels, mark every fitted age,
+# or the multiples of a fraction of the step when fitted ages are less than
+# 0.03 inch apart. Returns the step, `char` (the width of one character of
+# the tick labels in ages, at the width that acl_figure_size() recommends)
+# and `minor` (NULL for minor ticks at the fitted ages).
+.acl_age_axis <- function(ages, cols = 1, width = .acl_reference_width,
+                          size = acl_theme("axis_text_size")) {
+  size <- size %||% 10
+  span <- diff(range(ages))
+  spacing <- .acl_series_step(ages)
+  whole <- floor(max(ages) + 1e-8) - ceiling(min(ages) - 1e-8) + 1
+  base <- .acl_time_label_step(max(1, whole))
+  if (!is.finite(span) || span <= 0) return(list(step = base, char = 0, minor = NULL))
+  steps <- .acl_label_steps[.acl_label_steps >= base]
+  expansion <- acl_theme("x_expand") %||% c(0.01, 0.01)
+  char <- 0.6 * size / 72
+  per_age <- .acl_panel_width(cols, width) / (span * (1 + sum(expansion)))
+  # Two labels of the widest age, with one character between them.
+  hit <- which(per_age * steps >= (max(.acl_age_chars(ages)) + 1) * char)
+  step <- if (length(hit)) steps[hit[1L]] else steps[length(steps)]
+  saved <- .acl_panel_width(cols, if (cols <= 1) min(width, .acl_single_width) else width) /
+    (span * (1 + sum(expansion)))
+  minor <- NULL
+  if (per_age * spacing < 0.03) {
+    candidates <- unique(c(1, step / 5, step / 2, step))
+    candidates <- candidates[candidates <= step & abs(step / candidates - round(step / candidates)) < 1e-8]
+    minor <- candidates[which(per_age * candidates >= 0.03)[1L]]
+    if (is.na(minor)) minor <- step
+  }
+  list(step = step, char = char / saved, minor = minor)
+}
+
+# Number of characters of the tick label of each age, without the
+# plus-group mark.
+.acl_age_chars <- function(ages) nchar(as.character(round(ages, 8)))
+
+# Label positions of an age axis that shows the fitted ages `ages`: the
+# first and the last age, and the multiples of `step` between them whose
+# label leaves at least one character, of width `char` ages, to the label
+# of either end. The label of the last age is one character longer for the
+# plus-group mark.
+.acl_age_label_positions <- function(ages, step, char = 0) {
+  first <- min(ages); last <- max(ages)
+  if (last - first < 1e-8) return(first)
+  from <- ceiling(first / step - 1e-8) * step
+  to <- floor(last / step + 1e-8) * step
+  regular <- if (to >= from) seq(from, to, by = step) else numeric()
+  inner <- .acl_age_chars(regular)
+  room_first <- ((.acl_age_chars(first) + inner) / 2 + 1) * char
+  room_last <- ((.acl_age_chars(last) + 1 + inner) / 2 + 1) * char
+  regular <- regular[abs(regular - first) >= pmax(room_first, 1e-8) - 1e-8 &
+                     abs(regular - last) >= pmax(room_last, 1e-8) - 1e-8]
+  sort(unique(round(c(first, regular, last), 8)))
+}
+
+# Automatic breaks of a numeric age axis by the rule of .acl_age_axis(), for
+# a panel of a figure with `cols` columns; .acl_tidy_axes() chooses them
+# again for the layout of the figure. The breaks of a panel are those of
+# the fitted ages within its limits.
+.acl_age_breaks <- function(age, cols = 1) {
+  ages <- sort(unique(round(as.numeric(age[is.finite(age)]), 8)))
+  axis <- .acl_age_axis(ages, cols)
+  structure(function(limits) {
+    if (length(limits) != 2L || !all(is.finite(limits))) return(numeric())
+    shown <- ages[ages >= min(limits) - 1e-8 & ages <= max(limits) + 1e-8]
+    if (!length(shown)) return(numeric())
+    .acl_age_label_positions(shown, axis$step, axis$char)
+  }, acl_age = list(ages = ages, minor = axis$minor))
+}
+
+# Minor breaks of an age axis: the fitted ages, or every `minor` years
+# with the first and the last fitted age.
+.acl_age_minor <- function(ages, minor = NULL) {
+  if (is.null(minor)) return(ages)
+  force(ages); force(minor)
+  function(limits) {
+    if (length(limits) != 2L || !all(is.finite(limits))) return(numeric())
+    from <- ceiling(min(limits) / minor - 1e-8) * minor
+    to <- floor(max(limits) / minor + 1e-8) * minor
+    ticks <- if (to >= from) seq(from, to, by = minor) else numeric()
+    ticks <- ticks[ticks >= min(ages) - 1e-8 & ticks <= max(ages) + 1e-8]
+    sort(unique(round(c(ticks, range(ages)), 8)))
+  }
 }
 
 # Tick labels for a numeric age axis, marking the plus-group age.
@@ -2286,6 +2398,12 @@ acl_get_theme <- function() {
       scales$scales[[ix[1L]]] <- s
       if (axis$angle != 0) angle_layer <- .acl_x_angle_theme(axis$angle)
       edge_layer <- .acl_time_edge_theme(p, axis$angle, dims[["cols"]])
+    } else if (!is.null(age_info <- .acl_breaks_attr(breaks, "acl_age"))) {
+      # An age axis: label step and minor ticks for this layout.
+      s <- scales$scales[[ix[1L]]]$clone()
+      s$breaks <- .acl_age_breaks(age_info$ages, cols)
+      s$minor_breaks <- .acl_age_minor(age_info$ages, .acl_breaks_attr(s$breaks, "acl_age")$minor)
+      scales$scales[[ix[1L]]] <- s
     } else if (isTRUE(scales$scales[[ix[1L]]]$acl_time_axis) && !is.null(acl_theme("x_angle"))) {
       # Breaks given for a time axis keep the angle of the theme key x_angle.
       angle_layer <- .acl_x_angle_theme(acl_theme("x_angle"))
@@ -2424,14 +2542,20 @@ acl_get_theme <- function() {
 
 # Room for whole points at the ends of a continuous x axis. When the plot
 # draws points and its x scale keeps the expansion of the default x_expand
-# setting, or the default expansion of ggplot2 (5%), the axis is widened on
-# each side to about 3% of its range at least, or to the radius of the points
-# in a narrow panel, so that points at the first and last x value are not
-# cut by the panel border. Bars and error bars need no more room: the scale
-# already holds their half width. An x_expand set by the user, and an
-# expansion that a plot sets itself, are kept. On the y axis (`axis = "y"`)
-# only the default expansion of ggplot2 is widened, for points at the top
-# and bottom of short facet panels; `rows` is the number of panel rows.
+# setting, or the default expansion of ggplot2 (5%), the axis is widened to
+# about 3% of its range at least, or to the radius of the points in a narrow
+# panel, so that points at the first and last x value are not cut by the
+# panel border. Only a side where a point lies at that end of the x range of
+# the data, or within that room of it, is widened; the other side keeps its
+# expansion, so that the open points of predicted time steps, which sit at
+# the last time steps, leave no empty room before the first one. The x range
+# is that of all layers except blank ones (expand_limits()), so that a single
+# point keeps its room on both sides. Bars and error bars need no more room:
+# the scale already holds their half width. An x_expand set by the user, and
+# an expansion that a plot sets itself, are kept. On the y axis
+# (`axis = "y"`) only the default expansion of ggplot2 is widened, on both
+# sides, for points at the top and bottom of short facet panels; `rows` is
+# the number of panel rows.
 .acl_point_room <- function(p, s, cols = 1L, axis = "x", rows = 1L) {
   default <- .acl_defaults$x_expand
   if (s$is_discrete()) return(s)
@@ -2451,8 +2575,28 @@ acl_get_theme <- function() {
     if (rows > 1L) 1.1 else 3
   mult <- max(0.03, radius / width)
   if (mult <= current) return(s)
+  sides <- c(TRUE, TRUE)
+  if (axis == "x") {
+    drawn <- p
+    drawn$layers <- Filter(function(layer) !inherits(layer$geom, "GeomBlank"), p$layers)
+    values <- .acl_aes_numbers(drawn, c("x", "xmin", "xmax", "xend"))
+    # The x values of the points, layer by layer.
+    at <- unlist(lapply(points, function(layer) {
+      data <- if (is.data.frame(layer$data) && nrow(layer$data)) layer$data else p$data
+      mapping <- layer$mapping$x %||% (if (isTRUE(layer$inherit.aes)) p$mapping$x)
+      .acl_aes_numbers(list(mapping = list(x = mapping), data = data, layers = list()), "x")
+    }))
+    if (length(values) && length(at)) {
+      ends <- range(values)
+      reach <- mult * diff(ends)
+      if (reach > 0) sides <- c(any(at <= ends[1L] + reach), any(at >= ends[2L] - reach))
+    }
+    if (!any(sides)) return(s)
+  }
+  expand <- if (inherits(s$expand, "waiver")) ggplot2::expansion(mult = current) else s$expand
+  expand[c(1L, 3L)[sides]] <- mult
   s <- s$clone()
-  s$expand <- ggplot2::expansion(mult = mult)
+  s$expand <- expand
   s
 }
 

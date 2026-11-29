@@ -144,6 +144,13 @@ utils::globalVariables(c(
 #'   bar when se = TRUE. Models with multiple estimates retain lines and ribbons.
 #'   With the global y_zero setting (TRUE under the default style) the y axis
 #'   of every panel starts at zero.
+#'
+#'   No survey observation informs F in the last time step, so catch (CN and
+#'   CB) in that time step, and in every time step from the last one with a
+#'   survey observation on, is a prediction (see [extract_estimates()]).
+#'   These time steps are drawn as dotted lines with open points, because the
+#'   two models already differ by line type, and a caption says so. With
+#'   return_data = TRUE the data mark them in the column extrapolated.
 #' @export
 #'
 #' @examples
@@ -235,10 +242,14 @@ plot_compare_ts <- function(model1, model2,
     v1 <- series(model1, year1, model1_name)
     v2 <- series(model2, year2, model2_name)
     label <- .acl_quantity_name(q)
+    # Catch from the last time step with a survey observation on is predicted.
+    catch <- q %in% c("CN", "CB")
     df_list[[length(df_list) + 1]] <- data.frame(
       Year = c(year1, year2), Value = c(as.numeric(v1), as.numeric(v2)),
       Model = rep(c(model1_name, model2_name), c(length(year1), length(year2))),
-      Quantity = label, stringsAsFactors = FALSE)
+      Quantity = label,
+      extrapolated = catch & c(.acl_predicted_F_times(model1, year1), .acl_predicted_F_times(model2, year2)),
+      stringsAsFactors = FALSE)
   }
   df <- do.call(rbind, df_list)
   df$Quantity <- factor(df$Quantity, levels = unique(df$Quantity))
@@ -284,6 +295,10 @@ plot_compare_ts <- function(model1, model2,
   }
 
   p <- .acl_show_singletons(p, c("Model", "Quantity"), cfg$point_size)
+  # The models differ by line type, so predicted catch is dotted and marked
+  # with open points.
+  p <- .acl_mark_predicted(p, "Year", c("Model", "Quantity"), linetype = "dotted", mark_points = "line",
+                           point_size = cfg$point_size)
   p <- .acl_tidy_axes(p, legend_hole = identical(cfg$legend_pos, "bottom"))
   if (return_data) return(list(plot = p, data = df)) else return(p)
 }
@@ -579,6 +594,9 @@ plot_compare_residuals <- function(model1, model2, data.CatL,
   p4 <- ggplot2::ggplot(df, ggplot2::aes(x = LenBin, y = abs_resid, fill = Model)) +
     ggplot2::geom_boxplot(alpha = 0.6, outlier.size = 0.5) +
     ggplot2::scale_fill_manual(values = cfg$colors) +
+    # The open-ended first and last bins of interval labels read "<7" and ">49".
+    ggplot2::scale_x_discrete(labels = stats::setNames(
+      trimws(.acl_fix_len_labels(unique(len_label), prefix = "")), unique(len_label))) +
     ggplot2::labs(title = "Absolute log residual by length bin", x = "Length bin",
                   y = "Absolute log residual") +
     base_layers + .acl_panel_title_theme(position = "panel") + no_legend +
@@ -872,8 +890,8 @@ plot_compare_growth <- function(model1, model2, age_range = NULL,
   same_ages <- isTRUE(all.equal(series[[1L]]$ages, series[[2L]]$ages))
   age_axis <- function(values) if (same_ages) {
     ages_shown <- series[[1L]]$ages[series[[1L]]$ages >= min(values) - 1e-8 & series[[1L]]$ages <= max(values) + 1e-8]
-    if (length(ages_shown)) .acl_scale_x(NULL, values = values, auto_breaks = .acl_age_breaks(ages_shown, 8),
-                 labels = .acl_age_axis_labels(series[[1L]]$ages[length(series[[1L]]$ages)]))
+    if (length(ages_shown)) .acl_scale_x(NULL, values = values, auto_breaks = .acl_age_breaks(ages_shown),
+                 labels = .acl_age_axis_labels(series[[1L]]$ages[length(series[[1L]]$ages)]), axis = "age")
   }
   p_vb <- p_vb + age_axis(vb_df$Age) +
     ggplot2::scale_color_manual(values = all_colors) +
@@ -1086,7 +1104,7 @@ plot_compare_CatL <- function(model1, model2, data.CatL, years = NULL,
     ggplot2::labs(title = .acl_plot_title(title, "compare_CatL", model1_name, model2_name),
                   x = .acl_lab("x", "length"), y = .acl_survey_label(), color = NULL) +
     .acl_scale_x(NULL, n_breaks = .acl_facet_n_breaks(length(years), cfg$facet_ncol, budget = 20),
-                 values = len_mid, check_overlap = TRUE) +
+                 values = len_mid, check_overlap = TRUE, axis = "length") +
     .acl_base_theme() +
     ggplot2::theme(legend.position = cfg$legend_pos,
                    strip.text = ggplot2::element_text(face = "bold"))
@@ -1304,9 +1322,9 @@ plot_compare_metrics <- function(model1, model2, data.CatL,
   if (!is.numeric(lengths) || !length(lengths) || any(!is.finite(lengths)))
     stop("Catchability plots require finite fitted length midpoints.", call. = FALSE)
   args <- model$recipe$args
-  if (!is.null(args$survey_q)) {
+  if (!is.null(args[["survey_q"]])) {
     # Survey catchability at length supplied directly; it can exceed one.
-    q <- args$survey_q
+    q <- args[["survey_q"]]
     by_time <- length(dim(q)) == 2L && ncol(q) > 1L
     if (!is.numeric(q) || (if (by_time) nrow(q) else length(q)) != length(lengths) ||
         any(!is.finite(q)) || any(q <= 0))
@@ -1321,14 +1339,14 @@ plot_compare_metrics <- function(model1, model2, data.CatL,
                                      apply(distinct, 2L, paste, collapse = " "))
     return(distinct)
   }
-  if (!is.null(args$sel_L50) && !is.null(args$sel_L95)) {
+  if (!is.null(args[["sel_L50"]]) && !is.null(args[["sel_L95"]])) {
     valid_scalar <- function(x) is.numeric(x) && length(x) == 1L && is.finite(x)
-    if (!valid_scalar(args$sel_L50) || !valid_scalar(args$sel_L95) ||
-        args$sel_L95 <= args$sel_L50)
+    if (!valid_scalar(args[["sel_L50"]]) || !valid_scalar(args[["sel_L95"]]) ||
+        args[["sel_L95"]] <= args[["sel_L50"]])
       stop("The saved recipe must have finite sel_L50 and sel_L95 with sel_L95 greater than sel_L50.",
            call. = FALSE)
-    log_q <- stats::plogis(log(19) * (lengths - args$sel_L50) /
-                            (args$sel_L95 - args$sel_L50), log.p = TRUE)
+    log_q <- stats::plogis(log(19) * (lengths - args[["sel_L50"]]) /
+                            (args[["sel_L95"]] - args[["sel_L50"]]), log.p = TRUE)
   } else {
     log_q <- model$obj$env$data$log_q
   }
@@ -1411,7 +1429,7 @@ plot_compare_selectivity <- function(model1, model2,
     ggplot2::scale_linetype_manual(values = cfg$linetypes) +
     ggplot2::labs(title = .acl_plot_title(title, "compare_sel", model1_name, model2_name),
                   x = .acl_lab("x", "length"), y = .acl_lab("y", "survey_q")) +
-    .acl_scale_x(NULL, n_breaks = 10, values = df$Length) +
+    .acl_scale_x(NULL, n_breaks = 10, values = df$Length, axis = "length") +
     .acl_base_theme() + ggplot2::theme(legend.position = cfg$legend_pos)
   if (varying) p <- p + ggplot2::labs(
     caption = "Survey catchability supplied by time step, with one line for each distinct curve of a fit.")
@@ -1457,6 +1475,11 @@ plot_compare_selectivity <- function(model1, model2,
 #' @param ... The deprecated argument name linewidth, accepted with a warning.
 #' @return A ggplot object. With the global y_zero setting (TRUE under the
 #'   default style) the y axis starts at zero.
+#' @details No survey observation informs F in the last time step, nor in
+#'   any time step from the last one with a survey observation on, so F in
+#'   these time steps is a prediction (see [extract_estimates()]). They are
+#'   drawn as dotted lines with open points, because the two models already
+#'   differ by line type, and a caption says so.
 #' @examples
 #' \donttest{
 #' # Fit both models to the last ten years of the example data. The shorter
@@ -1557,6 +1580,12 @@ plot_compare_F_ts <- function(model1, model2,
       length(years), " time steps that they share.")
   }
 
+  # F from the last time step with a survey observation on is predicted.
+  df$extrapolated <- FALSE
+  for (k in 1:2) {
+    rows <- df$Model == model_names[k]
+    df$extrapolated[rows] <- .acl_predicted_F_times(list(model1, model2)[[k]], df$Year[rows])
+  }
   bases <- unique(c(.acl_rate_basis(model1), .acl_rate_basis(model2)))
   rate_basis <- if (length(bases) == 1L) bases else "per time step"
   ylab <- paste0(if (method == "apical") "Apical fishing mortality rate (" else
@@ -1570,6 +1599,7 @@ plot_compare_F_ts <- function(model1, model2,
                   x = .acl_lab("x", "year"), y = ylab, caption = caption) +
     .acl_base_theme() + .acl_scale_x(values = df$Year, time = TRUE) + .acl_y_zero() +
     ggplot2::theme(legend.position = cfg$legend_pos)
+  p <- .acl_mark_predicted(p, "Year", "Model", linetype = "dotted")
   p <- .acl_tidy_axes(p)
   return(p)
 }

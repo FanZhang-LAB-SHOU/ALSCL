@@ -82,8 +82,10 @@ test_that("population plot scales apply asymmetric expansion without changing st
     expect_equal(unique(built$data[[1]]$linewidth), .4)
     expect_equal(unique(built$data[[1]]$colour), "black")
     expect_equal(unique(built$data[[1]]$linetype), "dotted")
-    expect_equal(unique(built$data[[2]]$fill), "orange")
-    expect_equal(unique(built$data[[2]]$alpha), .15)
+    # Catch has a dashed line for the predicted last time step (2.5.4).
+    ribbon <- which(vapply(p$layers, function(l) inherits(l$geom, "GeomRibbon"), logical(1)))
+    expect_equal(unique(built$data[[ribbon]]$fill), "orange")
+    expect_equal(unique(built$data[[ribbon]]$alpha), .15)
   }
 })
 

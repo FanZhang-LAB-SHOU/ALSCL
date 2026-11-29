@@ -85,8 +85,9 @@ the global setting (default 10).}
 the global setting (default 10).}
 
 \item{x_breaks}{Numeric vector or NULL. Custom breaks of the length axis, for example \code{seq(10, 50, by = 10)}.
-NULL inherits the global x_breaks setting when at least one of its values
-lies on this axis; otherwise the breaks are chosen automatically.}
+NULL inherits the global x_breaks setting when its values on this length
+axis span at least half of it (see \code{\link[=acl_theme_set]{acl_theme_set()}}); otherwise the
+breaks are chosen automatically.}
 
 \item{base_theme}{Character or NULL. Base ggplot2 theme name, for example
 "theme_bw"; NULL uses the global setting. Letter case does not matter.}

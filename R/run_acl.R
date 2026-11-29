@@ -192,10 +192,14 @@
 #'
 #'   ## Numerical checks
 #'
-#'   Besides the optimizer code, the gradient, the Hessian and the bounds,
-#'   the numerical checks fail a fit with a parameter at its limit in
-#'   practice, that is, the logarithm of a standard deviation below -9 (a variance of
-#'   zero) or a logit correlation with an absolute value above 15.
+#'   The numerical checks use the gradient, the Hessian and the bounds, not
+#'   the raw optimizer code, which is reported separately
+#'   (`convergence_code`); a fit whose refinement reaches a small gradient
+#'   passes with a nonzero code. The checks also fail a fit with a parameter
+#'   at its limit in practice, that is, the logarithm of a standard
+#'   deviation or of a coefficient of variation (cv_len, and cv_grow of
+#'   ALSCL) below -9 (a variance of zero) or a logit correlation with an
+#'   absolute value above 15.
 #'   `diagnostics$limit_parameters` lists such parameters and
 #'   `diagnostics$advice` says what to do. `diagnostics$plausibility` holds
 #'   notes that do not change the verdict, with the thresholds in

@@ -78,7 +78,9 @@ Default FALSE.}
 
 \item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks, for example
 \code{seq(2000, 2020, by = 5)} on a time axis. NULL inherits the global
-x_breaks setting when at least one of its values lies on this axis;
+x_breaks setting on an axis of the kind its values fit: a time axis
+when at least one of them lies on the axis, an age or length axis when
+those on the axis span at least half of it (see \code{\link[=acl_theme_set]{acl_theme_set()}});
 otherwise the breaks are chosen automatically. The expansion of the axis
 follows the global x_expand setting.}
 
@@ -152,7 +154,12 @@ every age, including the plus group, and every time step; with
 steps before the last, for which the model reports standard errors. Other
 plots of F, among them every plot of an ACL fit, show the same groups and
 time steps with and without intervals. F in the last time step is
-predicted by the F process and is not informed by observations.
+predicted by the F process and is not informed by observations; so is F
+in every time step from the last one with a survey observation on. The
+plot draws these time steps with dashed lines, with an open point at each
+of them when the x axis is time (\code{type = "year"}), and says so in a
+caption, and the data returned with return_data = TRUE mark them in the
+column extrapolated.
 }
 \details{
 A group or panel with only one estimate is drawn as a point.

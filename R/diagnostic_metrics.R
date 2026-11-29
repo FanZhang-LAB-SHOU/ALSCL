@@ -8,8 +8,28 @@
 #' @param data.CatL The survey index table that was fitted, with length
 #'   labels followed by time columns.
 #' @param model_result A fit from \code{run_acl} or \code{run_alscl}.
-#' @return A data frame with Metric and Value. Undefined metrics are NA.
-#' @details Only finite positive observations are included. MASE divides MAE by
+#' @return A data frame with Metric and Value, with the rows MSE, MAE, MAD,
+#'   MASE, RMSE, Rsquared, MAPE, SMAPE, Explained Variance Score, Max Error,
+#'   AIC and BIC ([diagnose_model()] defines each). Undefined metrics are NA.
+#' @details The statistics compare the observed survey index with the
+#'   fitted index on the original scale, \code{exp(report$Elog_index)},
+#'   which is the median of the lognormal observation distribution, not its
+#'   mean. The model is fitted on the log scale, so the largest observations
+#'   weigh most in these statistics, and they can rank two fits differently
+#'   from the likelihood.
+#'
+#'   AIC is \code{2 * k + 2 * objective} and BIC is
+#'   \code{k * log(n) + 2 * objective}, where the objective is the negative
+#'   log likelihood of the fit with the random effects integrated out by the
+#'   Laplace approximation, k is the number of free scalar parameters
+#'   (process standard deviations and correlations included) and n is the
+#'   number of positive observations. AIC and BIC cannot compare fits that
+#'   differ in the maps of the process deviations, in whether their standard
+#'   deviations and correlations are fixed and at what values, or in M or
+#'   survey catchability; [compare_models()] gives no preference between
+#'   such fits.
+#'
+#'   Only finite positive observations are included. MASE divides MAE by
 #'   the pooled absolute one-step differences within each length-bin time series;
 #'   pairs containing missing or zero observations are excluded. MAD is the mean
 #'   absolute deviation of observations about their mean.

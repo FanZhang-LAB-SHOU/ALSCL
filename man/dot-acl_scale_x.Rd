@@ -11,7 +11,8 @@
   auto_breaks = NULL,
   labels = ggplot2::waiver(),
   check_overlap = FALSE,
-  time = FALSE
+  time = FALSE,
+  axis = if (time) "time" else "value"
 )
 }
 \arguments{
@@ -21,7 +22,9 @@
 
 \item{values}{Numeric x coordinates of the plot, or NULL when unknown.}
 
-\item{auto_breaks}{Numeric vector of automatic breaks, or NULL.}
+\item{auto_breaks}{Numeric vector or function of automatic breaks, or
+NULL. The breaks of \code{.acl_age_breaks()} also give the axis
+unlabelled minor tick marks at the fitted ages.}
 
 \item{labels}{Labels or labelling function passed to the scale.}
 
@@ -32,13 +35,17 @@ overprint in narrow facets.}
 years by the rule of \code{.acl_time_axis()}, the first and the last
 year always among them, and unlabelled minor tick marks between them.
 \code{.acl_tidy_axes()} adapts both to the layout.}
+
+\item{axis}{Kind of axis for the global x_breaks setting: "time", "age",
+"length" or "value". The default is "time" for a time axis and "value"
+otherwise.}
 }
 \description{
 Explicit breaks from the plot call are always used. The global x_breaks
-setting is used only when at least one of its values lies within the range
-of \code{values}, the x coordinates of the plot; one global setting cannot
-fit time, age and length axes at once. Otherwise the breaks are
-\code{auto_breaks}, or pretty breaks when that is NULL, or the breaks of
-a time axis when \code{time = TRUE}.
+setting is used only on an axis of the kind its values fit (see
+\code{.acl_global_breaks()}): one global setting cannot fit time, age and
+length axes at once, and it never labels an axis of values. Otherwise the
+breaks are \code{auto_breaks}, or pretty breaks when that is NULL, or the
+breaks of a time axis when \code{time = TRUE}.
 }
 \keyword{internal}
