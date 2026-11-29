@@ -198,8 +198,7 @@
   obs <- numeric_matrix(catl, "data.CatL"); weight <- numeric_matrix(frames$data.wgt, "data.wgt"); mat <- numeric_matrix(frames$data.mat, "data.mat")
   if (any(is.infinite(obs)) || any(obs < 0, na.rm = TRUE)) stop("Survey indices must be nonnegative and finite, or NA for missing observations.", call. = FALSE)
   if (zero_action == "error" && any(obs == 0, na.rm = TRUE)) stop("Zero observations are incompatible with the lognormal observation model.", call. = FALSE)
-  if (any(!is.finite(weight)) || any(weight < 0)) stop("Weights must be finite and nonnegative.", call. = FALSE)
-  if (any(!is.finite(mat)) || any(mat < 0 | mat > 1)) stop("Maturity must be finite and in [0, 1].", call. = FALSE)
+  .acl_check_biology(weight, mat, catl[[1L]])
   observed <- !is.na(obs) & obs > 0
   if (!any(observed)) stop("At least one positive survey observation is required.", call. = FALSE)
   log_obs <- matrix(0, nrow(obs), ncol(obs), dimnames = dimnames(obs)); log_obs[observed] <- log(obs[observed])

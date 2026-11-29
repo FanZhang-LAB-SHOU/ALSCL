@@ -12,8 +12,9 @@
 .acl_check_thresholds <- list(
   # log_t0 below this value: t0 is less than 5e-5 years above t0_lower.
   log_t0 = -10,
-  # Logarithm of a standard deviation below this value: the standard
-  # deviation is below 1.3e-4, a variance of zero.
+  # Logarithm of a standard deviation or of a coefficient of variation
+  # (log_cv_len, log_cv_grow) below this value: the standard deviation or
+  # the coefficient of variation is below 1.3e-4, a variance of zero.
   log_sd = -9,
   # Absolute value of a logit correlation above this value: the correlation
   # is within 3.1e-7 (range 0 to 1) or 6.2e-7 (range -1 to 1) of an end.
@@ -71,11 +72,16 @@
         advice = sprintf(paste0("log_t0 is estimated at %s, so t0 is %s years above its lower limit ",
           "t0_lower = %s and equals that limit in practice. %s, or allow a smaller t0 with t0_lower, and refit."),
           number(x), number(exp(x)), number(settings$t0_lower), fix(nm)))
-    } else if (grepl("^log_(std|sigma)", nm) && (x < th$log_sd || nm %in% flagged)) {
+    } else if (grepl("^log_(std|sigma|cv_)", nm) && (x < th$log_sd || nm %in% flagged)) {
+      # A coefficient of variation near zero (cv_len, cv_grow) is also a
+      # variance of zero: of length at age or of the growth increment.
+      kind <- if (startsWith(nm, "log_cv_")) "coefficient of variation" else "standard deviation"
+      of <- switch(nm, log_cv_len = "variance of length at age", log_cv_grow = "variance of the growth increment",
+                   "variance")
       row <- list(natural = exp(x),
-        description = sprintf("%s = %s (standard deviation %s)", nm, number(x), number(exp(x))),
-        advice = sprintf(paste0("%s is estimated at %s, a standard deviation of %s, so the variance is ",
-          "estimated at zero. %s and refit."), nm, number(x), number(exp(x)), fix(nm)))
+        description = sprintf("%s = %s (%s %s)", nm, number(x), kind, number(exp(x))),
+        advice = sprintf(paste0("%s is estimated at %s, a %s of %s, so the %s is ",
+          "estimated at zero. %s and refit."), nm, number(x), kind, number(exp(x)), of, fix(nm)))
     } else if (grepl("^logit_", nm) && (abs(x) > th$logit_correlation || nm %in% flagged)) {
       low <- if (settings$symmetric) -1 else 0
       # Distance to the nearer end of the range, computed without cancellation.

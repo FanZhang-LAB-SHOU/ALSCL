@@ -39,8 +39,11 @@
 #'   Letter case does not matter.
 #' @param resid_cap One finite positive number or NULL. Residuals beyond
 #'   +/- this value are drawn at the cap; NULL (default) draws them as they
-#'   are. The cap changes the display only; report the threshold and the
-#'   points it affects when you use it.
+#'   are. The cap changes only the points and lines drawn: the trend lines
+#'   are fitted to the residuals as they are, and with
+#'   \code{return_data = TRUE} the column residual holds the residuals and
+#'   residual_drawn the values drawn. Report the threshold and the points it
+#'   affects when you use it.
 #' @param return_data Logical. TRUE returns the plotted data with the plot.
 #'   Default FALSE.
 #' @param ... The deprecated argument name type, accepted with a warning.
@@ -66,8 +69,11 @@
 #' @param legend_text_size Numeric or NULL. Legend text size in pt; NULL uses
 #'   the global setting (default 10).
 #' @param x_breaks Numeric vector or NULL. Custom x-axis breaks, time steps with facet_by = "length", for example \code{seq(2000, 2020, by = 5)}, and lengths with facet_by = "year", for example \code{seq(10, 50, by = 10)}.
-#'   NULL inherits the global x_breaks setting when at least one of its values
-#'   lies on this axis; otherwise the breaks are chosen automatically. The
+#'   NULL inherits the global x_breaks setting on the time axis when at least
+#'   one of its values lies on the axis, and on the length axis when its
+#'   values on the axis span at least half of it (see [acl_theme_set()]);
+#'   otherwise the breaks are chosen automatically.
+#'   The
 #'   automatic number of breaks decreases as the number of facet columns
 #'   increases, and tick labels that would overprint are omitted.
 #' @param base_theme Character or NULL. Base ggplot2 theme name, for example
@@ -75,7 +81,10 @@
 #' @param title_hjust Numeric or NULL. Horizontal alignment of the title, 0
 #'   for left, 0.5 for centered and 1 for right; NULL uses the global setting.
 #' @return A ggplot object, or a list with plot and data (the plotted values) when
-#'   return_data = TRUE.
+#'   return_data = TRUE. The data hold the residuals in residual and the
+#'   values drawn, capped at resid_cap, in residual_drawn.
+#' @details A panel of a length bin or time step without observations has
+#'   the x range of the panels with observations.
 #'
 #' @examples
 #' \donttest{
@@ -101,11 +110,13 @@ plot_residuals <- function(model_result, f = 0.4, line_color = NULL, smooth_colo
 
   if (!is.null(resid_cap)) .acl_scalar(resid_cap, "resid_cap", 0, TRUE)
   if (length(f) != 1L || !is.finite(f) || f <= 0 || f > 1) stop("f must be in (0, 1].")
+  # Trends are fitted to the residuals as they are; resid_cap changes only
+  # the points and lines drawn (residual_drawn).
   trend_layers <- function(runs) {
     lapply(sort(unique(runs$run_size[runs$run_size >= 2L])), function(n) {
       short <- n < 6L
       ggplot2::geom_smooth(data = runs[runs$run_size == n, , drop = FALSE],
-        mapping = ggplot2::aes(group = survey_run),
+        mapping = ggplot2::aes(group = survey_run, y = residual),
         method = if (short) "lm" else "loess", formula = y ~ x,
         method.args = if (short) list() else list(degree = 1),
         span = max(f, 5 / n), se = FALSE, na.rm = TRUE,
@@ -118,6 +129,19 @@ plot_residuals <- function(model_result, f = 0.4, line_color = NULL, smooth_colo
     stop("Residual and observation matrix dimensions differ.", call. = FALSE)
   model_result$report$resid_index[!is.finite(observed_log)] <- NA_real_
   len_label=model_result[["len_label"]]
+  # A panel without observations gets the x range of the panels with
+  # observations; without it, a free x scale has no data to train on.
+  empty_panels <- function(data, facet, x) {
+    observed <- is.finite(data$residual)
+    has <- vapply(levels(data[[facet]]), function(level) any(observed & data[[facet]] == level), logical(1))
+    if (all(has) || !any(has)) return(NULL)
+    empty <- names(has)[!has]
+    limits <- range(data[[x]][observed])
+    blank <- data.frame(factor(rep(empty, each = 2L), levels = levels(data[[facet]])),
+                        rep(limits, length(empty)), 0)
+    names(blank) <- c(facet, x, "residual_drawn")
+    ggplot2::geom_blank(data = blank)
+  }
 
   if (facet_by == "length") {
 
@@ -134,18 +158,19 @@ plot_residuals <- function(model_result, f = 0.4, line_color = NULL, smooth_colo
     }
     colnames(plot_data) <- c("residual", "LengthGroup","year")
 
-    # Cap extreme residuals for display.
-    plot_data$residual <- .acl_cap_residuals(plot_data$residual, resid_cap,
-                                             rep(len_label, each = ncol(model_result[["report"]][["resid_index"]])))
+    # Cap extreme residuals for display only.
+    plot_data$residual_drawn <- .acl_cap_residuals(plot_data$residual, resid_cap,
+                                                   rep(len_label, each = ncol(model_result[["report"]][["resid_index"]])))
 
     plot_data$LengthGroup <- factor(plot_data$LengthGroup,
                                     levels = fixed_len_labels)
     runs <- .acl_observed_plot_runs(plot_data, "LengthGroup", "year", "residual")
-    p <- ggplot2::ggplot(plot_data, ggplot2::aes(x=year, y=residual)) +
+    p <- ggplot2::ggplot(plot_data, ggplot2::aes(x=year, y=residual_drawn)) +
       ggplot2::geom_line(data = runs[runs$run_size > 1L, , drop = FALSE],
         mapping = ggplot2::aes(group = survey_run), color = line_color, linewidth = line_size) +
       trend_layers(runs) +
       ggplot2::geom_hline(yintercept = 0, color = hline_color, linewidth = .acl_reference_linewidth) +
+      empty_panels(plot_data, "LengthGroup", "year") +
       ggplot2::facet_wrap(~LengthGroup, scales = .acl_facet_scales(facet_scales), ncol = facet_ncol)+
       .acl_scale_x(x_breaks, n_breaks = .acl_facet_n_breaks(num_indices, facet_ncol, 8),
                    values = plot_data$year, time = TRUE) +
@@ -171,21 +196,22 @@ plot_residuals <- function(model_result, f = 0.4, line_color = NULL, smooth_colo
     df_long <- tidyr::pivot_longer(df, -len_mid, names_to = "year", values_to = "residuals")
     colnames(df_long) <- c("length", "Year","residual")
 
-    # Cap extreme residuals for display.
-    df_long$residual <- .acl_cap_residuals(df_long$residual, resid_cap,
-                                           len_label[match(df_long$length, len_mid)])
+    # Cap extreme residuals for display only.
+    df_long$residual_drawn <- .acl_cap_residuals(df_long$residual, resid_cap,
+                                                 len_label[match(df_long$length, len_mid)])
 
     year_levels <- .acl_time_labels(year, step = model_result$growth_step)
     df_long$Year <- factor(year_levels[match(as.numeric(df_long$Year), year)], levels = year_levels)
     runs <- .acl_observed_plot_runs(df_long, "Year", "length", "residual")
-    p <- ggplot2::ggplot(df_long, ggplot2::aes(x=length, y=residual)) +
+    p <- ggplot2::ggplot(df_long, ggplot2::aes(x=length, y=residual_drawn)) +
       ggplot2::geom_line(data = runs[runs$run_size > 1L, , drop = FALSE],
         mapping = ggplot2::aes(group = survey_run), color = line_color, linewidth = line_size) +
       trend_layers(runs) +
       ggplot2::geom_hline(yintercept = 0, color = hline_color, linewidth = .acl_reference_linewidth) +
+      empty_panels(df_long, "Year", "length") +
       ggplot2::facet_wrap(~Year, scales = .acl_facet_scales(facet_scales), ncol = facet_ncol)+
       .acl_scale_x(x_breaks, n_breaks = .acl_facet_n_breaks(length(year), facet_ncol, 8, budget = 20),
-                   values = df_long$length, check_overlap = TRUE) +
+                   values = df_long$length, check_overlap = TRUE, axis = "length") +
       .acl_base_theme(font_family, title_size, axis_title_size, axis_text_size, strip_text_size, legend_text_size, base_theme = base_theme, title_hjust = title_hjust)+
       ggplot2::labs(x = if (is.null(xlab)) .acl_lab("x", "length") else xlab,
         y = if (is.null(ylab)) .acl_lab("y", "residual") else ylab,
@@ -221,3 +247,5 @@ plot_residuals <- function(model_result, f = 0.4, line_color = NULL, smooth_colo
   }
   pmax(pmin(values, cap), -cap)
 }
+
+utils::globalVariables("residual_drawn")

@@ -126,6 +126,106 @@
   plot + points
 }
 
+# Time steps whose F and catch no survey observation informs: the last time
+# step with a survey observation and every later one, the rows that
+# extract_estimates() marks as extrapolated for F and catch. `times` are
+# time steps of the fit.
+.acl_predicted_F_times <- function(fit, times) {
+  times >= .acl_last_informed(fit, .acl_plot_year(fit))
+}
+
+# Draw predicted time steps so that a reader can tell them from estimates.
+# Layers of `plot` whose data hold the logical column `extrapolated` (see
+# .acl_predicted_F_times()) are split. When x is the time column `time`, a
+# line keeps its form up to the last estimated time step and takes
+# `linetype` from there through the predicted steps; when x is another
+# variable (one panel per time step), the lines of predicted time steps take
+# `linetype`. Points of predicted steps are open, and bars of predicted steps
+# have a lighter fill and a dashed outline. `mark_points` adds open points
+# (white fill, outlined in the colour of the line) at the predicted steps of
+# lines along the time axis: "top" draws them above every other layer, so
+# above a ribbon drawn after the line (plots of one fit, where one dashed
+# time step is easy to miss), and "line" right after their line (comparison
+# plots, whose model linetypes could be taken for `linetype`). Lines of
+# predicted time steps along another variable get no points. Ribbons and
+# error bars are unchanged. One caption sentence names the forms used; it is
+# added, after any caption of the plot, only when predicted steps are drawn.
+# `series` names the columns that identify one line, as `groups` of
+# .acl_show_singletons(), which has already turned single-step lines into
+# points, so no time step gets two points. Apply it after
+# .acl_show_singletons() and before .acl_tidy_axes().
+.acl_mark_predicted <- function(plot, time = "Year", series = character(), linetype = "22",
+                                mark_points = c("none", "top", "line"), point_size = acl_theme("point_size")) {
+  mark_points <- match.arg(mark_points)
+  forms <- character()
+  out <- list()
+  top <- list()
+  keep <- function(...) out <<- c(out, list(...))
+  clone <- function(layer, data, ...) do.call(ggplot2::ggproto, c(list(NULL, layer, data = data), list(...)))
+  for (layer in plot$layers) {
+    data <- if (inherits(layer$data, "waiver")) plot$data else layer$data
+    flagged <- is.data.frame(data) && nrow(data) && is.logical(data$extrapolated) &&
+      time %in% names(data) && any(data$extrapolated %in% TRUE)
+    line <- inherits(layer$geom, c("GeomLine", "GeomPath"))
+    point <- inherits(layer$geom, "GeomPoint")
+    bar <- inherits(layer$geom, "GeomRect")
+    if (!flagged || !(line || point || bar)) {
+      keep(layer)
+      next
+    }
+    predicted <- data$extrapolated %in% TRUE
+    style <- layer$aes_params
+    # Each layer is replaced in place by its estimated and its predicted part.
+    if (any(!predicted)) keep(clone(layer, data[!predicted, , drop = FALSE]))
+    if (point) {
+      keep(clone(layer, data[predicted, , drop = FALSE], show.legend = FALSE,
+        aes_params = utils::modifyList(style, list(shape = 21, fill = "white"))))
+      forms <- c(forms, "open points")
+      next
+    }
+    if (bar) {
+      outline <- if (is.character(style$fill) && length(style$fill) == 1L) style$fill else "grey30"
+      keep(clone(layer, data[predicted, , drop = FALSE], show.legend = FALSE,
+        aes_params = utils::modifyList(style, list(alpha = 0.35, colour = outline, linetype = "dashed",
+                                                   linewidth = 0.4))))
+      forms <- c(forms, "light bars with dashed outlines")
+      next
+    }
+    x <- layer$mapping$x %||% plot$mapping$x
+    along <- !is.null(x) && identical(all.vars(x), time)
+    draw <- predicted
+    if (along) {
+      # The segment from the last estimated time step of each line into the
+      # first predicted one belongs to the prediction.
+      key <- if (length(series)) interaction(data[series], drop = TRUE, lex.order = TRUE) else
+        factor(rep(1L, nrow(data)))
+      last <- tapply(ifelse(predicted, -Inf, data[[time]]), key, max)
+      ahead <- tapply(predicted, key, any)[as.integer(key)]
+      draw <- predicted | (ahead & !predicted & data[[time]] == as.numeric(last[as.integer(key)]))
+    }
+    keep(clone(layer, data[draw, , drop = FALSE], show.legend = FALSE,
+      aes_params = utils::modifyList(style, list(linetype = linetype))))
+    forms <- c(forms, paste(if (identical(linetype, "dotted")) "dotted" else "dashed", "lines"))
+    if (along && mark_points != "none") {
+      args <- c(list(data = data[predicted, , drop = FALSE], mapping = layer$mapping,
+                     inherit.aes = layer$inherit.aes, show.legend = FALSE, shape = 21, fill = "white",
+                     size = point_size), style[intersect("colour", names(style))])
+      if (mark_points == "line") keep(do.call(ggplot2::geom_point, args)) else
+        top <- c(top, list(do.call(ggplot2::geom_point, args)))
+      forms <- c(forms, "open points")
+    }
+  }
+  if (!length(forms)) return(plot)
+  plot$layers <- c(out, top)
+  forms <- unique(forms)
+  sentence <- paste0(.acl_word_list(forms), ": predicted values, which no survey observation informs.")
+  sentence <- paste0(toupper(substring(sentence, 1L, 1L)), substring(sentence, 2L))
+  caption <- plot$labels$caption
+  caption <- if (is.character(caption) && length(caption) && nzchar(caption[1L]))
+    paste(caption[1L], .acl_caption(sentence), sep = "\n") else .acl_caption(sentence)
+  plot + ggplot2::labs(caption = caption) + ggplot2::theme(plot.caption = ggplot2::element_text(hjust = 0))
+}
+
 # Long table of a matrix in column-major order with integer row and column
 # positions, as reshape2::melt() returned for a matrix without dimnames.
 .acl_matrix_long <- function(x, names = c("Var1", "Var2", "value")) {

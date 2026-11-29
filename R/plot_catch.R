@@ -105,6 +105,13 @@ utils::globalVariables(c("AgeGroup", "LengthGroup", "CNL", "CNA"))
 #'   The point uses the global point_size setting and the estimate's line color.
 #' @details With the global y_zero setting (TRUE under the default style) the
 #'   y axis of every panel starts at zero.
+#' @details No survey observation informs F in the last time step, so the
+#'   catch of that time step, and of every time step from the last one with
+#'   a survey observation on, is a prediction (see [extract_estimates()]).
+#'   The plot draws these time steps as a dashed line with an open point at
+#'   each of them, or as light bars with a dashed outline, and a caption says
+#'   so. The data returned with return_data = TRUE mark them in the column
+#'   extrapolated.
 #' @return A ggplot object, or a list with plot and data (the plotted values)
 #'   when return_data = TRUE.
 #' @examples
@@ -147,6 +154,8 @@ plot_catch <- function(model_result, line_size = NULL, line_color = NULL, line_t
   current_theme <- .acl_base_theme(font_family, title_size, axis_title_size, axis_text_size,
                                    strip_text_size, legend_text_size, base_theme = base_theme,
                                    title_hjust = title_hjust, quantity = "catch")
+  # Catch from the last time step with a survey observation on is predicted.
+  predicted <- function(times) .acl_predicted_F_times(model_result, times)
 
   # ==========================
   # Type = "CN": Total catch
@@ -155,6 +164,7 @@ plot_catch <- function(model_result, line_size = NULL, line_color = NULL, line_t
     CN <- quantity$value
     if (!is.data.frame(CN)) CN <- as.data.frame(CN)
     CN$Year <- Year
+    CN$extrapolated <- predicted(Year)
 
     if (!se) {
       p <- ggplot2::ggplot(CN, ggplot2::aes(x = Year, y = CN)) +
@@ -168,7 +178,8 @@ plot_catch <- function(model_result, line_size = NULL, line_color = NULL, line_t
         Year     = Year,
         estimate = ss_CN[, "Estimate"],
         lower    = .acl_interval(ss_CN[, "Estimate"], ss_CN[, "Std. Error"], interval)$lower,
-        upper    = .acl_interval(ss_CN[, "Estimate"], ss_CN[, "Std. Error"], interval)$upper
+        upper    = .acl_interval(ss_CN[, "Estimate"], ss_CN[, "Std. Error"], interval)$upper,
+        extrapolated = predicted(Year)
       )
       # Bars carry thin error bars; a line carries a ribbon.
       p <- ggplot2::ggplot(ci, ggplot2::aes(x = Year, y = estimate)) +
@@ -193,6 +204,7 @@ plot_catch <- function(model_result, line_size = NULL, line_color = NULL, line_t
     CNA_long <- .acl_matrix_long(CNA, c("AgeGroup", "Year", "CNA"))
     CNA_long$Year <- Year[as.numeric(CNA_long$Year)]
     CNA_long$AgeGroup <- AgeLabels[as.numeric(CNA_long$AgeGroup)]
+    CNA_long$extrapolated <- predicted(CNA_long$Year)
 
     if (!se) {
       p <- ggplot2::ggplot(CNA_long, ggplot2::aes(x = Year, y = CNA)) +
@@ -209,6 +221,7 @@ plot_catch <- function(model_result, line_size = NULL, line_color = NULL, line_t
         lower    = .acl_interval(ss_cna[, "Estimate"], ss_cna[, "Std. Error"], interval)$lower,
         upper    = .acl_interval(ss_cna[, "Estimate"], ss_cna[, "Std. Error"], interval)$upper
       )
+      ci$extrapolated <- predicted(ci$Year)
       p <- ggplot2::ggplot(ci, ggplot2::aes(x = Year, y = estimate)) +
         ggplot2::geom_line(linewidth = line_size, color = line_color, linetype = line_type) +
         ggplot2::geom_ribbon(ggplot2::aes(ymin = lower, ymax = upper), fill = se_color, alpha = se_alpha) +
@@ -230,6 +243,7 @@ plot_catch <- function(model_result, line_size = NULL, line_color = NULL, line_t
     CNL_long$Year <- Year[as.numeric(CNL_long$Year)]
     CNL_long$LengthGroup <- factor(LengthLabels[as.numeric(CNL_long$LengthGroup)],
                                    levels = LengthLabels)
+    CNL_long$extrapolated <- predicted(CNL_long$Year)
 
     if (!se) {
       p <- ggplot2::ggplot(CNL_long, ggplot2::aes(x = Year, y = CNL)) +
@@ -246,6 +260,7 @@ plot_catch <- function(model_result, line_size = NULL, line_color = NULL, line_t
         lower       = .acl_interval(ss_cnl[, "Estimate"], ss_cnl[, "Std. Error"], interval)$lower,
         upper       = .acl_interval(ss_cnl[, "Estimate"], ss_cnl[, "Std. Error"], interval)$upper
       )
+      ci$extrapolated <- predicted(ci$Year)
       p <- ggplot2::ggplot(ci, ggplot2::aes(x = Year, y = estimate)) +
         ggplot2::geom_line(linewidth = line_size, color = line_color, linetype = line_type) +
         ggplot2::geom_ribbon(ggplot2::aes(ymin = lower, ymax = upper), fill = se_color, alpha = se_alpha) +
@@ -261,6 +276,8 @@ plot_catch <- function(model_result, line_size = NULL, line_color = NULL, line_t
     .acl_scale_x(x_breaks, n_breaks = 5, values = Year, time = TRUE) + .acl_y_zero() + current_theme
 
   p <- .acl_show_singletons(p, intersect(c("AgeGroup", "LengthGroup"), names(p$data)))
+  p <- .acl_mark_predicted(p, "Year", intersect(c("AgeGroup", "LengthGroup"), names(p$data)),
+                            mark_points = "top")
 
   p <- .acl_tidy_axes(p)
   if (return_data) {

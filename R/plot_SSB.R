@@ -59,8 +59,10 @@ utils::globalVariables(c("LengthGroup", "Count", "SSB_at_age"))
 #' @param legend_text_size Numeric or NULL. Legend text size in pt; NULL uses
 #'   the global setting (default 10).
 #' @param x_breaks Numeric vector or NULL. Custom x-axis breaks, for example \code{seq(2000, 2020, by = 5)} on a time axis.
-#'   NULL inherits the global x_breaks setting when at least one of its values
-#'   lies on this axis; otherwise the breaks are chosen automatically.
+#'   NULL inherits the global x_breaks setting on an axis of the kind its
+#'   values fit: a time axis when at least one of them lies on the axis, an
+#'   age or length axis when those on the axis span at least half of it
+#'   (see [acl_theme_set()]); otherwise the breaks are chosen automatically.
 #' @param base_theme Character or NULL. Base ggplot2 theme name, for example
 #'   "theme_bw"; NULL uses the global setting. Letter case does not matter.
 #' @param title_hjust Numeric or NULL. Horizontal alignment of the title, 0

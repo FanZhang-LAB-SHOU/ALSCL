@@ -108,9 +108,13 @@
 .acl_fit_diagnostics <- function(fit) {
   par <- fit$opt$par
   rho <- grepl("^logit_", names(par))
-  sd <- grepl("^log_(std|sigma)", names(par))
+  # Standard deviations and coefficients of variation (cv_len, cv_grow):
+  # both are zero at the natural-scale boundary.
+  cv <- grepl("^log_cv_", names(par))
+  sd <- grepl("^log_(std|sigma)", names(par)) | cv
   natural <- data.frame(parameter = names(par)[rho | sd],
-    estimate = c(par)[rho | sd], scale = ifelse(rho[rho | sd], "correlation", "SD"),
+    estimate = c(par)[rho | sd],
+    scale = ifelse(rho[rho | sd], "correlation", ifelse(cv[rho | sd], "CV", "SD")),
     near_boundary = rep(FALSE, sum(rho | sd)), row.names = NULL)
   if (nrow(natural)) {
     irho <- natural$scale == "correlation"

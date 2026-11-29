@@ -19,7 +19,7 @@ Both models read three tables with the same layout: the survey index table `data
 | Sheet names | Exactly `data.CatL`, `data.wgt` and `data.mat` (or three CSV files with these names) |
 | Cell A1 | `LengthBin`; no title rows above the header |
 | Column A | One length bin per row; the example uses the midpoints 6, 8, ..., 50 cm |
-| Row 1 | Increasing numeric time labels: 2000, 2001, ... for years; 2000, 2000.25, 2000.5, ... for quarters |
+| Row 1 | Increasing numeric time labels: 2000, 2001, ... for years; 2000, 2000.25, 2000.5, ... for quarters. Store them as numbers or text, not as dates |
 | Other cells | One number per bin and time step; nothing else inside the grid |
 | All three tables | Identical bins, time labels and order |
 
@@ -81,7 +81,7 @@ tables <- read_survey_csv("my_data")
 str(tables)
 ```
 
-`str(tables)` should show three data frames with the same number of rows and columns, the first column of each being the length labels. A message such as "nonnumeric cell in time column 2003" points to a text entry in the grid; "must match data.CatL length labels and time columns" means the rows or columns of one table differ from the others. `read_survey_excel()` also stops when a cell holds an Excel error value such as `#DIV/0!` or `#N/A`, and names the sheet and the cells; only blank cells and `NA` denote missing values. Fix the file and read it again.
+`str(tables)` should show three data frames with the same number of rows and columns, the first column of each being the length labels. When a table cannot be read, the message names the table and the length bin or row, and for a cell also the time step and the value. For example, `Not a number in length bin 14, time step 2002: "1,234.5"` points to a text entry in the grid, and "must match data.CatL length labels and time columns" means that the rows or columns of one table differ from the others. `read_survey_excel()` also stops when a cell holds an Excel error value such as `#DIV/0!` or `#N/A`, and names the sheet and the cells; only blank cells and `NA` denote missing values. It stops as well when the header row of a sheet holds dates, which Excel stores as day numbers (36526 for 1 January 2000). Enter the time labels as numbers, for example 2000 or 2000.25, and format these cells as numbers or text. `read_survey_csv()` drops empty rows below a table and empty columns to its right, which a spreadsheet program writes when cells next to the table carry formatting, but an empty row inside a table is an error. Fix the file and read it again.
 
 <h3 id="import-details">Details on cell values and the outer bins</h3>
 

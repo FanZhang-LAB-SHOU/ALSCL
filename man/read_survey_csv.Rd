@@ -14,15 +14,19 @@ A named list containing numeric data.CatL, data.wgt and data.mat
 tables. Missing time steps, weights and maturity values are not filled
 in.
 The weight and maturity tables must be complete; a missing value there
-is an error.
+is an error. Error messages name the table and the length bin or row,
+and for a cell also the time step and the value.
 }
 \description{
 Read \code{data.CatL.csv}, \code{data.wgt.csv} and \code{data.mat.csv} from one directory.
 Each table has length labels in its first column and numeric time labels
 in the remaining headers. Numbers stored as text or factors are converted
 to numbers, and blank cells and \code{NA} are missing values. The tables keep
-their row and column order. The biological settings are added afterwards
-with \code{\link[=prepare_alscl_data]{prepare_alscl_data()}}.
+their row and column order. Rows below a table and columns to its right
+that are completely empty, header included, are dropped: a spreadsheet
+program writes them when cells next to the table carry formatting, and
+\code{\link[=read_survey_excel]{read_survey_excel()}} does not import them either. The biological
+settings are added afterwards with \code{\link[=prepare_alscl_data]{prepare_alscl_data()}}.
 }
 \examples{
 # Write the three example tables as CSV files, then read them back

@@ -174,7 +174,9 @@ test_that("comparison point plots inherit the shared point size and keep legacy 
     F = function(...) plot_compare_F_ts(fit, fit, ...),
     selectivity = function(...) plot_compare_selectivity(fit, fit, ...),
     survey = function(...) plot_compare_CatL(fit, fit, catl_240(fit), ...))
-  layer <- c(F = 2L, selectivity = 2L, survey = 1L)
+  # F: the estimated points; the predicted last time step adds a dotted line
+  # before them (2.5.4).
+  layer <- c(F = 3L, selectivity = 2L, survey = 1L)
   size_of <- function(p, layer) unique(ggplot2::ggplot_build(p)$data[[layer]]$size)
   expect_null(acl_theme("compare_point_size"))
   for (nm in names(draws)) {

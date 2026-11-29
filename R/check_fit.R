@@ -25,11 +25,13 @@
 #'   Standardized conditional residuals do not have unit standard deviation
 #'   when the model is correct. The fitted random effects absorb part of the
 #'   observation error, so the residuals are smaller than the observation
-#'   errors. In simulation tests with the package examples, where data were
-#'   simulated from a fitted model and the same model was refitted, their
-#'   standard deviation was 0.91 to 0.96. A standard deviation close to one
-#'   is therefore not evidence of a good fit, and a value below one is not
-#'   evidence of overestimated observation error.
+#'   errors. In 47 refits to data simulated from fits of ACL and ALSCL to
+#'   the yellowtail flounder example ([YTF_example]), with the settings of
+#'   the examples of the package, the standard deviation of the
+#'   standardized conditional residuals was below one in every case (0.94 to
+#'   0.98). A standard deviation close to one is therefore not evidence of a
+#'   good fit, and a value below one is not evidence of overestimated
+#'   observation error.
 #' @examples
 #' \donttest{
 #' fit <- run_acl(YTF_example, silent = TRUE)
@@ -126,9 +128,9 @@ residuals.alscl_fit <- function(object, type = c("log", "standardized"), ...) {
 #'   reference. This reference is not the distribution of the residuals under
 #'   a correct model, because the fitted random effects absorb part of the
 #'   observation error, so the points of a correctly specified model have a
-#'   slope below
-#'   one (0.91 to 0.96 in simulation tests with the package examples) and lie
-#'   inside the line at both tails. Read curvature and asymmetry of the
+#'   slope a little below one, close to the standard deviation of the
+#'   residuals (0.94 to 0.98 in the refits described in
+#'   [residuals.alscl_fit()]), and lie inside the line at both tails. Read curvature and asymmetry of the
 #'   points, not their distance from the line, as signs of skewness or heavy
 #'   tails. No simulation envelope is drawn.
 #' @examples
@@ -165,10 +167,13 @@ check_fit <- function(fit, max_lag = 5) {
   heat$length_label <- factor(heat$length_label, levels = coordinates$labels)
   lag_data <- correlations
   lag_data$length_label <- factor(lag_data$length_label, levels = coordinates$labels)
-  # Panels named "Length bin 6" and so on, as in the other plots.
+  # Panels named "Length bin 6" and so on, as in the other plots, and the
+  # open-ended first and last bins of interval labels marked "<7" and ">49".
   bins <- stats::setNames(.acl_fix_len_labels(coordinates$labels), coordinates$labels)
+  edges <- stats::setNames(trimws(.acl_fix_len_labels(coordinates$labels, prefix = "")), coordinates$labels)
   heatmap <- ggplot2::ggplot(heat, ggplot2::aes(x = year, y = length_label, fill = residual)) +
     ggplot2::geom_tile(width = step * .95) +
+    ggplot2::scale_y_discrete(labels = edges) +
     ggplot2::scale_fill_gradient2(low = acl_theme("line_color"), mid = "white",
       high = acl_theme("observed_color"), midpoint = 0, na.value = "grey92") +
     ggplot2::labs(x = .acl_lab("x", "year"), y = .acl_lab("y", "length"), fill = "Standardized\nlog residual",

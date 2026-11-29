@@ -95,8 +95,11 @@ utils::globalVariables("survey_run")
 #' @param legend_text_size Numeric or NULL. Legend text size in pt; NULL uses
 #'   the global setting (default 10).
 #' @param x_breaks Numeric vector or NULL. Custom x-axis breaks, time steps with facet_by = "length", for example \code{seq(2000, 2020, by = 5)}, and lengths with facet_by = "year", for example \code{seq(10, 50, by = 10)}.
-#'   NULL inherits the global x_breaks setting when at least one of its values
-#'   lies on this axis; otherwise the breaks are chosen automatically. The
+#'   NULL inherits the global x_breaks setting on the time axis when at least
+#'   one of its values lies on the axis, and on the length axis when its
+#'   values on the axis span at least half of it (see [acl_theme_set()]);
+#'   otherwise the breaks are chosen automatically.
+#'   The
 #'   automatic number of breaks decreases as the number of facet columns
 #'   increases, and tick labels that would overprint are omitted.
 #' @param base_theme Character or NULL. Base ggplot2 theme name, for example
@@ -249,7 +252,7 @@ plot_CatL <- function(model_result, point_size = NULL, point_color = NULL, point
       ggplot2::facet_wrap(~year, scales = .acl_facet_scales(facet_scales), ncol = facet_ncol) +
       ggplot2::labs(x = if (!is.null(xlab)) xlab else .acl_lab("x", "length"), y = ylab, title = .acl_plot_title(title, "CatL_by_year")) +
       .acl_scale_x(x_breaks, n_breaks = .acl_facet_n_breaks(length(year), facet_ncol, budget = 20),
-                   values = len_mid, check_overlap = TRUE) +
+                   values = len_mid, check_overlap = TRUE, axis = "length") +
       .acl_base_theme(font_family, title_size, axis_title_size, axis_text_size, strip_text_size, legend_text_size, base_theme = base_theme, title_hjust = title_hjust) +
       .acl_series_theme()
 

@@ -76,7 +76,10 @@ test_that("F at age is plotted against fitted ages with a marked plus group", {
     expect_equal(out$data[[if (se) "estimate" else "F"]], as.numeric(acl$report$F),
                  ignore_attr = TRUE)
     built <- ggplot2::ggplot_build(out$plot)
-    expect_equal(built$data[[1L]]$x, rep(acl$age, 6L))
+    # The last time step is a dashed line of its own (2.5.4).
+    lines <- which(vapply(out$plot$layers, function(l) inherits(l$geom, "GeomLine"), logical(1)))
+    drawn <- do.call(rbind, lapply(built$data[lines], `[`, c("PANEL", "x")))
+    expect_equal(drawn$x[order(drawn$PANEL)], rep(acl$age, 6L))
     expect_identical(out$plot$labels$x, "Age (years)")
     labels <- review_axis_labels(out$plot)
     expect_identical(labels[length(labels)], "2+")

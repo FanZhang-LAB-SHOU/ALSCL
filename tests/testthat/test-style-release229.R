@@ -50,9 +50,10 @@ test_that("single-model widths and uncertainty alpha inherit global defaults", {
     built <- ggplot2::ggplot_build(p)
     line <- which(vapply(p$layers, function(x) inherits(x$geom, "GeomLine"), logical(1)))
     ribbon <- which(vapply(p$layers, function(x) inherits(x$geom, "GeomRibbon"), logical(1)))
-    expect_length(line, 1L)
+    # Catch and F add a dashed line for the predicted time steps (2.5.4).
+    expect_true(length(line) %in% 1:2)
     expect_length(ribbon, 1L)
-    expect_true(all(built$data[[line]]$linewidth == width))
+    for (i in line) expect_true(all(built$data[[i]]$linewidth == width))
     expect_true(all(built$data[[ribbon]]$alpha == alpha))
   }
   for (spec in specs) {

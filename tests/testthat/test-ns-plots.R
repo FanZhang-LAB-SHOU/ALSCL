@@ -366,7 +366,8 @@ test_that("plot_relative_catch draws catch divided by its mean and scales report
     expect_identical(p$labels$y, "Catch in numbers divided by its mean")
     expect_identical(p$labels$title, "Catch relative to its mean")
     expect_identical(p$labels$subtitle, "Divided by the mean of the time steps 2000-2004")
-    expect_length(ns_layers(p, "GeomLine"), 1L)
+    # The estimated time steps and the predicted last one (dashed, 2.5.4).
+    expect_length(ns_layers(p, "GeomLine"), 2L)
     expect_equal(ggplot2::ggplot_build(p)$data[[ns_layers(p, "GeomHline")]]$yintercept, 1)
     ns_grid_free(p)
     w <- plot_relative_catch(fit, type = "weight", return_data = TRUE)
@@ -387,7 +388,9 @@ test_that("plot_relative_catch draws catch divided by its mean and scales report
     expect_equal(mean(o$data$relative[o$data$Year %in% 2001:2003]), 1)
     expect_identical(o$plot$labels$subtitle, "Divided by the mean of the time steps 2001-2003")
     built <- ggplot2::ggplot_build(o$plot)
-    expect_equal(built$data[[ns_layers(o$plot, "GeomPoint")]]$y, o$observed$relative)
+    # The reported catch is the first point layer; the open point of the
+    # predicted time step is drawn last (2.5.4).
+    expect_equal(built$data[[ns_layers(o$plot, "GeomPoint")[1L]]]$y, o$observed$relative)
     expect_identical(ns_legend(o$plot, "colour"), c("Model", "Reported catch"))
     expect_identical(built$plot$theme$legend.position, "bottom")
     # years restricts the reference time steps further.

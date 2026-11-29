@@ -190,9 +190,11 @@ starting values matter.
 
 \subsection{Summaries}{
 
-Bias is the median relative error over the replicates
+Bias is measured by the median relative error over the replicates
 that pass the numerical checks, as in Stock and Miller (2021), and the
-median absolute relative error measures the size of the errors. Refits that
+median absolute relative error measures the size of the errors. This
+differs from the column bias of \code{\link[=summarize_simulations]{summarize_simulations()}}, which is the
+mean of estimate minus truth in the units of the quantity. Refits that
 fail the checks stay in \code{replicates}, \code{series} and \code{parameters} but not in
 the summaries; read \code{screen} and \code{failures} with them. Coverage is the
 share of the intervals that contain the truth, for the series with

@@ -102,6 +102,13 @@ A model with one estimate in a panel is drawn as a point, with an error
 bar when se = TRUE. Models with multiple estimates retain lines and ribbons.
 With the global y_zero setting (TRUE under the default style) the y axis
 of every panel starts at zero.
+
+No survey observation informs F in the last time step, so catch (CN and
+CB) in that time step, and in every time step from the last one with a
+survey observation on, is a prediction (see \code{\link[=extract_estimates]{extract_estimates()}}).
+These time steps are drawn as dotted lines with open points, because the
+two models already differ by line type, and a caption says so. With
+return_data = TRUE the data mark them in the column extrapolated.
 }
 \examples{
 \donttest{

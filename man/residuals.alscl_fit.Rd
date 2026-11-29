@@ -39,11 +39,13 @@ no TMB object.
 Standardized conditional residuals do not have unit standard deviation
 when the model is correct. The fitted random effects absorb part of the
 observation error, so the residuals are smaller than the observation
-errors. In simulation tests with the package examples, where data were
-simulated from a fitted model and the same model was refitted, their
-standard deviation was 0.91 to 0.96. A standard deviation close to one
-is therefore not evidence of a good fit, and a value below one is not
-evidence of overestimated observation error.
+errors. In 47 refits to data simulated from fits of ACL and ALSCL to
+the yellowtail flounder example (\link{YTF_example}), with the settings of
+the examples of the package, the standard deviation of the
+standardized conditional residuals was below one in every case (0.94 to
+0.98). A standard deviation close to one is therefore not evidence of a
+good fit, and a value below one is not evidence of overestimated
+observation error.
 }
 \examples{
 \donttest{

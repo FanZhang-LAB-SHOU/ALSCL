@@ -11,7 +11,15 @@
 #' @param digits Number of significant digits of the printed values.
 #' @param ... Not used.
 #' @return A data frame with the columns Metric and Value, holding the fit statistics
-#'   of [diagnostic_metrics()] followed by the numerical checks. Value is
+#'   of [diagnostic_metrics()] followed by the numerical checks: Parameter
+#'   boundary hit, Optimizer converged, Maximum absolute gradient and
+#'   Positive-definite Hessian, and, for fits that store diagnostics,
+#'   Numerical checks passed, Natural-scale boundary, Covariance condition
+#'   number (the largest over the smallest eigenvalue of the covariance
+#'   matrix of the estimated scalar parameters, on the optimizer scale),
+#'   Highly correlated parameter pairs (the number of pairs of estimated
+#'   parameters with an absolute correlation of 0.95 or more), Parameters at
+#'   their limit in practice and Plausibility notes. Value is
 #'   numeric; a check that is TRUE or FALSE has the value 1 or 0 and is
 #'   printed as TRUE or FALSE. The table prints with values to 4 significant
 #'   digits and a legend of the fit statistics. Before it returns,
@@ -29,7 +37,12 @@
 #'   SMAPE, the mean absolute percentage error and its symmetric form;
 #'   Explained Variance Score, one minus the variance of the errors divided by
 #'   the variance of the observations; Max Error, the largest absolute error;
-#'   AIC and BIC, the Akaike and Bayesian information criteria.
+#'   AIC and BIC, the Akaike and Bayesian information criteria. The errors
+#'   are on the original scale, with the fitted index
+#'   \code{exp(report$Elog_index)}, the median of the lognormal observation
+#'   distribution; the model is fitted on the log scale, so these statistics
+#'   weigh the largest observations most. [diagnostic_metrics()] gives the
+#'   formulas of AIC and BIC and the fits that they cannot compare.
 #'
 #'   The numerical checks are the optimizer convergence code ("Optimizer
 #'   converged" is TRUE for code 0), the maximum absolute gradient, whether a
@@ -99,7 +112,9 @@ print.alscl_diagnosis <- function(x, digits = 4L, ...) {
     "MSE, RMSE: mean squared error and its square root; MAE: mean absolute error; MAD: mean absolute",
     "deviation of the observations from their mean; MASE: MAE divided by the mean absolute change",
     "between adjacent time steps; Rsquared: coefficient of determination; MAPE, SMAPE: mean absolute",
-    "percentage error and its symmetric form; AIC, BIC: Akaike and Bayesian information criteria.",
+    "percentage error and its symmetric form; Explained Variance Score: one minus the variance of the",
+    "errors divided by the variance of the observations; Max Error: largest absolute error; AIC, BIC:",
+    "Akaike and Bayesian information criteria.",
     "The errors compare observed and fitted survey indices; see ?diagnose_model."), before = "")
   invisible(x)
 }

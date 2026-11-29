@@ -105,7 +105,10 @@ test_that("shared F is drawn once and the returned data keep every group", {
       expect_equal(nrow(built$layout$layout), 1L)
       expect_identical(as.character(built$layout$layout[[if (model == "ACL") "AgeGroup" else "Group"]]),
                        if (model == "ACL") "All age classes" else "All length bins")
-      expect_equal(built$data[[1L]]$y, series, ignore_attr = TRUE)
+      # The estimated time steps and the dashed predicted last one (2.5.4).
+      lines <- which(vapply(out$plot$layers, function(l) inherits(l$geom, "GeomLine"), logical(1)))
+      drawn <- unique(do.call(rbind, lapply(built$data[lines], `[`, c("x", "y"))))
+      expect_equal(drawn$y[order(drawn$x)], series, ignore_attr = TRUE)
       expect_equal(nrow(out$data), groups * length(fit$year))
       # Layouts with one panel per time step keep the flat profile across groups.
       profile <- plot_fishing_mortality(fit, type = "age", se = se)

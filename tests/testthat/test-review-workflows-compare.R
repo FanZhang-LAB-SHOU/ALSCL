@@ -8,7 +8,12 @@ review_comparison_fixture <- function() {
     convergence_code = 0L, converge = "converged", pdHess = TRUE,
     bound_hit = FALSE, gradient = 1e-8, max_abs_gradient = 1e-8,
     diagnostics = list(numerical_ok = TRUE, natural_boundary = FALSE,
-                       issues = character()))
+                       issues = character()),
+    # compare_models() reads M, survey catchability and the maps from the
+    # recipe; fits without one get no preference (2.5.4).
+    age = 1:4, len_mid = c(10, 22.5, 27.5, 32.5, 37.5, 42.5, 47.5, 52.5, 57.5),
+    recipe = list(schema_version = 1L, model = "acl",
+                  args = list(M = 0.2, sel_L50 = 20, sel_L95 = 30, map = NULL, parameters = NULL)))
   list(data = d, model = m)
 }
 

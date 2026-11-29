@@ -224,9 +224,15 @@ test_that("default columns give balanced grids and the call wins", {
   for (n in 4:40) {
     cols <- columns(n)
     rows <- ceiling(n / cols)
-    expect_lte(cols, 6L)
-    # No last row with a single panel under a fuller row.
-    if (rows > 1L) expect_false(n %% cols == 1L, info = n)
+    # At most 6 columns, or more for more than 36 panels; never more rows
+    # than columns (2.5.4).
+    expect_lte(cols, max(6L, ceiling(sqrt(n))))
+    expect_lte(rows, cols)
+    # No last row with a single panel under a fuller row, unless every
+    # allowed grid has one (31 panels in 6 x 6).
+    allowed <- 2:max(6L, ceiling(sqrt(n)))
+    allowed <- allowed[ceiling(n / allowed) <= allowed]
+    if (rows > 1L && n %% cols == 1L) expect_true(all(n %% allowed == 1L), info = as.character(n))
   }
   old <- options(acl.theme = NULL); on.exit(options(old), add = TRUE)
   fit <- layout_fixture()
