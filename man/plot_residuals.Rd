@@ -32,11 +32,13 @@ plot_residuals(
 )
 }
 \arguments{
-\item{model_result}{An ACL or ALSCL fitted result with report$resid_index,
-stored observations and time/length metadata.}
+\item{model_result}{A fit from \code{run_acl} or \code{run_alscl}, with
+report$resid_index, the stored observations and the time steps and
+length bins.}
 
-\item{f}{Numeric. The smoother span for the loess smooth line in the plot. This gives the proportion of points in the plot which
-influence the smooth at each value. Larger values result in more smoothing. Default is 0.4.
+\item{f}{Numeric. Span of the loess smoother, the proportion of points that
+influence the smooth at each value; larger values smooth more. Default
+is 0.4.
 Within each facet, missing observations break the residual line and trend.
 An isolated observation is drawn as a point. Consecutive runs of two to five
 observations use a linear trend; longer runs use loess with at least five neighbors.}
@@ -52,8 +54,8 @@ observations use a linear trend; longer runs use loess with at least five neighb
 the value of the style, facets of more than
 four panels draw thinner lines.}
 
-\item{facet_scales}{Character. The "scales" argument for the facet_wrap function in ggplot2. Default is "free".
-Letter case does not matter.}
+\item{facet_scales}{Character. Facet scales: "fixed", "free_x", "free_y" or
+"free" (default). Letter case does not matter.}
 
 \item{facet_ncol}{Integer or NULL. Number of columns of panels. NULL chooses
 it from the number of panels, for example 5 columns for 15 panels and 6
@@ -64,60 +66,75 @@ with time on the x axis; "year" draws one panel per time step with length
 on the x axis. This changes the layout, not the residual definition.
 Letter case does not matter.}
 
-\item{resid_cap}{Finite positive numeric scalar or NULL. Symmetrically cap
-residuals at +/- this value; NULL disables capping.
-This changes the display only. Report the threshold and which points
-are affected when using capping.}
+\item{resid_cap}{One finite positive number or NULL. Residuals beyond
++/- this value are drawn at the cap; NULL (default) draws them as they
+are. The cap changes the display only; report the threshold and the
+points it affects when you use it.}
 
-\item{return_data}{A logical indicating whether to return the processed data alongside the plot. Default is FALSE.}
+\item{return_data}{Logical. TRUE returns the plotted data with the plot.
+Default FALSE.}
 
 \item{title}{Character, FALSE or NULL. NULL (default) draws the default
 title, FALSE (or NA or "") draws no title, and a character string is
 drawn as the title. The default titles and the show_title setting are
 described in \code{\link{acl_theme_set}()}.}
 
-\item{xlab}{Character or NULL. Custom x-axis label. If NULL, uses global theme setting.}
+\item{xlab}{Character or NULL. Custom x-axis label; NULL uses the global
+setting.}
 
-\item{ylab}{Character or NULL. Custom y-axis label. If NULL, uses global theme setting.}
+\item{ylab}{Character or NULL. Custom y-axis label; NULL uses the global
+setting.}
 
-\item{font_family}{Character or NULL. Custom font family. If NULL, uses global theme setting (default "sans").}
+\item{font_family}{Character or NULL. Font family; NULL uses the global
+setting (default "sans").}
 
-\item{title_size}{Numeric or NULL. Plot title size in pt. If NULL, uses global theme (default 14).}
+\item{title_size}{Numeric or NULL. Plot title size in pt; NULL uses the
+global setting (default 14).}
 
-\item{axis_title_size}{Numeric or NULL. Axis title size in pt. If NULL, uses global theme (default 12).}
+\item{axis_title_size}{Numeric or NULL. Axis title size in pt; NULL uses
+the global setting (default 12).}
 
-\item{axis_text_size}{Numeric or NULL. Axis tick label size in pt. If NULL, uses global theme (default 10).}
+\item{axis_text_size}{Numeric or NULL. Axis tick label size in pt; NULL
+uses the global setting (default 10).}
 
-\item{strip_text_size}{Numeric or NULL. Facet label size in pt. If NULL, uses global theme (default 10).}
+\item{strip_text_size}{Numeric or NULL. Facet label size in pt; NULL uses
+the global setting (default 10).}
 
-\item{legend_text_size}{Numeric or NULL. Legend text size in pt. If NULL, uses global theme (default 10).}
+\item{legend_text_size}{Numeric or NULL. Legend text size in pt; NULL uses
+the global setting (default 10).}
 
-\item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks (e.g. \code{seq(1, 20, by = 2)}).
+\item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks, time steps with facet_by = "length", for example \code{seq(2000, 2020, by = 5)}, and lengths with facet_by = "year", for example \code{seq(10, 50, by = 10)}.
 NULL inherits the global x_breaks setting when at least one of its values
 lies on this axis; otherwise the breaks are chosen automatically. The
 automatic number of breaks decreases as the number of facet columns
 increases, and tick labels that would overprint are omitted.}
 
-\item{base_theme}{Character or NULL. Base ggplot2 theme name (e.g. "theme_bw"). NULL = global setting.
-Letter case does not matter.}
+\item{base_theme}{Character or NULL. Base ggplot2 theme name, for example
+"theme_bw"; NULL uses the global setting. Letter case does not matter.}
 
-\item{title_hjust}{Numeric or NULL. Title horizontal alignment: 0 = left, 0.5 = center, 1 = right. NULL = global setting.}
+\item{title_hjust}{Numeric or NULL. Horizontal alignment of the title, 0
+for left, 0.5 for centered and 1 for right; NULL uses the global setting.}
 
-\item{...}{The former argument name type, accepted with a warning.}
+\item{...}{The deprecated argument name type, accepted with a warning.}
 }
 \value{
-A ggplot object representing the facet plot of residuals.
+A ggplot object, or a list with plot and data (the plotted values) when
+return_data = TRUE.
 }
 \description{
-Plot observed log survey index minus fitted Elog_index.
-The facet_by argument selects the layout of these same residuals:
+Plots the residuals of the survey index of a fit, the
+observed log survey index minus the fitted log index (report$Elog_index),
+with a smoother, to show patterns over time or length that the model does
+not reproduce. The facet_by argument selects the layout of the same
+residuals:
 \enumerate{
-\item "length" plots residuals over time, with one facet per length group;
-\item "year" plots residuals over length, with one facet per model time step.
-Missing and zero observations
-are excluded using the fit's stored observations, including saved fits without
-a live TMB object. Saved fits use the observation mask in the TMB data.
+\item "length" plots them over time, with one facet per length bin;
+\item "year" plots them over length, with one facet per time step.
 }
+
+Missing and zero observations
+are left out, using the observations stored in the fit, so a saved fit
+without a TMB object can be plotted.
 }
 \examples{
 \donttest{

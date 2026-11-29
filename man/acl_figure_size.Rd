@@ -11,23 +11,26 @@ acl_figure_size(plot, width = NULL)
 function of the package.}
 
 \item{width}{Numeric or NULL. Width in inches. NULL chooses the width from
-the layout; a number fixes the width and returns the matching height.}
+the layout; a number fixes the width, which is used as given, and
+returns the height computed for it.}
 }
 \value{
-A named numeric vector \code{c(width = , height = )} in inches,
-each between 3 and 14.
+A named numeric vector \code{c(width = , height = )} in inches. A
+width or height that the function chooses lies between 3 and 14 inches;
+a width given is returned unchanged (rounded to two decimals).
 }
 \description{
 Returns the width and height in inches at which a plot reads well when
 saved. The plot functions return ggplot or patchwork objects whose saved
-size is the caller's choice; this function computes a size from the
-layout of the plot: the rows and columns of panels, the title, subtitle
-and caption, slanted year labels, and a legend below the panels. A single
-time series gets about 8 x 4.5 inches; faceted plots and multi-panel
-figures about 10 inches of width and 1.5 to 1.9 inches of height per row
-of panels; plots of one quantity against another, such as
-\code{plot_SSB_Rec()} and quantile-quantile plots, a near-square shape;
-and heat maps a shape whose cells are neither very flat nor very tall.
+size the caller chooses, and this function computes a size from the
+layout of the plot, that is, from the rows and columns of panels, the
+title, subtitle and caption, slanted year labels and a legend below the
+panels. A single time series gets about 8 x 4.5 inches, and faceted plots
+and multi-panel figures about 10 inches of width and 1.5 to 1.9 inches of
+height per row of panels. Plots of one quantity against another, such as
+\code{plot_SSB_Rec()} and quantile-quantile plots, get a near-square
+shape, and heat maps a shape whose cells are neither very flat nor very
+tall.
 }
 \examples{
 fit <- list(year = 2001:2020, report = list(Rec = 100 + 30 * sin(1:20)))

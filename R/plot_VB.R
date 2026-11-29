@@ -1,4 +1,4 @@
-#' Plot mean length at age: the von Bertalanffy curve or the fitted numbers
+#' Plot mean length at age from the von Bertalanffy curve or the fitted numbers
 #'
 #' Plots mean length at age of a fitted model against age. What is drawn
 #' depends on the model, because the growth parameters have different
@@ -21,7 +21,7 @@
 #' @param model_result A fitted ACL or ALSCL result. For the von Bertalanffy
 #'   curve the list needs a "report" component with "Linf", "vbk" and "t0".
 #'   Mean length at age from the fitted numbers needs a result of
-#'   [run_alscl()] or [run_acl()], or a saved assessment.
+#'   [run_alscl()] or [run_acl()], or a saved fit.
 #' @param age_range NULL or a finite increasing numeric pair in years. For the
 #'   von Bertalanffy curve of an ACL fit, NULL uses the fitted age range in
 #'   model_result$age, or c(1, 25) for saved fits without age metadata; the
@@ -36,21 +36,21 @@
 #'   the value of the style, facets of more than
 #'   four panels draw thinner lines.
 #' @param line_color Character or NULL. NULL inherits the global line_color setting.
-#' @param line_type Character. The type of the line in the plot. Default is "solid".
+#' @param line_type Character. Line type. Default is "solid".
 #' @param se_color Character or NULL. NULL inherits the global se_color setting.
 #' @param se_alpha Numeric or NULL. Transparency of the interval ribbon. NULL
 #'   inherits the global se_alpha setting (0.3 under the default style, 0.2
 #'   under classic). Error bars are opaque unless se_alpha is given.
-#' @param se_type Character. Type of interval display: "ribbon" (shaded area) or
+#' @param se_type Character. Form of the interval: "ribbon" (shaded area) or
 #'   "errorbar" (error bars). Error bars are drawn at the fitted ages in
-#'   model_result$age that lie within age_range. Results saved without age
-#'   metadata, and ranges that contain no fitted age, use every plotted age.
+#'   model_result$age that lie within age_range; results saved without the
+#'   ages, and ranges that contain no fitted age, use every plotted age.
 #'   Default is "ribbon".
 #'   Letter case does not matter.
-#' @param se Logical. Whether to draw the 95% confidence interval of the curve
+#' @param se Logical. Draw the 95% confidence interval of the curve
 #'   computed from Linf, k and t0 (delta method with the covariance of the
 #'   growth parameters). Default is FALSE. The interval belongs to that
-#'   curve: for an ACL fit it is the interval of the figure, and for an ALSCL
+#'   curve, so for an ACL fit it is the interval of the figure, and for an ALSCL
 #'   fit it is drawn around the reference line when `parameter_curve = TRUE`.
 #'   The model reports no standard error for mean length at age from the
 #'   fitted numbers; see Details.
@@ -66,20 +66,29 @@
 #'   title, FALSE (or NA or "") draws no title, and a character string is
 #'   drawn as the title. The default titles and the show_title setting are
 #'   described in \code{\link{acl_theme_set}()}.
-#' @param xlab Character or NULL. Custom x-axis label. If NULL, uses global theme setting.
-#' @param ylab Character or NULL. Custom y-axis label. If NULL, uses global theme setting.
-#' @param font_family Character or NULL. Custom font family. If NULL, uses global theme setting (default "sans").
-#' @param title_size Numeric or NULL. Plot title size in pt. If NULL, uses global theme (default 14).
-#' @param axis_title_size Numeric or NULL. Axis title size in pt. If NULL, uses global theme (default 12).
-#' @param axis_text_size Numeric or NULL. Axis tick label size in pt. If NULL, uses global theme (default 10).
-#' @param strip_text_size Numeric or NULL. Facet label size in pt. If NULL, uses global theme (default 10).
-#' @param legend_text_size Numeric or NULL. Legend text size in pt. If NULL, uses global theme (default 10).
-#' @param x_breaks Numeric vector or NULL. Custom x-axis breaks (e.g. \code{seq(1, 20, by = 2)}).
+#' @param xlab Character or NULL. Custom x-axis label; NULL uses the global
+#'   setting.
+#' @param ylab Character or NULL. Custom y-axis label; NULL uses the global
+#'   setting.
+#' @param font_family Character or NULL. Font family; NULL uses the global
+#'   setting (default "sans").
+#' @param title_size Numeric or NULL. Plot title size in pt; NULL uses the
+#'   global setting (default 14).
+#' @param axis_title_size Numeric or NULL. Axis title size in pt; NULL uses
+#'   the global setting (default 12).
+#' @param axis_text_size Numeric or NULL. Axis tick label size in pt; NULL
+#'   uses the global setting (default 10).
+#' @param strip_text_size Numeric or NULL. Facet label size in pt; NULL uses
+#'   the global setting (default 10).
+#' @param legend_text_size Numeric or NULL. Legend text size in pt; NULL uses
+#'   the global setting (default 10).
+#' @param x_breaks Numeric vector or NULL. Custom breaks of the age axis, for example \code{seq(1, 15, by = 2)}.
 #'   NULL inherits the global x_breaks setting when at least one of its values
 #'   lies on this axis; otherwise the breaks are chosen automatically.
-#' @param base_theme Character or NULL. Base ggplot2 theme name (e.g. "theme_bw"). NULL = global setting.
-#'   Letter case does not matter.
-#' @param title_hjust Numeric or NULL. Title horizontal alignment: 0 = left, 0.5 = center, 1 = right. NULL = global setting.
+#' @param base_theme Character or NULL. Base ggplot2 theme name, for example
+#'   "theme_bw"; NULL uses the global setting. Letter case does not matter.
+#' @param title_hjust Numeric or NULL. Horizontal alignment of the title, 0
+#'   for left, 0.5 for centered and 1 for right; NULL uses the global setting.
 #' @param observed NULL or a data frame of observed mean length at age from
 #'   age readings, drawn as points. Required columns: `age` (years) and
 #'   `mean_length`. Optional columns: `sd_length` (or `sd`), drawn as bars of
@@ -107,7 +116,7 @@
 #'   of an ACL fit, which is that curve.
 #' @param point_size Numeric or NULL. Size of the observed points; NULL
 #'   inherits the global point_size setting.
-#' @param observed_color Character or NULL. Colour of the observed points;
+#' @param observed_color Character or NULL. Color of the observed points;
 #'   NULL inherits the global observed_color setting.
 #' @param observed_name Character. Name of the observed points in the legend.
 #'   Default is "Age readings".
@@ -130,16 +139,14 @@
 #'   curve is not the mean length at age of the fitted population. The
 #'   caption of the figure states which of the two cases applies.
 #'
-#'   Changes from earlier versions for ALSCL fits: the default figure showed
-#'   the curve computed from Linf, k and t0 with an annotation of Linf and k.
-#'   The annotation is now drawn only with that curve, under the heading
-#'   "Curve from the growth parameters". `se = TRUE` without `parameter_curve = TRUE` gives a
-#'   warning and draws the estimate only, because the model reports no
-#'   standard error for mean length at age from the fitted numbers. Scripts
-#'   that used the interval of the earlier figure must add
-#'   `parameter_curve = TRUE`, which draws that curve with its interval. An
-#'   explicit `age_range` that starts before t0 is no longer an error for
-#'   these fits, because the fitted numbers are not extrapolated.
+#'   For an ALSCL fit, the annotation of Linf and k is drawn only with the
+#'   curve from the growth parameters (`parameter_curve = TRUE`), under the
+#'   heading "Curve from the growth parameters". `se = TRUE` without
+#'   `parameter_curve = TRUE` gives a warning and draws the estimate only,
+#'   because the model reports no standard error for mean length at age from
+#'   the fitted numbers; add `parameter_curve = TRUE` to draw that curve with
+#'   its interval. An explicit `age_range` that starts before t0 is accepted
+#'   for these fits, because the fitted numbers are not extrapolated.
 #'
 #'   If the growth covariance is unavailable or unusable, or Linf, k and t0
 #'   are all fixed, a request for confidence intervals warns and draws the
@@ -152,7 +159,7 @@
 #'   Bertalanffy curve of an ACL fit and `length_at_age` otherwise.
 #'   An automatic age range with no positive span at or above t0 is rejected;
 #'   supply an explicit biologically meaningful age_range in that case.
-#' @return A ggplot object representing the plot.
+#' @return A ggplot object.
 #' @seealso [length_at_age()], [plot_length_at_age()], [plot_compare_growth()].
 #' @export
 #' @examples

@@ -18,20 +18,26 @@ Columns include parameter, kind, start, natural_start, lower, upper,
 transform, status, map_source, size, dimensions, n_free, n_fixed and n_tied.
 Bounds and starts are on the optimizer scale. Natural starts apply exp,
 plogis (2 * plogis - 1 with correlation_range = "symmetric"), identity
-(ACL t0) or t0_lower + exp (ALSCL log_t0); the transform column names the
-one used. exp(mean_log_R) and exp(mean_log_F) are natural-scale
-process baselines, not arithmetic means. Random-effect starts are all zero;
-natural_start is their
-multiplicative factor. n_free counts independent mapped values; n_tied
-counts additional entries sharing these values. kind = "fixed_effect"
-identifies an outer-model parameter, even when its status is "free".
-An inactive correlation is fixed because shared F does not use it.
+(ACL t0) or t0_lower + exp (ALSCL log_t0 with t0_lower other than 0); the
+transform column names the one used, which for log_t0 with the default
+t0_lower = 0 is exp.
+exp(mean_log_R) and exp(mean_log_F) are the medians of the recruitment
+and F processes, not arithmetic means. The starts of the random effects
+are all zero, and their natural_start is the multiplicative factor 1.
+n_free counts the values that are estimated, and n_tied the further
+entries that share one of these values. kind = "fixed_effect" marks a
+scalar parameter, whatever its status. An inactive correlation is fixed
+because a shared F does not use it.
 }
 \description{
-Resolve the same bundle settings and preparation used by fitting, without
-compiling or optimizing. This includes data-derived starts, start clamping,
-recruitment-age bounds and shared-F restrictions, which a table made only
-from create_parameters() cannot show.
+Lists the scalar parameters and process-deviation blocks that a fit of an
+input bundle would use, with their starting values, bounds and status
+(estimated, fixed or tied), without compiling or fitting. The table is
+built by the same preparation as a fit, so it shows starts set from the
+data, starts moved into their bounds, bounds set from the recruitment age
+and the parameters fixed by a shared F, which a table made only from
+create_parameters() cannot show. Run it after every change of map,
+starting values or bounds.
 }
 \examples{
 starts <- inspect_parameters(YTF_example, "alscl")

@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot_VB.R
 \name{plot_VB}
 \alias{plot_VB}
-\title{Plot mean length at age: the von Bertalanffy curve or the fitted numbers}
+\title{Plot mean length at age from the von Bertalanffy curve or the fitted numbers}
 \usage{
 plot_VB(
   model_result,
@@ -41,7 +41,7 @@ plot_VB(
 \item{model_result}{A fitted ACL or ALSCL result. For the von Bertalanffy
 curve the list needs a "report" component with "Linf", "vbk" and "t0".
 Mean length at age from the fitted numbers needs a result of
-\code{\link[=run_alscl]{run_alscl()}} or \code{\link[=run_acl]{run_acl()}}, or a saved assessment.}
+\code{\link[=run_alscl]{run_alscl()}} or \code{\link[=run_acl]{run_acl()}}, or a saved fit.}
 
 \item{age_range}{NULL or a finite increasing numeric pair in years. For the
 von Bertalanffy curve of an ACL fit, NULL uses the fitted age range in
@@ -60,12 +60,12 @@ four panels draw thinner lines.}
 
 \item{line_color}{Character or NULL. NULL inherits the global line_color setting.}
 
-\item{line_type}{Character. The type of the line in the plot. Default is "solid".}
+\item{line_type}{Character. Line type. Default is "solid".}
 
-\item{se}{Logical. Whether to draw the 95\% confidence interval of the curve
+\item{se}{Logical. Draw the 95\% confidence interval of the curve
 computed from Linf, k and t0 (delta method with the covariance of the
 growth parameters). Default is FALSE. The interval belongs to that
-curve: for an ACL fit it is the interval of the figure, and for an ALSCL
+curve, so for an ACL fit it is the interval of the figure, and for an ALSCL
 fit it is drawn around the reference line when \code{parameter_curve = TRUE}.
 The model reports no standard error for mean length at age from the
 fitted numbers; see Details.}
@@ -76,10 +76,10 @@ fitted numbers; see Details.}
 inherits the global se_alpha setting (0.3 under the default style, 0.2
 under classic). Error bars are opaque unless se_alpha is given.}
 
-\item{se_type}{Character. Type of interval display: "ribbon" (shaded area) or
+\item{se_type}{Character. Form of the interval: "ribbon" (shaded area) or
 "errorbar" (error bars). Error bars are drawn at the fitted ages in
-model_result$age that lie within age_range. Results saved without age
-metadata, and ranges that contain no fitted age, use every plotted age.
+model_result$age that lie within age_range; results saved without the
+ages, and ranges that contain no fitted age, use every plotted age.
 Default is "ribbon".
 Letter case does not matter.}
 
@@ -98,30 +98,39 @@ title, FALSE (or NA or "") draws no title, and a character string is
 drawn as the title. The default titles and the show_title setting are
 described in \code{\link{acl_theme_set}()}.}
 
-\item{xlab}{Character or NULL. Custom x-axis label. If NULL, uses global theme setting.}
+\item{xlab}{Character or NULL. Custom x-axis label; NULL uses the global
+setting.}
 
-\item{ylab}{Character or NULL. Custom y-axis label. If NULL, uses global theme setting.}
+\item{ylab}{Character or NULL. Custom y-axis label; NULL uses the global
+setting.}
 
-\item{font_family}{Character or NULL. Custom font family. If NULL, uses global theme setting (default "sans").}
+\item{font_family}{Character or NULL. Font family; NULL uses the global
+setting (default "sans").}
 
-\item{title_size}{Numeric or NULL. Plot title size in pt. If NULL, uses global theme (default 14).}
+\item{title_size}{Numeric or NULL. Plot title size in pt; NULL uses the
+global setting (default 14).}
 
-\item{axis_title_size}{Numeric or NULL. Axis title size in pt. If NULL, uses global theme (default 12).}
+\item{axis_title_size}{Numeric or NULL. Axis title size in pt; NULL uses
+the global setting (default 12).}
 
-\item{axis_text_size}{Numeric or NULL. Axis tick label size in pt. If NULL, uses global theme (default 10).}
+\item{axis_text_size}{Numeric or NULL. Axis tick label size in pt; NULL
+uses the global setting (default 10).}
 
-\item{strip_text_size}{Numeric or NULL. Facet label size in pt. If NULL, uses global theme (default 10).}
+\item{strip_text_size}{Numeric or NULL. Facet label size in pt; NULL uses
+the global setting (default 10).}
 
-\item{legend_text_size}{Numeric or NULL. Legend text size in pt. If NULL, uses global theme (default 10).}
+\item{legend_text_size}{Numeric or NULL. Legend text size in pt; NULL uses
+the global setting (default 10).}
 
-\item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks (e.g. \code{seq(1, 20, by = 2)}).
+\item{x_breaks}{Numeric vector or NULL. Custom breaks of the age axis, for example \code{seq(1, 15, by = 2)}.
 NULL inherits the global x_breaks setting when at least one of its values
 lies on this axis; otherwise the breaks are chosen automatically.}
 
-\item{base_theme}{Character or NULL. Base ggplot2 theme name (e.g. "theme_bw"). NULL = global setting.
-Letter case does not matter.}
+\item{base_theme}{Character or NULL. Base ggplot2 theme name, for example
+"theme_bw"; NULL uses the global setting. Letter case does not matter.}
 
-\item{title_hjust}{Numeric or NULL. Title horizontal alignment: 0 = left, 0.5 = center, 1 = right. NULL = global setting.}
+\item{title_hjust}{Numeric or NULL. Horizontal alignment of the title, 0
+for left, 0.5 for centered and 1 for right; NULL uses the global setting.}
 
 \item{observed}{NULL or a data frame of observed mean length at age from
 age readings, drawn as points. Required columns: \code{age} (years) and
@@ -155,14 +164,14 @@ of an ACL fit, which is that curve.}
 \item{point_size}{Numeric or NULL. Size of the observed points; NULL
 inherits the global point_size setting.}
 
-\item{observed_color}{Character or NULL. Colour of the observed points;
+\item{observed_color}{Character or NULL. Color of the observed points;
 NULL inherits the global observed_color setting.}
 
 \item{observed_name}{Character. Name of the observed points in the legend.
 Default is "Age readings".}
 }
 \value{
-A ggplot object representing the plot.
+A ggplot object.
 }
 \description{
 Plots mean length at age of a fitted model against age. What is drawn
@@ -204,16 +213,14 @@ follow from the growth increments and from mortality at length, so the
 curve is not the mean length at age of the fitted population. The
 caption of the figure states which of the two cases applies.
 
-Changes from earlier versions for ALSCL fits: the default figure showed
-the curve computed from Linf, k and t0 with an annotation of Linf and k.
-The annotation is now drawn only with that curve, under the heading
-"Curve from the growth parameters". \code{se = TRUE} without \code{parameter_curve = TRUE} gives a
-warning and draws the estimate only, because the model reports no
-standard error for mean length at age from the fitted numbers. Scripts
-that used the interval of the earlier figure must add
-\code{parameter_curve = TRUE}, which draws that curve with its interval. An
-explicit \code{age_range} that starts before t0 is no longer an error for
-these fits, because the fitted numbers are not extrapolated.
+For an ALSCL fit, the annotation of Linf and k is drawn only with the
+curve from the growth parameters (\code{parameter_curve = TRUE}), under the
+heading "Curve from the growth parameters". \code{se = TRUE} without
+\code{parameter_curve = TRUE} gives a warning and draws the estimate only,
+because the model reports no standard error for mean length at age from
+the fitted numbers; add \code{parameter_curve = TRUE} to draw that curve with
+its interval. An explicit \code{age_range} that starts before t0 is accepted
+for these fits, because the fitted numbers are not extrapolated.
 
 If the growth covariance is unavailable or unusable, or Linf, k and t0
 are all fixed, a request for confidence intervals warns and draws the

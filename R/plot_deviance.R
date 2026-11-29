@@ -1,12 +1,14 @@
 #' Plot log recruitment and log fishing mortality deviations over time
 #'
-#' This function calculates the log recruitment deviations and the log
-#' fishing mortality (F) deviations in the ACL or ALSCL model results.
-#' For ACL, F deviations are at the age level (A x Y).
-#' For ALSCL, F deviations are at the length level (L x Y).
+#' Plots the log recruitment deviations (\code{report$dev_log_R}) or the log
+#' fishing mortality (F) deviations (\code{report$dev_log_F}) of a fit over
+#' time, with optional 95% intervals, to show how recruitment and F vary
+#' around the medians of their processes. The F deviations are by age and
+#' time step for ACL and by length bin and time step for ALSCL.
 #'
 #' @param model_result A list from \code{run_acl} or \code{run_alscl}.
-#' @param se Logical. Whether to draw 95% intervals from the standard errors. Default is FALSE.
+#' @param se Logical. Draw 95% confidence intervals from the standard errors.
+#'   Default FALSE.
 #' @param line_size Numeric or NULL. NULL inherits the global line_size setting
 #'   (1 under the default style, 1.5 under classic). While that setting keeps
 #'   the value of the style, facets of more than
@@ -14,49 +16,60 @@
 #' @param line_color Character or NULL. NULL inherits the global
 #'   recruitment_color (type "R") or F_color (type "F") setting, or
 #'   line_color when that is NULL.
-#' @param line_type Character, the line type.
-#' @param point_color Character. The color of the point. Default is "white".
+#' @param line_type Character. Line type.
+#' @param point_color Character. Color of the points. Default is "white".
 #' @param point_size Numeric or NULL. NULL inherits the global point_size setting (default 2.5).
-#' @param point_shape Numeric. The shape of the point. Default is 21.
+#' @param point_shape Numeric. Shape of the points. Default is 21.
 #' @param se_color Character or NULL. Color of the error bars. NULL takes the
 #'   color of the line, or the global se_color when it was set to a color
 #'   other than the band color of the palette.
 #' @param se_width Numeric or NULL. Width of the error-bar caps in years;
 #'   does not change the standard errors or interval lengths. NULL (default)
 #'   uses a quarter of the time step.
-#' @param log Logical. TRUE plots log process deviations; FALSE plots the corresponding
-#'   ratios to the process median, obtained by exponentiating the deviations.
+#' @param log Logical. TRUE plots the log deviations; FALSE plots their
+#'   exponential, the ratio of recruitment or F to the median of its process.
 #' @param facet_ncol Integer or NULL. Number of columns of panels. NULL chooses
 #'   it from the number of panels, for example 5 columns for 15 panels and 6
 #'   for 23.
-#' @param facet_scales Scales for facet wrap. Default is "free".
-#'   Letter case does not matter.
-#' @param type Character. "R" for recruitment deviation, "F" for fishing mortality deviation.
+#' @param facet_scales Character. Facet scales: "fixed", "free_x", "free_y" or
+#'   "free" (default). Letter case does not matter.
+#' @param type Character. "R" for the recruitment deviations, "F" for the
+#'   fishing mortality deviations.
 #'   Letter case does not matter, so \code{"f"} gives the same as \code{"F"}.
 #' @param title Character, FALSE or NULL. NULL (default) draws the default
 #'   title, FALSE (or NA or "") draws no title, and a character string is
 #'   drawn as the title. The default titles and the show_title setting are
 #'   described in \code{\link{acl_theme_set}()}.
-#' @param xlab Character or NULL. Custom x-axis label. If NULL, uses global theme setting.
-#' @param ylab Character or NULL. Custom y-axis label. If NULL, uses global theme setting.
-#' @param font_family Character or NULL. Custom font family. If NULL, uses global theme setting (default "sans").
-#' @param title_size Numeric or NULL. Plot title size in pt. If NULL, uses global theme (default 14).
-#' @param axis_title_size Numeric or NULL. Axis title size in pt. If NULL, uses global theme (default 12).
-#' @param axis_text_size Numeric or NULL. Axis tick label size in pt. If NULL, uses global theme (default 10).
-#' @param strip_text_size Numeric or NULL. Facet label size in pt. If NULL, uses global theme (default 10).
-#' @param legend_text_size Numeric or NULL. Legend text size in pt. If NULL, uses global theme (default 10).
-#' @param x_breaks Numeric vector or NULL. Custom x-axis breaks (e.g. \code{seq(1, 20, by = 2)}).
-#'   NULL inherits the global x_breaks setting when at least one of its values
-#'   lies on this axis; otherwise the breaks are chosen automatically.
-#' @param base_theme Character or NULL. Base ggplot2 theme name (e.g. "theme_bw"). NULL = global setting.
-#'   Letter case does not matter.
-#' @param title_hjust Numeric or NULL. Title horizontal alignment: 0 = left, 0.5 = center, 1 = right. NULL = global setting.
+#' @param xlab Character or NULL. Custom x-axis label; NULL uses the global
+#'   setting.
+#' @param ylab Character or NULL. Custom y-axis label; NULL uses the global
+#'   setting.
+#' @param font_family Character or NULL. Font family; NULL uses the global
+#'   setting (default "sans").
+#' @param title_size Numeric or NULL. Plot title size in pt; NULL uses the
+#'   global setting (default 14).
+#' @param axis_title_size Numeric or NULL. Axis title size in pt; NULL uses
+#'   the global setting (default 12).
+#' @param axis_text_size Numeric or NULL. Axis tick label size in pt; NULL
+#'   uses the global setting (default 10).
+#' @param strip_text_size Numeric or NULL. Facet label size in pt; NULL uses
+#'   the global setting (default 10).
+#' @param legend_text_size Numeric or NULL. Legend text size in pt; NULL uses
+#'   the global setting (default 10).
+#' @param x_breaks Numeric vector or NULL. Custom x-axis breaks, for example
+#'   \code{seq(2000, 2020, by = 5)} on a time axis. NULL inherits the global
+#'   x_breaks setting when at least one of its values lies on this axis;
+#'   otherwise the breaks are chosen automatically.
+#' @param base_theme Character or NULL. Base ggplot2 theme name, for example
+#'   "theme_bw"; NULL uses the global setting. Letter case does not matter.
+#' @param title_hjust Numeric or NULL. Horizontal alignment of the title, 0
+#'   for left, 0.5 for centered and 1 for right; NULL uses the global setting.
 #'
 #' @details With se = FALSE, estimates come from report$dev_log_R or
-#'   report$dev_log_F without requiring a standard-error table. Older saved
-#'   objects without these reported quantities may use the finite Estimate
-#'   column in est_std. With se = TRUE, a complete table of finite estimates
-#'   and finite nonnegative standard errors is required. Groups and periods
+#'   report$dev_log_F without a table of standard errors; a saved result
+#'   without these reported quantities uses the finite Estimate column of
+#'   est_std. With se = TRUE, a complete table of finite estimates and finite
+#'   nonnegative standard errors is required. Groups and time steps
 #'   must match the model metadata, including the single group for shared F.
 #'   ACL age panels are labelled with the fitted ages in \code{model_result$age};
 #'   the oldest age class is a plus group and is marked with a plus sign, for
@@ -66,7 +79,7 @@
 #'   scale, and dev_R_multiplier/dev_F_multiplier keys after exponentiation.
 #'   A \code{title}, \code{xlab} or \code{ylab} given in the call replaces the
 #'   theme label, and the typography arguments replace the corresponding theme settings.
-#' @return A ggplot2 object.
+#' @return A ggplot object.
 #' @examples
 #' \donttest{
 #' fit <- run_acl(YTF_example, silent = TRUE)

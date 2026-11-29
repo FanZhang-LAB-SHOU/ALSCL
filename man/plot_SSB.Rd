@@ -46,7 +46,7 @@ setting, or line_color when that is NULL.}
 
 \item{line_type}{Character. Line type. Default is "solid".}
 
-\item{se}{Logical. Whether to plot confidence intervals. Default is FALSE.}
+\item{se}{Logical. Draw 95\% confidence intervals. Default FALSE.}
 
 \item{se_color}{Character or NULL. Color of the interval. NULL takes the
 color of the line, or the global se_color when it was set to a color
@@ -63,40 +63,50 @@ Letter case does not matter, so \code{"sbl"} gives the same as \code{"SBL"}.}
 it from the number of panels, for example 5 columns for 15 panels and 6
 for 23.}
 
-\item{facet_scales}{Character. Scales for facet wrap. Default is "free".
-Letter case does not matter.}
+\item{facet_scales}{Character. Facet scales: "fixed", "free_x", "free_y" or
+"free" (default). Letter case does not matter.}
 
-\item{return_data}{Logical. Whether to return processed data. Default is FALSE.}
+\item{return_data}{Logical. TRUE returns the plotted data with the plot.
+Default FALSE.}
 
 \item{title}{Character, FALSE or NULL. NULL (default) draws the default
 title, FALSE (or NA or "") draws no title, and a character string is
 drawn as the title. The default titles and the show_title setting are
 described in \code{\link{acl_theme_set}()}.}
 
-\item{xlab}{Character or NULL. Custom x-axis label. If NULL, uses global theme setting.}
+\item{xlab}{Character or NULL. Custom x-axis label; NULL uses the global
+setting.}
 
-\item{ylab}{Character or NULL. Custom y-axis label. If NULL, uses global theme setting.}
+\item{ylab}{Character or NULL. Custom y-axis label; NULL uses the global
+setting.}
 
-\item{font_family}{Character or NULL. Custom font family. If NULL, uses global theme setting (default "sans").}
+\item{font_family}{Character or NULL. Font family; NULL uses the global
+setting (default "sans").}
 
-\item{title_size}{Numeric or NULL. Plot title size in pt. If NULL, uses global theme (default 14).}
+\item{title_size}{Numeric or NULL. Plot title size in pt; NULL uses the
+global setting (default 14).}
 
-\item{axis_title_size}{Numeric or NULL. Axis title size in pt. If NULL, uses global theme (default 12).}
+\item{axis_title_size}{Numeric or NULL. Axis title size in pt; NULL uses
+the global setting (default 12).}
 
-\item{axis_text_size}{Numeric or NULL. Axis tick label size in pt. If NULL, uses global theme (default 10).}
+\item{axis_text_size}{Numeric or NULL. Axis tick label size in pt; NULL
+uses the global setting (default 10).}
 
-\item{strip_text_size}{Numeric or NULL. Facet label size in pt. If NULL, uses global theme (default 10).}
+\item{strip_text_size}{Numeric or NULL. Facet label size in pt; NULL uses
+the global setting (default 10).}
 
-\item{legend_text_size}{Numeric or NULL. Legend text size in pt. If NULL, uses global theme (default 10).}
+\item{legend_text_size}{Numeric or NULL. Legend text size in pt; NULL uses
+the global setting (default 10).}
 
-\item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks (e.g. \code{seq(1, 20, by = 2)}).
+\item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks, for example \code{seq(2000, 2020, by = 5)} on a time axis.
 NULL inherits the global x_breaks setting when at least one of its values
 lies on this axis; otherwise the breaks are chosen automatically.}
 
-\item{base_theme}{Character or NULL. Base ggplot2 theme name (e.g. "theme_bw"). NULL = global setting.
-Letter case does not matter.}
+\item{base_theme}{Character or NULL. Base ggplot2 theme name, for example
+"theme_bw"; NULL uses the global setting. Letter case does not matter.}
 
-\item{title_hjust}{Numeric or NULL. Title horizontal alignment: 0 = left, 0.5 = center, 1 = right. NULL = global setting.}
+\item{title_hjust}{Numeric or NULL. Horizontal alignment of the title, 0
+for left, 0.5 for centered and 1 for right; NULL uses the global setting.}
 
 \item{interval}{Character or NULL. The 95\% interval drawn when \code{se = TRUE}.
 \code{"lognormal"} is \code{exp(log(estimate) +/- 1.96 * SE / estimate)} and
@@ -116,26 +126,30 @@ two series. It is an error with the other types.}
 \code{\link[=ssb_at_age]{ssb_at_age()}}, used with \code{maturity_at_age}.}
 }
 \value{
-A ggplot object or a list with plot and data.
+A ggplot object, or a list with plot and data (the plotted values)
+when return_data = TRUE.
 }
 \description{
-Plots spawning stock biomass (SSB, \code{type = "SSB"}),
-spawning stock biomass at length (\code{type = "SBL"}) or spawning stock
-biomass at age (\code{type = "SBA"}) from ACL or ALSCL model results.
+Plots the estimated spawning stock biomass of a fit over time,
+in total (SSB, \code{type = "SSB"}), at length (\code{type = "SBL"}) or at
+age (\code{type = "SBA"}), with optional confidence intervals. For a
+comparison with an age-based assessment, the SSB from a maturity ogive by
+age can be added.
 }
 \details{
 ALSCL reports SSB, SBL and SBA with standard errors. ACL reports SSB
-with standard errors and SBL estimates only; SBA is unavailable. A missing
-quantity or requested standard error produces an explicit error. With \code{se = TRUE}
+with standard errors and SBL estimates only; SBA is unavailable. A quantity
+or standard error that the fit does not report is an error. With \code{se = TRUE}
 the default interval is lognormal:
 \code{exp(log(estimate) +/- 1.96 * SE / estimate)}, where the estimate and
 its standard error (SE) are those stored in \code{model_result$est_std}.
 It cannot fall below zero. \code{interval = "wald"}, or
-\code{acl_theme_set(interval = "wald")}, restores the symmetric interval
-\code{estimate +/- 1.96 * SE} used by earlier versions. An estimate that is
+\code{acl_theme_set(interval = "wald")}, gives the symmetric interval
+\code{estimate +/- 1.96 * SE}. An estimate that is
 exactly zero, such as spawning stock biomass in a length bin with no
-mature fish, keeps the Wald bounds. Inspect fit diagnostics before using
-uncertainty intervals.
+mature fish, keeps the Wald upper bound, and its lower bound is set to
+zero. Check the numerical checks of the fit before
+using the intervals.
 
 The models calculate SSB from the proportion mature at length.
 With \code{maturity_at_age}, the figure adds the SSB calculated by

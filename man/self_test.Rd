@@ -32,10 +32,10 @@ self_test(
 }
 \arguments{
 \item{fit}{A fitted ACL or ALSCL result with its recipe, including a saved
-assessment read with \code{\link[=read_assessment]{read_assessment()}}. It must pass the numerical
-checks (\code{fit$diagnostics$numerical_ok}).}
+fit read with \code{\link[=read_assessment]{read_assessment()}}. It must pass the numerical checks
+(\code{fit$diagnostics$numerical_ok}).}
 
-\item{nsim}{Positive integer; number of simulated data sets. Default 20.}
+\item{nsim}{Positive integer. Number of simulated data sets (default 20).}
 
 \item{seed}{Optional nonnegative integer seed for the simulation; see
 \code{\link[=simulate_fit]{simulate_fit()}}. The refits are deterministic, so a seed makes the whole
@@ -53,8 +53,9 @@ Letter case does not matter.}
 \item{nstarts}{NULL (default) uses the number of starts of the source fit.
 A positive integer sets the number of starts of every refit.}
 
-\item{ncores}{Maximum number of socket workers. Each worker fits one
-simulated data set at a time; the starts of a refit run one after another.}
+\item{ncores}{Integer. Maximum number of socket workers. Each worker fits
+one simulated data set at a time, and the starts of a refit run one
+after another.}
 
 \item{quantities}{Time series to compare, from \code{"SSB"} (spawning stock
 biomass), \code{"Rec"} (recruitment), \code{"F"} (fishing mortality rate), \code{"B"}
@@ -78,7 +79,8 @@ Letter case does not matter.}
 \item{preserve_missing}{Logical; passed to \code{\link[=simulate_fit]{simulate_fit()}}. Default TRUE
 keeps missing and zero survey cells as they are in the observations.}
 
-\item{silent}{Suppress fitting progress messages; default TRUE.}
+\item{silent}{Logical. Suppress the progress messages of the refits;
+default TRUE.}
 
 \item{save_fits}{Logical; keep the refits (without the TMB object) in the
 result. Default FALSE.}
@@ -136,11 +138,13 @@ self-test shows whether the model can estimate its parameters and the
 population from data like the observed ones when its assumptions hold.
 }
 \details{
-\strong{What is simulated.} With \code{process = "conditional"} every data
-set keeps the fitted population (the estimated recruitment, fishing
-mortality and initial deviations) and only the observation error is drawn
-again, so the truth is the same population in every replicate: the
-estimates of the source fit. This tests the observation model and the
+\subsection{What is simulated}{
+
+With \code{process = "conditional"} every data set keeps the fitted
+population (the estimated recruitment, fishing mortality and initial
+deviations) and only the observation error is drawn again, so the truth,
+the estimates of the source fit, is the same population in every
+replicate. This tests the observation model and the
 numerical behaviour of the estimation for that one population. With
 \code{process = "resample"} new recruitment, F and initial deviations are drawn
 from their estimated distribution (variances and correlations) before the
@@ -150,22 +154,28 @@ This also tests whether the variances of the process deviations can be
 estimated. Fixed parameters, the natural mortality rate, survey
 catchability, growth and maturity stay as in the source fit in both
 modes. Relative errors are computed against the truth of each replicate.
+}
 
-\strong{Truth of the scalar parameters.} The truth of a scalar parameter is
+\subsection{Truth of the scalar parameters}{
+
+The truth of a scalar parameter is
 its estimate in the source fit, in both modes. In conditional mode the
 deviations are the fitted values, not a draw from their distribution,
 and their arithmetic mean need not be zero. The truth of mean_log_F (log
 fishing mortality rate) and mean_log_R (log recruitment) is still the
-source estimate: at the estimate, the mean parameter of an AR(1) process
-is close to the weighted mean of the fitted process that the AR(1) density
+source estimate, because at the estimate the mean parameter of an AR(1)
+process is close to the weighted mean of the fitted process that the AR(1) density
 implies, in which the first and last time steps (and groups) weigh more,
 not its arithmetic mean, and a refit that recovers the process recovers
 this weighted mean. The level of F and recruitment is measured by the
 time series, whose truth is the realized process. Parameters that can
 trade off with the deviations, for example init_Z with the mean of the
 initial deviations, are also better judged by the time series.
+}
 
-\strong{Refits.} Each refit uses the model, structure, map, bounds, fixed
+\subsection{Refits}{
+
+Each refit uses the model, structure, map, bounds, fixed
 values and fixed inputs of the source fit, from its recipe. With
 \code{start = "original"} it also uses the starting values and the number of
 starts of the source fit, so that the refits search for the optimum as
@@ -176,8 +186,11 @@ This is the usual setting of a self-test and is faster, but it can hide
 local optima and parameters that the data do not determine, because the
 optimizer starts near the answer. Comparing the two shows whether the
 starting values matter.
+}
 
-\strong{Summaries.} Bias is the median relative error over the replicates
+\subsection{Summaries}{
+
+Bias is the median relative error over the replicates
 that pass the numerical checks, as in Stock and Miller (2021), and the
 median absolute relative error measures the size of the errors. Refits that
 fail the checks stay in \code{replicates}, \code{series} and \code{parameters} but not in
@@ -188,8 +201,11 @@ summary of F) and for the scalar parameters, whose interval is that of
 \code{\link[=extract_parameters]{extract_parameters()}}. A relative error is not defined when the truth is
 zero and is large when the truth is near zero, as for t0 or a correlation
 near zero; \code{error} gives the absolute error.
+}
 
-\strong{Interpretation.} A self-test in which the estimates recover the truth
+\subsection{Interpretation}{
+
+A self-test in which the estimates recover the truth
 shows that the model can estimate its parameters from data like these
 when its assumptions hold (Deroba et al. 2015). It says nothing about the
 bias from a wrong natural mortality rate, survey catchability or growth
@@ -200,6 +216,7 @@ different assumptions (\code{\link[=sim_model]{sim_model()}}).
 Replicates run on socket workers when \code{ncores} is greater than 1, as in
 \code{\link[=fit_scenarios]{fit_scenarios()}}; the results are the same for any number of workers.
 Reported studies commonly use 100 data sets (Deroba et al. 2015).
+}
 }
 \examples{
 \donttest{

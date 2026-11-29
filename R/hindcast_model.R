@@ -107,67 +107,83 @@
   }))
 }
 
-#' Validate survey-index predictions by leaving out future periods
+#' Validate survey-index predictions by leaving out future time steps
 #'
-#' Fit expanding training windows and predict the next periods without using
-#' their observations in fitting. This evaluates conditional point predictions
-#' of log survey indices, separately from retrospective stability.
+#' Runs a hindcast validation. The model is fitted to the data up to a
+#' forecast origin and predicts the survey index of the next time steps,
+#' whose observations the fit did not use; this is repeated for several
+#' origins, and the prediction errors are compared with those of a naive
+#' forecast. The validation scores the point predictions of the log survey
+#' index, which a retrospective analysis does not test.
 #' @param x An input bundle accepted by run_acl() or run_alscl().
 #' @param model Model to fit, "acl" (default) or "alscl".
 #'   Letter case does not matter.
-#' @param horizon Positive integer; number of future model periods predicted
-#'   from each forecast origin (the last training time step). A period is a
-#'   quarter for quarterly inputs.
-#' @param nfolds Positive integer; number of most recent eligible forecast
-#'   origins. Each origin must retain min_train periods and horizon future periods.
-#' @param min_train Minimum training periods, at least two; default three.
-#' @param ncores Maximum independent socket workers for training folds.
-#' @param nstarts Independent starts per fold. NULL retains an explicit bundle
-#'   setting, otherwise uses one. Starts run sequentially within each fold.
-#' @param silent Suppress fitting progress messages; default TRUE. Warnings are
-#'   captured in diagnostics for each fold.
-#' @param save_fits Retain portable training fits when TRUE. Default FALSE;
-#'   recipes, training settings and start diagnostics are retained either way.
-#' @param ... Overrides of run_acl() or run_alscl() fitting arguments. Supplied
-#'   starting values and assumptions must be chosen without held-out data.
-#' @return A list with predictions, scores by horizon, diagnostics for all folds,
-#'   training settings and recipes, start_diagnostics, conditional process paths,
-#'   optional portable fits, and explicit assumptions. predictions includes every
-#'   held-out length-period cell, including missing/zero observations and failed
-#'   folds, with an inclusion flag and status. n_positive counts positive held-out
-#'   observations, n_prediction those with valid model predictions, n the common
-#'   model/naive scoring cells, and n_scaled the cells used for log-scale MASE.
-#' @details Each fold uses only data through its forecast origin. No full-data
-#'   fit is used to initialize the folds. Recruitment and F deviations follow
-#'   the fitted AR(1) conditional means on the log-process scale: the last fitted
-#'   deviation times phi to the power of the forecast horizon. Projections retain
-#'   the scalar parameter values from the training fit and the specified survey catchability.
+#' @param horizon Positive integer. Number of future time steps predicted
+#'   from each forecast origin (the last time step of the training data); a
+#'   time step is a quarter for quarterly inputs.
+#' @param nfolds Positive integer. Number of forecast origins, the latest
+#'   ones that keep min_train time steps before them and horizon time steps
+#'   after them.
+#' @param min_train Positive integer. Minimum number of training time steps,
+#'   at least two; default three.
+#' @param ncores Integer. Maximum number of socket workers, each fitting one
+#'   fold.
+#' @param nstarts Positive integer or NULL. Number of independent starts of
+#'   each fold, run one after the other. NULL uses the nstarts of the bundle,
+#'   or one.
+#' @param silent Logical. Suppress the progress messages of the fits; default
+#'   TRUE. Warnings are recorded in the diagnostics of each fold.
+#' @param save_fits Logical. TRUE keeps the training fits, without their TMB
+#'   objects. Default FALSE; recipes, training settings and start diagnostics
+#'   are kept either way.
+#' @param ... Arguments of run_acl() or run_alscl() that replace those of the
+#'   bundle. Choose starting values and assumptions without looking at the
+#'   held-out data.
+#' @return A list with predictions, scores by horizon, diagnostics for all
+#'   folds, training settings and recipes, start_diagnostics, the predicted
+#'   process paths, the training fits when save_fits = TRUE, and the
+#'   assumptions. predictions has one row per held-out length bin and time
+#'   step, including missing and zero observations and failed folds, with an
+#'   inclusion flag and a status. n_positive counts the positive held-out
+#'   observations, n_prediction those with a valid model prediction, n the
+#'   cells scored for both the model and the naive forecast, and n_scaled the
+#'   cells used for the log-scale MASE.
+#' @details Each fold uses only the data up to its forecast origin, and no
+#'   fit to the complete data is used to start the folds. The recruitment and
+#'   F deviations of the predicted time steps are the AR(1) conditional means
+#'   on the log scale, the last fitted deviation times phi to the power of the
+#'   forecast horizon, where phi is the fitted AR(1) correlation over time.
+#'   The predictions keep the scalar parameters of the training fit and the
+#'   specified survey catchability.
 #'   A natural mortality rate by age and time step is supplied for the
 #'   complete time grid. Each training fit uses the columns up to its forecast
 #'   origin, and the prediction uses the columns of the held-out time steps.
 #'   The same holds for survey catchability supplied by length and time step.
-#'   project_model() advances
-#'   the population; training-terminal weights and maturity are repeated only
-#'   for this calculation and do not affect survey-number predictions. These are
-#'   plug-in predictions along a conditional log-process path, not marginal
-#'   predictive means. No predictive intervals or probability scores are provided.
+#'   [project_model()] advances the population, with the weights and maturity
+#'   of the last training time step repeated; they do not affect the
+#'   predicted survey numbers. The predictions follow one conditional path of
+#'   the log processes and are not marginal predictive means, and no
+#'   predictive intervals or probability scores are given.
 #'
-#'   Training fits must pass the numerical screen; failures and prediction errors
-#'   remain in diagnostics and are not scored. Time-varying dev_log_R and
-#'   dev_log_F maps must be absent, NULL, or identity factors. Fixed/tied time
-#'   deviations are rejected because their future constraints are unspecified.
-#'   Identity maps are truncated to each training window. Static initial-state
-#'   constraints remain supported. Supplied map/scalar choices and starting values
-#'   can still leak future information if the user tuned them using held-out data.
+#'   Training fits must pass the numerical checks; failed fits and prediction
+#'   errors stay in diagnostics and are not scored. Maps of dev_log_R and
+#'   dev_log_F must be absent, NULL or identity factors, because fixed or
+#'   tied deviations over time do not say how future deviations are
+#'   constrained; identity maps are cut to each training window. Maps of the
+#'   initial state are accepted. A map, scalar setting or starting value that
+#'   was tuned on the held-out data still carries information from it into
+#'   the validation.
 #'
-#'   The naive forecast holds the latest positive training observation at each
-#'   length constant. Model and naive log RMSE/MAE use the same positive held-out
-#'   cells with both predictions available. log_MASE divides each absolute log
-#'   error by that length's mean absolute adjacent-period log change within the
-#'   training window. Only pairs of consecutive positive observations contribute;
-#'   missing/zero periods are not compressed. A zero scale or no eligible pair
-#'   gives no scaled score for that cell. Overlapping folds are retained and
-#'   scored as distinct origin-horizon predictions, not independent observations.
+#'   The naive forecast keeps the latest positive training observation of
+#'   each length bin. The log RMSE and log MAE of the model and of the naive
+#'   forecast use the same positive held-out cells, those with both
+#'   predictions. log_MASE divides each absolute log error by the mean
+#'   absolute log change between adjacent time steps of that length bin in
+#'   the training window. Only pairs of consecutive positive observations
+#'   count, and time steps with missing or zero observations are kept, not
+#'   removed. A zero scale or no such pair gives no scaled score for that
+#'   cell. Overlapping folds are scored as separate predictions by origin and
+#'   horizon, which are not independent observations.
 #' @examples
 #' \donttest{
 #' validation <- hindcast_model(YTF_example, model = "acl", horizon = 1,
@@ -232,7 +248,7 @@ hindcast_model <- function(x, model = c("acl", "alscl"), horizon = 1,
     isFALSE(z$fit$diagnostics$numerical_ok), logical(1))
   diagnostics$numerical_ok <- diagnostics$numerical_ok & known_screen
   diagnostics$issues[unavailable] <- vapply(diagnostics$issues[unavailable], function(z)
-    paste(c(if (nzchar(z)) z, "numerical screen unavailable"), collapse = "; "), character(1))
+    paste(c(if (nzchar(z)) z, "numerical checks unavailable"), collapse = "; "), character(1))
   names(diagnostics)[names(diagnostics) == "scenario"] <- "fold"
   diagnostics$fold <- seq_along(results)
   diagnostics$origin_index <- origins

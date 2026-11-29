@@ -53,8 +53,8 @@ utils::globalVariables(c("Value", "AgeClass", "Curve", "Year", "Age", "Length"))
 #' follows the form of the input: a single value, a rate by age class (and
 #' time step), or, for ALSCL, a rate by length.
 #'
-#' @param fit A fitted ACL or ALSCL result, including a saved assessment read
-#'   with [read_assessment()].
+#' @param fit A fitted ACL or ALSCL result, including a saved fit read with
+#'   [read_assessment()].
 #' @param line_size Numeric or NULL. NULL inherits the global line_size setting.
 #' @param line_color Character or NULL. NULL inherits the global line_color setting.
 #' @param line_type Character. Line type. Default is "solid".
@@ -62,10 +62,10 @@ utils::globalVariables(c("Value", "AgeClass", "Curve", "Year", "Age", "Length"))
 #'   length bins; NULL inherits the global point_size setting.
 #' @param facet_ncol Integer or NULL. Number of columns of panels of M by age
 #'   class and time step. NULL chooses it from the number of panels.
-#' @param facet_scales Character. Scales for facet wrap. Default is "free".
-#'   Letter case does not matter.
-#' @param return_data Logical. Whether to return the plotted data with the
-#'   plot. Default is FALSE.
+#' @param facet_scales Character. Facet scales: "fixed", "free_x", "free_y" or
+#'   "free" (default). Letter case does not matter.
+#' @param return_data Logical. TRUE returns the plotted data with the plot.
+#'   Default FALSE.
 #' @inheritParams plot_SSB
 #' @return A ggplot object, or a list with `plot` and `data` when
 #'   `return_data = TRUE`.
@@ -84,8 +84,9 @@ utils::globalVariables(c("Value", "AgeClass", "Curve", "Year", "Age", "Length"))
 #'   "Natural mortality rate (per year)". The oldest age class is a plus
 #'   group and is marked with a plus sign.
 #'
-#'   The rate is read from the recipe stored in the fit, or from the live TMB
-#'   object of a fit without a recipe. The survey index does not inform the
+#'   The rate is read from the recipe of the fit (the fitting inputs and
+#'   settings stored with it), or from the live TMB object of a fit without a
+#'   recipe. The survey index does not inform the
 #'   split of total mortality into fishing and natural mortality, so the
 #'   level of the estimated fishing mortality rate and of the model catch
 #'   depends on this input.
@@ -173,8 +174,8 @@ plot_natural_mortality <- function(fit, line_size = NULL, line_color = NULL, lin
 #' catchability multiplier by age class when one was supplied. Survey
 #' catchability is an input and is not estimated.
 #'
-#' @param fit A fitted ACL or ALSCL result, including a saved assessment read
-#'   with [read_assessment()].
+#' @param fit A fitted ACL or ALSCL result, including a saved fit read with
+#'   [read_assessment()].
 #' @param type `"length"` (default): survey catchability at length, against
 #'   the midpoints of the length bins. `"age"`: the survey catchability
 #'   multiplier by age class (`survey_q_age`), against age; an error for a
@@ -187,8 +188,8 @@ plot_natural_mortality <- function(fit, line_size = NULL, line_color = NULL, lin
 #' @param line_type Character. Line type. Default is "solid".
 #' @param point_size Numeric or NULL. Size of the points at the length bins
 #'   or age classes; NULL inherits the global point_size setting.
-#' @param return_data Logical. Whether to return the plotted data with the
-#'   plot. Default is FALSE.
+#' @param return_data Logical. TRUE returns the plotted data with the plot.
+#'   Default FALSE.
 #' @inheritParams plot_SSB
 #' @return A ggplot object, or a list with `plot` and `data` when
 #'   `return_data = TRUE`.
@@ -202,8 +203,8 @@ plot_natural_mortality <- function(fit, line_size = NULL, line_color = NULL, lin
 #'   The survey index at length is survey catchability at length multiplied
 #'   by the sum over age classes of the multiplier by age and numbers at
 #'   length and age. Survey catchability at length is therefore one input for
-#'   all age classes. Its level and its descending part are assumptions: the
-#'   survey index does not inform them, and the level of the estimated
+#'   all age classes. Its level and its descending part are assumptions,
+#'   because the survey index does not inform them, and the level of the estimated
 #'   abundance depends on them.
 #'
 #'   [plot_compare_selectivity()] draws survey catchability at length of two

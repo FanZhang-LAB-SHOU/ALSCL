@@ -1,9 +1,11 @@
 #' Reproducible simulated yellowtail flounder teaching data
 #'
-#' A fixed simulation based on the biological parameters in \code{YTF} and the
-#' flatfish operating model. It contains survey observations, weight, maturity,
-#' simulation truth, and explicit conditional-fitting configurations.
-#' These are synthetic data, not the empirical observations used in the paper.
+#' An input bundle with one fixed simulation based on the biological
+#' parameters in \code{YTF} and the flatfish operating model, used in the
+#' examples and articles of the package. It holds the survey index, weight
+#' and maturity tables, the true values of the simulation, and the settings
+#' of conditional fits with the biology fixed. These are simulated data, not
+#' the observations used in the paper of Zhang and Cadigan (2022).
 #'
 #' @format A list with eight components:
 #' \describe{
@@ -19,15 +21,17 @@
 #'     and maps for conditional teaching fits with known biology held fixed.}
 #'   \item{provenance}{Source, seed, RNG, time-label and observation-error metadata.}
 #' }
-#' @details The original \code{YTF} remains a 26-element parameter list.
-#' \code{YTF_example} uses its observation log SD of 0.1, rather than the
-#' flatfish preset's 0.2. The annual age-based simulation has independent
-#' length-by-time lognormal observation errors. Display years are illustrative.
-#' The generating recruitment process differs from the fitted process; the
-#' ALSCL fit is also structurally different from the age-based operating model.
-#' Conditional fits are demonstrations, not evidence of parameter identifiability
-#' or a reproduction of the published study. The bundled survey records the
-#' simulation generated under ALSCL 2.0.0. The source script
+#' @details \code{YTF} is a parameter list with 26 elements.
+#' \code{YTF_example} uses its standard deviation of the log observation
+#' error, 0.1, in place of the 0.2 of the flatfish preset. The annual
+#' age-based simulation has independent lognormal observation errors by
+#' length bin and time step, and the years are labels for display. The
+#' recruitment process of the simulation differs from that of the fitted
+#' models, and the structure of ALSCL differs from that of the age-based
+#' operating model. The conditional fits show how the functions work; they
+#' do not show that the parameters are identifiable and do not reproduce the
+#' published study. The bundled survey was simulated with ALSCL 2.0.0. The
+#' source script
 #' \code{data-raw/YTF_example.R} reruns that design with the installed version
 #' of ALSCL and records it in \code{provenance$code_version}. Numerical changes
 #' in the simulator can affect the last digits of the generated survey indices.
@@ -35,7 +39,7 @@
 #' \code{initialize_params}, \code{sim_cal}, and \code{sim_data}.
 #' @references Zhang, F. and Cadigan, N. G. (2022). An age- and length-structured
 #' statistical catch-at-length model for hard-to-age fisheries stocks.
-#' Fish and Fisheries 23, 1121--1135. \doi{10.1111/faf.12673}.
+#' Fish and Fisheries 23, 1121-1135. \doi{10.1111/faf.12673}.
 #' @examples
 #' data(YTF_example)
 #' dim(YTF_example$data.CatL)

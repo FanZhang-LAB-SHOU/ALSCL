@@ -27,26 +27,31 @@ plot_compare_CatL(
 )
 }
 \arguments{
-\item{model1}{First model result (reference).}
+\item{model1}{The first fit, from \code{run_acl} or \code{run_alscl} (the
+reference).}
 
-\item{model2}{Second model result (alternative).}
+\item{model2}{The second fit (the alternative).}
 
-\item{data.CatL}{Survey index table used for both fits: a length-bin column
+\item{data.CatL}{Survey index table used for both fits, with a length-bin column
 followed by one column of survey indices per time step.}
 
-\item{years}{Numeric vector of years to show. Default NULL = all years.
-Use e.g. \code{years = seq(1991, 2011, by = 2)} to select specific years.}
+\item{years}{Numeric vector of the time steps to show; NULL (default) shows
+all of them.
+Use for example \code{years = seq(2000, 2018, by = 2)} to show every second
+year of YTF_example (2000 to 2019).}
 
-\item{model1_name, model2_name}{Character. Labels. Auto-detected if NULL.}
+\item{model1_name, model2_name}{Character. Labels of the two fits; NULL
+takes them from the model types.}
 
-\item{colors}{Character vector of 2 colors, named by model or in model
-order. NULL = use global theme. A vector with fewer than two colors gives
-a warning and the global setting is used.}
+\item{colors}{Character vector of two colors, named by model or in model
+order. NULL uses the global compare_colors setting. A vector with fewer
+than two colors gives a warning, and the global setting is used.}
 
-\item{linetypes}{Character vector of 2 linetypes, with the same rules as
-\code{colors}. NULL = use global theme.}
+\item{linetypes}{Character vector of two line types, with the same rules
+as \code{colors}. NULL uses the global compare_linetypes setting.}
 
-\item{line_size}{Numeric or NULL. Line width; NULL uses the global compare_line_size.}
+\item{line_size}{Numeric or NULL. Line width; NULL uses the global
+compare_line_size setting.}
 
 \item{facet_ncol}{Integer or NULL. Number of columns of panels. NULL
 (default) uses the global compare_facet_ncol setting, which by default
@@ -56,20 +61,21 @@ chooses it from the number of panels.}
 the global compare_facet_scales setting ("free_y" unless changed).
 Letter case does not matter.}
 
-\item{obs_color}{Character. Color for observed points. Default "grey40".}
+\item{obs_color}{Character. Color of the observed points. Default "grey40".}
 
-\item{obs_size}{Numeric or NULL. Compatibility name for the observed point
-size. An explicit point_size takes priority when both are supplied.}
+\item{obs_size}{Numeric or NULL. Another name for the size of the observed
+points; an explicit point_size takes priority when both are supplied.}
 
 \item{obs_alpha}{Numeric. Transparency of observed points. Default 0.6.}
 
 \item{obs_shape}{Integer. Shape of observed points. Default 16.}
 
-\item{legend_pos}{Character. Legend position. NULL = use global theme.
+\item{legend_pos}{Character or NULL. Legend position; NULL uses the global
+compare_legend_pos setting.
 Letter case does not matter.}
 
-\item{...}{Former argument names, accepted with a warning: linewidth for
-line_size, ncol for facet_ncol and scales for facet_scales.}
+\item{...}{The deprecated argument names linewidth (for line_size), ncol
+(for facet_ncol) and scales (for facet_scales), accepted with a warning.}
 
 \item{point_size}{Numeric or NULL. Size of observed points. NULL uses an
 explicit obs_size first, then the comparison point-size override, if set,
@@ -84,19 +90,23 @@ described in \code{\link{acl_theme_set}()}.}
 A ggplot object.
 }
 \description{
-Compare observed and fitted survey indices at length
+Plots the observed survey index at length together with the fitted index
+of two fits, one panel per time step, to compare how well they reproduce
+the length compositions of the survey.
 }
 \details{
-Positive observations and their missing-data mask must match both
-fitted results whenever stored observations are available. Known length and
-time metadata must also match. Zeros and NA are omitted from observed points
-as in fitting; prediction curves retain every length in each selected period
-and must be finite at every plotted cell. Saved fits lacking observation
-metadata remain usable, but original-data alignment cannot be fully verified.
-Data frames, matrices and tibbles use the fitting functions' numeric conversion.
+The positive observations and missing values must match both
+fitted results when the fits store their observations, and the length
+bins and time steps that the fits record must match too. Zeros and NA are
+left out of the observed points as in fitting; the predicted curves keep
+every length of each selected time step and must be finite at every
+plotted cell. For a saved fit that does not store its observations, the
+alignment with the data cannot be fully checked. Data frames, matrices
+and tibbles are converted to numbers as in fitting.
 The y-axis uses the global survey label, independently of the catch label.
-If survey is unset, a legacy custom abundance label is retained; otherwise
-the default is Survey index. The plotted predictions are exp(Elog_index).
+When the survey label is unset, a customized abundance label is used;
+otherwise the default is "Survey index". The plotted predictions are
+exp(Elog_index), the exponential of the predicted log survey index.
 }
 \examples{
 \donttest{

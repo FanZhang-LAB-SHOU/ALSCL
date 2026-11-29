@@ -11,9 +11,9 @@ acl_theme_reset()
 }
 \description{
 Restores every theme setting to the package default, the default style
-(\code{style = "default"}), and reports this with a message, which \code{suppressMessages()}
-silences. Use \code{acl_theme_set(style = "classic")} for the colors and
-forms of ALSCL 2.4.5.
+(\code{style = "default"}), and reports this with a message, which
+\code{suppressMessages()} silences. Use
+\code{acl_theme_set(style = "classic")} for the classic style.
 }
 \examples{
 old <- acl_theme_set(style = "classic")

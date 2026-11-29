@@ -30,29 +30,32 @@ plot_compare_growth(
 )
 }
 \arguments{
-\item{model1}{First model result (reference).}
+\item{model1}{The first fit, from \code{run_acl} or \code{run_alscl} (the
+reference).}
 
-\item{model2}{Second model result (alternative).}
+\item{model2}{The second fit (the alternative).}
 
 \item{age_range}{Numeric vector of length 2, or NULL. NULL draws all age
 classes of both fits. An explicit range must be finite and increasing
 and selects the age classes within it; each fit needs at least one.}
 
-\item{model1_name, model2_name}{Character. Labels. Auto-detected if NULL.}
+\item{model1_name, model2_name}{Character. Labels of the two fits; NULL
+takes them from the model types.}
 
-\item{colors}{Character vector of 2 colors, named by model or in model
-order. NULL = use global theme. A vector with fewer than two colors gives
-a warning and the global setting is used.}
+\item{colors}{Character vector of two colors, named by model or in model
+order. NULL uses the global compare_colors setting. A vector with fewer
+than two colors gives a warning, and the global setting is used.}
 
-\item{linetypes}{Character vector of 2 linetypes, with the same rules as
-\code{colors}. NULL = use global theme.}
+\item{linetypes}{Character vector of two line types, with the same rules
+as \code{colors}. NULL uses the global compare_linetypes setting.}
 
-\item{line_size}{Numeric or NULL. Line width; NULL uses the global compare_line_size.}
+\item{line_size}{Numeric or NULL. Line width; NULL uses the global
+compare_line_size setting.}
 
 \item{ref_data}{Optional data.frame with columns \code{Age} and \code{Length}
-containing observed age-length measurements (e.g. from otolith readings).
-If provided, a VB curve is fitted via \code{nls()} and overlaid as a
-reference, with the raw data as scatter points. The reference curve is
+containing observed age-length measurements, for example from otolith
+readings. A von Bertalanffy curve is fitted to them with \code{nls()} and
+drawn as a reference, with the measurements as points. The reference curve is
 drawn only at ages at or above its fitted t0, within the plotted ages. A
 fit with invalid growth parameters or no positive age span in that range
 is omitted with a warning; model lines and observed points are retained.
@@ -66,19 +69,22 @@ Bertalanffy curve from age readings".}
 \item{ref_color}{Character. Color for the reference curve and its points,
 and for the points of \code{observed}. Default "grey30".}
 
-\item{ref_linetype}{Character. Linetype for reference curve. Default "dotdash".}
+\item{ref_linetype}{Character. Line type of the reference curve. Default
+"dotdash".}
 
-\item{show_points}{Logical. Show raw data points from \code{ref_data}. Default TRUE.}
+\item{show_points}{Logical. Draw the points of \code{ref_data}. Default TRUE.}
 
-\item{point_size}{Numeric. Size of data points. NULL = use global theme.}
+\item{point_size}{Numeric or NULL. Size of data points. NULL inherits the
+comparison point-size override (compare_point_size), if set, or the
+global point_size.}
 
 \item{point_alpha}{Numeric. Transparency of the raw data points of
 \code{ref_data}. Default 0.4.}
 
-\item{nls_start}{Named list. Starting values for nls. Default attempts
-auto-detection from data range.}
+\item{nls_start}{Named list or NULL. Starting values for nls(); NULL
+(default) sets them from the range of the data.}
 
-\item{...}{The former argument name linewidth, accepted with a warning.}
+\item{...}{The deprecated argument name linewidth, accepted with a warning.}
 
 \item{observed}{NULL or a data frame of observed mean length at age from
 age readings, drawn as points in the left panel. Required columns: \code{age}
@@ -108,27 +114,26 @@ drawn as the title. The default titles and the show_title setting are
 described in \code{\link{acl_theme_set}()}.}
 }
 \value{
-A ggplot object.
+A patchwork object (a ggplot object that combines the two panels).
 }
 \description{
-Left panel: mean length at age of each model, calculated on the same basis
-for both (\code{\link[=length_at_age]{length_at_age()}}) and averaged over the time steps. For an ACL
+Compares the growth of two fits in two panels. The left panel shows mean
+length at age of each model, calculated on the same basis for both
+(\code{\link[=length_at_age]{length_at_age()}}) and averaged over the time steps. For an ACL
 fit the values come from its age-length key, and for an ALSCL fit from the
 fitted numbers by length bin and age class. Observed mean length at age
 from age readings can be added as points (\code{observed}), and a von
 Bertalanffy curve fitted to observed age-length pairs with \code{nls()}
-can be added as a reference (\code{ref_data}). Right panel: heatmaps of the
-probability of length given age, side by side, on the same basis and for
-the same time steps.
+can be added as a reference (\code{ref_data}). The right panel shows heat maps
+of the probability of length given age, side by side, on the same basis and
+for the same time steps.
 }
 \details{
 The left panel does not draw curves from the growth parameters. In ACL,
 Linf, k and t0 are the parameters of a von Bertalanffy curve of mean length
 at age. In ALSCL they set the growth increment at length and the mean
 length of recruits, so the parameters of the two models have different
-meanings and are not compared (see \code{\link[=length_at_age]{length_at_age()}}). Earlier versions
-drew one curve from the parameters of each model and listed Linf and k of
-both models in the subtitle.
+meanings and are not compared (see \code{\link[=length_at_age]{length_at_age()}}).
 
 Both panels need the ages, the length-bin midpoints and the time
 steps of each fit, and an ALSCL fit needs its numbers by length, age and

@@ -1,16 +1,16 @@
 #' Plot the probability of length given age
 #'
-#' Display the age-length probability matrix reported by an ACL or ALSCL fit.
-#' Each cell shows the probability that a fish of a given age falls within
-#' a length group. Columns correspond to ages and rows to length groups.
+#' Draws a heat map of the probability of length given age that an ACL or
+#' ALSCL fit reports. Each cell shows the probability that a fish of a given
+#' age falls within a length bin; columns are ages and rows length bins.
 #' ACL uses this static matrix to convert numbers at age to numbers at length
 #' in every time step. ALSCL uses it for initialization and recruitment;
 #' subsequent length distributions follow growth and survival. Normalize the
 #' corresponding length vector in NLA to obtain the realized distribution
 #' at a given age and time in ALSCL.
 #'
-#' @param model_result An ACL or ALSCL fitted result containing report$pla
-#'   and length-group metadata.
+#' @param model_result A fit from \code{run_acl} or \code{run_alscl}, with
+#'   report$pla and the length bins.
 #' @param low_col Character or NULL. NULL inherits the global low_col setting.
 #' @param high_col Character or NULL. NULL inherits the global high_col setting.
 #'
@@ -18,27 +18,36 @@
 #'   title, FALSE (or NA or "") draws no title, and a character string is
 #'   drawn as the title. The default titles and the show_title setting are
 #'   described in \code{\link{acl_theme_set}()}.
-#' @param xlab Character or NULL. Custom x-axis label. If NULL, uses global theme setting.
+#' @param xlab Character or NULL. Custom x-axis label; NULL uses the global
+#'   setting.
 #' @param ylab Character or NULL. Custom y-axis label. If NULL, uses the global ylab$length setting.
-#' @param font_family Character or NULL. Custom font family. If NULL, uses global theme setting (default "sans").
-#' @param title_size Numeric or NULL. Plot title size in pt. If NULL, uses global theme (default 14).
-#' @param axis_title_size Numeric or NULL. Axis title size in pt. If NULL, uses global theme (default 12).
-#' @param axis_text_size Numeric or NULL. Axis tick label size in pt. If NULL, uses global theme (default 10).
-#' @param strip_text_size Numeric or NULL. Facet label size in pt. If NULL, uses global theme (default 10).
-#' @param legend_text_size Numeric or NULL. Legend text size in pt. If NULL, uses global theme (default 10).
+#' @param font_family Character or NULL. Font family; NULL uses the global
+#'   setting (default "sans").
+#' @param title_size Numeric or NULL. Plot title size in pt; NULL uses the
+#'   global setting (default 14).
+#' @param axis_title_size Numeric or NULL. Axis title size in pt; NULL uses
+#'   the global setting (default 12).
+#' @param axis_text_size Numeric or NULL. Axis tick label size in pt; NULL
+#'   uses the global setting (default 10).
+#' @param strip_text_size Numeric or NULL. Facet label size in pt; NULL uses
+#'   the global setting (default 10).
+#' @param legend_text_size Numeric or NULL. Legend text size in pt; NULL uses
+#'   the global setting (default 10).
 #' @param x_breaks Integer positions of the age classes to label (between 1
 #'   and the number of age classes). This changes tick labels only, never the
 #'   heatmap cells. NULL inherits the global x_breaks setting when all of its
 #'   values are such positions; a global setting meant for another axis, for
 #'   example calendar years, is ignored. Otherwise every age class is labelled.
-#' @param base_theme Character or NULL. Base ggplot2 theme name (e.g. "theme_bw"). NULL = global setting.
-#'   Letter case does not matter.
-#' @param title_hjust Numeric or NULL. Title horizontal alignment: 0 = left, 0.5 = center, 1 = right. NULL = global setting.
+#' @param base_theme Character or NULL. Base ggplot2 theme name, for example
+#'   "theme_bw"; NULL uses the global setting. Letter case does not matter.
+#' @param title_hjust Numeric or NULL. Horizontal alignment of the title, 0
+#'   for left, 0.5 for centered and 1 for right; NULL uses the global setting.
 #' @details Columns are labelled with the fitted ages in \code{model_result$age}.
 #'   The oldest age class is a plus group and is marked with a plus sign, for
 #'   example "15+". Results saved without age metadata keep the position
 #'   labels "Age bin 1", "Age bin 2" and so on.
-#' @return A ggplot heatmap of the probability of length given age.
+#' @return A ggplot object, the heat map of the probability of length given
+#'   age.
 #'
 #' @export
 #'

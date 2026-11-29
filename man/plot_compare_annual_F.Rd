@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot_compare.R
 \name{plot_compare_annual_F}
 \alias{plot_compare_annual_F}
-\title{Former name of plot_compare_F_ts()}
+\title{Deprecated name of plot_compare_F_ts()}
 \usage{
 plot_compare_annual_F(...)
 }
@@ -13,8 +13,7 @@ plot_compare_annual_F(...)
 A ggplot object.
 }
 \description{
-Deprecated. \code{plot_compare_annual_F()} summarizes F per model time step
-and never annualized quarterly values, so it is now called
-\code{\link{plot_compare_F_ts}()}. This alias warns once per session and
-will be removed in a later release.
+Deprecated alias of \code{\link{plot_compare_F_ts}()}, which summarizes F
+per time step without converting quarterly rates to annual rates. The
+alias warns once per session and will be removed.
 }

@@ -1,63 +1,73 @@
 #' Project conditional population scenarios from a fitted assessment
 #'
-#' @param fit An ACL or ALSCL fit retaining its terminal population report.
-#' @param F Future instantaneous fishing mortality per model time step. Supply
-#'   a numeric vector with one value per future period (shared by all groups),
-#'   or a group-by-period matrix: age groups for ACL, length groups for ALSCL.
+#' Projects the population of a fit forward in time under the future fishing
+#' mortality, recruitment, weights, maturity and natural mortality that the
+#' user supplies. The projection is deterministic and conditional on these
+#' inputs, so it shows the consequence of a scenario and is not a forecast.
+#'
+#' @param fit An ACL or ALSCL fit that keeps the report of its last time step.
+#' @param F Future instantaneous fishing mortality rate per time step. A
+#'   numeric vector with one value per future time step gives a rate shared
+#'   by all ages or lengths; a matrix with one row per age class (ACL) or
+#'   length bin (ALSCL) and one column per future time step gives it by age
+#'   or length.
 #' @param recruitment Numeric vector of recruitment numbers, one per future
-#'   period. This determines the projection horizon; zero recruitment is allowed.
-#' @param weight,maturity Complete length-by-future-period numeric matrices.
-#'   Weights must be nonnegative; maturity proportions must lie between zero and one. No
-#'   biological values are carried forward or recycled implicitly. Optional
-#'   row names must match fitted length labels or midpoints, and column names
-#'   must match future times.
-#' @param M Future natural mortality per model time step, a nonnegative scalar
-#'   or one value per future period. NULL uses the original fitted M stored in
-#'   the fit recipe. Legacy fits without a recipe require explicit M; its first
-#'   value also specifies the terminal fitted interval's natural mortality.
-#'   A matrix with one row per age class and one column per future period, or
-#'   one column that is used for every future period, gives the future rate by
+#'   time step. Its length sets the number of future time steps; zero
+#'   recruitment is allowed.
+#' @param weight,maturity Complete numeric matrices with one row per length
+#'   bin and one column per future time step. Weights must be nonnegative and
+#'   maturity proportions between zero and one; no values are carried
+#'   forward or recycled. Optional row names must match the fitted length
+#'   labels or midpoints, and column names the future times.
+#' @param M Future natural mortality rate per time step, a nonnegative number
+#'   or one value per future time step. NULL uses the M stored in the recipe
+#'   of the fit. A fit without a recipe needs M, and its first value then
+#'   also sets the natural mortality of the last fitted time step.
+#'   A matrix with one row per age class and one column per future time
+#'   step, or one column that is used for every future time step, gives the
+#'   future rate by
 #'   age. For a fit with a natural mortality rate by age and time step (see
 #'   [run_acl()]), NULL uses the fitted rate by age when it is the same in
 #'   every time step; when it varies over time the future rate must be
 #'   supplied, because no value is carried forward. For an ALSCL fit with a
-#'   rate by length, NULL uses that rate by length. The terminal fitted
-#'   interval uses the fitted rate of the last time step.
+#'   rate by length, NULL uses that rate by length. The last fitted time
+#'   step uses its fitted rate.
 #' @param allow_failed_fit Logical; default FALSE. A fit with
 #'   `diagnostics$numerical_ok = FALSE` is rejected unless this is TRUE. An
-#'   explicit override issues a warning and is recorded in the result. Use it
-#'   only to explore scenarios conditional on a fit that failed the numerical
-#'   screen, not to treat that fit as a validated assessment.
+#'   explicit override gives a warning and is recorded in the result. Use it
+#'   only to explore scenarios for a fit that failed the numerical checks.
 #' @return A list with `summary` (future time, N, B, SSB, Rec, CN, CB, F_mean,
 #'   F_apical), long `trajectories`, `fishing_mortality`, future `F`, `states`
 #'   (NA, NL and, for ALSCL, NLA), `catch` (CNA and CNL), supplied `biology`,
 #'   time metadata, and explicit `assumptions`. CN is catch in numbers; CB is
-#'   catch biomass in the units implied by supplied individual weights.
-#' @details These are deterministic conditional scenarios, not statistical
-#'   forecasts or management recommendations. There are no confidence intervals,
-#'   estimated stock-recruitment relationships, MSY or TAC calculations.
+#'   catch in weight, in the unit of the supplied weights.
+#' @details The projection has no confidence intervals and no estimated
+#'   stock-recruitment relationship, and it computes neither maximum
+#'   sustainable yield nor a total allowable catch.
 #'
-#'   Population states, biomass and SSB refer to the start of each future model
-#'   period. The first future state is the terminal fitted population survived
-#'   through the terminal fitted F and original M, plus the first supplied
-#'   recruitment. Future F[t] and M[t] govern catch in future period t and
-#'   survival into t+1; they do not retroactively replace the terminal fitted F.
-#'   Thus a one-period future F scenario changes catch, but not start-of-period
-#'   SSB. Set a horizon of at least two periods to examine its population effect.
+#'   Population states, biomass and SSB refer to the start of each future
+#'   time step. The first future state is the population of the last fitted
+#'   time step, survived through its fitted F and M, plus the first supplied
+#'   recruitment. The future F and M of time step t set the catch in that
+#'   time step and the survival into t + 1; they do not replace the fitted F
+#'   of the last time step. A future F given for one time step therefore changes the
+#'   catch but not the SSB at the start of that time step; project at least
+#'   two time steps to see its effect on the population.
 #'
 #'   ACL uses its fitted age-length key and age survival with a plus group;
-#'   ALSCL uses its fitted length-age state and growth matrix, with survival
-#'   before growth. Growth and age-length probabilities remain fixed. ACL catch
-#'   at length (and hence catch biomass) is derived from catch at age through
-#'   the fitted age-length key. F_mean is an unweighted group mean; F_apical is
-#'   a group maximum. Neither is an annualization of subannual mortality.
+#'   ALSCL uses its fitted numbers by length and age and its growth matrix,
+#'   with survival before growth. Growth and the age-length probabilities stay
+#'   fixed. ACL catch at length, and with it catch in weight, is derived from
+#'   catch at age through the fitted age-length key. F_mean is the unweighted
+#'   mean over ages or lengths and F_apical the maximum; neither converts a
+#'   rate per quarter to an annual rate.
 #'
-#'   Only saved report arrays and metadata are needed: a live TMB object is not
-#'   used. All assumptions and supplied future inputs are retained in the result.
-#'   Legacy fits without a numerical-screen result remain accepted; their status
-#'   is unavailable, not a passed screen. Check their fitting diagnostics before
-#'   using a projection. Passing the numerical screen does not establish model
-#'   adequacy or parameter identifiability. The assumptions record
+#'   The projection needs only the saved report arrays and metadata, not the
+#'   TMB object, and the result keeps every assumption and supplied input. A
+#'   fit that does not record the verdict of the numerical checks is
+#'   accepted with the status "unknown"; check its diagnostics before using
+#'   the projection. Passing the numerical checks does not show that the
+#'   model is adequate or its parameters identifiable. The assumptions record
 #'   `source_fit_status` as "passed", "failed", or "unknown", along with
 #'   `source_fit_numerical_ok` and whether a `failed_fit_override` was used.
 #' @examples
@@ -86,10 +96,10 @@ project_model <- function(fit, F, recruitment, weight, maturity, M = NULL,
   failed_fit <- isFALSE(screen)
   if (failed_fit) {
     if (!allow_failed_fit)
-      stop("The source fit failed the numerical screen (diagnostics$numerical_ok = FALSE). ",
+      stop("The source fit failed the numerical checks (diagnostics$numerical_ok = FALSE). ",
         "Review summary(fit); set allow_failed_fit = TRUE only for an exploratory projection.",
         call. = FALSE)
-    warning("The source fit failed the numerical screen; this exploratory projection uses that failed fit ",
+    warning("The source fit failed the numerical checks; this exploratory projection uses that failed fit ",
       "because allow_failed_fit = TRUE.", call. = FALSE)
   }
   if (!is.numeric(recruitment) || !is.null(dim(recruitment)) || !length(recruitment) ||

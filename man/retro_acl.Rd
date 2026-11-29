@@ -48,116 +48,33 @@ retro_acl(
 )
 }
 \arguments{
-\item{nyear}{Integer. Number of retrospective peels. Default is 5.}
+\item{nyear}{Integer. Number of retrospective peels (default 5).}
 
-\item{data.CatL}{Survey abundance indices at length or a named input bundle, as in
-\code{retro_acl(x, nyear = 3)}.}
+\item{data.CatL}{An input bundle such as \link{YTF_example}, or the survey
+index table, as in \code{\link[=run_acl]{run_acl()}}.}
 
-\item{data.wgt}{The weight data.}
+\item{data.wgt, data.mat, rec.age, nage, M, sel_L50, sel_L95}{The weight and
+maturity tables and the settings of \code{\link[=run_acl]{run_acl()}}, needed only when
+\code{data.CatL} is a table.}
 
-\item{data.mat}{The maturity data.}
+\item{parameters, parameters.L, parameters.U, map, len_mid, len_border, train_times, ncores}{Settings of the full fit and the peels; see \code{\link[=retro_model]{retro_model()}}.}
 
-\item{rec.age}{The recruitment age.}
+\item{plot, line_size, point_size, point_shape, facet_scales, facet_ncol, facet_nrow, title, xlab, ylab, font_family, title_size, axis_title_size, axis_text_size, strip_text_size, legend_text_size, x_breaks, base_theme, title_hjust, rho_digits, rho_position, rho_size}{The plot returned with \code{plot = TRUE}; see \code{\link[=plot_retro]{plot_retro()}}.}
 
-\item{nage}{The number of age classes.}
-
-\item{M}{Natural mortality rate per model time step; see \code{\link[=retro_model]{retro_model()}}.}
-
-\item{sel_L50}{Length at 50 percent survey catchability.}
-
-\item{sel_L95}{Length at 95 percent survey catchability.}
-
-\item{parameters}{Optional custom starting parameter list.}
-
-\item{parameters.L}{Optional lower bounds for parameters.}
-
-\item{parameters.U}{Optional upper bounds for parameters.}
-
-\item{map}{Optional TMB map argument for fixing or tying parameters.
-Maps for dev_log_R and dev_log_F must match the complete input time grid.
-Each peel retains the corresponding earliest periods, preserving fixed
-entries and ties and dropping unused factor levels. F maps use group-by-time
-column-major order (one group with F_structure = "year"). Other maps,
-including dev_log_N0 and named NULL releases, are unchanged.}
-
-\item{len_mid}{Optional numeric vector of length bin midpoints.}
-
-\item{len_border}{Optional numeric vector of length bin borders.}
-
-\item{plot}{Logical. If TRUE, include plot in return value. Default is FALSE.
-When no finite estimates are available, return plot = NULL with a warning;
-fit_diagnostics and errors remain available.}
-
-\item{line_size}{Numeric or NULL. NULL inherits the global line_size setting
-(1 under the default style, 1.5 under classic). While that setting keeps
-the value of the style, facets of more than
-four panels draw thinner lines.}
-
-\item{point_size}{Numeric or NULL. Point size for endpoints; NULL inherits the global point_size setting (default 2.5).}
-
-\item{point_shape}{Numeric. Point shape for endpoints. Default is 21.}
-
-\item{facet_scales}{Character. Facet scales argument. Default is "free".
-Letter case does not matter.}
-
-\item{facet_ncol}{Integer or NULL. Number of columns of panels. NULL chooses
-it from the number of panels, for example 5 columns for 15 panels and 6
-for 23.}
-
-\item{facet_nrow}{Integer or NULL. Number of facet rows.}
-
-\item{train_times}{Positive integer. Number of consecutive optimization passes
-per start. Default is 1; nstarts controls the number of independent starts.}
-
-\item{title}{Character, FALSE or NULL. NULL (default) draws the default
-title, FALSE (or NA or "") draws no title, and a character string is
-drawn as the title. The default titles and the show_title setting are
-described in \code{\link{acl_theme_set}()}.}
-
-\item{xlab}{Character or NULL. Custom x-axis label.}
-
-\item{ylab}{Character or NULL. Custom y-axis label.}
-
-\item{font_family}{Character or NULL. Font family.}
-
-\item{title_size}{Numeric or NULL. Title size in pt.}
-
-\item{axis_title_size}{Numeric or NULL. Axis title size in pt.}
-
-\item{axis_text_size}{Numeric or NULL. Axis tick label size in pt.}
-
-\item{strip_text_size}{Numeric or NULL. Facet label size in pt.}
-
-\item{legend_text_size}{Numeric or NULL. Legend text size in pt.}
-
-\item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks.}
-
-\item{base_theme}{Character or NULL. Base ggplot2 theme name.
-Letter case does not matter.}
-
-\item{title_hjust}{Numeric or NULL. Title horizontal alignment.}
-
-\item{rho_digits}{Integer. Decimal places for Mohn's rho display. Default is 4.}
-
-\item{rho_position}{Character. Position of rho text. Default is "top_right".
-Letter case does not matter.}
-
-\item{rho_size}{Numeric. Font size of rho text. Default is 3.5.}
-
-\item{ncores}{Integer. Number of socket workers for the full fit and the
-peels. Default is 1. With more than one worker, the full fit and the peels
-run in one batch; estimates are the same as with one worker. A bundle's
-fitting ncores is ignored: specify this argument explicitly. Each fit runs
-its nstarts sequentially with ncores = 1, avoiding nested fitting workers.}
-
-\item{...}{Additional arguments passed to \code{\link[=retro_model]{retro_model()}}.}
+\item{...}{Other arguments of \code{\link[=retro_model]{retro_model()}}, for example \code{nstarts},
+\code{F_structure}, \code{structure}, \code{bounds} or \code{silent}. A \code{model} or
+\code{model_type} that names ACL is ignored, and one that names ALSCL is an
+error.}
 }
 \value{
-A list. See \code{\link[=retro_model]{retro_model()}}.
+The list that \code{\link[=retro_model]{retro_model()}} returns.
 }
 \description{
-Convenience wrapper that calls \code{retro_model(..., model_type = "acl")}.
-See \code{\link[=retro_model]{retro_model()}} for full documentation of all parameters.
+Runs a retrospective analysis of the ACL model, which refits the model
+with the last time steps removed and measures with Mohn's rho how the
+terminal estimates change. It calls \code{\link[=retro_model]{retro_model()}} with
+\code{model_type = "acl"}, whose help describes the arguments, the result and
+the conditions for a valid Mohn's rho.
 }
 \examples{
 \donttest{

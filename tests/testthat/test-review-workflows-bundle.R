@@ -67,13 +67,14 @@ test_that("len_lower and len_upper are deprecated and do not block ACL (F72)", {
   body(mock) <- quote(stop("fit reached"))
   local_mocked_bindings(run_alscl = mock, .package = "ALSCL")
   messages <- character()
-  out <- withCallingHandlers(
+  # Every fit stops at the mock, so the retrospective stops too.
+  expect_error(withCallingHandlers(
     retro_model(nyear = 1, f$data.CatL, f$data.wgt, f$data.mat, f$rec.age, f$nage, f$M,
                 f$sel_L50, f$sel_L95, model_type = "alscl", len_lower = bins$lower, silent = TRUE),
     warning = function(w) {
       messages <<- c(messages, conditionMessage(w))
       invokeRestart("muffleWarning")
-    })
+    }), "Each fit stopped with: fit reached", fixed = TRUE)
   expect_true(any(grepl("retro_model\\(\\): arguments 'len_lower' and 'len_upper' are deprecated", messages)))
 })
 

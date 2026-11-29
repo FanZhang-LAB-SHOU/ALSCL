@@ -28,8 +28,8 @@ plot_natural_mortality(
 )
 }
 \arguments{
-\item{fit}{A fitted ACL or ALSCL result, including a saved assessment read
-with \code{\link[=read_assessment]{read_assessment()}}.}
+\item{fit}{A fitted ACL or ALSCL result, including a saved fit read with
+\code{\link[=read_assessment]{read_assessment()}}.}
 
 \item{line_size}{Numeric or NULL. NULL inherits the global line_size setting.}
 
@@ -43,41 +43,50 @@ length bins; NULL inherits the global point_size setting.}
 \item{facet_ncol}{Integer or NULL. Number of columns of panels of M by age
 class and time step. NULL chooses it from the number of panels.}
 
-\item{facet_scales}{Character. Scales for facet wrap. Default is "free".
-Letter case does not matter.}
+\item{facet_scales}{Character. Facet scales: "fixed", "free_x", "free_y" or
+"free" (default). Letter case does not matter.}
 
-\item{return_data}{Logical. Whether to return the plotted data with the
-plot. Default is FALSE.}
+\item{return_data}{Logical. TRUE returns the plotted data with the plot.
+Default FALSE.}
 
 \item{title}{Character, FALSE or NULL. NULL (default) draws the default
 title, FALSE (or NA or "") draws no title, and a character string is
 drawn as the title. The default titles and the show_title setting are
 described in \code{\link{acl_theme_set}()}.}
 
-\item{xlab}{Character or NULL. Custom x-axis label. If NULL, uses global theme setting.}
+\item{xlab}{Character or NULL. Custom x-axis label; NULL uses the global
+setting.}
 
-\item{ylab}{Character or NULL. Custom y-axis label. If NULL, uses global theme setting.}
+\item{ylab}{Character or NULL. Custom y-axis label; NULL uses the global
+setting.}
 
-\item{font_family}{Character or NULL. Custom font family. If NULL, uses global theme setting (default "sans").}
+\item{font_family}{Character or NULL. Font family; NULL uses the global
+setting (default "sans").}
 
-\item{title_size}{Numeric or NULL. Plot title size in pt. If NULL, uses global theme (default 14).}
+\item{title_size}{Numeric or NULL. Plot title size in pt; NULL uses the
+global setting (default 14).}
 
-\item{axis_title_size}{Numeric or NULL. Axis title size in pt. If NULL, uses global theme (default 12).}
+\item{axis_title_size}{Numeric or NULL. Axis title size in pt; NULL uses
+the global setting (default 12).}
 
-\item{axis_text_size}{Numeric or NULL. Axis tick label size in pt. If NULL, uses global theme (default 10).}
+\item{axis_text_size}{Numeric or NULL. Axis tick label size in pt; NULL
+uses the global setting (default 10).}
 
-\item{strip_text_size}{Numeric or NULL. Facet label size in pt. If NULL, uses global theme (default 10).}
+\item{strip_text_size}{Numeric or NULL. Facet label size in pt; NULL uses
+the global setting (default 10).}
 
-\item{legend_text_size}{Numeric or NULL. Legend text size in pt. If NULL, uses global theme (default 10).}
+\item{legend_text_size}{Numeric or NULL. Legend text size in pt; NULL uses
+the global setting (default 10).}
 
-\item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks (e.g. \code{seq(1, 20, by = 2)}).
+\item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks, for example \code{seq(2000, 2020, by = 5)} on a time axis.
 NULL inherits the global x_breaks setting when at least one of its values
 lies on this axis; otherwise the breaks are chosen automatically.}
 
-\item{base_theme}{Character or NULL. Base ggplot2 theme name (e.g. "theme_bw"). NULL = global setting.
-Letter case does not matter.}
+\item{base_theme}{Character or NULL. Base ggplot2 theme name, for example
+"theme_bw"; NULL uses the global setting. Letter case does not matter.}
 
-\item{title_hjust}{Numeric or NULL. Title horizontal alignment: 0 = left, 0.5 = center, 1 = right. NULL = global setting.}
+\item{title_hjust}{Numeric or NULL. Horizontal alignment of the title, 0
+for left, 0.5 for centered and 1 for right; NULL uses the global setting.}
 }
 \value{
 A ggplot object, or a list with \code{plot} and \code{data} when
@@ -105,8 +114,9 @@ step, and the default y-axis label states this time basis, for example
 "Natural mortality rate (per year)". The oldest age class is a plus
 group and is marked with a plus sign.
 
-The rate is read from the recipe stored in the fit, or from the live TMB
-object of a fit without a recipe. The survey index does not inform the
+The rate is read from the recipe of the fit (the fitting inputs and
+settings stored with it), or from the live TMB object of a fit without a
+recipe. The survey index does not inform the
 split of total mortality into fishing and natural mortality, so the
 level of the estimated fishing mortality rate and of the model catch
 depends on this input.

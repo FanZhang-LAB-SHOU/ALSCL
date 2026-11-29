@@ -30,18 +30,26 @@ F structure, the verdict of the numerical checks with the checks that
 failed, the objective and the number of estimated parameters. Printing
 its summary gives the numerical checks and the estimated and the fixed
 parameters in two blocks, named in words with the name used in code
-beside them. The returned objects are not changed by printing.
+beside them. A parameter that the F structure does not use (the
+correlation of F across groups with F_structure = "year", status
+"inactive" in the parameter table) is listed with the fixed parameters
+and marked "not used with this F structure". The returned objects are
+not changed by printing.
 }
 \description{
-Summarize an assessment fit
+Collects the numerical checks, the parameter estimates on the natural
+scale, the advice and plausibility notes and the fixed inputs of a fit in
+one object, and prints them. Printing a fit gives a shorter overview. Read
+the summary before you interpret the estimates of a fit.
 }
 \details{
-The numerical screen is computed once and is the same in the
-diagnostics row and in the parameter table. A fit without stored
-diagnostics is screened from its stored optimizer code, gradient, Hessian
-status and boundary status. A stored assessment whose inputs do not pass
-the current input checks is still summarized: the parameter table then
-contains the estimated parameters only, and notes gives the reason.
+The verdict of the numerical checks is computed once and is the
+same in the diagnostics row and in the parameter table. For a fit
+without stored diagnostics it is computed from the stored optimizer code,
+gradient, Hessian status and boundary status. A saved fit whose inputs do
+not pass the current input checks is still summarized; the parameter
+table then contains the estimated parameters only, and notes gives the
+reason.
 For an ALSCL fit in which growth stops below Linf under the midpoint
 growth transition, growth_check holds the message described in the
 Details of \code{\link[=run_alscl]{run_alscl()}}.
@@ -53,9 +61,8 @@ catchability curve has no such element.
 advice holds what to do about parameters that are at their limit in
 practice and about upper bounds that can be widened, and plausibility
 holds the plausibility notes of the fit; both are described in the
-Details of \code{\link[=run_acl]{run_acl()}} and are absent when the fit has none. A fit of an
-earlier version stores neither and is summarized from its stored
-diagnostics.
+Details of \code{\link[=run_acl]{run_acl()}} and are absent when the fit has none or does not
+store them.
 }
 \examples{
 \donttest{

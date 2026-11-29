@@ -22,18 +22,20 @@ plot_compare_metrics(
 )
 }
 \arguments{
-\item{model1}{First model result (reference).}
+\item{model1}{The first fit, from \code{run_acl} or \code{run_alscl} (the
+reference).}
 
-\item{model2}{Second model result (alternative).}
+\item{model2}{The second fit (the alternative).}
 
-\item{data.CatL}{Survey index table used for both fits: a length-bin column
+\item{data.CatL}{Survey index table used for both fits, with a length-bin column
 followed by one column of survey indices per time step.}
 
-\item{model1_name, model2_name}{Character. Labels. Auto-detected if NULL.}
+\item{model1_name, model2_name}{Character. Labels of the two fits; NULL
+takes them from the model types.}
 
-\item{colors}{Character vector of 2 colors, named by model or in model
-order. NULL = use global theme. A vector with fewer than two colors gives
-a warning and the global setting is used.}
+\item{colors}{Character vector of two colors, named by model or in model
+order. NULL uses the global compare_colors setting. A vector with fewer
+than two colors gives a warning, and the global setting is used.}
 
 \item{metrics}{Character vector selecting which panels to show. Options:
 \code{"error"} (root mean squared error, RMSE, and mean absolute error,
@@ -41,25 +43,28 @@ MAE), \code{"R2"} (coefficient of determination), \code{"MAPE"} (mean
 absolute percentage error), \code{"IC"} (Akaike information criterion,
 AIC, Bayesian information criterion, BIC, and the negative
 log-likelihood), \code{"npar"} (number of estimated parameters).
-Default NULL = all five panels. E.g. \code{metrics = c("error", "R2", "IC")}.
+NULL (default) shows all five panels, and for example
+\code{metrics = c("error", "R2", "IC")} three of them.
 Letter case does not matter.}
 
 \item{facet_ncol}{Integer or NULL. Number of columns of panels. NULL
 chooses it from the number of panels, and the legend fills an empty
 cell.}
 
-\item{legend_pos}{Character. Legend position. NULL = use global theme.
+\item{legend_pos}{Character or NULL. Legend position; NULL uses the global
+compare_legend_pos setting.
 Letter case does not matter.}
 
-\item{label_size}{Numeric. Size in mm of the values printed at the ends of
-the bars, at least 8 pt. Default 3.2.}
+\item{label_size}{Numeric. Size in mm (the unit of ggplot2 text sizes) of
+the values printed at the ends of the bars. A size below 2.81 mm (8 pt)
+is raised to 2.81 mm. Default 3.2 mm (about 9 pt).}
 
 \item{bar_width}{Numeric. Height of the pair of bars of one statistic, as
 a share of its row. Default 0.6.}
 
 \item{bar_alpha}{Numeric. Bar transparency. Default 0.85.}
 
-\item{...}{The former argument name ncol, accepted with a warning.}
+\item{...}{The deprecated argument name ncol, accepted with a warning.}
 
 \item{title}{Character, FALSE or NULL. NULL (default) draws the default
 title, FALSE (or NA or "") draws no title, and a character string is
@@ -67,10 +72,13 @@ drawn as the title. The default titles and the show_title setting are
 described in \code{\link{acl_theme_set}()}.}
 }
 \value{
-A ggplot object.
+A patchwork object (a ggplot object that combines the panels).
 }
 \description{
-Compare the fit statistics of two models
+Draws the fit statistics of two fits to the same survey data (errors, R
+squared, percentage error, information criteria and the number of
+estimated parameters) as bars, one panel per group of statistics, to
+compare them side by side.
 }
 \details{
 Each panel shows one row of horizontal bars per statistic, the

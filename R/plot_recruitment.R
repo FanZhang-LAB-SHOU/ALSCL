@@ -1,24 +1,25 @@
 #' Plot recruitment over time
 #'
-#' Plot the estimated recruitment, the number of fish entering the youngest
+#' Plots the estimated recruitment, the number of fish entering the youngest
 #' age class, in each time step, as bars (default style) or a line. With
 #' `se = TRUE` error bars on the bars, or a ribbon around the line, show the
 #' 95% interval. The default interval is lognormal and cannot fall below zero;
 #' see the `interval` argument.
 #'
-#' @param model_result A list that contains the model output. The list should have a "report" component which contains a "Rec" component representing Recruitment.
+#' @param model_result A list from \code{run_acl} or \code{run_alscl}, or
+#'   any list whose report element holds the recruitment Rec.
 #' @param line_size Numeric or NULL. NULL inherits the global line_size setting
 #'   (1 under the default style, 1.5 under classic). While that setting keeps
 #'   the value of the style, facets of more than
 #'   four panels draw thinner lines.
 #' @param line_color Character or NULL. Line or bar color. NULL inherits the
 #'   global recruitment_color setting, or line_color when that is NULL.
-#' @param line_type Character. Specifies the type of the line in the plot. Default is "solid".
-#' @param se Logical. Determines whether to calculate and plot the standard error as confidence intervals. Default is FALSE.
+#' @param line_type Character. Line type. Default is "solid".
+#' @param se Logical. Draw 95% confidence intervals. Default FALSE.
 #' @param se_color Character or NULL. Color of the interval. NULL takes the
 #'   color of the line, or the global se_color when it was set to a color
-#'   other than the band color of the palette. Error bars on bars are dark
-#'   grey unless se_color is given.
+#'   other than the band color of the palette. Error bars on bars have a light
+#'   outline and are dark grey unless se_color is given.
 #' @param se_alpha Numeric or NULL. Transparency of the interval ribbon. NULL
 #'   inherits the global se_alpha setting (0.3 under the default style, 0.2
 #'   under classic). Error bars are opaque unless se_alpha is given.
@@ -33,11 +34,12 @@
 #'   area) or "errorbar" (error bars). NULL (default) draws error bars on bars
 #'   and a ribbon around a line.
 #'   Letter case does not matter.
-#' @param return_data A logical indicating whether to return the processed data alongside the plot. Default is FALSE.
+#' @param return_data Logical. TRUE returns the plotted data with the plot.
+#'   Default FALSE.
 #' @param geom Character or NULL. Form of recruitment. "bar" draws bars 0.8
 #'   of a time step wide, with error bars when \code{se = TRUE}. "line" draws
 #'   a line, with a ribbon when \code{se = TRUE}. NULL (default) follows the
-#'   global bars setting: bars under the default style and a line under
+#'   global bars setting, with bars under the default style and a line under
 #'   "classic". \code{se_type} changes the form of the interval.
 #'   Letter case does not matter.
 #'
@@ -45,30 +47,41 @@
 #'   title, FALSE (or NA or "") draws no title, and a character string is
 #'   drawn as the title. The default titles and the show_title setting are
 #'   described in \code{\link{acl_theme_set}()}.
-#' @param xlab Character or NULL. Custom x-axis label. If NULL, uses global theme setting.
-#' @param ylab Character or NULL. Custom y-axis label. If NULL, uses global theme setting.
-#' @param font_family Character or NULL. Custom font family. If NULL, uses global theme setting (default "sans").
-#' @param title_size Numeric or NULL. Plot title size in pt. If NULL, uses global theme (default 14).
-#' @param axis_title_size Numeric or NULL. Axis title size in pt. If NULL, uses global theme (default 12).
-#' @param axis_text_size Numeric or NULL. Axis tick label size in pt. If NULL, uses global theme (default 10).
-#' @param strip_text_size Numeric or NULL. Facet label size in pt. If NULL, uses global theme (default 10).
-#' @param legend_text_size Numeric or NULL. Legend text size in pt. If NULL, uses global theme (default 10).
-#' @param x_breaks Numeric vector or NULL. Custom x-axis breaks (e.g. \code{seq(1, 20, by = 2)}).
-#'   NULL inherits the global x_breaks setting when at least one of its values
-#'   lies on this axis; otherwise the breaks are chosen automatically.
-#' @param base_theme Character or NULL. Base ggplot2 theme name (e.g. "theme_bw"). NULL = global setting.
-#'   Letter case does not matter.
-#' @param title_hjust Numeric or NULL. Title horizontal alignment: 0 = left, 0.5 = center, 1 = right. NULL = global setting.
+#' @param xlab Character or NULL. Custom x-axis label; NULL uses the global
+#'   setting.
+#' @param ylab Character or NULL. Custom y-axis label; NULL uses the global
+#'   setting.
+#' @param font_family Character or NULL. Font family; NULL uses the global
+#'   setting (default "sans").
+#' @param title_size Numeric or NULL. Plot title size in pt; NULL uses the
+#'   global setting (default 14).
+#' @param axis_title_size Numeric or NULL. Axis title size in pt; NULL uses
+#'   the global setting (default 12).
+#' @param axis_text_size Numeric or NULL. Axis tick label size in pt; NULL
+#'   uses the global setting (default 10).
+#' @param strip_text_size Numeric or NULL. Facet label size in pt; NULL uses
+#'   the global setting (default 10).
+#' @param legend_text_size Numeric or NULL. Legend text size in pt; NULL uses
+#'   the global setting (default 10).
+#' @param x_breaks Numeric vector or NULL. Custom x-axis breaks, for example
+#'   \code{seq(2000, 2020, by = 5)} on a time axis. NULL inherits the global
+#'   x_breaks setting when at least one of its values lies on this axis;
+#'   otherwise the breaks are chosen automatically.
+#' @param base_theme Character or NULL. Base ggplot2 theme name, for example
+#'   "theme_bw"; NULL uses the global setting. Letter case does not matter.
+#' @param title_hjust Numeric or NULL. Horizontal alignment of the title, 0
+#'   for left, 0.5 for centered and 1 for right; NULL uses the global setting.
 #' @details With se = TRUE, the standard-error table must have one finite
 #'   estimate and finite nonnegative standard error per model time step.
-#'   Missing or invalid uncertainty produces an explicit error; use se = FALSE
-#'   to plot reported estimates alone.
+#'   Missing or invalid uncertainty is an error; use se = FALSE to plot the
+#'   estimates alone.
 #' @details A group or panel with only one estimate is drawn as a point.
 #'   When intervals are requested, its ribbon is replaced by an error bar.
 #'   The point uses the global point_size setting and the estimate's line color.
 #' @details With the global y_zero setting (TRUE under the default style) the
 #'   y axis starts at zero.
-#' @return A ggplot object representing the plot.
+#' @return A ggplot object, or a list with plot and data (the plotted values) when
+#'   return_data = TRUE.
 #'
 #' @examples
 #' \donttest{

@@ -4,11 +4,11 @@ utils::globalVariables(c("relative", "Series"))
 #'
 #' Plots the model catch in numbers or in weight divided by its mean (the
 #' catch relative to its mean), from [relative_catch()], and optionally a
-#' reported catch series divided by its mean over the same time steps. Use it to compare the trend of the model
-#' catch with reported catch.
+#' reported catch series divided by its mean over the same time steps. Use it
+#' to compare the trend of the model catch with reported catch.
 #'
-#' @param fit A fitted ACL or ALSCL result, including a saved assessment read
-#'   with [read_assessment()].
+#' @param fit A fitted ACL or ALSCL result, including a saved fit read with
+#'   [read_assessment()].
 #' @param observed NULL or a data frame of reported catch, drawn as points.
 #'   Required columns: `year` (the time step, as in `fit$year`) and `catch`
 #'   (reported catch in numbers or in weight, to match `type`, in any unit).
@@ -27,12 +27,12 @@ utils::globalVariables(c("relative", "Series"))
 #' @param line_type Character. Line type. Default is "solid".
 #' @param point_size Numeric or NULL. Size of the points of `observed`; NULL
 #'   inherits the global point_size setting.
-#' @param observed_color Character or NULL. Colour of the points of
+#' @param observed_color Character or NULL. Color of the points of
 #'   `observed`; NULL inherits the global observed_color setting.
 #' @param observed_name Character. Name of the reported series in the legend.
 #'   Default is "Reported catch".
-#' @param return_data Logical. Whether to return the plotted data with the
-#'   plot. Default is FALSE.
+#' @param return_data Logical. TRUE returns the plotted data with the plot.
+#'   Default FALSE.
 #' @inheritParams plot_SSB
 #' @return A ggplot object, or a list with `plot`, `data` (the model series:
 #'   Year, relative and extrapolated) and `observed` (the reported series:
@@ -47,7 +47,7 @@ utils::globalVariables(c("relative", "Series"))
 #'   the mean. A dotted horizontal line marks the value 1, the mean of each
 #'   series over those time steps.
 #'
-#'   No observation informs the fishing mortality rate in the terminal time
+#'   No observation informs the fishing mortality rate in the last time
 #'   step, so the model catch in that time step is a prediction;
 #'   `return_data = TRUE` marks it in the column `extrapolated`.
 #'

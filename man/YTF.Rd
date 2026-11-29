@@ -2,53 +2,55 @@
 % Please edit documentation in R/YTF.R
 \name{YTF}
 \alias{YTF}
-\title{YTF(yellowtail flounder) data list}
+\title{Yellowtail flounder parameter values}
 \format{
 A list with 26 elements:
 \describe{
-\item{nyear}{Number of time steps used for model diagnostic.}
+\item{nyear}{Number of time steps used for the model diagnostics.}
 \item{nlen}{Number of length bins.}
-\item{nage}{number of age classes.}
-\item{len_mid}{the midpoints of length bins.}
-\item{len_border}{the border values of length bins.}
+\item{nage}{Number of age classes.}
+\item{len_mid}{the midpoints of length bins (cm).}
+\item{len_border}{the border values of length bins (cm).}
 \item{len_lower}{lower bounds of length bins (cm).}
 \item{len_upper}{upper bounds of length bins (cm).}
-\item{vbk}{growth rate parameter.}
-\item{Linf}{asymptotic length parameter.}
-\item{t0}{growth parameter.}
+\item{vbk}{von Bertalanffy growth rate parameter k (per year).}
+\item{Linf}{asymptotic length parameter (cm).}
+\item{t0}{von Bertalanffy age at length zero (years).}
 \item{rec.age}{age class of recruitment.}
-\item{init_Z}{initial mortality to determine age structure in initial time step.}
-\item{cv_L}{the coefficient of variance in length at age at the beginning year.}
-\item{cv_inc}{the coefficient of variance in growth increment.}
-\item{M}{natural mortality.}
-\item{std_logR}{standard deviation of recruitment.}
-\item{std_logN0}{standard deviation of initial number at age.}
-\item{std_SN}{survey measurement error.}
-\item{a}{parameter to define length-weight relationship.}
-\item{b}{parameter to define length-weight relationship.}
-\item{alpha}{Beverton-Holt model parameter.}
-\item{beta}{Beverton-Holt model parameter.}
-\item{mat_L50}{length at which 50\% of individuals are mature.}
-\item{mat_L95}{length at which 95\% of individuals are mature.}
-\item{q_surv_L50}{survey catchability at length for 50\% catchability.}
-\item{q_surv_L95}{survey catchability at length for 95\% catchability.}
+\item{init_Z}{initial total mortality rate (per year) that determines the age structure in the initial time step.}
+\item{cv_L}{the coefficient of variation of length at age at the beginning year.}
+\item{cv_inc}{the coefficient of variation of the growth increment.}
+\item{M}{natural mortality rate (per year).}
+\item{std_logR}{standard deviation of log recruitment (the innovation standard deviation of the log recruitment deviations; see \code{\link[=initialize_params]{initialize_params()}}).}
+\item{std_logN0}{standard deviation of the deviations of initial log numbers at age.}
+\item{std_SN}{standard deviation of the log survey index (observation error).}
+\item{a}{parameter a of the length-weight relationship.}
+\item{b}{parameter b of the length-weight relationship.}
+\item{alpha}{parameter alpha of the Beverton-Holt stock-recruitment
+relationship.}
+\item{beta}{parameter beta of the Beverton-Holt stock-recruitment
+relationship.}
+\item{mat_L50}{length (cm) at which 50\% of individuals are mature.}
+\item{mat_L95}{length (cm) at which 95\% of individuals are mature.}
+\item{q_surv_L50}{length (cm) at which survey catchability is 50\% of its maximum.}
+\item{q_surv_L95}{length (cm) at which survey catchability is 95\% of its maximum.}
 
 }
 }
 \source{
-Parameter values are specified based on empirical data of yellowtail flounder on the grand Bank off Newfoundland .
+Parameter values based on empirical data of yellowtail flounder on
+the Grand Bank off Newfoundland.
 }
 \usage{
 YTF
 }
 \description{
-Parameter values are specified based on empirical data of yellowtail flounder on the grand Bank off Newfoundland
-}
-\details{
-This is a parameter list, not a set of survey observation tables.
-Use \code{YTF_example} for reproducible, fit-ready simulated data.
+Biological and survey parameter values of yellowtail flounder on the Grand
+Bank off Newfoundland, based on empirical data, for setting up
+simulations. YTF is a parameter list, not a set of survey tables; use
+\code{YTF_example} for simulated tables ready for fitting.
 }
 \references{
 Zhang, F. and Cadigan, N. G. (2022). Fish and Fisheries 23,
-1121--1135. \doi{10.1111/faf.12673}.
+1121-1135. \doi{10.1111/faf.12673}.
 }

@@ -75,63 +75,66 @@
 
 #' Simulate survey datasets from a fitted ACL or ALSCL model
 #'
-#' Generate observations under the fitted lognormal observation model, either
-#' conditional on the fitted population or after drawing new process deviations.
-#' This uses the fitted model's recruitment and fishing-mortality processes;
-#' it does not use the stock-recruitment relationship in [sim_data()].
+#' Simulates survey data sets from a fit under its lognormal observation
+#' model, either for the fitted population or after drawing new process
+#' deviations. Each data set is an input bundle that can be fitted again,
+#' for simulation-estimation experiments and the refits of [self_test()].
+#' The simulation uses the recruitment and fishing mortality processes of
+#' the fitted model, not the stock-recruitment relationship of [sim_data()].
 #' @param fit A fitted ACL or ALSCL result with its report and complete recipe.
-#'   A saved assessment without a live TMB object is supported.
-#' @param nsim Positive integer number of simulated datasets.
-#' @param seed Optional nonnegative integer seed. An explicit seed uses the
-#'   Mersenne-Twister generator and Inversion normal sampler, then restores the
-#'   caller's RNG kind and random-number state. NULL consumes the current stream.
+#'   A saved fit without a TMB object is accepted.
+#' @param nsim Positive integer. Number of simulated data sets.
+#' @param seed Optional nonnegative integer seed. A seed uses the
+#'   Mersenne-Twister generator and the Inversion normal sampler and then
+#'   restores the generator kind and random-number state of the session;
+#'   NULL draws from the current random-number stream.
 #' @param process "conditional" retains the fitted population and adds only
 #'   observation error. "resample" draws new recruitment, fishing-mortality and
 #'   initial-population deviations at the fitted scalar parameter values.
 #'   Letter case does not matter.
 #' @param preserve_missing Logical. If TRUE, original NA observations remain NA
 #'   and excluded zeros remain zero. If FALSE, all cells receive positive draws.
-#' @param allow_failed_fit Logical; default FALSE. Reject a fit known to have
-#'   failed its numerical screen unless explicitly overridden. An override
-#'   produces a warning; missing numerical diagnostics are recorded as unknown.
+#' @param allow_failed_fit Logical. FALSE (default) rejects a fit that failed
+#'   the numerical checks, and TRUE accepts it with a warning. A fit that
+#'   does not record the checks is accepted, with the status recorded as
+#'   unknown.
 #' @details Both modes hold scalar parameters, biology and survey catchability
 #'   fixed. Neither includes parameter-estimation uncertainty. In resample mode,
 #'   recruitment follows a stationary AR(1), fishing mortality follows the
 #'   fitted stationary separable group-by-time AR(1) (or one time series for
 #'   F_structure = "year"), and the initial numbers at age have new
 #'   independent normal deviations on the log scale in the form of the fit
-#'   (`structure$initial_deviations`): accumulated over ages for
+#'   (`structure$initial_deviations`), accumulated over ages for
 #'   `"cumulative"`, the default, or one per age for `"independent"`.
 #'   The process scales are marginal SDs; AR(1) innovation SDs are the
 #'   marginal SD multiplied by sqrt(1 - phi^2). Recruitment and F use
 #'   exp(mean_log + deviation), without a lognormal mean correction.
 #'
-#'   Resampling evaluates the package's C++ population model without optimization.
-#'   Fixed or tied random-effect maps are rejected in this mode because their
-#'   conditional process distribution is not implemented; ordinary scalar maps
-#'   remain supported. Conditional simulation supports either map type.
+#'   Resampling evaluates the C++ population model of the package without
+#'   optimization. Maps that fix or tie random effects are rejected in this
+#'   mode, because the package does not draw from the conditional
+#'   distribution of such processes; maps of scalar parameters are accepted.
+#'   Conditional simulation accepts both.
 #'   Observations are exp(Elog_index + normal error), so exp(Elog_index) is their
 #'   conditional median, and expected_index = exp(Elog_index + sigma^2 / 2)
-#'   is their conditional arithmetic mean. Numeric overflow or underflow to zero
-#'   raises an error rather than changing the generating distribution or mask.
+#'   is their conditional arithmetic mean. Numeric overflow or underflow to
+#'   zero gives an error, so the distribution and the mask of the
+#'   observations are never changed.
 #'
-#'   Each returned x retains the fitting configuration of the same model.
-#'   Effective fixed scalar values are written explicitly into parameters,
-#'   including values originally derived from the source data, so refitting
-#'   cannot change these assumptions when the observations change. Free scalar
-#'   parameters retain their original starting-value settings. The session
-#'   settings output, ncores and silent are chosen when the bundle is fitted.
-#'   It can be passed to run_acl(x) or run_alscl(x),
-#'   as appropriate, to conduct simulation-estimation experiments. This
-#'   function does not refit models or compute bootstrap intervals. Passing a
-#'   numerical screen does not establish model adequacy or parameter
-#'   identifiability.
+#'   Each returned x keeps the fitting settings of the same model. The values
+#'   of the fixed scalar parameters are written into parameters, including
+#'   values that were derived from the source data, so a refit to other
+#'   observations keeps these assumptions. The estimated scalar parameters
+#'   keep their original starting values. The session settings output,
+#'   ncores and silent are chosen when the bundle is fitted with run_acl(x)
+#'   or run_alscl(x). The function does not refit the model ([self_test()]
+#'   does) and computes no bootstrap intervals.
 #' @return A list with simulations and metadata. Each simulations element has
 #'   replicate, x (a complete input bundle), observations (length by time) and
 #'   truth (population quantities including year, SSB, Rec, NL and group-specific
 #'   F; expected log and arithmetic-mean indices; scalar parameters and random
-#'   effects). Conditional truth retains available fitted deviations; an older
-#'   report may omit dev_log_N0, which is then NULL. Resampled truth retains all
+#'   effects). Conditional truth keeps the fitted deviations, and dev_log_N0 is
+#'   NULL when the report of the fit lacks it. Resampled truth keeps all
 #'   three generated deviation arrays. Metadata records the model, process,
 #'   seed, RNG kind, coordinates, original observation mask, source fit status and the
 #'   explicit parameter_uncertainty = "none" assumption.
@@ -163,9 +166,9 @@ simulate_fit <- function(fit, nsim = 1, seed = NULL,
   failed <- isFALSE(screen)
   if (failed) {
     if (!allow_failed_fit)
-      stop("The source fit failed the numerical screen. Review summary(fit); ",
+      stop("The source fit failed the numerical checks. Review summary(fit); ",
         "set allow_failed_fit = TRUE only for exploratory simulation.", call. = FALSE)
-    warning("The source fit failed the numerical screen; this exploratory simulation uses that failed fit ",
+    warning("The source fit failed the numerical checks; this exploratory simulation uses that failed fit ",
       "because allow_failed_fit = TRUE.", call. = FALSE)
   }
   parameters <- setup$parameters

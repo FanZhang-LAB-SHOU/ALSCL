@@ -102,7 +102,7 @@ test_that("acl_theme_set() checks every key before it stores any (B1)", {
   expect_error(do.call(acl_theme_set, list(titles = stats::setNames(list(3), key))),
                paste0("titles$", key, " must be one text"), fixed = TRUE)
   expect_error(acl_theme_set(xlab = list(nonsense = "x")), "xlab has unknown keys: nonsense")
-  expect_error(acl_theme_set(font_family = ""), "font_family must be one font family name")
+  expect_error(acl_theme_set(font_family = NA), "font_family must be one font family name")
   # Nothing of a call that failed was stored.
   expect_identical(acl_theme(), before)
   acl_theme_set(compare_legend_pos = "TOP", compare_facet_ncol = 2, x_expand = c(0, 0.02), se_alpha = 0)

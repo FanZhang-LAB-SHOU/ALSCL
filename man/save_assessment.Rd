@@ -2,27 +2,30 @@
 % Please edit documentation in R/result_workflow.R
 \name{save_assessment}
 \alias{save_assessment}
-\title{Save a portable assessment and its complete refit recipe}
+\title{Save a fit and its refit recipe to a file}
 \usage{
 save_assessment(fit, file, x = NULL, overwrite = FALSE)
 }
 \arguments{
-\item{fit}{A fitted result.}
+\item{fit}{A fitted result, including a saved fit read with \code{\link[=read_assessment]{read_assessment()}}.}
 
 \item{file}{Destination RDS file. Its parent directory must exist.}
 
-\item{x}{Optional complete input bundle for an older fit without a recipe.}
+\item{x}{Optional complete input bundle, for a fit without a recipe.}
 
-\item{overwrite}{Allow replacement of an existing archive; default FALSE.}
+\item{overwrite}{Logical. Replace an existing file; default FALSE.}
 }
 \value{
-The normalized archive path, invisibly. The original fit is unchanged.
+The normalized path of the file, invisibly. The fit is unchanged.
 }
 \description{
-Save a portable assessment and its complete refit recipe
+Writes a saved fit, with the estimates, the input tables and every setting
+needed to refit the model but without the TMB object of the session. A saved
+fit can be read in a new session with \code{\link[=read_assessment]{read_assessment()}}, summarized and
+plotted without refitting, and refitted with \code{\link[=refit_model]{refit_model()}}.
 }
 \details{
-The archive excludes the session-specific TMB object, and stores a
+The file excludes the TMB object of the session and stores a
 schema version, fitted estimates, input tables, map, bounds, settings and
 software versions. New fits also record available source revisions, MD5
 hashes of the model template and shared header, and platform, BLAS, LAPACK
@@ -30,9 +33,9 @@ and dependency information in recipe$implementation. These identify the
 recorded source files; a checkout revision alone does not establish that
 the working tree was clean. R source-file hashes are also recorded when
 available in a source tree; ordinary installed packages need not retain
-those files. Missing source metadata remains unavailable, and no
-source revision is inferred for an older fit supplied with x. For such a
-fit, result fields that it lacks (observations, time labels, ages, length
+those files. Missing source metadata stays unavailable, and no source
+revision is inferred for a fit without a recipe supplied with x. For such
+a fit, result fields that it lacks (observations, time labels, ages, length
 bins, time step and F structure) are filled from x, so that residuals,
 estimates and plots remain available after the live TMB object is
 dropped. Observations are compared with the data in the live TMB object
@@ -40,12 +43,12 @@ when it is present, and a mismatch is an error. recipe$provenance lists
 the fields that came from x. The file uses R serialization version 3,
 which records the character encoding of length labels and column names.
 Concurrent saves to the same path use a temporary lock directory during
-the final rename. With overwrite = FALSE, only the first save can publish
-the archive. If an interrupted process leaves a lock, confirm that the
-writer has stopped before removing the lock directory named in the error.
-A fresh session can summarize and plot it without a live
-TMB pointer. refit_model rebuilds a live model; cross-version numerical
-equality is not promised. Only read archives from trusted sources.
+the final rename. With overwrite = FALSE, only the first save writes the
+file. If an interrupted process leaves a lock, confirm that the writer
+has stopped before removing the lock directory named in the error. A new
+session can summarize and plot the saved fit without a TMB object.
+refit_model rebuilds the TMB object; a refit with other software versions
+can differ numerically. Read saved fits only from trusted sources.
 }
 \examples{
 \donttest{

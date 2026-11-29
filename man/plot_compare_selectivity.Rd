@@ -18,22 +18,25 @@ plot_compare_selectivity(
 )
 }
 \arguments{
-\item{model1}{First model result (reference).}
+\item{model1}{The first fit, from \code{run_acl} or \code{run_alscl} (the
+reference).}
 
-\item{model2}{Second model result (alternative).}
+\item{model2}{The second fit (the alternative).}
 
-\item{model1_name, model2_name}{Character. Labels. Auto-detected if NULL.}
+\item{model1_name, model2_name}{Character. Labels of the two fits; NULL
+takes them from the model types.}
 
-\item{colors}{Character vector of 2 colors, named by model or in model
-order. NULL = use global theme. A vector with fewer than two colors gives
-a warning and the global setting is used.}
+\item{colors}{Character vector of two colors, named by model or in model
+order. NULL uses the global compare_colors setting. A vector with fewer
+than two colors gives a warning, and the global setting is used.}
 
-\item{linetypes}{Character vector of 2 linetypes, with the same rules as
-\code{colors}. NULL = use global theme.}
+\item{linetypes}{Character vector of two line types, with the same rules
+as \code{colors}. NULL uses the global compare_linetypes setting.}
 
-\item{line_size}{Numeric or NULL. Line width; NULL uses the global compare_line_size.}
+\item{line_size}{Numeric or NULL. Line width; NULL uses the global
+compare_line_size setting.}
 
-\item{...}{The former argument name linewidth, accepted with a warning.}
+\item{...}{The deprecated argument name linewidth, accepted with a warning.}
 
 \item{point_size}{Numeric or NULL. Point size. NULL inherits the comparison
 point-size override, if set, or the global point_size setting.}
@@ -47,15 +50,17 @@ described in \code{\link{acl_theme_set}()}.}
 A ggplot object.
 }
 \description{
-Connects the supplied catchability values directly, preserving their range.
-The values are fixed model inputs, not estimated fishery selectivity.
+Draws the survey catchability at length of two fits in one panel and
+connects the supplied values directly, without rescaling them. Survey
+catchability is a fixed input of the models, not an estimated fishery
+selectivity.
 }
 \details{
-Saved assessments are supported without refitting. Survey
-catchability is reconstructed from the saved recipe's sel_L50 and sel_L95
-at the fitted length midpoints, or taken from its survey_q when the fit
-used survey catchability at length supplied directly. Older fits without
-a recipe use log_q from their live TMB object. When survey_q was
+A saved fit is drawn without refitting. Survey catchability is
+computed from sel_L50 and sel_L95 of its recipe at the fitted length
+midpoints, or taken from its survey_q when the fit used survey
+catchability at length supplied directly. A fit without a recipe uses
+log_q from its live TMB object. When survey_q was
 supplied by length and time step, one line is drawn for each distinct
 curve and a caption says so. A survey catchability multiplier by age
 (survey_q_age) is not shown.

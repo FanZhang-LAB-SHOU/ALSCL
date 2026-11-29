@@ -26,7 +26,8 @@ plot_SSB_Rec(
 )
 }
 \arguments{
-\item{model_result}{A list containing the model results. It includes a component "report" that comprises "SSB" and "Rec".}
+\item{model_result}{A list from \code{run_acl} or \code{run_alscl}, or any
+list whose report element holds SSB and Rec.}
 
 \item{age_at_recruitment}{Numeric or NULL. Recruitment age in years, used to
 pair SSB with later recruitment. NULL (default) uses the youngest fitted
@@ -34,56 +35,69 @@ age, \code{model_result$age[1]}: 1 year for an annual fit with
 \code{rec.age = 1}, and one quarter for a quarterly fit with
 \code{rec.age = 0.25}. Results saved without age metadata use 1 year. A
 supplied value must be nonnegative and an exact multiple of the model's
-\code{growth_step}; 0 pairs SSB and recruitment in the same period. If the
-youngest fitted age is not a whole number of time steps, the default uses
-the nearest whole number and reports it with a message. For older fits
-without \code{growth_step}, the time step is inferred from \code{year}, or
-defaults to 1 year when no time metadata are available.}
+\code{growth_step}; 0 pairs SSB and recruitment in the same time step. If
+the youngest fitted age is not a whole number of time steps, the default
+uses the nearest whole number and reports it with a message. For a fit
+without \code{growth_step}, the time step is taken from \code{year}, or
+is 1 year when the fit records no time steps.}
 
 \item{point_size}{Numeric or NULL. NULL inherits the global point_size setting (default 2.5).}
 
 \item{point_color}{Character or NULL. NULL inherits the global point_color setting.}
 
-\item{point_shape}{Numeric. The shape of the points in the scatter plot, as an integer value (see ?points in base R for more info). Default is 16 (filled circle).}
+\item{point_shape}{Numeric. Shape of the points, as in graphics::points().
+Default is 16, a filled circle.}
 
-\item{return_data}{A logical indicating whether to return the processed data alongside the plot. Default is FALSE.}
+\item{return_data}{Logical. TRUE returns the plotted data with the plot.
+Default FALSE.}
 
 \item{title}{Character, FALSE or NULL. NULL (default) draws the default
 title, FALSE (or NA or "") draws no title, and a character string is
 drawn as the title. The default titles and the show_title setting are
 described in \code{\link{acl_theme_set}()}.}
 
-\item{xlab}{Character or NULL. Custom x-axis label. If NULL, uses global theme setting.}
+\item{xlab}{Character or NULL. Custom x-axis label; NULL uses the global
+setting.}
 
-\item{ylab}{Character or NULL. Custom y-axis label. If NULL, uses global theme setting.}
+\item{ylab}{Character or NULL. Custom y-axis label; NULL uses the global
+setting.}
 
-\item{font_family}{Character or NULL. Custom font family. If NULL, uses global theme setting (default "sans").}
+\item{font_family}{Character or NULL. Font family; NULL uses the global
+setting (default "sans").}
 
-\item{title_size}{Numeric or NULL. Plot title size in pt. If NULL, uses global theme (default 14).}
+\item{title_size}{Numeric or NULL. Plot title size in pt; NULL uses the
+global setting (default 14).}
 
-\item{axis_title_size}{Numeric or NULL. Axis title size in pt. If NULL, uses global theme (default 12).}
+\item{axis_title_size}{Numeric or NULL. Axis title size in pt; NULL uses
+the global setting (default 12).}
 
-\item{axis_text_size}{Numeric or NULL. Axis tick label size in pt. If NULL, uses global theme (default 10).}
+\item{axis_text_size}{Numeric or NULL. Axis tick label size in pt; NULL
+uses the global setting (default 10).}
 
-\item{strip_text_size}{Numeric or NULL. Facet label size in pt. If NULL, uses global theme (default 10).}
+\item{strip_text_size}{Numeric or NULL. Facet label size in pt; NULL uses
+the global setting (default 10).}
 
-\item{legend_text_size}{Numeric or NULL. Legend text size in pt. If NULL, uses global theme (default 10).}
+\item{legend_text_size}{Numeric or NULL. Legend text size in pt; NULL uses
+the global setting (default 10).}
 
-\item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks (e.g. \code{seq(1, 20, by = 2)}).
+\item{x_breaks}{Numeric vector or NULL. Custom breaks of the SSB axis, in the unit of SSB.
 NULL inherits the global x_breaks setting when at least one of its values
 lies on this axis; otherwise the breaks are chosen automatically.}
 
-\item{base_theme}{Character or NULL. Base ggplot2 theme name (e.g. "theme_bw"). NULL = global setting.
-Letter case does not matter.}
+\item{base_theme}{Character or NULL. Base ggplot2 theme name, for example
+"theme_bw"; NULL uses the global setting. Letter case does not matter.}
 
-\item{title_hjust}{Numeric or NULL. Title horizontal alignment: 0 = left, 0.5 = center, 1 = right. NULL = global setting.}
+\item{title_hjust}{Numeric or NULL. Horizontal alignment of the title, 0
+for left, 0.5 for centered and 1 for right; NULL uses the global setting.}
 }
 \value{
-A ggplot object representing the scatter plot of SSB versus recruitment.
+A ggplot object (the scatter plot of SSB against recruitment), or a
+list with plot and data (the plotted values) when return_data = TRUE.
 }
 \description{
-Scatter plot of spawning stock biomass (SSB) against the
-recruitment it produced. Recruitment in a time step is the number of fish
+Draws a scatter plot of the spawning stock biomass (SSB) of a
+fit against the recruitment it produced. Recruitment in a time step is the
+number of fish
 at the youngest fitted age, so each SSB value is paired with the
 recruitment that many years later.
 }

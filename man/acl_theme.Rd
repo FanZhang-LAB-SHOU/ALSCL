@@ -2,13 +2,14 @@
 % Please edit documentation in R/acl_theme.R
 \name{acl_theme}
 \alias{acl_theme}
-\title{ALSCL plot theme configuration}
+\title{Read the ALSCL plot theme settings}
 \usage{
 acl_theme(what = NULL)
 }
 \arguments{
-\item{what}{Optional character. Retrieve a specific element, e.g.
-\code{"titles"}, \code{"font_family"}, \code{"compare_colors"}.
+\item{what}{Character or NULL. Name of one setting to return, for example
+\code{"titles"}, \code{"font_family"} or \code{"compare_colors"}; NULL
+(default) returns all settings.
 Letter case does not matter.}
 }
 \value{
@@ -16,25 +17,25 @@ A list of current settings, or a single element if \code{what}
 is specified.
 }
 \description{
-Global settings for all ALSCL plot functions, including model comparison plots.
-Change titles, axis labels, font family, colors, line sizes, and
-comparison plot styles in one place. The default style, \code{style = "default"},
+Returns the global settings that all ALSCL plot functions read, including
+the comparison plots, such as titles, axis labels, font family, colors,
+line sizes and the style of comparison plots; \code{\link{acl_theme_set}()}
+changes them in one place. The default style, \code{style = "default"},
 draws stock size, fishing mortality, recruitment and catch each in its own
 color, draws total recruitment and total catch as bars, starts the y axis
 of these plots at zero, and uses bold left-aligned titles and facet labels
-without boxes. \code{style = "classic"} restores the colors and forms of
-ALSCL 2.4.5 (see \code{\link{acl_theme_set}()}). \code{\link{theme_acl}()}
-and \code{\link{acl_palette}()} give your own ggplots the same look.
-
-Returns the current global theme settings used by all ALSCL plot functions.
+without boxes. \code{style = "classic"} uses the npg palette, centered
+plain titles, lines for every series and grey boxed facet labels.
+\code{\link{theme_acl}()} and \code{\link{acl_palette}()} give your own
+ggplots the same look.
 }
-\section{Usage}{
+\section{Common settings}{
 
 \preformatted{
 # View current settings
 acl_theme()
 
-# The colors and forms of ALSCL 2.4.5, then back to the default style
+# The classic style, then back to the default style
 acl_theme_set(style = "classic")
 acl_theme_set(style = "default")
 
@@ -43,25 +44,28 @@ acl_theme_set(font_family = "Times New Roman")
 acl_theme_set(base_theme = "theme_classic")
 acl_theme_set(compare_line_size = 2)
 
-# ACL vs ALSCL comparison style
+# Colors and line types of the two fits in comparison plots
 acl_theme_set(
   compare_colors = c("steelblue", "tomato"),
   compare_linetypes = c("solid", "dashed")
 )
 
-# Same model, different parameters
+# Two ACL fits of the same survey data, with M = 0.2 (the setting of
+# YTF_example) and M = 0.3
+result1 <- run_acl(YTF_example, silent = TRUE)
+result2 <- run_acl(YTF_example, M = 0.3, silent = TRUE)
 acl_theme_set(
-  compare_colors = c("M=0" = "blue", "M=0.3" = "red")
+  compare_colors = c("M=0.2" = "blue", "M=0.3" = "red")
 )
 plot_compare_ts(result1, result2,
-  model1_name = "M=0", model2_name = "M=0.3")
+  model1_name = "M=0.2", model2_name = "M=0.3")
 
-# Or just override per-call (no global setting needed)
+# Colors for one plot only, without changing the global settings
 plot_compare_ts(result1, result2,
   model1_name = "Run A", model2_name = "Run B",
   colors = c("darkgreen", "purple"))
 
-# All plots return ggplot objects, so you can layer:
+# All plots return ggplot objects, so ggplot2 layers can be added
 plot_compare_ts(result1, result2) +
   ggplot2::theme(legend.position = "top") +
   ggplot2::labs(title = "My Title")

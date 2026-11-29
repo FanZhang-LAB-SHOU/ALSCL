@@ -222,7 +222,7 @@ test_that("prediction failures and unknown screens are retained without scoring"
   result[[1]]$fit$diagnostics <- NULL
   unknown <- hindcast_model(x, nfolds = 1)
   expect_false(unknown$diagnostics$numerical_ok)
-  expect_match(unknown$diagnostics$issues, "numerical screen unavailable")
+  expect_match(unknown$diagnostics$issues, "numerical checks unavailable")
   expect_identical(unknown$diagnostics$prediction_error, "")
   expect_false(unknown$diagnostics$prediction_ok)
   expect_true(all(is.na(unknown$predictions$predicted_log)))

@@ -13,15 +13,17 @@ read_survey_excel(file)
 A named list containing the three numeric survey tables.
 }
 \description{
-The workbook must contain sheets named \code{data.CatL}, \code{data.wgt} and \code{data.mat}
-with the same layout as \code{\link[=read_survey_csv]{read_survey_csv()}}. Requires the optional readxl
-package. Importing validates the tables but does not choose biological inputs.
+Reads the three survey tables from the sheets \code{data.CatL}, \code{data.wgt} and
+\code{data.mat} of one workbook, with the same layout as \code{\link[=read_survey_csv]{read_survey_csv()}}.
+The tables are checked as they are read; the biological settings are added
+afterwards with \code{\link[=prepare_alscl_data]{prepare_alscl_data()}}. The function requires the optional
+package readxl.
 }
 \details{
-Only blank cells and \code{NA} denote missing values. A cell that holds
+Only blank cells and \code{NA} are missing values. A cell that holds
 an Excel error value, such as \verb{#DIV/0!} or \verb{#N/A} from a formula, is an
-error: readxl would otherwise import it as a missing value and the
-observation would be left out of the likelihood without a message. The
+error, because readxl would otherwise import it as a missing value and
+the observation would be left out of the likelihood without a message. The
 error names the sheet and the cells. This check reads the workbook file
 directly and applies to the \code{.xlsx} and \code{.xlsm} formats; cells of a
 workbook in the older \code{.xls} format cannot be checked in this way.

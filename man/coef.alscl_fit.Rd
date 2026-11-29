@@ -15,12 +15,15 @@
 \item{...}{Reserved for future methods.}
 }
 \value{
-coef returns free fixed effects on the optimizer scale. vcov returns
-their covariance matrix, or NULL when unavailable. Fixed and random effects
-are excluded; use extract_parameters for natural-scale estimates.
+coef returns the estimated scalar parameters on the optimizer
+scale, and vcov their covariance matrix, or NULL when it is unavailable.
+Parameters fixed by the map and random effects are excluded; use
+extract_parameters for natural-scale estimates.
 }
 \description{
-Extract optimizer coefficients and covariance
+Returns the estimated scalar parameters of a fit on the optimizer scale
+and their covariance matrix, as coef() and vcov() do for other model fits
+in R. Use \code{\link[=extract_parameters]{extract_parameters()}} for estimates on the natural scale.
 }
 \details{
 vcov returns NULL when no covariance was stored, and when the

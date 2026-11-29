@@ -26,7 +26,7 @@ test_that("known failed fits require an explicit projection override", {
     fit$diagnostics$numerical_ok <- FALSE
     expect_error(project_status_fixture(fit), "allow_failed_fit = TRUE", fixed = TRUE)
     expect_warning(exploratory <- project_status_fixture(fit, allow_failed_fit = TRUE),
-      "source fit failed the numerical screen", fixed = TRUE)
+      "source fit failed the numerical checks", fixed = TRUE)
     expect_false(exploratory$assumptions$source_fit_numerical_ok)
     expect_identical(exploratory$assumptions$source_fit_status, "failed")
     expect_true(exploratory$assumptions$failed_fit_override)
@@ -74,7 +74,7 @@ test_that("failed-fit protection survives saving and reloading report-only fits"
   on.exit(unlink(path), add = TRUE)
   saveRDS(fit, path)
   restored <- readRDS(path)
-  expect_error(project_status_fixture(restored), "source fit failed the numerical screen", fixed = TRUE)
+  expect_error(project_status_fixture(restored), "source fit failed the numerical checks", fixed = TRUE)
   expect_warning(p <- project_status_fixture(restored, allow_failed_fit = TRUE),
     "allow_failed_fit = TRUE", fixed = TRUE)
   expect_true(p$assumptions$failed_fit_override)

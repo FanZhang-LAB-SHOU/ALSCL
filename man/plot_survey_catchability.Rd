@@ -27,8 +27,8 @@ plot_survey_catchability(
 )
 }
 \arguments{
-\item{fit}{A fitted ACL or ALSCL result, including a saved assessment read
-with \code{\link[=read_assessment]{read_assessment()}}.}
+\item{fit}{A fitted ACL or ALSCL result, including a saved fit read with
+\code{\link[=read_assessment]{read_assessment()}}.}
 
 \item{type}{\code{"length"} (default): survey catchability at length, against
 the midpoints of the length bins. \code{"age"}: the survey catchability
@@ -47,38 +47,47 @@ the colors of the global palette.}
 \item{point_size}{Numeric or NULL. Size of the points at the length bins
 or age classes; NULL inherits the global point_size setting.}
 
-\item{return_data}{Logical. Whether to return the plotted data with the
-plot. Default is FALSE.}
+\item{return_data}{Logical. TRUE returns the plotted data with the plot.
+Default FALSE.}
 
 \item{title}{Character, FALSE or NULL. NULL (default) draws the default
 title, FALSE (or NA or "") draws no title, and a character string is
 drawn as the title. The default titles and the show_title setting are
 described in \code{\link{acl_theme_set}()}.}
 
-\item{xlab}{Character or NULL. Custom x-axis label. If NULL, uses global theme setting.}
+\item{xlab}{Character or NULL. Custom x-axis label; NULL uses the global
+setting.}
 
-\item{ylab}{Character or NULL. Custom y-axis label. If NULL, uses global theme setting.}
+\item{ylab}{Character or NULL. Custom y-axis label; NULL uses the global
+setting.}
 
-\item{font_family}{Character or NULL. Custom font family. If NULL, uses global theme setting (default "sans").}
+\item{font_family}{Character or NULL. Font family; NULL uses the global
+setting (default "sans").}
 
-\item{title_size}{Numeric or NULL. Plot title size in pt. If NULL, uses global theme (default 14).}
+\item{title_size}{Numeric or NULL. Plot title size in pt; NULL uses the
+global setting (default 14).}
 
-\item{axis_title_size}{Numeric or NULL. Axis title size in pt. If NULL, uses global theme (default 12).}
+\item{axis_title_size}{Numeric or NULL. Axis title size in pt; NULL uses
+the global setting (default 12).}
 
-\item{axis_text_size}{Numeric or NULL. Axis tick label size in pt. If NULL, uses global theme (default 10).}
+\item{axis_text_size}{Numeric or NULL. Axis tick label size in pt; NULL
+uses the global setting (default 10).}
 
-\item{strip_text_size}{Numeric or NULL. Facet label size in pt. If NULL, uses global theme (default 10).}
+\item{strip_text_size}{Numeric or NULL. Facet label size in pt; NULL uses
+the global setting (default 10).}
 
-\item{legend_text_size}{Numeric or NULL. Legend text size in pt. If NULL, uses global theme (default 10).}
+\item{legend_text_size}{Numeric or NULL. Legend text size in pt; NULL uses
+the global setting (default 10).}
 
-\item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks (e.g. \code{seq(1, 20, by = 2)}).
+\item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks, for example \code{seq(2000, 2020, by = 5)} on a time axis.
 NULL inherits the global x_breaks setting when at least one of its values
 lies on this axis; otherwise the breaks are chosen automatically.}
 
-\item{base_theme}{Character or NULL. Base ggplot2 theme name (e.g. "theme_bw"). NULL = global setting.
-Letter case does not matter.}
+\item{base_theme}{Character or NULL. Base ggplot2 theme name, for example
+"theme_bw"; NULL uses the global setting. Letter case does not matter.}
 
-\item{title_hjust}{Numeric or NULL. Title horizontal alignment: 0 = left, 0.5 = center, 1 = right. NULL = global setting.}
+\item{title_hjust}{Numeric or NULL. Horizontal alignment of the title, 0
+for left, 0.5 for centered and 1 for right; NULL uses the global setting.}
 }
 \value{
 A ggplot object, or a list with \code{plot} and \code{data} when
@@ -101,8 +110,8 @@ curve. A fit without a recipe is read from its live TMB object.
 The survey index at length is survey catchability at length multiplied
 by the sum over age classes of the multiplier by age and numbers at
 length and age. Survey catchability at length is therefore one input for
-all age classes. Its level and its descending part are assumptions: the
-survey index does not inform them, and the level of the estimated
+all age classes. Its level and its descending part are assumptions,
+because the survey index does not inform them, and the level of the estimated
 abundance depends on them.
 
 \code{\link[=plot_compare_selectivity]{plot_compare_selectivity()}} draws survey catchability at length of two

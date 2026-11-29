@@ -23,38 +23,43 @@ plot_compare_residuals(
 )
 }
 \arguments{
-\item{model1}{First model result (reference).}
+\item{model1}{The first fit, from \code{run_acl} or \code{run_alscl} (the
+reference).}
 
-\item{model2}{Second model result (alternative).}
+\item{model2}{The second fit (the alternative).}
 
-\item{data.CatL}{Survey index table used for both fits: a length-bin column
+\item{data.CatL}{Survey index table used for both fits, with a length-bin column
 followed by one column of survey indices per time step.}
 
-\item{model1_name, model2_name}{Character. Labels. Auto-detected if NULL.}
+\item{model1_name, model2_name}{Character. Labels of the two fits; NULL
+takes them from the model types.}
 
-\item{colors}{Character vector of 2 colors, named by model or in model
-order. NULL = use global theme. A vector with fewer than two colors gives
-a warning and the global setting is used.}
+\item{colors}{Character vector of two colors, named by model or in model
+order. NULL uses the global compare_colors setting. A vector with fewer
+than two colors gives a warning, and the global setting is used.}
 
-\item{linetypes}{Character vector of 2 linetypes, with the same rules as
-\code{colors}. NULL = use global theme.}
+\item{linetypes}{Character vector of two line types, with the same rules
+as \code{colors}. NULL uses the global compare_linetypes setting.}
 
-\item{line_size}{Numeric or NULL. Line width; NULL uses the global compare_line_size.}
+\item{line_size}{Numeric or NULL. Line width; NULL uses the global
+compare_line_size setting.}
 
-\item{point_size}{Numeric or NULL. Size of QQ and mean-residual points.
-NULL inherits the comparison point-size override, if set, or global point_size.}
+\item{point_size}{Numeric or NULL. Size of the QQ and mean-residual points.
+NULL inherits the comparison point-size override, if set, or the global
+point_size setting.}
 
-\item{legend_pos}{Character. Legend position. NULL = use global theme (default "bottom").
+\item{legend_pos}{Character or NULL. Legend position; NULL uses the global
+compare_legend_pos setting (default "bottom").
 Letter case does not matter.}
 
 \item{bins}{Integer. Histogram bins. Default 35.}
 
-\item{qq_alpha}{Numeric. QQ point transparency. Default 0.6.}
+\item{qq_alpha}{Numeric. Transparency of the QQ points. Default 0.6.}
 
 \item{errorbar_width}{Numeric or NULL. Error bar cap width in years. NULL
 (default) uses a quarter of the time step.}
 
-\item{...}{The former argument name linewidth, accepted with a warning.}
+\item{...}{The deprecated argument name linewidth, accepted with a warning.}
 
 \item{title}{Character, FALSE or NULL. NULL (default) draws the default
 title, FALSE (or NA or "") draws no title, and a character string is
@@ -62,25 +67,27 @@ drawn as the title. The default titles and the show_title setting are
 described in \code{\link{acl_theme_set}()}.}
 }
 \value{
-A ggplot object (combined 4-panel via patchwork).
+A patchwork object (a ggplot object that combines the four panels).
 }
 \description{
-Four panels of log residuals (log observed survey index minus log fitted
-index): histogram, normal quantile-quantile (QQ) plot, mean residual by time
-step, and absolute residual by length bin.
-A single unified color legend is displayed (default: bottom center).
+Draws four panels of the log residuals of two fits (log observed survey
+index minus log fitted index), a histogram, a normal quantile-quantile (QQ)
+plot, the mean residual by time step and the absolute residual by length
+bin, to compare how well the two fits reproduce the same data. One color
+legend is shown, by default below the panels.
 }
 \details{
-These are in-sample residuals. Known time labels, length labels,
-positive-observation values and missing-data masks must match both fitted
-results. Zeros and NA are excluded as in fitting. Saved fits without
-stored observation metadata remain usable, but their original-data alignment
-cannot be fully verified. Data frames, matrices and tibbles use the same
-numeric conversion as the fitting functions.
-The mean-residual axis retains the full fitted time range, including
-unobserved first or last periods. The line breaks at unobserved periods. Isolated
-observed periods remain visible as points; an SD bar requires at least
-two observed length bins in that period.
+These are in-sample residuals. The time labels, length labels,
+positive observations and missing values that a fit records must match
+both fitted results. Zeros and NA are left out as in fitting. For a saved
+fit that does not store its observations, the alignment with the data
+cannot be fully checked. Data frames, matrices and tibbles are converted
+to numbers as in fitting.
+The mean-residual axis keeps the full fitted time range, including time
+steps without observations at the start or the end, and the line breaks
+at time steps without observations. A time step observed alone stays
+visible as a point, and a standard deviation bar needs at least two
+observed length bins in that time step.
 
 \code{title} is the title of the whole figure. The titles of the
 panels stay when it is removed, because they name the panels.

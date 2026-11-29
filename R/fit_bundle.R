@@ -1,7 +1,11 @@
 # Resolve a data bundle without changing the legacy positional interfaces.
-.acl_bundle_args <- function(x, model, overrides = list()) {
+# fit_args is shared by both models, so a setting of fit_args that only the
+# other model takes (bounds for ACL; t0_lower for ALSCL) is left out with a
+# message, unless `quiet` (NULL: the resolved silent setting) is TRUE.
+.acl_bundle_args <- function(x, model, overrides = list(), quiet = NULL) {
   fun <- if (model == "acl") run_acl else run_alscl
   allowed <- names(formals(fun))
+  other_only <- character()
   validate <- function(value, label, permitted = NULL) {
     if (!is.list(value) || is.data.frame(value) ||
         (length(value) && (is.null(names(value)) || anyNA(names(value)) ||
@@ -41,6 +45,9 @@
         .acl_deprecated_bin_bounds("run_acl")
         shared <- shared[setdiff(names(shared), bounds)]
       }
+      # Settings that only the other model takes are left out (see above).
+      other_only <- setdiff(intersect(names(shared), every_argument), allowed)
+      shared <- shared[setdiff(names(shared), other_only)]
       args <- overlay(args, validate(shared, "x$fit_args", allowed))
     }
     if ("fit_config" %in% names(x)) {
@@ -56,6 +63,11 @@
     stored_names <- names(args)
   }
   args <- overlay(args, validate(overrides, "Overrides", allowed))
+  if (length(other_only) && !isTRUE(quiet %||% args$silent))
+    message(toupper(model), " does not use ", .acl_word_list(other_only), " of x$fit_args, which ",
+            if (length(other_only) > 1L) "are settings" else "is a setting", " of ",
+            if (model == "acl") "ALSCL" else "ACL", " only, so the ", toupper(model), " fit leaves ",
+            if (length(other_only) > 1L) "them" else "it", " out.")
   # Where t0_lower and the parameters list (with log_t0) come from: "call"
   # for the arguments of the call, "stored" for the bundle or a saved recipe.
   # A list resolved earlier keeps its sources (see .acl_t0_sources()).

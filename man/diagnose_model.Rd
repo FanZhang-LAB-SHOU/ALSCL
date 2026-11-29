@@ -10,9 +10,10 @@ diagnose_model(data.CatL, model_result)
 \method{print}{alscl_diagnosis}(x, digits = 4L, ...)
 }
 \arguments{
-\item{data.CatL}{Length labels followed by time columns.}
+\item{data.CatL}{The survey index table that was fitted, with length
+labels followed by time columns.}
 
-\item{model_result}{A fitted model result.}
+\item{model_result}{A fit from \code{run_acl} or \code{run_alscl}.}
 
 \item{x}{A table returned by \code{diagnose_model()}.}
 
@@ -21,14 +22,21 @@ diagnose_model(data.CatL, model_result)
 \item{...}{Not used.}
 }
 \value{
-A data frame with the columns Metric and Value: the fit statistics
+A data frame with the columns Metric and Value, holding the fit statistics
 of \code{\link[=diagnostic_metrics]{diagnostic_metrics()}} followed by the numerical checks. Value is
 numeric; a check that is TRUE or FALSE has the value 1 or 0 and is
 printed as TRUE or FALSE. The table prints with values to 4 significant
-digits and a legend of the fit statistics.
+digits and a legend of the fit statistics. Before it returns,
+diagnose_model() prints the optimizer convergence code, the maximum
+absolute gradient, the Hessian check and the bound check, and for fits
+that store diagnostics the numerical checks, the natural-scale boundary
+check, the refinement status and the numbers of parameters at their
+limit in practice and of plausibility notes.
 }
 \description{
-Diagnose a fitted assessment model
+Prints the numerical checks of a fit and returns a table of statistics of
+the fit to the survey index together with the checks. Use it as the first
+look at a new fit, before the estimates.
 }
 \details{
 The fit statistics compare the observed and the fitted survey
@@ -45,8 +53,8 @@ AIC and BIC, the Akaike and Bayesian information criteria.
 The numerical checks are the optimizer convergence code ("Optimizer
 converged" is TRUE for code 0), the maximum absolute gradient, whether a
 parameter is at a bound of the optimizer and whether the Hessian is
-positive definite, reported separately. A successful
-optimizer code alone does not establish reliable statistical inference.
+positive definite, reported separately. An optimizer code of 0 alone
+does not show that the estimates and their standard errors can be used.
 For fits that store them, the numbers of parameters at their limit in
 practice and of plausibility notes are added; see the Details of
 \code{\link[=run_acl]{run_acl()}} and \code{model_result$diagnostics}.

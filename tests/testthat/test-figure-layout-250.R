@@ -327,11 +327,13 @@ test_that("acl_figure_size() follows the layout and acl_save_plot() saves at 300
     rows <- ceiling(n / ALSCL:::.acl_facet_columns(n))
     expect_true(size[["height"]] / rows > 1.2 && size[["height"]] / rows < 3, info = n)
   }
-  # A fixed width gives the matching height; sizes stay between 3 and 14 inches.
+  # A fixed width gives the matching height. The width is used as given;
+  # the height stays between 3 and 14 inches.
   narrow <- acl_figure_size(plot_catch(fit, type = "CNA"), width = 5)
   expect_equal(narrow[["width"]], 5)
   huge <- acl_figure_size(plot_catch(layout_fixture(ages = 60L), type = "CNA"), width = 40)
-  expect_true(all(huge >= 3 & huge <= 14))
+  expect_equal(huge[["width"]], 40)
+  expect_true(huge[["height"]] >= 3 && huge[["height"]] <= 14)
   # Patchwork figures and square plots.
   observations <- matrix(exp(seq(1, 3, length.out = 60)), 3, 20)
   survey <- list(model_type = "ACL", year = 2000:2019, len_mid = c(10, 20, 30), len_label = c("10", "20", "30"),

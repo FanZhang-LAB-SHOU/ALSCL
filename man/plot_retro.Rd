@@ -33,60 +33,60 @@ plot_retro(
 )
 }
 \arguments{
-\item{retro_result}{A list returned by \code{retro_model()}, \code{retro_acl()}, or \code{retro_alscl()}.}
+\item{retro_result}{A list returned by \code{\link[=retro_model]{retro_model()}}, \code{\link[=retro_acl]{retro_acl()}} or
+\code{\link[=retro_alscl]{retro_alscl()}}.}
 
-\item{rho_digits}{Integer. Decimal places for Mohn's rho. Default is 4.}
+\item{rho_digits}{Integer. Decimal places of Mohn's rho (default 4).}
 
-\item{rho_position}{Character. Position of rho text. Default is "top_right".
+\item{rho_position}{Character. Corner of the panel that holds the rho
+text: "top_right" (default), "top_left", "bottom_right" or "bottom_left".
 Letter case does not matter.}
 
-\item{rho_size}{Numeric. Font size of rho text. Default is 3.5.}
+\item{rho_size}{Numeric. Font size of the rho text (default 3.5).}
 
 \item{line_size}{Numeric or NULL. NULL inherits the global line_size setting
 (1 under the default style, 1.5 under classic). While that setting keeps
-the value of the style, facets of more than
-four panels draw thinner lines.}
+the value of the style, facets of more than four panels draw thinner
+lines.}
 
-\item{point_size}{Numeric or NULL. Point size; NULL inherits the global point_size setting (default 2.5).}
+\item{point_size}{Numeric or NULL. Size of the terminal points; NULL
+inherits the global point_size setting (default 2.5).}
 
-\item{point_shape}{Numeric. Point shape. Default is 21.}
+\item{point_shape}{Numeric. Shape of the terminal points (default 21).}
 
-\item{facet_scales}{Character. Facet scales. Default is "free".
-Letter case does not matter.}
+\item{facet_scales}{Character. Facet scales: "fixed", "free_x", "free_y" or
+"free" (default). Letter case does not matter.}
 
 \item{facet_ncol}{Integer or NULL. Number of columns of panels. NULL chooses
 it from the number of panels, for example 5 columns for 15 panels and 6
 for 23.}
 
-\item{facet_nrow}{Integer or NULL. Number of facet rows.}
+\item{facet_nrow}{Integer or NULL. Number of rows of panels.}
 
 \item{title}{Character, FALSE or NULL. NULL (default) draws the default
 title, FALSE (or NA or "") draws no title, and a character string is
 drawn as the title. The default titles and the show_title setting are
 described in \code{\link{acl_theme_set}()}.}
 
-\item{xlab}{Character or NULL. Custom x-axis label.}
+\item{xlab, ylab}{Character or NULL. Custom axis labels.}
 
-\item{ylab}{Character or NULL. Custom y-axis label.}
+\item{font_family}{Character or NULL. Font family; NULL uses the global
+setting (default "sans").}
 
-\item{font_family}{Character or NULL. Font family.}
+\item{title_size, axis_title_size, axis_text_size, strip_text_size, legend_text_size}{Numeric or NULL. Sizes in pt of the title, the axis titles, the axis
+tick labels, the facet labels and the legend text; NULL uses the global
+settings.}
 
-\item{title_size}{Numeric or NULL. Title size in pt.}
+\item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks, for example
+\code{seq(2000, 2020, by = 5)} on a time axis. NULL inherits the global
+x_breaks setting when at least one of its values lies on this axis;
+otherwise the breaks are chosen automatically.}
 
-\item{axis_title_size}{Numeric or NULL. Axis title size in pt.}
+\item{base_theme}{Character or NULL. Base ggplot2 theme name, for example
+"theme_bw"; NULL uses the global setting. Letter case does not matter.}
 
-\item{axis_text_size}{Numeric or NULL. Axis tick label size in pt.}
-
-\item{strip_text_size}{Numeric or NULL. Facet label size in pt.}
-
-\item{legend_text_size}{Numeric or NULL. Legend text size in pt.}
-
-\item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks.}
-
-\item{base_theme}{Character or NULL. Base ggplot2 theme name.
-Letter case does not matter.}
-
-\item{title_hjust}{Numeric or NULL. Title horizontal alignment.}
+\item{title_hjust}{Numeric or NULL. Horizontal alignment of the title, 0
+for left, 0.5 for centered and 1 for right; NULL uses the global setting.}
 
 \item{palette}{Character or NULL. Palette name ("default", "npg", "aaas",
 "nejm", "lancet", "jama"). NULL inherits the global palette. The colors
@@ -95,31 +95,35 @@ With NULL under the default global palette, the full fit is orange and
 the earlier fits are greys, darkest for the first peel.
 Letter case does not matter.}
 
-\item{colors}{Character vector or NULL. Explicit period colors, ordered by
-descending terminal period or named by terminal period. Overrides palette.
-Names are the numeric terminal periods, for example "2019" or "2019.75".}
+\item{colors}{Character vector or NULL. Colors of the fits, ordered by
+descending terminal time step or named by the numeric terminal time
+step, for example "2019" or "2019.75". They override palette.}
 
-\item{...}{The former argument names facet_col and facet_row, accepted with a warning.}
+\item{...}{The deprecated argument names facet_col and facet_row,
+accepted with a warning.}
 }
 \value{
 A ggplot object.
 }
 \description{
-Generate or re-generate the retrospective plot from stored results.
-This allows changing display options without re-running the computation.
+Draws the estimates of the full fit and of every peel of a retrospective
+analysis, one panel per quantity, with Mohn's rho in each panel. The plot
+is drawn from the stored result, so display options can be changed
+without fitting again.
 }
 \details{
-Each line is one fit and is identified by the terminal period of
-its data. The legend is titled "Terminal year" for annual steps and
-"Terminal period" for shorter steps, where quarterly periods are labelled
-as in "2019 Q4". Default colors follow the retrospective peel, so the fit
-with a given terminal period has the same color whether or not another
-fit returned estimates. A fit that failed the numerical screen is drawn
-with a dashed line and a "Numerical checks" legend is added. A requested
-fit without estimates, for example after a fit error, stays in the legend
-and is marked "(no estimates)". The subtitle names both kinds of fit, and
-each panel states how many requested peels are valid when Mohn's rho is
-withheld.
+Each line is one fit and is identified by the last time step of
+its data. The legend is titled "Terminal year" for annual time steps and
+"Terminal period" for shorter steps, where quarters are labelled as in
+"2019 Q4". Default colors follow the retrospective peel, so the fit with
+a given terminal time step has the same color whether or not another
+fit returned estimates. A fit that failed the numerical checks is drawn
+with a dashed line, and a "Numerical checks" legend is added. A
+requested fit without estimates, for example after a fit error, stays in
+the legend and is marked "(no estimates)". The subtitle names both kinds
+of fit, and each panel states how many requested peels are valid when
+Mohn's rho is withheld.
+
 Each panel leaves room for the rho text above the lines (below them for
 the bottom positions). With colors and palette NULL under the default
 global palette, the full fit is drawn again on top of the earlier fits.

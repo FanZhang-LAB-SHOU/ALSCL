@@ -24,23 +24,26 @@ plot_ridges(
 )
 }
 \arguments{
-\item{model_result}{A list containing the model result, which includes a data frame of Elog_index and logN_at_len, len_mid, and year.}
+\item{model_result}{A fit from \code{\link[=run_acl]{run_acl()}} or \code{\link[=run_alscl]{run_alscl()}}. The plot uses
+the fitted log survey index
+(\code{report$Elog_index}), the stored observations (\code{observations}), the
+length-bin midpoints (\code{len_mid}) and the time steps (\code{year}).}
 
-\item{ridges_alpha}{Numeric. Specifies the transparency of the ridgeline plots. Default is 0.8.}
+\item{ridges_alpha}{Numeric. Transparency of the ridges. Default is 0.8.}
 
-\item{ridges_scale}{One finite positive number or NULL. Multiplier for ridge height. When NULL (default),
-auto-scales so the tallest peak fills ~80\% of inter-year spacing. The
-automatic scale uses the fitted compositions and the observed compositions
-of periods with at least two observed bins. Increase for
-taller ridges, decrease for flatter. Useful when many length bins make proportions
-small (e.g. tuna with 22 bins).}
+\item{ridges_scale}{One finite positive number or NULL. Multiplier of the
+ridge height. NULL (default) scales the ridges so that the tallest peak
+fills about 80\% of the space between years, using the fitted
+compositions and the observed compositions of time steps with at least
+two observed bins. A larger value gives taller ridges and a smaller one
+flatter ridges, which helps when many length bins make the proportions
+small, for example with 22 length bins.}
 
 \item{palette}{Character, character vector or NULL. Fill colors of the
-ridges, ordered by year. NULL (default) follows the global palette: a
+ridges, ordered by year. NULL (default) follows the global palette, which gives a
 gradient from light blue to dark blue under the default palette, the
-same as \code{palette = "default"}, and \code{"viridis"}, as
-in earlier versions, under any other global palette, including that of
-the "classic" style. The names "npg", "aaas", "nejm", "lancet" and
+same as \code{palette = "default"}, and \code{"viridis"} under any
+other global palette, including that of the "classic" style. The names "npg", "aaas", "nejm", "lancet" and
 "jama" give the colors of these palettes. Gradient palette names: \code{"viridis"}, \code{"plasma"},
 \code{"inferno"}, \code{"cividis"}, \code{"turbo"}, \code{"magma"},
 \code{"ocean"}, \code{"sunset"}, \code{"forest"}, \code{"fire"},
@@ -48,62 +51,74 @@ the "classic" style. The names "npg", "aaas", "nejm", "lancet" and
 \code{"PRGn"}, \code{"RdBu"}, \code{"BrBG"}, \code{"rainbow"},
 \code{"terrain"}, \code{"heat"}, \code{"topo"}. All names are matched
 without regard to case, so \code{"Default"} and \code{"rdbu"} work too.
-Or supply a character vector of colors (e.g. \code{c("#0D1B2A","#2E86AB","#72EFDD")})
-which will be interpolated to match the number of years.}
+A character vector of colors, for example
+\code{c("#0D1B2A", "#2E86AB", "#72EFDD")}, is interpolated to the
+number of years.}
 
 \item{title}{Character, FALSE or NULL. NULL (default) draws the default
 title, FALSE (or NA or "") draws no title, and a character string is
 drawn as the title. The default titles and the show_title setting are
 described in \code{\link{acl_theme_set}()}.}
 
-\item{xlab}{Character or NULL. Custom x-axis label. If NULL, uses global theme setting.}
+\item{xlab}{Character or NULL. Custom x-axis label; NULL uses the global
+setting.}
 
-\item{ylab}{Character or NULL. Custom y-axis label. If NULL, uses global theme setting.}
+\item{ylab}{Character or NULL. Custom y-axis label; NULL uses the global
+setting.}
 
-\item{font_family}{Character or NULL. Custom font family. If NULL, uses global theme setting (default "sans").}
+\item{font_family}{Character or NULL. Font family; NULL uses the global
+setting (default "sans").}
 
-\item{title_size}{Numeric or NULL. Plot title size in pt. If NULL, uses global theme (default 14).}
+\item{title_size}{Numeric or NULL. Plot title size in pt; NULL uses the
+global setting (default 14).}
 
-\item{axis_title_size}{Numeric or NULL. Axis title size in pt. If NULL, uses global theme (default 12).}
+\item{axis_title_size}{Numeric or NULL. Axis title size in pt; NULL uses
+the global setting (default 12).}
 
-\item{axis_text_size}{Numeric or NULL. Axis tick label size in pt. If NULL, uses global theme (default 10).}
+\item{axis_text_size}{Numeric or NULL. Axis tick label size in pt; NULL
+uses the global setting (default 10).}
 
-\item{strip_text_size}{Numeric or NULL. Facet label size in pt. If NULL, uses global theme (default 10).}
+\item{strip_text_size}{Numeric or NULL. Facet label size in pt; NULL uses
+the global setting (default 10).}
 
-\item{legend_text_size}{Numeric or NULL. Legend text size in pt. If NULL, uses global theme (default 10).}
+\item{legend_text_size}{Numeric or NULL. Legend text size in pt; NULL uses
+the global setting (default 10).}
 
-\item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks (e.g. \code{seq(1, 20, by = 2)}).
+\item{x_breaks}{Numeric vector or NULL. Custom breaks of the length axis, for example \code{seq(10, 50, by = 10)}.
 NULL inherits the global x_breaks setting when at least one of its values
 lies on this axis; otherwise the breaks are chosen automatically.}
 
-\item{base_theme}{Character or NULL. Base ggplot2 theme name (e.g. "theme_bw"). NULL = global setting.
-Letter case does not matter.}
+\item{base_theme}{Character or NULL. Base ggplot2 theme name, for example
+"theme_bw"; NULL uses the global setting. Letter case does not matter.}
 
-\item{title_hjust}{Numeric or NULL. Title horizontal alignment: 0 = left, 0.5 = center, 1 = right. NULL = global setting.}
+\item{title_hjust}{Numeric or NULL. Horizontal alignment of the title, 0
+for left, 0.5 for centered and 1 for right; NULL uses the global setting.}
 }
 \value{
 A patchwork object holding the observed panel and the fitted panel. Extract
 a panel with \code{p[[1]]} or \code{p[[2]]}.
 }
 \description{
-This function takes the model result as an input and creates two ridgeline plots to
-visualize observed and predicted survey length compositions over time.
-Each time period is normalized to a length composition. Only positive observed
+Draws two ridgeline plots of the survey length compositions of
+a fit over time, one of the observations and one of the fitted values, to
+compare the position and spread of the length distributions.
+Each time step is normalized to a length composition. Only positive observed
 values contribute to the observed composition; missing and zero observations
-remain missing, and a wholly unobserved period has no observed ridge.
+stay missing, and a time step without observations has no observed ridge.
 Missing bins break the observed outline and fill;
 an isolated observed bin is shown as a point at its scaled composition height.
 Both panels use the full model length range and the same vertical range,
-including missing edge bins and wholly unobserved periods. Predicted
-compositions use all length bins. Normalization is stable for large or small
-finite log predictions; nonfinite predicted values are rejected. Stored observations support saved fits without
-a live TMB object; saved fits use the observation mask in the TMB data.
+including missing edge bins and time steps without observations. Predicted
+compositions use all length bins. The normalization works for large and
+small finite log predictions, and nonfinite predicted values are rejected.
+The observations stored in the fit are used, so a saved fit without a TMB
+object can be plotted.
 
-The observed composition of a period is taken over its observed bins and
+The observed composition of a time step is taken over its observed bins and
 the fitted composition over all bins, so the two panels compare the
-position and spread of each distribution, not exact heights. A period with
+position and spread of each distribution, not exact heights. A time step with
 a single observed bin has an observed composition of 1 by construction.
-Under the automatic height scale such a period does not set the scale, and
+Under the automatic height scale such a time step does not set the scale, and
 its point is drawn at the height of the tallest ridge.
 
 The time axis shows whole years for annual fits ("2000") and quarters for

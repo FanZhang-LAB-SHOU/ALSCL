@@ -93,7 +93,7 @@ test_that("log_t0 far below zero is reported as t0 at its lower limit", {
   expect_false(d$natural_boundary)
   expect_identical(d$limit_parameters$parameter, "log_t0")
   expect_equal(d$limit_parameters$natural, exp(-19.9))
-  expect_match(d$issues, "parameter at its limit in practice: log_t0 = -19.9 \\(t0 = t0_lower \\+ 2.28e-09 years\\)")
+  expect_match(d$issues, "parameter at its limit in practice: log_t0 = -19.9 \\(t0 = t0_lower \\+ 2.28 x 10\\^-9 years\\)")
   expect_match(d$advice, "t0_lower = 0", fixed = TRUE)
   expect_match(d$advice, "map = list(log_t0 = factor(NA))", fixed = TRUE)
   expect_match(d$advice, "allow a smaller t0 with t0_lower", fixed = TRUE)
@@ -145,7 +145,7 @@ test_that("a correlation at an end of its range is reported under either correla
   high <- ALSCL:::.acl_fit_diagnostics(ns_synthetic_fit(c(mean_log_R = 5, logit_log_F_y = 15.5)))
   expect_false(high$numerical_ok)
   expect_equal(high$limit_parameters$natural, 1 - stats::plogis(-15.5))
-  expect_match(high$advice, "a correlation of 1 - 1.86e-07, at the upper end of its range (0 to 1)", fixed = TRUE)
+  expect_match(high$advice, "a correlation of 1 - 1.86 x 10^-7, at the upper end of its range (0 to 1)", fixed = TRUE)
   expect_no_match(high$advice, "symmetric", fixed = TRUE)
 
   symmetric <- list(correlation_range = "symmetric")
@@ -153,7 +153,7 @@ test_that("a correlation at an end of its range is reported under either correla
                                                          structure = symmetric))
   expect_false(lowest$numerical_ok)
   expect_equal(lowest$limit_parameters$natural, -1 + 2 * stats::plogis(-15.5))
-  expect_match(lowest$advice, "a correlation of -1 + 3.71e-07, at the lower end of its range (-1 to 1)", fixed = TRUE)
+  expect_match(lowest$advice, "a correlation of -1 + 3.71 x 10^-7, at the lower end of its range (-1 to 1)", fixed = TRUE)
   expect_no_match(lowest$advice, "correlation_range", fixed = TRUE)
   # Zero is inside the symmetric range.
   zero <- ALSCL:::.acl_fit_diagnostics(ns_synthetic_fit(c(mean_log_R = 5, logit_log_R = 0), structure = symmetric))

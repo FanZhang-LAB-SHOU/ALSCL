@@ -7,7 +7,8 @@
 \method{residuals}{alscl_fit}(object, type = c("log", "standardized"), ...)
 }
 \arguments{
-\item{object}{A fitted ACL or ALSCL result, including a portable saved result.}
+\item{object}{A fitted ACL or ALSCL result, including a saved fit read
+with \code{\link[=read_assessment]{read_assessment()}}.}
 
 \item{type}{\code{"log"} returns observed minus fitted log index; \code{"standardized"}
 divides this difference by the fitted observation standard deviation.
@@ -22,13 +23,18 @@ from the likelihood and have NA residuals. Rows are ordered by time, then
 length. The original observations are retained, including zeros.
 }
 \description{
-Extract observation residuals from an assessment fit
+Returns the residuals of the survey index of a fit (observed minus fitted
+log index, raw or divided by the fitted observation standard deviation)
+with the time step and length bin of every observation, as residuals()
+does for other model fits in R. \code{\link[=check_fit]{check_fit()}} and \code{\link[=plot_residuals]{plot_residuals()}} look
+for patterns in them.
 }
 \details{
-These are conditional residuals evaluated at the fitted latent
-effects. Standardizing does not make them independent or provide calibrated
-model tests. Observation SD is on the log scale. A live TMB object is not
-required when observations and reports were retained in the saved result.
+These are conditional residuals, evaluated at the fitted random
+effects. Standardized residuals are not independent and are not a
+calibrated test of the model. The observation standard deviation is on
+the log scale. A saved fit that keeps its observations and report needs
+no TMB object.
 
 Standardized conditional residuals do not have unit standard deviation
 when the model is correct. The fitted random effects absorb part of the

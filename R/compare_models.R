@@ -1,18 +1,25 @@
 utils::globalVariables(c("Model", "Metric", "lower", "upper"))
 
-#' Compare Two Stock Assessment Models (ACL vs ALSCL)
+#' Compare two fits of the same survey data
 #'
-#' Computes a set of comparison metrics between two model results,
-#' including convergence diagnostics, parameter estimates, goodness-of-fit statistics,
-#' time-series correlations, and information criteria.
+#' Compares two fits of the same survey data, for example ACL and ALSCL or
+#' two settings of one model, by their numerical checks, parameter
+#' estimates, fit statistics, the correlations of their time series and
+#' their AIC. It states which fit AIC prefers when both pass the numerical
+#' checks, and prints a comparison report.
 #'
-#' @param model1 A list from \code{run_acl} or \code{run_alscl}. Treated as the reference model.
-#' @param model2 A list from \code{run_acl} or \code{run_alscl}. Treated as the alternative model.
-#' @param data.CatL A data frame with survey catch-at-length data (used for goodness-of-fit).
-#' @param model1_name Character. Label for model1. Default is auto-detected from model_type.
-#' @param model2_name Character. Label for model2. Default is auto-detected from model_type.
+#' @param model1 A fit from \code{run_acl} or \code{run_alscl}, the
+#'   reference model.
+#' @param model2 A fit from \code{run_acl} or \code{run_alscl}, the
+#'   alternative model.
+#' @param data.CatL The survey index table that both models were fitted to,
+#'   used for the fit statistics.
+#' @param model1_name Character. Label of model1; NULL (default) takes it
+#'   from the model type.
+#' @param model2_name Character. Label of model2; NULL (default) takes it
+#'   from the model type.
 #'
-#' @return A list with:
+#' @return Prints a comparison report and returns, invisibly, a list with:
 #' \describe{
 #'   \item{summary}{Data frame with convergence, objective, AIC, BIC, number of parameters.}
 #'   \item{growth}{Data frame with one block of rows per model: Model,
@@ -20,9 +27,8 @@ utils::globalVariables(c("Model", "Metric", "lower", "upper"))
 #'     standard deviation of the observation error of the log survey index),
 #'     Estimate and Meaning. The growth parameters of ACL and ALSCL are not
 #'     placed side by side, because they are different quantities (see
-#'     Details). Until version 2.4.3 the table had one column per model;
-#'     `cmp$growth$ALSCL` and `cmp$growth[["ALSCL"]]` with a model name now
-#'     give an error instead of NULL. Use
+#'     Details). `cmp$growth$ALSCL` and `cmp$growth[["ALSCL"]]` with a model
+#'     name are an error; select the rows of one model with
 #'     `subset(cmp$growth, Model == "ALSCL")`.}
 #'   \item{length_at_age}{Data frame with Age, Basis and one column per model:
 #'     mean length at age, averaged over the time steps. This is the
@@ -31,29 +37,32 @@ utils::globalVariables(c("Model", "Metric", "lower", "upper"))
 #'     catchability of both fits is available and "population" otherwise.
 #'     NULL when neither fit holds the quantities needed (see
 #'     [length_at_age()]).}
-#'   \item{fit_metrics}{Data frame with MSE, RMSE, R-squared, MAPE, etc. for each model.}
+#'   \item{fit_metrics}{Data frame with the fit statistics of
+#'     [diagnostic_metrics()] (MSE, RMSE, R-squared, MAPE and the others) for
+#'     each model.}
 #'   \item{correlation}{Data frame with Pearson correlations and Ratio_Mean,
 #'     the ratio of means (model2/model1), for common population quantities.
 #'     Catch in numbers and catch in weight are compared as relative catch
-#'     (rows "CN (relative)" and "CB (relative)"): only the correlation is
-#'     given and Ratio_Mean is NA (see Details).}
+#'     (rows "CN (relative)" and "CB (relative)"), with the correlation only
+#'     and Ratio_Mean NA (see Details).}
 #'   \item{model1_name,model2_name}{Labels used in the comparison.}
 #'   \item{fit_diagnostics}{Numerical status of each fit, including the raw code,
 #'     gradient, Hessian and natural-scale boundaries.}
-#'   \item{comparison}{Whether data comparability was verified (data_verified) and
-#'     both numerical screens passed (eligible); preferred is NULL when an
-#'     automatic preference is withheld. issues lists unverified data and
-#'     failed numerical screens. delta_aic is the Akaike information criterion
+#'   \item{comparison}{Whether the two fits were shown to use the same data
+#'     (data_verified) and both passed the numerical checks (eligible);
+#'     preferred is NULL when no preference is given. issues lists data that
+#'     could not be checked and fits that failed the numerical checks.
+#'     delta_aic is the Akaike information criterion
 #'     (AIC) of model2 minus that of model1, aic_threshold is the smallest
 #'     absolute difference for which a preference is given (2), and reason
 #'     states why a preference was withheld (NA when one is given).}
 #' }
 #' @details Both fits must use the same positive observations, missing-data mask,
-#'   length labels and time grid as data.CatL. Known mismatches are errors.
-#'   Older results lacking this metadata can still display raw statistics, but
-#'   receive no automatic model preference. The same applies to failed numerical
-#'   screens. Passing the screen does not establish model adequacy; AIC expresses
-#'   relative support among these candidates, not biological validation.
+#'   length labels and time steps as data.CatL, and a known mismatch is an
+#'   error. Results without these records give the statistics but no
+#'   preference, as do fits that fail the numerical checks. Passing the
+#'   checks does not show that a model is adequate, and AIC measures the
+#'   relative support of the two fits, not their biological validity.
 #'   When both fits are eligible, preferred names the model with the lower AIC
 #'   only if the two AIC values differ by at least 2. With a smaller difference
 #'   preferred is NULL, issues is empty and comparison$reason records that the
@@ -80,9 +89,9 @@ utils::globalVariables(c("Model", "Metric", "lower", "upper"))
 #'   Goodness-of-fit measures use the same calculation as
 #'   \code{diagnostic_metrics()}. Undefined R-squared for constant observations
 #'   is NA; nonfinite response-scale predictions at observed cells are errors.
-#'   Data frames, tibbles and matrices follow the same input conversion as
-#'   fitting. Numeric text and factor labels are read as observations, never
-#'   as internal factor-level codes.
+#'   Data frames, tibbles and matrices are converted as in fitting, so
+#'   numbers stored as text or factors are read as their values, not as
+#'   factor codes.
 #'
 #' @examples
 #' \donttest{
@@ -126,7 +135,7 @@ compare_models <- function(model1, model2, data.CatL,
   eligible <- data_check$verified && all(fit_diagnostics$numerical_ok)
   reasons <- data_check$issues
   if (any(!fit_diagnostics$numerical_ok))
-    reasons <- c(reasons, paste("numerical screen failed:",
+    reasons <- c(reasons, paste("numerical checks failed:",
       paste(fit_diagnostics$Model[!fit_diagnostics$numerical_ok], collapse = ", ")))
   if (!eligible) warning("Automatic model preference withheld: ",
     paste(reasons, collapse = "; "), ". Inspect fit_diagnostics and raw statistics.", call. = FALSE)
@@ -310,7 +319,7 @@ compare_models <- function(model1, model2, data.CatL,
   reason <- NA_character_
   if (!eligible || !is.finite(delta_aic)) {
     reason <- if (!eligible)
-      "data not verified or a fit failed the numerical screen; see issues" else
+      "data not verified or a fit failed the numerical checks; see issues" else
       "AIC difference unavailable"
     verdict <- "automatic preference withheld; inspect diagnostics"
   } else if (abs(delta_aic) < aic_threshold) {

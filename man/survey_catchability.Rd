@@ -58,7 +58,7 @@ Survey catchability is an input of ACL and ALSCL. The models do
 not estimate it. With survey data alone its level cannot be estimated,
 because the survey index gives relative numbers only (Cook 2013). A
 decline of catchability with length cannot be estimated from the survey
-index either, because it is confounded with mortality (Cook 2013): fewer
+index either, because it is confounded with mortality (Cook 2013). Fewer
 large fish in the survey can mean that they died or that the gear does
 not catch them. In the same way, a selectivity that declines at older
 ages and the natural mortality rate cannot both be estimated
@@ -73,21 +73,21 @@ change with it.
 when it reaches zero in double precision at the largest lengths; set a
 small \code{minimum} in that case. For a survey catchability that changes
 over time, for example after a change of survey gear, compute one vector
-per period and bind the vectors into a matrix with one column per time
-step (see the examples).
+for each gear and bind the vectors into a matrix with one column per
+time step (see the examples).
 }
 \examples{
 mid <- YTF_example$fit_args$len_mid
 # The logistic curve of the example settings (sel_L50 = 15, sel_L95 = 20)
 round(survey_catchability(mid, "logistic", L50 = 15, L95 = 20), 3)
 
-# A dome: the same ascending curve and a descending curve that starts to
-# decline near 34 cm, is halfway at 42 cm and levels off at 0.2
+# A dome with the same ascending curve and a descending curve that starts
+# to decline near 34 cm, is halfway at 42 cm and levels off at 0.2
 dome <- survey_catchability(mid, "dome", L50 = 15, L95 = 20,
                             L50_desc = 42, L95_desc = 34, minimum = 0.2)
 round(dome, 3)
 
-# Survey catchability by time step: the logistic curve in the first 15
+# Survey catchability by time step, with the logistic curve in the first 15
 # years and the dome in the last 5 years of the example data
 logistic <- survey_catchability(mid, "logistic", L50 = 15, L95 = 20)
 by_time <- cbind(matrix(logistic, length(mid), 15), matrix(dome, length(mid), 5))

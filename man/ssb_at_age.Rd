@@ -7,8 +7,8 @@
 ssb_at_age(fit, maturity, weight = NULL)
 }
 \arguments{
-\item{fit}{A fitted ACL or ALSCL result, including a saved assessment read
-with \code{\link[=read_assessment]{read_assessment()}}.}
+\item{fit}{A fitted ACL or ALSCL result, including a saved fit read with
+\code{\link[=read_assessment]{read_assessment()}}.}
 
 \item{maturity}{Proportion mature at age, between 0 and 1. A numeric vector
 with one value per age class of the fit, in the order of \code{fit$age} (the
@@ -23,12 +23,13 @@ biomass at age is then numbers at age multiplied by these weights.}
 \value{
 A data frame with one row per time step: year (as in \code{fit$year}),
 SSB (from maturity at age), SSB_model (the SSB of the model, from
-maturity at length) and numerical_ok (the numerical screen of the fit).
+maturity at length) and numerical_ok (the verdict of the numerical
+checks of the fit).
 }
 \description{
-Spawning stock biomass (SSB) by time step, calculated as the sum over age
+Computes spawning stock biomass (SSB) by time step as the sum over age
 classes of biomass at age multiplied by the proportion mature at age. ACL
-and ALSCL calculate SSB from the proportion mature at length. This function
+and ALSCL calculate SSB from the proportion mature at length; this function
 gives the SSB that corresponds to a maturity ogive by age, such as the one
 used in an age-based assessment of the same stock.
 }
@@ -64,7 +65,7 @@ not the level.
 fit <- run_acl(YTF_example, silent = TRUE)
 
 # An assumed maturity ogive by age: half of the fish mature at the fourth
-# age class, all fish from the sixth
+# age class, all fish from the fifth
 ogive <- pmin(1, pmax(0, (seq_along(fit$age) - 3) / 2))
 ssb <- ssb_at_age(fit, maturity = ogive)
 head(ssb)

@@ -1,27 +1,31 @@
-#' Create Parameter Bounds for ACL or ALSCL Models
+#' Create starting values and bounds for ACL or ALSCL fits
 #'
-#' Generate initial values and lower and upper bounds for an ACL or ALSCL
-#' fit. Select a built-in species preset and override individual values to
-#' match the biological assumptions and units of the assessment.
+#' Returns complete lists of starting values and lower and upper bounds of
+#' the scalar parameters of ACL or ALSCL, on the optimizer scale, for no
+#' preset or a species preset. Change the entries you have information about
+#' to match the biology and units of the assessment, and pass the lists to
+#' [run_acl()] or [run_alscl()].
 #'
 #' @param model_type Character. Either \code{"acl"} or \code{"alscl"}.
 #'   Determines which TMB model parameter names and defaults to use.
 #'   Letter case does not matter.
 #' @param species Character or NULL. Optional species preset:
-#'   \code{"flatfish"} (M7 yellowtail flounder-like, annual, Linf=60),
-#'   \code{"tuna"} (M6 tuna-like, quarterly, Linf=152), or
-#'   \code{"krill"} (Antarctic krill-like, Linf=60-90).
-#'   When NULL (default), generic wide-range defaults are used.
+#'   \code{"flatfish"} (the annual operating model of a flatfish like
+#'   yellowtail flounder, Linf 60), \code{"tuna"} (the quarterly tuna
+#'   operating model, Linf 152), or \code{"krill"} (Antarctic krill-like,
+#'   Linf 60 to 90).
+#'   When NULL (default), generic defaults are used.
 #'   Each preset supplies initial values and bounds; inspect these before
 #'   fitting a different stock. See Details.
 #'   Letter case does not matter.
-#' @param parameters A list of custom initial values (default NULL = use all defaults).
-#'   Only the parameters you specify will be overridden; all others keep their
-#'   default (or species-preset) values.
-#' @param parameters.L A list of custom lower bounds (default NULL).
-#' @param parameters.U A list of custom upper bounds (default NULL).
-#' @param bounds Character. \code{"default"} keeps the bounds of earlier
-#'   versions. \code{"wide"} gives ACL the bounds that ALSCL has for five
+#' @param parameters A named list of starting values that replace the
+#'   defaults (or those of the preset); NULL (default) keeps all of them.
+#' @param parameters.L A named list of lower bounds that replace the
+#'   defaults; NULL (default) keeps them.
+#' @param parameters.U A named list of upper bounds that replace the
+#'   defaults; NULL (default) keeps them.
+#' @param bounds Character. \code{"default"} gives the default bounds.
+#'   \code{"wide"} gives ACL the bounds that ALSCL has for five
 #'   parameters; see Details. It has no effect for \code{model_type = "alscl"}.
 #'   Entries of \code{parameters.L} and \code{parameters.U} replace the bounds
 #'   of either choice.
@@ -32,26 +36,29 @@
 #'   names matching the corresponding TMB model template.
 #'
 #' @details
-#' \strong{Species presets:}
+#' ## Species presets
 #'
-#' A species preset returns the initial values and bounds listed below.
-#' These are starting configurations; convergence depends on the data, model
-#' assumptions and optimization, and must be checked for the fitted assessment.
+#' A species preset returns the starting values and bounds listed below.
+#' They come from simulation operating models and are not settings checked
+#' for a stock; whether a fit converges depends on the data, the model
+#' assumptions and the optimizer, and must be checked for each fit.
 #'
 #' \tabular{lllllll}{
 #'   \strong{Preset}  \tab \strong{Linf} \tab \strong{vbk} \tab \strong{nage} \tab \strong{M} \tab \strong{growth_step} \tab \strong{Notes} \cr
-#'   flatfish \tab 60  \tab 0.2  \tab 15 \tab 0.2 \tab 1    \tab M7 operating model \cr
-#'   tuna     \tab 152 \tab 0.38 \tab 20 \tab 0.2 \tab 0.25 \tab M6 operating model, quarterly \cr
-#'   krill    \tab 90/60 \tab 0.3 \tab 5/7 \tab 0.3/0 \tab 1 \tab Starting Linf=90 (ACL) or 60 (ALSCL) \cr
+#'   flatfish \tab 60  \tab 0.2  \tab 15 \tab 0.2 \tab 1    \tab annual flatfish operating model \cr
+#'   tuna     \tab 152 \tab 0.38 \tab 20 \tab 0.2 \tab 0.25 \tab quarterly tuna operating model \cr
+#'   krill    \tab 90/60 \tab 0.3 \tab 5/7 \tab 0.3/0 \tab 1 \tab starting Linf 90 (ACL) or 60 (ALSCL) \cr
 #' }
 #'
-#' The nage, M and growth_step columns describe the source assessment workflows,
-#' not arguments changed by this helper. Presets return only parameter starts
-#' and bounds; supply biology separately to run_acl() or run_alscl(). The krill
-#' ACL start is Linf=90, but Linf remains free unless an explicit
-#' map = list(log_Linf = factor(NA)) fixes it. No preset creates a map.
+#' The nage, M and growth_step columns describe the workflows that the
+#' presets come from; this function does not set them. Presets return only
+#' starting values and bounds, so supply the biology to run_acl() or
+#' run_alscl(). The krill ACL start of Linf is 90, and Linf is estimated
+#' unless \code{map = list(log_Linf = factor(NA))} fixes it. No preset
+#' creates a map. The list printed by \code{create_parameters("acl",
+#' species = "?")} names the flatfish and tuna operating models M7 and M6.
 #'
-#' \strong{Parameter naming differences between ACL and ALSCL:}
+#' ## Parameter names in ACL and ALSCL
 #'
 #' \tabular{lll}{
 #'   \strong{Concept}            \tab \strong{ACL name}     \tab \strong{ALSCL name} \cr
@@ -63,21 +70,22 @@
 #'   Observation error SD        \tab log_std_index         \tab log_sigma_index \cr
 #' }
 #'
-#' ALSCL has one additional parameter: \code{log_cv_grow} (CV of growth
-#' increment controlling the transition matrix G variability).
+#' ALSCL has one more parameter, \code{log_cv_grow}, the logarithm of the
+#' coefficient of variation of the growth increment, which sets the spread
+#' of the growth transition matrix.
 #'
-#' \strong{Wide bounds for ACL:}
+#' ## Wide bounds for ACL
 #'
 #' Without a species preset, the default upper bounds of ACL are lower than
 #' those of ALSCL for five parameters, and ACL fits to other stocks than the
 #' yellowtail flounder example often stop at them. \code{bounds = "wide"}
-#' gives ACL the ALSCL bounds of these parameters (natural scale; rates are
-#' per model time step, k is per year):
+#' gives ACL the ALSCL bounds of these parameters, listed below on the
+#' natural scale (rates per time step, k per year).
 #'
 #' \tabular{llll}{
 #'   \strong{Parameter} \tab \strong{Quantity} \tab \strong{Default bounds} \tab \strong{Wide bounds} \cr
 #'   log_init_Z     \tab initial total mortality rate \tab 0.01 to 1 \tab 0.01 to 10 \cr
-#'   mean_log_F     \tab mean fishing mortality rate \tab 0.01 to 1 \tab 0.01 to 2 \cr
+#'   mean_log_F     \tab median fishing mortality rate \tab 0.01 to 1 \tab 0.01 to 2 \cr
 #'   log_std_log_N0 \tab standard deviation of the initial numbers at age (log scale) \tab 0 to 1 \tab 0 to 10 \cr
 #'   log_std_log_R  \tab standard deviation of recruitment (log scale) \tab 0.01 to 1 \tab 0.01 to 10 \cr
 #'   log_vbk        \tab von Bertalanffy growth rate k \tab 0.1 to 1 \tab 0.05 to 2 \cr
@@ -87,16 +95,18 @@
 #' equal, so \code{bounds} changes nothing. Starting values are not changed.
 #'
 #' @examples
-#' # Generic ACL defaults (wide bounds, suitable for exploration)
+#' # Generic ACL starts with the default bounds, which are narrower than
+#' # those of ALSCL for five parameters (see Details)
 #' p <- create_parameters("acl")
 #'
-#' # Flatfish preset -- ready to use for M7-like species
+#' # Flatfish preset, the starts and bounds of the flatfish operating model;
+#' # check them before fitting another stock
 #' p <- create_parameters("acl", species = "flatfish")
 #'
-#' # Tuna preset for ALSCL -- quarterly dynamics
+#' # Tuna preset for ALSCL, for quarterly dynamics
 #' p <- create_parameters("alscl", species = "tuna")
 #'
-#' # Krill ACL preset with custom Linf override
+#' # Krill ACL preset with another starting value of Linf
 #' p <- create_parameters("acl", species = "krill",
 #'   parameters = list(log_Linf = log(85)))
 #'
@@ -606,7 +616,6 @@ create_parameters <- function(model_type = c("acl", "alscl"),
 
 
 #' @rdname create_parameters
-#' @usage create_parameters_alscl(species, parameters, parameters.L, parameters.U)
 #' @details \code{create_parameters_alscl()} is a convenience wrapper that calls
 #'   \code{create_parameters("alscl", ...)}.
 #' @export

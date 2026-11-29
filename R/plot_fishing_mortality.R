@@ -1,29 +1,30 @@
 #' @title Plot the fishing mortality rate from an ACL or ALSCL model
 #'
-#' @description This function takes the output from \code{run_acl} or \code{run_alscl}
-#' and plots the fishing mortality rate (F) over time steps, ages, or length-bin
-#' midpoints using ggplot2. F is an instantaneous rate per model time step:
-#' per year for annual fits and per quarter for quarterly fits. The default
-#' y-axis label states this time basis.
-#' For ACL models, F is at the age level (A x Y).
-#' For ALSCL models, F is at the length level (FL: L x Y) and
-#' F at age (FA) is the negative log of the proportion
-#' surviving within each age class over the time step, minus natural mortality.
-#' Without intervals the plot shows every age, including the plus group, and
-#' every period. With \code{se = TRUE} it shows the ages before the plus group
-#' and the periods before the last, for which the model reports standard
-#' errors. F in the last period is predicted by the F process and is not
-#' informed by observations.
+#' @description Plots the estimated fishing mortality rate (F) of a fit over
+#' time steps, ages or length-bin midpoints, with optional confidence
+#' intervals. F is an instantaneous rate per time step, per year for annual
+#' fits and per quarter for quarterly fits, and the default y-axis label
+#' states this time basis. ACL estimates F by age and time step. ALSCL
+#' estimates F by length bin and time step (FL), and its F at age (FA) is the
+#' negative log of the proportion of an age class that survives the time
+#' step, minus natural mortality.
+#' For ALSCL F at age (\code{type = "age"}), the plot without intervals shows
+#' every age, including the plus group, and every time step; with
+#' \code{se = TRUE} it shows the ages before the plus group and the time
+#' steps before the last, for which the model reports standard errors. Other
+#' plots of F, among them every plot of an ACL fit, show the same groups and
+#' time steps with and without intervals. F in the last time step is
+#' predicted by the F process and is not informed by observations.
 #'
-#' @param model_result A list obtained from \code{run_acl} or \code{run_alscl}.
+#' @param model_result A list from \code{run_acl} or \code{run_alscl}.
 #' @param line_size Numeric or NULL. NULL inherits the global line_size setting
 #'   (1 under the default style, 1.5 under classic). While that setting keeps
 #'   the value of the style, facets of more than
 #'   four panels draw thinner lines.
 #' @param line_color Character or NULL. NULL inherits the global F_color
 #'   setting, or line_color when that is NULL.
-#' @param line_type Character. The type of the line. Default is "solid".
-#' @param se Logical. Whether to plot confidence intervals. Default is FALSE.
+#' @param line_type Character. Line type. Default is "solid".
+#' @param se Logical. Draw 95% confidence intervals. Default FALSE.
 #' @param se_color Character or NULL. Color of the interval. NULL takes the
 #'   color of the line, or the global se_color when it was set to a color
 #'   other than the band color of the palette.
@@ -37,44 +38,54 @@
 #'   stays above zero (an estimate of exactly zero keeps the Wald upper bound
 #'   with the lower bound at zero). \code{"wald"} is \code{estimate +/- 1.96 * SE} and can
 #'   fall below zero. NULL inherits the global \code{interval} setting (default
-#'   "lognormal"). Point estimates are the same for both. An estimate that is
-#'   not positive, which can occur for ALSCL F at age because it is derived as
-#'   total mortality minus natural mortality, keeps the Wald bounds.
+#'   "lognormal"). Point estimates are the same for both. A negative estimate,
+#'   which can occur for ALSCL F at age because it is derived as total
+#'   mortality minus natural mortality, keeps the Wald bounds.
 #'   Letter case does not matter.
 #' @param facet_ncol Integer or NULL. Number of columns of panels. NULL chooses
 #'   it from the number of panels, for example 5 columns for 15 panels and 6
 #'   for 23.
-#' @param facet_scales Character. Scales for facet_wrap. Default is "free".
-#'   Letter case does not matter.
+#' @param facet_scales Character. Facet scales: "fixed", "free_x", "free_y" or
+#'   "free" (default). Letter case does not matter.
 #' @param type Character. Which dimension of F runs along the x axis: "year"
-#'   (one panel per age or length group), "age" (one panel per time step) or
-#'   "length" (ALSCL only: one panel per time step with the numeric length-bin
-#'   midpoints in \code{model_result$len_mid} on the x axis; for ACL a legacy
-#'   alias for "age", with a warning). Default is "year". Time-step panels are
+#'   (one panel per age class or length bin), "age" (one panel per time step)
+#'   or "length" (for ALSCL one panel per time step, with the length-bin
+#'   midpoints of \code{model_result$len_mid} on the x axis; for ACL an old
+#'   name of "age", accepted with a warning). Default is "year". Time-step panels are
 #'   labelled "Year 2000", or "2000 Q2" for quarterly fits.
 #'   Letter case does not matter.
-#' @param return_data Logical. Whether to return data alongside the plot. Default is FALSE.
-#' @param x_breaks Numeric vector or NULL. Custom x-axis breaks. NULL inherits
-#'   the global x_breaks setting when at least one of its values lies on this
-#'   axis; otherwise the breaks are chosen automatically. Expansion follows
-#'   global x_expand.
+#' @param return_data Logical. TRUE returns the plotted data with the plot.
+#'   Default FALSE.
+#' @param x_breaks Numeric vector or NULL. Custom x-axis breaks, for example
+#'   \code{seq(2000, 2020, by = 5)} on a time axis. NULL inherits the global
+#'   x_breaks setting when at least one of its values lies on this axis;
+#'   otherwise the breaks are chosen automatically. The expansion of the axis
+#'   follows the global x_expand setting.
 #' @param title Character, FALSE or NULL. NULL (default) draws the default
 #'   title, FALSE (or NA or "") draws no title, and a character string is
 #'   drawn as the title. The default titles and the show_title setting are
 #'   described in \code{\link{acl_theme_set}()}.
 #' @param xlab Character or NULL. Custom x-axis label; NULL inherits the global
-#'   year, age or length label. Results saved without age metadata are plotted
-#'   against group positions, and their uncustomized age axis is labelled Age bin.
+#'   year, age or length label. Results saved without the ages are plotted
+#'   against group positions, and their age axis is labelled "Age bin" unless
+#'   a label is set.
 #' @param ylab Character or NULL. Custom y-axis label; NULL inherits global ylab$F.
 #'   The default label gains the time basis of the fit, for example
 #'   "Fishing mortality rate (per year)".
-#' @param font_family Character or NULL. Custom font family. If NULL, uses global theme setting (default "sans").
-#' @param title_size Numeric or NULL. Plot title size in pt. If NULL, uses global theme (default 14).
-#' @param axis_title_size Numeric or NULL. Axis title size in pt. If NULL, uses global theme (default 12).
-#' @param axis_text_size Numeric or NULL. Axis tick label size in pt. If NULL, uses global theme (default 10).
-#' @param strip_text_size Numeric or NULL. Facet label size in pt. If NULL, uses global theme (default 10).
-#' @param legend_text_size Numeric or NULL. Legend text size in pt. If NULL, uses global theme (default 10).
-#' @param title_hjust Numeric or NULL. Title horizontal alignment: 0 = left, 0.5 = center, 1 = right. NULL = global setting.
+#' @param font_family Character or NULL. Font family; NULL uses the global
+#'   setting (default "sans").
+#' @param title_size Numeric or NULL. Plot title size in pt; NULL uses the
+#'   global setting (default 14).
+#' @param axis_title_size Numeric or NULL. Axis title size in pt; NULL uses
+#'   the global setting (default 12).
+#' @param axis_text_size Numeric or NULL. Axis tick label size in pt; NULL
+#'   uses the global setting (default 10).
+#' @param strip_text_size Numeric or NULL. Facet label size in pt; NULL uses
+#'   the global setting (default 10).
+#' @param legend_text_size Numeric or NULL. Legend text size in pt; NULL uses
+#'   the global setting (default 10).
+#' @param title_hjust Numeric or NULL. Horizontal alignment of the title, 0
+#'   for left, 0.5 for centered and 1 for right; NULL uses the global setting.
 #' @param base_theme A ggplot2 theme object, a supported theme name such as
 #'   "bw" or "theme_bw", or NULL to use the global theme. Non-grid layout
 #'   settings in theme objects are retained; typography follows the global
@@ -99,10 +110,11 @@
 #' @details With the global y_zero setting (TRUE under the default style) the
 #'   y axis of every panel starts at zero.
 #' @return A ggplot object, or a list with plot and data if return_data = TRUE.
-#' @details Matrix positions are matched to fitted time and group metadata;
-#'   optional matrix dimnames do not replace these coordinates. Intervals require
-#'   one finite estimate and finite nonnegative standard error per plotted cell.
-#'   Use se = FALSE for saved fits without a complete uncertainty table.
+#' @details Matrix positions are matched to the time steps and groups of the
+#'   fit; row and column names of the matrices do not replace these
+#'   coordinates. Intervals need one finite estimate and one finite
+#'   nonnegative standard error per plotted cell, so use se = FALSE for a
+#'   saved fit without a complete table of standard errors.
 #'
 #' @examples
 #' \donttest{

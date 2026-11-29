@@ -7,12 +7,12 @@
 simulation_to_tables(sm, pa = NULL, first_year = NULL)
 }
 \arguments{
-\item{sm}{A simulated replicate: the list returned by \code{sim_data()} or
+\item{sm}{A simulated replicate, the list returned by \code{sim_data()} or
 the \code{sim.data} object loaded from a \code{sim_rep<id>} file.}
 
 \item{pa}{Optional parameter list from \code{\link{initialize_params}} that
 generated the replicate. It supplies \code{len_mid}, \code{growth_step}
-and \code{first.year} for older replicates that do not record them.
+and \code{first.year} for replicates that do not record them.
 Length-bin midpoints in \code{pa} must match those recorded in \code{sm}.}
 
 \item{first_year}{Optional first observation year. It replaces the years
@@ -25,7 +25,7 @@ at length). Each has a \code{LengthBin} column followed by one column per
 model time step. The rows are labelled with the length midpoints only.
 To fit the tables, also pass the interior borders of the length bins,
 \code{len_border = sm$len_border}, and the midpoints, as
-\code{\link{sim_model}} does: without them the borders are placed
+\code{\link{sim_model}} does. Without them the borders are placed
 halfway between midpoints, which differs from the simulated bins when
 the bins have unequal widths (for example the krill preset).
 }

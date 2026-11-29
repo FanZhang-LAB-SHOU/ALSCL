@@ -2,7 +2,7 @@
 % Please edit documentation in R/initialize_params.R
 \name{initialize_params}
 \alias{initialize_params}
-\title{Initialize Parameters for the Fish Population Simulation}
+\title{Initialize the parameters of the population simulation}
 \usage{
 initialize_params(
   nyear = NULL,
@@ -49,18 +49,19 @@ initialize_params(
 \item{first.year}{Numeric. First year of the observation window (default 2020).
 Fractional years are allowed for subannual observations.}
 
-\item{nage}{Integer. Number of age classes including plus-group (default 15).}
+\item{nage}{Integer. Number of age classes including the plus group
+(default 15).}
 
-\item{M}{Numeric. Natural mortality per model time step (default 0.2).}
+\item{M}{Numeric. Natural mortality rate per time step (default 0.2).}
 
-\item{init_Z}{Numeric. Total mortality per model time step used to construct
-the initial age distribution (default 0.5).}
+\item{init_Z}{Numeric. Total mortality rate per time step that sets the
+initial age distribution (default 0.5).}
 
 \item{vbk}{Numeric. Von Bertalanffy k per year (default 0.2).}
 
 \item{Linf}{Numeric. Asymptotic length (default 60).}
 
-\item{t0}{Numeric. Von Bertalanffy t0 (default 1/60).}
+\item{t0}{Numeric. Von Bertalanffy t0 in years (default 1/60).}
 
 \item{len_mid}{Numeric vector. Finite, positive, increasing midpoints of
 length bins. Each midpoint must lie strictly inside its bin.}
@@ -73,14 +74,16 @@ to -Inf and Inf so that the outer bins absorb the distribution tails.}
 
 \item{b}{Numeric. Length-weight exponent (default 3).}
 
-\item{mat_L50}{Numeric. Length at 50 pct maturity (default 35).}
+\item{mat_L50}{Numeric. Length at 50 percent maturity (default 35).}
 
 \item{mat_L95}{Numeric. Length at 95 percent maturity (default 40), distinct
 from mat_L50. An increasing maturity curve uses mat_L95 > mat_L50.}
 
-\item{cv_L}{Numeric. CV of length-at-age (default 0.2).}
+\item{cv_L}{Numeric. Coefficient of variation of length at age (default
+0.2).}
 
-\item{cv_inc}{Numeric. CV of growth increment (default 0.2).}
+\item{cv_inc}{Numeric. Coefficient of variation of the growth increment
+(default 0.2).}
 
 \item{std_logR}{Numeric. Innovation SD of AR(1) log-recruitment deviations
 (default 0.3); the stationary marginal SD is
@@ -96,7 +99,8 @@ one independent deviation (Equation 11 of Zhang and Cadigan 2022).}
 
 \item{beta}{Numeric. Beverton-Holt beta (default 10).}
 
-\item{std_SN}{Numeric. Survey observation error SD (default 0.2).}
+\item{std_SN}{Numeric. Standard deviation of the survey observation error
+on the log scale (default 0.2).}
 
 \item{q_surv_L50}{Numeric. Length at 50 percent survey catchability (default 15).}
 
@@ -104,35 +108,46 @@ one independent deviation (Equation 11 of Zhang and Cadigan 2022).}
 
 \item{R_init}{Numeric. Initial recruitment (default 500).}
 
-\item{F_mean}{Numeric. Baseline fishing mortality per model time step
+\item{F_mean}{Numeric. Median fishing mortality rate per time step
 (default 0.3). The simulator multiplies this value by exponentiated
-zero-mean AR(1) log deviations and then by fishing selectivity. It is the
-median of the pre-selectivity F process, not its arithmetic mean.}
+zero-mean AR(1) log deviations and then by fishing selectivity, so it is
+the median of the F process before selectivity, not its arithmetic mean.}
 
 \item{F_ar}{Numeric. AR(1) coefficient for log-F deviations (default 0.75).}
 
 \item{F_sd}{Numeric. Innovation SD of AR(1) log-F deviations (default 0.2).
 Their stationary marginal SD is F_sd / sqrt(1 - F_ar^2).}
 
-\item{R_ar}{Numeric. AR1 coefficient for recruitment deviations (default 0.1).}
+\item{R_ar}{Numeric. AR(1) coefficient of the recruitment deviations
+(default 0.1).}
 
 \item{species}{Character or NULL. Species preset name, one of
 \code{"flatfish"}, \code{"tuna"}, \code{"krill"}, or \code{"?"} to list
 presets. NULL (default) uses generic defaults equivalent to flatfish.
-Letter case does not matter.}
+Letter case does not matter. Every other argument defaults to NULL,
+which takes the value of the selected preset; the values in parentheses
+below are those of the flatfish preset, which other presets change (the
+tuna preset, for example, has alpha 15000, beta 150, nage 20 and
+growth_step 0.25).}
 
-\item{growth_step}{Time step in years; defaults to the species preset.}
+\item{growth_step}{Time step in years. NULL takes it from the species
+preset (1, or 0.25 for tuna); without a preset, a rec.age below 1 is
+used as the time step.}
 
-\item{burn_in}{Simulation years discarded before returning observations;
-must be an exact multiple of \code{growth_step} and smaller than \code{nyear}.}
+\item{burn_in}{Simulation years discarded before returning observations
+(default 80; 95 in the tuna preset); must be an exact multiple of
+\code{growth_step} and smaller than \code{nyear}.}
 
-\item{observation_error}{Independent lognormal errors per length and time cell,
-or shared_time for an explicitly misspecified, perfectly correlated scenario.
+\item{observation_error}{\code{"independent"} (default) draws an
+independent lognormal error for each length bin and time step.
+\code{"shared_time"} draws one error per time step, shared by all
+length bins, for a deliberately misspecified scenario with perfectly
+correlated errors.
 Letter case does not matter.}
 
 \item{random_numbers}{How \code{sim_data()} draws the random numbers of a
 replicate. \code{"sequential"} (default) draws all processes from one
-stream, as in earlier versions; changing a setting of one process (for
+stream, so changing a setting of one process (for
 example the recruitment correlation) then also changes the draws of F,
 the initial numbers and the survey errors. \code{"by_process"} gives
 recruitment, F, initial numbers and survey errors separate streams with
@@ -142,43 +157,45 @@ different data for the same replicate ID.
 Letter case does not matter.}
 }
 \value{
-A list containing all initialized parameters and derived variables
-(ages, years, etc.), ready to pass to \code{sim_cal()}.
+A list with all parameters and the derived variables (ages,
+years and others), to pass to \code{sim_cal()}.
 }
 \description{
-Initializes all biological, fishing, and survey parameters needed for the
-population simulation via \code{sim_cal()} and \code{sim_data()}. Users can
-select a built-in species preset (\code{"flatfish"}, \code{"tuna"}, or
-\code{"krill"}) as starting configurations, then supply the biological and
-process assumptions for the intended simulation.
+Returns the list of biological, fishing and survey parameters that
+\code{sim_cal()} and \code{sim_data()} use to simulate a population and
+its survey. Start from a species preset (\code{"flatfish"},
+\code{"tuna"} or \code{"krill"}) and supply the biological and process
+assumptions of the intended simulation.
 }
 \details{
-The full simulator's F_mean is a process baseline. In contrast,
-\code{\link[=simulate_example_data]{simulate_example_data()}} rescales its F trajectory so that mean_F is the
-arithmetic mean over the returned years. The names are retained for
-compatibility; the two quantities have different definitions.
+F_mean of this simulator is the median of the F process, whereas
+\code{\link[=simulate_example_data]{simulate_example_data()}} rescales its F trajectory so that its mean_F is
+the arithmetic mean over the returned years; the two arguments have
+similar names but different definitions.
 
-Species presets and their key parameters:
+The species presets and their main parameters are listed below. The
+list printed by \code{initialize_params(species = "?")} names the
+flatfish and tuna operating models M7 and M6.
 \itemize{
-\item flatfish: nage=15, Linf=60, vbk=0.2, M=0.2, annual (M7 model)
-\item tuna: nage=20, Linf=152, vbk=0.38, M=0.2, quarterly (M6 model)
-\item krill: nage=5, Linf=60, vbk=0.3, M=0.3, annual
+\item flatfish: nage 15, Linf 60, vbk 0.2, M 0.2, annual time steps
+\item tuna: nage 20, Linf 152, vbk 0.38, M 0.2, quarterly time steps
+\item krill: nage 5, Linf 60, vbk 0.3, M 0.3, annual time steps
 }
 }
 \examples{
 # List available presets
 initialize_params(species = "?")
 
-# M7 flatfish (same as default)
+# The flatfish preset, the same as the default
 params <- initialize_params(species = "flatfish")
 
-# M6 tuna with quarterly time steps
+# The tuna preset, with quarterly time steps
 params <- initialize_params(species = "tuna")
 
-# Krill with custom M
+# The krill preset with another M
 params <- initialize_params(species = "krill", M = 0.4)
 
-# Fully custom (no preset)
+# No preset
 params <- initialize_params(nage = 10, Linf = 80, vbk = 0.15)
 
 }

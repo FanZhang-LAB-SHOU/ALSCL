@@ -30,7 +30,24 @@
   # Stock Synthesis manual; quoted in the note on cv_len.
   growth_cv_reference = c(0.10, 0.25))
 
-.acl_check_number <- function(x) vapply(x, function(v) format(signif(v, 3)), character(1), USE.NAMES = FALSE)
+.acl_check_number <- function(x) .acl_sentence_number(x, 3L)
+
+# Numbers stated in a sentence of a message: `digits` significant digits in
+# decimal form, or in the form 4.7 x 10^-6 where R would print E notation
+# (4.7e-06). ASCII, so that every locale prints it. Printed tables keep R's
+# usual formatting.
+.acl_sentence_number <- function(x, digits = 3L) vapply(x, function(v) {
+  if (!is.numeric(v) || is.na(v) || !is.finite(v) || v == 0) return(format(v))
+  text <- format(signif(v, digits))
+  if (!grepl("e", text, fixed = TRUE)) return(text)
+  exponent <- floor(log10(abs(v)))
+  mantissa <- signif(v / 10^exponent, digits)
+  if (abs(mantissa) >= 10) {
+    mantissa <- mantissa / 10
+    exponent <- exponent + 1
+  }
+  paste0(format(mantissa), " x 10^", exponent)
+}, character(1), USE.NAMES = FALSE)
 
 # Parameters at their limit in practice. `flagged` names parameters that the
 # natural-scale boundary check has already found; they are listed as well, so
@@ -293,8 +310,8 @@
   in_batch <- isTRUE(.acl_notes$depth > 0L)
   if (in_batch && isTRUE(.acl_notes$q_age_start)) return(invisible(FALSE))
   if (in_batch) .acl_notes$q_age_start <- TRUE
-  message("The default start of mean_log_R was changed by -log(survey_q_age[1]) = ", format(signif(shift, 4)),
-          " (survey_q_age[1] = ", format(signif(q_age[1L], 4)), "), because the survey sees only that fraction ",
+  message("The default start of mean_log_R was changed by -log(survey_q_age[1]) = ", .acl_sentence_number(shift, 4L),
+          " (survey_q_age[1] = ", .acl_sentence_number(q_age[1L], 4L), "), because the survey sees only that fraction ",
           "of the recruits. To use another start, supply it as parameters$mean_log_R.")
   invisible(TRUE)
 }
@@ -323,7 +340,7 @@
   if (in_batch && isTRUE(.acl_notes$symmetric_start)) return(invisible(FALSE))
   if (in_batch) .acl_notes$symmetric_start <- TRUE
   read <- vapply(names(values), function(nm)
-    paste0(nm, " = ", format(signif(values[[nm]], 4)), " is a correlation of ",
+    paste0(nm, " = ", .acl_sentence_number(values[[nm]], 4L), " is a correlation of ",
            format(round(2 * stats::plogis(values[[nm]]) - 1, 3)), " (",
            format(round(stats::plogis(values[[nm]]), 3)), " under the default range)"), character(1))
   message("With correlation_range = \"symmetric\" a supplied start x of a correlation parameter means the ",
@@ -364,7 +381,7 @@
   in_batch <- isTRUE(.acl_notes$depth > 0L)
   if (in_batch && isTRUE(.acl_notes$t0_lower_start)) return(invisible(FALSE))
   if (in_batch) .acl_notes$t0_lower_start <- TRUE
-  number <- function(x) format(signif(x, 4))
+  number <- function(x) .acl_sentence_number(x, 4L)
   lower <- start[["t0_lower"]]; x <- start[["log_t0"]]
   if (is.na(x)) {
     message("With t0_lower = ", number(lower), " the default start of log_t0 means t0 = t0_lower + 1/60 = ",
