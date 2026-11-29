@@ -27,6 +27,7 @@
 
 - The function reference, its notes on the website and the articles use one name for each object (numerical checks, time step, saved fit, length bin, input bundle), state what the functions do directly, leave version history to this changelog, and write numbers as decimals or in the form 3 × 10⁻⁹.
 - The help pages were read with the writing skill as well. Each page has a description of what the function is for, `run_alscl()`, `run_acl()`, `retro_acl()` and `retro_alscl()` are shorter and link to the articles for the long rules, version history is no longer in the help pages, and the help uses the same names as the documentation.
+- The installation page says that on R 4.1 the package S7 0.2.2 must be installed before ALSCL, because ggplot2 needs S7 and S7 1.0.0 needs R 4.2. The R 4.1 jobs of CI install that version.
 
 ### 2.5.3 · 简体中文
 
@@ -57,6 +58,7 @@
 
 - 函数参考、网站上的函数说明和各篇教程对每个对象只用一个名称（数值检查、时间步、保存的拟合结果、体长组、输入列表），直接说明函数做什么，版本变化只写在更新日志中，数字写成小数或 3 × 10⁻⁹ 的形式。
 - 帮助页也按写作规范重读。每个帮助页都有说明函数用途的描述；`run_alscl()`、`run_acl()`、`retro_acl()` 和 `retro_alscl()` 更短，较长的规则链接到相应教程；帮助页不再写版本历史；帮助页与文档使用相同的名称。
+- 安装页说明：在 R 4.1 上需要先安装 S7 0.2.2 再安装 ALSCL，因为 ggplot2 需要 S7，而 S7 1.0.0 需要 R 4.2。CI 的 R 4.1 作业安装这个版本。
 
 # ALSCL 2.5.2
 

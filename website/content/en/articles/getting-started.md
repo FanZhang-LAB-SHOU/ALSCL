@@ -53,6 +53,8 @@ Everything on this website works from an installed package. Only examples that c
 
 To read Excel files on R 4.1, install readxl 1.4.5; the [data preparation example](data-preparation.html#import) selects that version automatically. CSV input needs no extra package.
 
+On R 4.1, install the package S7 0.2.2 before ALSCL with `remotes::install_version("S7", "0.2.2")`. ggplot2 needs S7, and the current version of S7 needs R 4.2.
+
 <h2 id="load">3. Load the package and the example data</h2>
 
 ```r

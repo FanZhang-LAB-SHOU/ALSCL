@@ -45,15 +45,17 @@ jobs:
           # all dependencies, pak also resolves suggested packages of the
           # dependencies (Hmisc for ggplot2 4.0.0), which need R 4.2.
           # readxl 1.4.5 supports R >= 3.6 and keeps the Excel tests active.
+          # ggplot2 imports S7 without a version, and S7 1.0.0 needs R 4.2, so
+          # these jobs install S7 0.2.2, the last version for R 4.1.
           - os: ubuntu-latest
             r: '4.1'
             deptypes: '"hard"'
-            extra: 'any::rcmdcheck, any::testthat, any::withr, any::pkgload, any::jsonlite, readxl@1.4.5, TMB=?source'
+            extra: 'any::rcmdcheck, any::testthat, any::withr, any::pkgload, any::jsonlite, readxl@1.4.5, S7@0.2.2, TMB=?source'
           - os: ubuntu-latest
             r: '4.1.0'
             deps: minimum
             deptypes: '"hard"'
-            extra: 'any::rcmdcheck, any::testthat, any::withr, any::pkgload, any::jsonlite, readxl@1.4.5, TMB=?source'
+            extra: 'any::rcmdcheck, any::testthat, any::withr, any::pkgload, any::jsonlite, readxl@1.4.5, S7@0.2.2, TMB=?source'
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes

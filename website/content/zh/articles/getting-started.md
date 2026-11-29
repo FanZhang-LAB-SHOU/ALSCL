@@ -53,6 +53,8 @@ remotes::install_github("FanZhang-LAB-SHOU/ALSCL", upgrade = "never")
 
 在 R 4.1 上读取 Excel 文件时，安装 readxl 1.4.5；[数据准备示例](data-preparation.html#import)会自动选择该版本。读取 CSV 不需要额外的软件包。
 
+在 R 4.1 上，先用 `remotes::install_version("S7", "0.2.2")` 安装 S7 0.2.2，再安装 ALSCL。ggplot2 需要 S7，而 S7 的当前版本需要 R 4.2。
+
 <h2 id="load">3. 加载软件包和示例数据</h2>
 
 ```r

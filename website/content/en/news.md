@@ -27,6 +27,7 @@
 
 - The function reference, its notes on the website and the articles use one name for each object (numerical checks, time step, saved fit, length bin, input bundle), state what the functions do directly, leave version history to this changelog, and write numbers as decimals or in the form 3 × 10⁻⁹.
 - The help pages were read with the writing skill as well. Each page has a description of what the function is for, `run_alscl()`, `run_acl()`, `retro_acl()` and `retro_alscl()` are shorter and link to the articles for the long rules, version history is no longer in the help pages, and the help uses the same names as the documentation.
+- The installation page says that on R 4.1 the package S7 0.2.2 must be installed before ALSCL, because ggplot2 needs S7 and S7 1.0.0 needs R 4.2. The R 4.1 jobs of CI install that version.
 
 ## ALSCL 2.5.2
 
