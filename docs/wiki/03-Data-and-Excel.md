@@ -4,7 +4,7 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/02-Theory) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/04-Built-in-YTF)
 
-**ALSCL 2.5.3 · 简体中文 / English**
+**ALSCL 2.5.4 · 简体中文 / English**
 
 本页把你的调查观测整理成 `run_acl(x)` 和 `run_alscl(x)` 可以接受的输入列表 `x`，并在第一次拟合前检查它。你需要已安装的软件包（[安装 ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)）、按年或按季度的体长别调查尾数、体长别平均体重和成熟比例，以及第 4 步列出的本种群生物学数值。
 
@@ -31,7 +31,7 @@ Both models read three tables with the same layout: the survey index table `data
 | 工作表名 / Sheet names | 必须是 `data.CatL`、`data.wgt` 和 `data.mat`（或三个同名的 CSV 文件） / Exactly `data.CatL`, `data.wgt` and `data.mat` (or three CSV files with these names) |
 | A1 单元格 / Cell A1 | `LengthBin`；表头上方不要有标题行 / `LengthBin`; no title rows above the header |
 | A 列 / Column A | 每行一个体长组；示例用中点 6、8、...、50 cm / One length bin per row; the example uses the midpoints 6, 8, ..., 50 cm |
-| 第 1 行 / Row 1 | 递增的数值时间标签：年度为 2000、2001、...；季度为 2000、2000.25、2000.5、... / Increasing numeric time labels: 2000, 2001, ... for years; 2000, 2000.25, 2000.5, ... for quarters |
+| 第 1 行 / Row 1 | 递增的数值时间标签：年度为 2000、2001、...；季度为 2000、2000.25、2000.5、...。存为数字或文本，不要存为日期 / Increasing numeric time labels: 2000, 2001, ... for years; 2000, 2000.25, 2000.5, ... for quarters. Store them as numbers or text, not as dates |
 | 其他单元格 / Other cells | 每个体长组和时间步一个数字；表格内不放其他内容 / One number per bin and time step; nothing else inside the grid |
 | 三张表 / All three tables | 体长组、时间标签和顺序完全相同 / Identical bins, time labels and order |
 
@@ -203,9 +203,9 @@ tables <- read_survey_csv("my_data")
 str(tables)
 ```
 
-`str(tables)` 应显示三张行列数相同的数据框，每张表第一列是体长标签。提示“nonnumeric cell in time column 2003”说明表格里有文本；“must match data.CatL length labels and time columns”说明某张表的行或列与其他表不同。单元格含 `#DIV/0!` 或 `#N/A` 这样的 Excel 错误值时，`read_survey_excel()` 也会停止，并指出工作表和单元格；只有空单元格和 `NA` 表示缺失。修改文件后重新读取。
+`str(tables)` 应显示三张行列数相同的数据框，每张表第一列是体长标签。表格无法读取时，提示信息会指出表、体长组或行，涉及单元格时还会给出时间步和单元格的值。例如 `Not a number in length bin 14, time step 2002: "1,234.5"` 说明表格里有文本；“must match data.CatL length labels and time columns”说明某张表的行或列与其他表不同。单元格含 `#DIV/0!` 或 `#N/A` 这样的 Excel 错误值时，`read_survey_excel()` 也会停止，并指出工作表和单元格；只有空单元格和 `NA` 表示缺失。工作表的标题行含日期时它同样会停止，因为 Excel 把日期存为天数（2000 年 1 月 1 日为 36526）。请把时间标签输入为数字，例如 2000 或 2000.25，并把这些单元格的格式设为数字或文本。`read_survey_csv()` 会去掉表格下方的空行和右侧的空列（表格旁的单元格带有格式时，电子表格程序会写出这样的行和列），但表格内部的空行仍是错误。修改文件后重新读取。
 
-`str(tables)` should show three data frames with the same number of rows and columns, the first column of each being the length labels. A message such as "nonnumeric cell in time column 2003" points to a text entry in the grid; "must match data.CatL length labels and time columns" means the rows or columns of one table differ from the others. `read_survey_excel()` also stops when a cell holds an Excel error value such as `#DIV/0!` or `#N/A`, and names the sheet and the cells; only blank cells and `NA` denote missing values. Fix the file and read it again.
+`str(tables)` should show three data frames with the same number of rows and columns, the first column of each being the length labels. When a table cannot be read, the message names the table and the length bin or row, and for a cell also the time step and the value. For example, `Not a number in length bin 14, time step 2002: "1,234.5"` points to a text entry in the grid, and "must match data.CatL length labels and time columns" means that the rows or columns of one table differ from the others. `read_survey_excel()` also stops when a cell holds an Excel error value such as `#DIV/0!` or `#N/A`, and names the sheet and the cells; only blank cells and `NA` denote missing values. It stops as well when the header row of a sheet holds dates, which Excel stores as day numbers (36526 for 1 January 2000). Enter the time labels as numbers, for example 2000 or 2000.25, and format these cells as numbers or text. `read_survey_csv()` drops empty rows below a table and empty columns to its right, which a spreadsheet program writes when cells next to the table carry formatting, but an empty row inside a table is an error. Fix the file and read it again.
 
 <a id="data-preparation-import-details"></a>
 

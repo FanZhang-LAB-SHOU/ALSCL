@@ -1,3 +1,67 @@
+# ALSCL 2.5.4
+
+### Statistics and comparisons
+
+- `compare_models()` gives no preference when the two fits differ in the maps of the process deviations (`dev_log_R`, `dev_log_F`, `dev_log_N0`), in M, in survey catchability at length (`survey_q`, or `sel_L50` and `sel_L95`) or in `survey_q_age`, or when a fit has no stored recipe. The objective keeps the density of the complete arrays of process deviations whatever the map, and the survey index does not inform M or survey catchability, so AIC cannot choose between such fits. AIC and BIC are still reported, `eligible` is `FALSE`, `issues` names the difference and the printed verdict says so, for example `Delta AIC = 6.83 (no preference: the fits differ in M, which AIC cannot compare; see comparison$issues)`. ACL and ALSCL fitted with their default settings are compared as before.
+- `compare_models()$fit_metrics` holds the values at full precision, where 2.5.3 rounded them to four decimals, so that a small statistic such as an MSE of 8.4 × 10⁻⁶ no longer reads 0. Only the printed table is rounded, to four significant digits, and a line under it defines `SD_log_resid`, the sample standard deviation of the log residuals about their mean.
+- The numerical checks fail a fit in which `log_cv_len` or `log_cv_grow` is below -9, a coefficient of variation at its limit in practice. `issues`, `limit_parameters` and `advice` name the parameter, and the advice is to fix it with `map`.
+- The legend printed by `diagnose_model()` also defines Explained Variance Score and Max Error.
+
+### Plots
+
+- Catch and fishing mortality in the predicted time steps (the last time step, and every time step from the last one with a survey observation on) are drawn differently from the estimates. `plot_catch()`, `plot_fishing_mortality()` and `plot_relative_catch()` draw them with dashed lines and open points, as a dashed line in a panel of one time step, or as light bars with a dashed outline, and `plot_compare_ts()` and `plot_compare_F_ts()` with dotted lines and open points, because the two models already differ by line type. A caption says so, and the data returned with `return_data = TRUE` mark these time steps in the column `extrapolated`. The estimated and the predicted parts are separate layers, so code that reads `p$layers[[1]]` sees only the estimated part.
+- Default facet layouts never have more rows than columns unless `facet_ncol` or `facet_nrow` is given. For example, 21 panels take 6 columns and 4 rows, where 2.5.3 took 3 columns and 7 rows, and 33 panels take 6 columns and 6 rows instead of 3 and 11.
+- A global `x_breaks` (`acl_theme_set(x_breaks = )`) is used on a time axis when at least one break lies on it, as before, on an age or length axis only when the breaks on the axis span at least half of it, and never on an axis of values such as the SSB axis of `plot_SSB_Rec()`. Year breaks therefore no longer label an SSB axis, and age breaks such as 1, 3, 5 no longer label a length axis from 5 to 49.
+- `plot_residuals(resid_cap = )` caps only the points and lines drawn, and the trend lines are fitted to the residuals as they are. With `return_data = TRUE`, `residual` holds the residuals, where 2.5.3 returned the capped values, and the new column `residual_drawn` holds the values drawn. A panel without observations gets the x range of the other panels.
+- Age axes label the first and the last fitted age, as time axes label the first and the last year, with a regular step between them and unlabelled ticks at the other fitted ages. This applies to F at age, `plot_VB()`, the growth panel of `plot_compare_growth()`, `plot_natural_mortality()` for M by age and `plot_survey_catchability(type = "age")`. F at age in the gallery is labelled 1, 5, 10 and 15+, where 2.5.3 gave 3, 7, 11 and 15+.
+- The heat map of `check_fit()` and the box plots of `plot_compare_residuals()` label the open-ended first and last length bins of interval labels as in `<20` and `>55`, as the other plots do.
+
+### Reading data
+
+- `read_survey_excel()` stops with a message that names the sheet when its header row holds dates, which Excel stores as day numbers. 2.5.3 returned time labels such as "36526".
+- `read_survey_csv()` drops empty rows below a table and empty columns to its right, which a spreadsheet program writes when cells next to the table carry formatting, so such files read as the workbook does. An empty row inside a table is still an error.
+- The messages of `read_survey_csv()`, `read_survey_excel()` and `prepare_alscl_data()` name the table, the length bin or row and, for a cell, the time step and the value, as in `data.CatL must hold numbers (NA marks a missing value). Not a number in length bin 14, time step 2002: "1,234.5".` The messages about weights and maturity, which `run_acl()`, `run_alscl()` and `check_alscl_data()` share, list up to three such cells. Empty or repeated column names and missing or repeated length labels are named with their column or row. Scripts that match the old messages need the new words.
+- The message of `project_model()` for future M of one time step reads "a matrix with 15 rows (one per age class) and one column".
+
+### Help pages and documentation
+
+- The help of `residuals()` and `check_fit()` replaces the range 0.91 to 0.96, which no script reproduced. In 47 refits to data simulated from fits of ACL and ALSCL to `YTF_example`, with the settings of the package examples, the standard deviation of the standardized conditional residuals was below one in every case (0.94 to 0.98).
+- The help of `diagnostic_metrics()` and `diagnose_model()` names every returned row, gives the formulas of AIC and BIC and says that the statistics are on the original scale, with the fitted median `exp(Elog_index)`, so that the largest observations weigh most. The function reference no longer lists `SD_log_resid` among their rows, because only `compare_models()$fit_metrics` has it.
+- The help of `run_acl()` says that the numerical checks use the gradient, the Hessian and the bounds, not the raw optimizer code, which is reported separately. The help of `summarize_simulations()` defines its columns `bias`, `relative_bias`, `rmse` and `coverage`, and that of `self_test()` says that its bias, the median relative error, is not the column `bias` of `summarize_simulations()`.
+- The articles, the function reference and the plot gallery describe these changes, and the gallery figures of catch, fishing mortality and growth are redrawn.
+
+### 2.5.4 · 简体中文
+
+#### 统计量与模型比较
+
+- 两次拟合的过程偏差 map（`dev_log_R`、`dev_log_F`、`dev_log_N0`）、M、体长别调查可捕性（`survey_q`，或 `sel_L50` 和 `sel_L95`）或 `survey_q_age` 不同，或某次拟合没有保存 recipe 时，`compare_models()` 不给出优选。无论 map 如何，目标函数都保留完整过程偏差数组的密度，而调查指数不提供 M 和调查可捕性的信息，所以 AIC 不能在这样的拟合之间做选择。这时 AIC 和 BIC 照常报告，`eligible` 为 `FALSE`，`issues` 指出不同之处，打印的结论也说明这一点，例如 `Delta AIC = 6.83 (no preference: the fits differ in M, which AIC cannot compare; see comparison$issues)`。用默认设置拟合的 ACL 和 ALSCL 仍照常比较。
+- `compare_models()$fit_metrics` 以完整精度保存数值（2.5.3 保留 4 位小数），所以像 8.4 × 10⁻⁶ 这样很小的 MSE 不再显示为 0。只有打印的表保留 4 位有效数字，表下一行说明 `SD_log_resid` 是对数残差相对其均值的样本标准差。
+- `log_cv_len` 或 `log_cv_grow` 低于 -9 时，变异系数处于实际界限，数值检查判拟合不通过。`issues`、`limit_parameters` 和 `advice` 指出该参数，建议用 `map` 把它固定。
+- `diagnose_model()` 打印的说明也解释 Explained Variance Score 和 Max Error。
+
+#### 绘图
+
+- 预测时间步（最后一个时间步，以及从最后一个有调查观测的时间步起的每个时间步）的渔获量和捕捞死亡率与估计值画法不同。`plot_catch()`、`plot_fishing_mortality()` 和 `plot_relative_catch()` 把它们画成虚线和空心点，在一个时间步的面板中画成虚线，或画成颜色较浅、轮廓为虚线的柱；`plot_compare_ts()` 和 `plot_compare_F_ts()` 中两个模型已用线型区分，所以画成点线和空心点。图注说明这一点，`return_data = TRUE` 返回的数据在 `extrapolated` 列中标出这些时间步。估计部分和预测部分是不同的图层，所以读取 `p$layers[[1]]` 的代码只得到估计部分。
+- 没有给出 `facet_ncol` 或 `facet_nrow` 时，默认分面布局的行数不会多于列数。例如 21 个面板排成 6 列 4 行（2.5.3 为 3 列 7 行），33 个面板排成 6 列 6 行（原为 3 列 11 行）。
+- 全局 `x_breaks`（`acl_theme_set(x_breaks = )`）在时间轴上与以前一样，至少一个刻度落在轴上时使用；在年龄轴和体长轴上，只有落在轴上的刻度至少跨越轴长一半时才使用；从不用于数值轴，例如 `plot_SSB_Rec()` 的产卵生物量轴。因此年份刻度不再标在产卵生物量轴上，1、3、5 这样的年龄刻度也不再标在 5 到 49 的体长轴上。
+- `plot_residuals(resid_cap = )` 只截断画出的点和线，趋势线按原始残差拟合。`return_data = TRUE` 时 `residual` 为残差（2.5.3 返回截断后的值），新增的 `residual_drawn` 列为画出的值。没有观测的面板采用其他面板的横轴范围。
+- 年龄轴与时间轴标出第一年和最后一年一样，标出第一个和最后一个拟合年龄，两者之间按固定间隔标注，其余拟合年龄只画不带标签的刻度。这适用于年龄别 F、`plot_VB()`、`plot_compare_growth()` 的生长面板、按年龄的 M 的 `plot_natural_mortality()` 和 `plot_survey_catchability(type = "age")`。图谱中年龄别 F 的标签为 1、5、10 和 15+，2.5.3 为 3、7、11 和 15+。
+- 体长标签为区间时，`check_fit()` 的热图和 `plot_compare_residuals()` 的箱线图把开口的第一个和最后一个体长组标为 `<20` 和 `>55` 这样的形式，与其他图相同。
+
+#### 读取数据
+
+- 工作表的标题行含日期时，`read_survey_excel()` 报错停止，并指出工作表；Excel 把日期存为天数，2.5.3 会返回 "36526" 这样的时间标签。
+- `read_survey_csv()` 去掉表格下方的空行和右侧的空列（表格旁的单元格带有格式时，电子表格程序会写出这样的行和列），所以这样的文件与工作簿读法相同。表格内部的空行仍是错误。
+- `read_survey_csv()`、`read_survey_excel()` 和 `prepare_alscl_data()` 的提示信息指出表、体长组或行，涉及单元格时还给出时间步和值，例如 `data.CatL must hold numbers (NA marks a missing value). Not a number in length bin 14, time step 2002: "1,234.5".`。`run_acl()`、`run_alscl()` 和 `check_alscl_data()` 共用的体重和成熟比例提示最多列出三个这样的单元格。空白或重复的列名、缺失或重复的体长标签都会指出所在的列或行。按旧信息文字匹配的脚本需要改用新的写法。
+- `project_model()` 在未来只有一个时间步时关于 M 的提示改为 "a matrix with 15 rows (one per age class) and one column"。
+
+#### 帮助页与文档
+
+- `residuals()` 和 `check_fit()` 的帮助不再给出没有脚本能重现的范围 0.91 到 0.96。从 ACL 和 ALSCL 对 `YTF_example` 的拟合模拟数据，再按包内示例的设置重新拟合，47 次重新拟合中标准化条件残差的标准差都小于 1（0.94 到 0.98）。
+- `diagnostic_metrics()` 和 `diagnose_model()` 的帮助列出返回的每一行，给出 AIC 和 BIC 的公式，并说明这些统计量在原尺度上计算，拟合值为中位数 `exp(Elog_index)`，所以最大的观测权重最大。函数参考不再把 `SD_log_resid` 列为这两个函数的行，因为只有 `compare_models()$fit_metrics` 含有它。
+- `run_acl()` 的帮助说明数值检查使用梯度、Hessian 和边界，不使用单独报告的优化器原始代码。`summarize_simulations()` 的帮助定义 `bias`、`relative_bias`、`rmse` 和 `coverage` 列；`self_test()` 的帮助说明它的偏差（中位相对误差）不是 `summarize_simulations()` 的 `bias` 列。
+- 教程、函数参考和绘图图谱按这些变化更新，图谱中渔获量、捕捞死亡率和生长的图已重新绘制。
+
 # ALSCL 2.5.3
 
 ### Fixes found in a full review of the code
