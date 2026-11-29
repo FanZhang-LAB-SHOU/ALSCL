@@ -2,7 +2,7 @@
 
 [安装软件包](getting-started.html)之后，你已经有了输入列表 `x`（存放 `YTF_example` 三张表和各项设置的列表）和拟合好的 ACL 模型 `a`。本页说明拟合结果包含什么、怎样判断它可用、怎样读估计值，以及第二个模型 ALSCL 与它有何不同。请在同一个 R 会话中按步骤运行；后面的页面会继续使用 `x`、`a` 和 `b`。
 
-`YTF_example` 是模拟数据：23 个体长组、20 个年份，由一个已知的种群生成。它保存的设置固定了生长参数和部分过程参数，因此你看到的不确定性区间是在这些固定值之下得到的。先用它熟悉流程，再为自己的种群选择假设。
+`YTF_example` 是模拟数据，23 个体长组、20 个年份的数据由一个已知的种群生成。它保存的设置固定了生长参数和部分过程参数，因此你看到的不确定性区间是在这些固定值之下得到的。先用它熟悉流程，再为自己的种群选择假设。
 
 <h2 id="fit">1. 拟合两个模型</h2>
 
@@ -30,7 +30,7 @@ a$diagnostics$plausibility$note
 
 解释估计值之前先读数值检查。`diagnose_model()` 打印优化器原始收敛码（0 表示正常结束）、最大绝对梯度、Hessian 和协方差状态，以及参数边界检查。`Numerical checks` 与 `a$diagnostics$numerical_ok` 相同，要求梯度小于 0.001、Hessian 和协方差矩阵正定，没有标记出的参数边界问题，也没有实际上已到极限的参数。这些检查不包括优化器原始收敛码和强参数相关；须在 `a$diagnostics$issues` 中另行检查。通过这些检查后仍需评估拟合，不能据此确认唯一解或全局最优解。
 
-参数“实际上已到极限”，是指它在优化器尺度上走得很远，自然尺度上的值已等于极限值，但并没有碰到优化器的边界，例如方差被估计为零，相关系数落在取值范围的端点，或者 ALSCL 的生长参数 `t0` 等于下限 `t0_lower`。这时 `a$diagnostics$advice` 给出处理建议，其中也会指出 ACL 可以放宽的边界。`a$diagnostics$plausibility$note` 存放合理性提示：估计值通过了数值检查但数值不合理，例如估计的初始总死亡率低于自然死亡率。这些提示不改变检查结论。`diagnose_model()` 以 `Parameters at their limit in practice` 和 `Plausibility notes` 两行打印这类参数和提示的个数。本例两者都是 0，`numerical_ok` 为 `TRUE`，代码块最后三行都打印 `character(0)`，表示没有问题提示、处理建议和合理性提示。每项检查的说明见[判断拟合是否可用](diagnostics.html#numerical)。
+参数“实际上已到极限”，是指它在优化器尺度上走得很远，自然尺度上的值已等于极限值，但并没有碰到优化器的边界，例如方差被估计为零，相关系数落在取值范围的端点，或者 ALSCL 的生长参数 `t0` 等于下限 `t0_lower`。这时 `a$diagnostics$advice` 给出处理建议，其中也会指出 ACL 可以放宽的边界。`a$diagnostics$plausibility$note` 存放合理性提示，针对通过了数值检查但数值不合理的估计值，例如估计的初始总死亡率低于自然死亡率。这些提示不改变检查结论。`diagnose_model()` 以 `Parameters at their limit in practice` 和 `Plausibility notes` 两行打印这类参数和提示的个数。本例两者都是 0，`numerical_ok` 为 `TRUE`，代码块最后三行都打印 `character(0)`，表示没有问题提示、处理建议和合理性提示。每项检查的说明见[判断拟合是否可用](diagnostics.html#numerical)。
 
 | 未通过的检查 | 可能原因 | 可以尝试 |
 |---|---|---|
@@ -59,7 +59,7 @@ plot_SSB(a, se = TRUE)
 
 区间只来自被估计参数的标准误；`x$fit_config` 中固定的值不贡献不确定性。表格背后的原始数组在 `a$report` 中（例如 `a$report$SSB`），`a$sd_info` 记录标准误的计算方式。
 
-拟合只用到调查指数，所以 `F` 和 `CN` 的水平取决于你给定的自然死亡率和调查可捕性：指数提供的是总死亡率的信息，F 等于总死亡率减去 `M`。与其他评估比较时，比较趋势和总死亡率；报告 F 的水平时，同时说明这些输入（[模型原理](model-theory.html#survey)）。
+拟合只用到调查指数，所以 `F` 和 `CN` 的水平取决于你给定的自然死亡率和调查可捕性。指数提供的是总死亡率的信息，F 等于总死亡率减去 `M`。与其他评估比较时，比较趋势和总死亡率；报告 F 的水平时，同时说明这些输入（[模型原理](model-theory.html#survey)）。
 
 <h2 id="fit-to-data">4. 检查对观测的拟合</h2>
 
@@ -115,7 +115,7 @@ summary(a_dome)
 
 也可以把每张表和每项设置作为单独参数传入，如 `do.call(run_acl, args)`；两种写法使用同一套拟合代码。只包含三张表和 `rec.age`、`nage`、`M`、`sel_L50`、`sel_L95` 的扁平命名列表同样可以作为输入列表。
 
-`survey_q` 代替 logistic 曲线，与 `sel_L50` 或 `sel_L95` 同时给出会报错。输入列表里存有这两项，所以第二个调用把它们都设为 `NULL`。`summary(a_dome)` 在数值检查下方显示一行 `Fixed inputs: survey catchability at length supplied as survey_q`。凡是用了按年龄或按体长的自然死亡率、`survey_q` 或 `survey_q_age` 的拟合，`summary()` 都显示这一行，读输出的人由此知道估计结果依赖哪些假定。这里的穹顶形曲线只用来演示参数的用法：示例数据是按 logistic 曲线生成的。这些输入的说明见[准备调查数据](data-preparation.html#mortality-catchability)。
+`survey_q` 代替 logistic 曲线，与 `sel_L50` 或 `sel_L95` 同时给出会报错。输入列表里存有这两项，所以第二个调用把它们都设为 `NULL`。`summary(a_dome)` 在数值检查下方显示一行 `Fixed inputs: survey catchability at length supplied as survey_q`。凡是用了按年龄或按体长的自然死亡率、`survey_q` 或 `survey_q_age` 的拟合，`summary()` 都显示这一行。这里的穹顶形曲线只用来演示参数的用法，因为示例数据是按 logistic 曲线生成的。这些输入的说明见[准备调查数据](data-preparation.html#mortality-catchability)。
 
 <h2 id="data-provenance">内置数据说明</h2>
 
@@ -125,7 +125,7 @@ summary(a_dome)
 | `YTF` | 原有的 26 项生物参数列表，不含调查表 |
 | `example_data` | 三张 ALSCL 数据表（9 个体长组，2001-2021），来源未核实，只用于试运行函数 |
 
-`YTF_example` 由 ALSCL 2.0.0 的模拟器生成（种子 4，预热 80 年，保留 20 年，调查对数 SD 0.1），不是论文的实测数据。它的 `fit_config` 把两个模型对数 F 偏差的标准差都固定在 0.302。这是生成数据的 AR(1) 过程的边际标准差 `F_sd / sqrt(1 - F_ar^2)`，其中 `F_sd` = 0.2，`F_ar` = 0.75。[生成脚本](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/data-raw/YTF_example.R)会用当前安装的模拟器运行同一组设置，并记录版本。复现本说明书中的数值时，请读取包内随附的数据。
+`YTF_example` 由 ALSCL 2.0.0 的模拟器生成（种子 4，预热 80 年，保留 20 年，调查对数 SD 0.1），不是 Zhang 和 Cadigan (2022) 的实测数据。它的 `fit_config` 把两个模型对数 F 偏差的标准差都固定在 0.302。这是生成数据的 AR(1) 过程的边际标准差 `F_sd / sqrt(1 - F_ar^2)`，其中 `F_sd` = 0.2，`F_ar` = 0.75。[生成脚本](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/data-raw/YTF_example.R)会用当前安装的模拟器运行同一组设置，并记录版本。复现本说明书中的数值时，请读取包内随附的数据。
 
 <h2 id="next">下一步</h2>
 

@@ -109,7 +109,7 @@ head(alscl_validation$predictions)
 | `min_train = 8` | 要求至少八个训练时间步 |
 | `ncores = 2` | 最多并行运行两个训练折；一折内的初值依次运行 |
 
-`horizon` 和 `min_train` 都按时间步计（季度数据就是季度）；每一折截短三张表和随时间变化的 map，固定或绑定过程偏差随时间变化的 `map` 会使调用终止。先读 `$diagnostics`：每折一行，含 `origin`、数值检查、`prediction_ok`、警告和报错；失败的折留在表中，但不产生预测和评分。`$predictions` 列出每个留出单元的观测、预测和朴素预测的对数指数，以及是否纳入的标志。
+`horizon` 和 `min_train` 都按时间步计（季度数据就是季度）；每一折截短三张表和随时间变化的 map，固定或绑定过程偏差随时间变化的 `map` 会使调用终止。先读 `$diagnostics`。它每折一行，含 `origin`、数值检查、`prediction_ok`、警告和报错；失败的折留在表中，但不产生预测和评分。`$predictions` 列出每个留出单元的观测、预测和朴素预测的对数指数，以及是否纳入的标志。
 
 ![留出的调查指数与模型预测及朴素预测](../assets/manual/figures/workflows/hindcast-predictions.png)
 

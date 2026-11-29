@@ -1,3 +1,33 @@
+## ALSCL 2.5.3
+
+### Fixes found in a full review of the code
+
+- A bundle made by `prepare_alscl_data()` can keep in `fit_args` a setting that only one model takes, such as `t0_lower` for ALSCL or `bounds` for ACL. Checking or fitting the other model leaves it out with a message that names it; 2.5.2 stopped with "unknown arguments".
+- `run_acl()` and `run_alscl()` read the text cells "NA" and "", also with spaces around them, as missing values, as `prepare_alscl_data()` and `read_survey_csv()` do.
+- Length labels written as intervals with gaps, such as "10-14" and "15-19", are accepted when `len_mid` and `len_border` are both given. Input errors name a duplicated length label, a length bin without a label, fewer than two length bins, and time columns that differ only by the leading "X" that `read.csv()` adds.
+- `check_alscl_data()` reports an invalid `start_spread` as an error and returns `valid = FALSE`.
+- `summary()` lists a parameter that the F structure does not use, such as the correlation between ages with `F_structure = "year"`, with the fixed parameters and marks it "not used with this F structure". In `summary()` and `plot_self_test()`, `log_std_log_N0` is named "Standard deviation of the deviations of initial log numbers at age" and `log_std_index` "Standard deviation of the observation error (log scale)".
+- `extract_estimates()` and `summarize_simulations()` stop with a message that names the model when a requested quantity is not reported, such as CB of an ACL fit. `summarize_simulations()` returned an empty summary before.
+- A retrospective analysis in which the full fit and every peel stop with an error now stops and quotes their messages, for example when a `map` fixes recruitment deviations while their standard deviation is estimated. A retrospective in which at least one fit returns is returned as before, with the failures recorded.
+- `retro_acl()` and `retro_alscl()` ignore a `model` or `model_type` that names their own model and stop when it names the other model.
+- `acl_figure_size(width = )` keeps the width given and computes the height for it; 2.5.2 limited a given width to 3 to 14 inches. `acl_save_plot()` takes this height.
+- `acl_theme_set()` again accepts `font_family = ""` (the default font of the graphics device), `compare_legend_pos = "inside"` and `se_color = NA`, as 2.5.1 did.
+- The messages of a fit write small numbers in the form `6.14 x 10^-6`, not in E notation. Printed tables and the numbers of returned objects keep the formatting of R.
+- `options(ALSCL.sd_backend = )` is accepted in any letter case.
+- The warning "NaNs produced" of `TMB::sdreport()` for a Hessian that is not positive definite no longer reaches the user; the numerical checks report the Hessian as before.
+- `sim_model()`, `sim_acl()` and `sim_alscl()` name a missing replicate file in its error record.
+- Messages and warnings say "numerical checks", the name used in printed output and in the documentation, where they said "numerical screen", and `sim_data()` reports the simulated replicates, not iterations. Scripts that match these messages need the new words.
+
+### Help pages and function reference corrected
+
+- The 81 help pages were checked against the code. Among the corrections are the quantities that each model reports in `extract_estimates()`, the defaults of `initialize_params()` (those of the flatfish preset), the restriction on the maps of a retrospective analysis, the cases in which `plot_fishing_mortality(se = TRUE)` leaves out the plus group and the last time step, the interval of an estimate of zero, the inputs of `plot_ridges()` and `plot_deviance()`, what `return_data = TRUE` returns, what `compare_models()` and `diagnose_model()` print, and `x_breaks` examples that removed every tick of a time axis.
+- The index of the function reference is grouped by task, as on the website. In each entry the summary line comes first, the English and Chinese text say the same thing, and text copied from other functions is removed. The figure code of `acl_theme()` reproduces its figure, the figure code of `acl_theme_set()` and `acl_palette()` draws the palettes, and the `acl_save_plot()` example writes to a temporary file.
+
+### Documentation read again with the writing skill
+
+- The function reference, its notes on the website and the articles use one name for each object (numerical checks, time step, saved fit, length bin, input bundle), state what the functions do directly, leave version history to this changelog, and write numbers as decimals or in the form 3 × 10⁻⁹.
+- The help pages were read with the writing skill as well. Each page has a description of what the function is for, `run_alscl()`, `run_acl()`, `retro_acl()` and `retro_alscl()` are shorter and link to the articles for the long rules, version history is no longer in the help pages, and the help uses the same names as the documentation.
+
 ## ALSCL 2.5.2
 
 ### Time axes and letter case

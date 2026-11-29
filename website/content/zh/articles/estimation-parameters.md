@@ -5,7 +5,7 @@
 |ACL 键名|ALSCL 键名|变换|含义|
 |---|---|---|---|
 | `log_init_Z` | `log_init_Z` | exp |用于构造初始年龄结构的总死亡率参数|
-| `log_std_log_N0` | `log_sigma_log_N0` | exp |初始年龄结构中逐龄独立对数增量的标准差|
+| `log_std_log_N0` | `log_sigma_log_N0` | exp |初始各龄对数尾数偏差的标准差|
 | `mean_log_R` | `mean_log_R` | exp |对数补充量过程的均值；exp 后为自然尺度的中位数|
 | `log_std_log_R` | `log_sigma_log_R` | exp |对数补充量偏差的边际标准差|
 | `logit_log_R` | `logit_log_R` | plogis；`correlation_range = "symmetric"` 时为 2 * plogis - 1 |补充量在时间上的相关，默认在 0 和 1 之间，对称范围下在 -1 和 1 之间|
@@ -18,7 +18,7 @@
 | `t0` | `log_t0` |ACL 原值；ALSCL 为 `t0_lower` + exp|von Bertalanffy 曲线的零体长年龄 t0；ALSCL 中它大于 `t0_lower`（默认 0），因此除非把 `t0_lower` 设为负值，否则为正|
 | `log_cv_len` | `log_cv_len` | exp |同龄个体体长的变异系数|
 | 无 | `log_cv_grow` | exp |生长增量的变异系数|
-| `log_std_index` | `log_sigma_index` | exp |对数调查指数的标准差|
+| `log_std_index` | `log_sigma_index` | exp |观测误差的标准差（对数尺度）|
 
 <h2 id="inspect">1. 查看一个预设</h2>
 
@@ -36,7 +36,7 @@ p$parameters.U$log_sigma_index <- log(0.5)
 fixed_index <- list(log_sigma_index = factor(NA))
 ```
 
-`create_parameters()` 返回所选模型和预设的三个列表。改初值或边界后参数仍然自由；只有 `fixed_index` 这样的 `map` 条目才会固定它。随机效应 `dev_log_R`、`dev_log_F` 和 `dev_log_N0` 在上表中没有键名。`correlation_range` 和 `t0_lower` 的说明见[选择拟合设置](fitting-controls.html#correlation-range)。`create_parameters(model_type = "acl", bounds = "wide")` 返回的 ACL 列表中，有五个参数采用 ALSCL 的边界（[选择拟合设置](fitting-controls.html#starts)）。在采用原始结构的 ALSCL 中，`Linf` 和 `k` 决定体长别生长增量；两个模型中 F 过程和补充量过程的标准差都是边际标准差。这两点的说明见[模型原理](model-theory.html#paper-differences)。
+`create_parameters()` 返回所选模型和预设的三个列表。改初值或边界不改变参数是否被估计；`fixed_index` 这样的 `map` 条目才会固定它。随机效应 `dev_log_R`、`dev_log_F` 和 `dev_log_N0` 在上表中没有键名。`correlation_range` 和 `t0_lower` 的说明见[选择拟合设置](fitting-controls.html#correlation-range)。`create_parameters(model_type = "acl", bounds = "wide")` 返回的 ACL 列表中，有五个参数采用 ALSCL 的边界（[选择拟合设置](fitting-controls.html#starts)）。在采用原始结构的 ALSCL 中，`Linf` 和 `k` 决定体长别生长增量；两个模型中 F 过程和补充量过程的标准差都是边际标准差。这两点的说明见[模型原理](model-theory.html#paper-differences)。
 
 <h2 id="next">下一步</h2>
 

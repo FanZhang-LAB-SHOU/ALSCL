@@ -16,7 +16,7 @@ quick <- simulate_example_data(
 str(quick, max.level = 1)
 ```
 
-`simulate_example_data()` 是用来测试导入、拟合和绘图的快速模拟器：它返回三张表 `data.CatL`、`data.wgt`、`data.mat` 和生成值 `true_params`，`save_csv = TRUE` 还把三个 CSV 文件写入 `output_dir`。做实验要用第 2 步的操作模型。无效的设置，例如 `L95_sel` 小于 `L50_sel`，会在写出任何文件之前终止调用；[模拟调查数据](simulation.html#choose)列出了全部设置。
+`simulate_example_data()` 是用来测试导入、拟合和绘图的快速模拟器。它返回三张表 `data.CatL`、`data.wgt`、`data.mat` 和生成值 `true_params`，`save_csv = TRUE` 还把三个 CSV 文件写入 `output_dir`。做实验要用第 2 步的操作模型。无效的设置，例如 `L95_sel` 小于 `L50_sel`，会在写出任何文件之前终止调用；[模拟调查数据](simulation.html#choose)列出了全部设置。
 
 <h2 id="replicate">2. 用完整操作模型生成一次重复</h2>
 

@@ -1,3 +1,33 @@
+## ALSCL 2.5.3
+
+### 全面检查代码后修复的问题
+
+- `prepare_alscl_data()` 生成的输入列表可以在 `fit_args` 中保留只有一个模型使用的设置，例如 ALSCL 的 `t0_lower` 或 ACL 的 `bounds`。检查或拟合另一个模型时略去该设置，并给出指出它的提示；2.5.2 会因 "unknown arguments" 报错停止。
+- `run_acl()` 和 `run_alscl()` 把文本单元格 "NA" 和 ""（前后可有空格）读作缺失值，与 `prepare_alscl_data()` 和 `read_survey_csv()` 相同。
+- 写成彼此不相接区间的体长标签（如 "10-14"、"15-19"）在同时给出 `len_mid` 和 `len_border` 时可以使用。输入有误时，信息会指出重复的体长标签、没有标签的体长组、少于两个的体长组，以及只差 `read.csv()` 所加前缀 "X" 的时间列。
+- `check_alscl_data()` 把无效的 `start_spread` 报告为错误，并返回 `valid = FALSE`。
+- `summary()` 把 F 结构不使用的参数（例如 `F_structure = "year"` 时年龄之间的相关）列在固定参数中，并注明 "not used with this F structure"。在 `summary()` 和 `plot_self_test()` 中，`log_std_log_N0` 的名称为 "Standard deviation of the deviations of initial log numbers at age"，`log_std_index` 的名称为 "Standard deviation of the observation error (log scale)"。
+- 请求的量不在模型的报告中时（例如 ACL 拟合的 CB），`extract_estimates()` 和 `summarize_simulations()` 报错停止，并在信息中指出模型。`summarize_simulations()` 以前返回空的汇总。
+- 完整拟合和每一轮都报错的回溯分析现在报错停止，并给出这些报错信息，例如 `map` 固定了补充量偏差而其标准差仍被估计时。只要有一次拟合返回结果，回溯分析照常返回，并记录失败。
+- `retro_acl()` 和 `retro_alscl()` 忽略指向本函数模型的 `model` 或 `model_type`，指向另一个模型时报错停止。
+- `acl_figure_size(width = )` 保留给出的宽度，并按该宽度计算高度；2.5.2 把给出的宽度限制在 3 到 14 英寸之间。`acl_save_plot()` 使用这一高度。
+- `acl_theme_set()` 重新接受 `font_family = ""`（图形设备的默认字体）、`compare_legend_pos = "inside"` 和 `se_color = NA`，与 2.5.1 相同。
+- 拟合的提示信息把很小的数写成 `6.14 x 10^-6` 的形式，不再用 E 记数法。打印的表和返回对象中的数值仍用 R 的格式。
+- `options(ALSCL.sd_backend = )` 不区分大小写。
+- Hessian 不正定时，`TMB::sdreport()` 的警告 "NaNs produced" 不再显示；数值检查照常报告 Hessian 的状态。
+- `sim_model()`、`sim_acl()` 和 `sim_alscl()` 在错误记录中指出缺少的重复文件。
+- 提示和警告信息改用打印输出和文档中的名称“数值检查”（numerical checks），不再写“numerical screen”；`sim_data()` 打印“Simulated replicates”，不再写 iterations。按这些信息文字匹配的脚本需要改用新的写法。
+
+### 帮助页和函数参考的更正
+
+- 对照代码检查了 81 个帮助页。更正的内容包括 `extract_estimates()` 中每个模型报告的量，`initialize_params()` 的默认值（即 flatfish 预设的值），回溯分析对 map 的限制，`plot_fishing_mortality(se = TRUE)` 在什么情况下略去末组和最后一个时间步，估计值为零时的区间，`plot_ridges()` 和 `plot_deviance()` 使用的输入，`return_data = TRUE` 返回的内容，`compare_models()` 和 `diagnose_model()` 打印的内容，以及会删去时间轴全部刻度的 `x_breaks` 示例。
+- 函数参考的索引按任务分组，与网站相同。每个条目的摘要行在最前，中英文说明的内容一致，从其他函数复制来的文字已删去。`acl_theme()` 的图注代码能画出其示例图，`acl_theme_set()` 和 `acl_palette()` 的图注代码画出各调色板，`acl_save_plot()` 的示例写入临时文件。
+
+### 用写作规范重读文档
+
+- 函数参考、网站上的函数说明和各篇教程对每个对象只用一个名称（数值检查、时间步、保存的拟合结果、体长组、输入列表），直接说明函数做什么，版本变化只写在更新日志中，数字写成小数或 3 × 10⁻⁹ 的形式。
+- 帮助页也按写作规范重读。每个帮助页都有说明函数用途的描述；`run_alscl()`、`run_acl()`、`retro_acl()` 和 `retro_alscl()` 更短，较长的规则链接到相应教程；帮助页不再写版本历史；帮助页与文档使用相同的名称。
+
 ## ALSCL 2.5.2
 
 ### 时间轴和大小写
