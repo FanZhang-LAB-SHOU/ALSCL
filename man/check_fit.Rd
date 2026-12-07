@@ -44,8 +44,9 @@ reference. This reference is not the distribution of the residuals under
 a correct model, because the fitted random effects absorb part of the
 observation error, so the points of a correctly specified model have a
 slope a little below one, close to the standard deviation of the
-residuals (0.94 to 0.98 in the refits described in
-\code{\link[=residuals.alscl_fit]{residuals.alscl_fit()}}), and lie inside the line at both tails. Read curvature and asymmetry of the
+residuals (0.94 to 0.98 in the 47 refits described in
+\code{\link[=residuals.alscl_fit]{residuals.alscl_fit()}} that passed the numerical checks), and lie
+inside the line at both tails. Read curvature and asymmetry of the
 points, not their distance from the line, as signs of skewness or heavy
 tails. No simulation envelope is drawn.
 }

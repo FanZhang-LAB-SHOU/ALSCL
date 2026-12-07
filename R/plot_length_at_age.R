@@ -189,8 +189,10 @@ utils::globalVariables(c("age", "mean_length", "year", "AgeClass", "Series", "Pe
 #' @param observed_color Character or NULL. Color of the observed points with
 #'   `facet_by = "age"`; NULL inherits the global observed_color setting. With
 #'   `facet_by = "none"` the points take the color of their age class.
-#' @param observed_name Character. Name of the observed points in the legend
-#'   and the caption. Default is "Age readings".
+#' @param observed_name Character. Name of the observed points, in the legend
+#'   with `facet_by = "age"` and in the caption with `facet_by = "none"`.
+#'   Default is "Age readings", which the caption writes in lower case
+#'   ("points show age readings"); a name given is used as written.
 #' @param facet_ncol Integer or NULL. Number of columns of panels. NULL chooses
 #'   it from the number of panels, for example 5 columns for 15 panels and 6
 #'   for 23.
@@ -203,14 +205,20 @@ utils::globalVariables(c("age", "mean_length", "year", "AgeClass", "Series", "Pe
 #'   `return_data = TRUE`. `data` has one row per age class and time step:
 #'   Year, Age, AgeClass (the panel label), mean_length and sd_length.
 #' @details The values are those of [length_at_age()]. For an ALSCL fit they
-#'   come from the estimated numbers by length bin, age class and time step,
-#'   so they change over time with growth, recruitment and mortality at
-#'   length. For an ACL fit they come from the age-length key, which is the
-#'   same in every time step, so the lines are horizontal on the population
-#'   basis, and on the survey basis they change only when the supplied survey
-#'   catchability changes over time. Each length bin is represented by its
-#'   midpoint, so the mean of an age class with a large share of its fish in
-#'   the first or the last length bin is drawn toward the midpoint of that bin.
+#'   come from the estimated numbers at length and age in each time step, so
+#'   they change over time with growth, recruitment and mortality at
+#'   length. For an ACL fit they come from the age-length probability matrix,
+#'   which is the same in every time step, so the lines are horizontal on the
+#'   population basis, and on the survey basis they change only when the
+#'   supplied survey catchability changes over time. When each panel has its
+#'   own y axis, as with the default `facet_scales = "free"` or with
+#'   `"free_y"`, a panel whose values do not change over time (a range below
+#'   0.1 percent of their size) spans its value plus or minus 5 percent, with
+#'   one labelled break at the value; with `"fixed"` or `"free_x"` the panels
+#'   share one y axis, labelled as usual. Each length bin is represented by
+#'   its midpoint, so the mean of an age class with a large share of its fish
+#'   in the first or the last length bin is drawn toward the midpoint of that
+#'   bin.
 #'
 #'   The oldest age class is a plus group and is marked with a plus sign.
 #'   The title uses the theme key `length_at_age_time`, and the axis labels
@@ -326,8 +334,11 @@ plot_length_at_age <- function(fit, observed = NULL, basis = c("population", "su
                                          labels = sub("^Age ", "", names(palette)),
                                          guide = .acl_legend_rows(length(palette), 10L))
     n_breaks <- 10
+    # The name of the points in mid-sentence: the default name in lower
+    # case, a name given as written.
+    named <- if (identical(observed_name, "Age readings")) "age readings" else observed_name
     caption <- if (has_observed)
-      .acl_caption(paste(c(paste0("Lines show the model and points show ", observed_name, "."), bars_text),
+      .acl_caption(paste(c(paste0("Lines show the model and points show ", named, "."), bars_text),
                          collapse = " "))
   }
   p <- p +
@@ -338,11 +349,81 @@ plot_length_at_age <- function(fit, observed = NULL, basis = c("population", "su
     .acl_scale_x(x_breaks, n_breaks = n_breaks, values = long$Year, time = TRUE) +
     .acl_base_theme(font_family, title_size, axis_title_size, axis_text_size, strip_text_size,
                     legend_text_size, base_theme = base_theme, title_hjust = title_hjust)
-  if (has_observed) p <- p + if (facet_by == "age") .acl_series_theme() else
-    ggplot2::theme(plot.caption = ggplot2::element_text(hjust = 0))
+  # The legend of the observed points (facet_by = "age") and the legend of
+  # the age classes (facet_by = "none"), whose keys are in rows, are placed
+  # as legends of series: below the panels unless the theme key
+  # legend_position says otherwise, also under the classic style.
+  if (has_observed || facet_by == "none") p <- p + .acl_series_theme()
+  # A panel whose values do not change over time (a range below 0.1 percent
+  # of their size), as mean length at age of an ACL fit, spans its value
+  # plus or minus 5 percent, with a labelled break at the value. Panels
+  # that share one y axis keep it.
+  flat <- numeric()
+  if (facet_by == "none" || .acl_facet_scales(facet_scales) %in% c("free", "free_y")) {
+    values <- c(long$mean_length, if (has_observed) c(obs$mean_length, obs$lower, obs$upper))
+    panel <- if (facet_by == "age") c(as.character(long$AgeClass),
+      if (has_observed) rep(as.character(obs$AgeClass), 3L)) else rep("all", length(values))
+    flat <- vapply(split(values[is.finite(values)], panel[is.finite(values)]), function(v) {
+      size <- max(abs(v))
+      if (size > 0 && diff(range(v)) <= 1e-3 * size) mean(range(v)) else NA_real_
+    }, numeric(1))
+    flat <- flat[is.finite(flat)]
+  }
+  if (length(flat)) {
+    ends <- data.frame(Year = long$Year[1L], mean_length = c(flat - 0.05 * abs(flat), flat + 0.05 * abs(flat)))
+    if (facet_by == "age") ends$AgeClass <- factor(rep(names(flat), 2L), levels = levels(long$AgeClass))
+    p <- p + ggplot2::geom_blank(data = ends, ggplot2::aes(x = Year, y = mean_length), inherit.aes = FALSE)
+  }
   p <- .acl_show_singletons(p, "AgeClass", point_size = point_size)
   p <- .acl_tidy_axes(p)
+  # A key long enough for the line type of the model line in the legend of
+  # the observed points.
+  if (facet_by == "age" && has_observed) p <- .acl_dashed_key(p, line_type, guides = "colour")
+  if (length(flat)) p <- .acl_flat_y(p, unname(flat))
   if (return_data) list(plot = p, data = long) else p
+}
+
+# The y axis of a plot whose panels with the constant values `flat` (one
+# value per panel) span the value plus or minus 5 percent, as invisible
+# points of the plot make them: one labelled break at the value in such a
+# panel, written with the same number of decimals in all such panels, the
+# decimals that give 4 significant digits to the largest value (none for
+# values of 1000 or more), so "47.80" next to "47.21", and the breaks and
+# labels of the scale in the other panels. ggplot2 passes the scale of the
+# panel as `self`, whose range is the range of the data in that panel. Apply
+# it after .acl_tidy_axes(), which sets the breaks and labels of the scale.
+.acl_flat_y <- function(p, flat) {
+  scales <- p$scales$clone()
+  i <- which(vapply(scales$scales, function(s) "y" %in% s$aesthetics, logical(1)))
+  if (!length(i)) return(p)
+  s <- scales$scales[[i[1L]]]$clone()
+  stored <- function(f) if (inherits(f, "ggproto_method")) environment(f)$f else f
+  breaks <- stored(s$breaks); labels <- stored(s$labels)
+  lower <- flat - 0.05 * abs(flat); upper <- flat + 0.05 * abs(flat)
+  size <- max(abs(flat))
+  digits <- if (size > 0) max(0L, 3L - as.integer(floor(log10(size)))) else 0L
+  s$breaks <- function(limits, self = NULL) {
+    data <- .acl_scale_range(self)
+    hit <- if (is.null(data)) integer() else
+      which(abs(data[1L] - lower) <= 1e-9 * abs(flat) & abs(data[2L] - upper) <= 1e-9 * abs(flat))
+    if (length(hit)) return(flat[hit[1L]])
+    if (is.function(breaks)) breaks(limits) else if (is.numeric(breaks)) breaks else
+      scales::breaks_extended()(limits)
+  }
+  s$labels <- function(x) {
+    at_value <- vapply(x, function(b) is.finite(b) && any(abs(b - flat) <= 1e-9 * abs(flat)), logical(1))
+    shown <- x
+    shown[at_value] <- signif(x[at_value], 4)
+    text <- if (is.function(labels)) labels(shown) else .acl_number_labels(shown)
+    # The single break of a constant panel is written with `digits`
+    # decimals, trailing zeros kept; a power of ten (an expression) stays.
+    if (any(at_value) && sum(is.finite(x)) == 1L && is.character(text) && length(text) == length(x))
+      text[at_value] <- formatC(x[at_value], format = "f", digits = digits, big.mark = ",")
+    text
+  }
+  scales$scales[[i[1L]]] <- s
+  p$scales <- scales
+  p
 }
 
 # Positions of the age classes `ages` among the fitted ages. NULL selects all.

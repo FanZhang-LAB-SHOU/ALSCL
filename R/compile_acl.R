@@ -34,11 +34,15 @@
        ok = if (is.logical(ok) && length(ok) == 1L) ok else NA)
 }
 
-# Error message when no start gave a finite objective. When TMB and Matrix do
-# not match, it names the mismatch and how to remove it.
+# Error message when no start gave a finite objective. It gives the number of
+# the muffled nlminb() warnings "NA/NaN function evaluation" (see
+# .acl_optimize()). When TMB and Matrix do not match, it names the mismatch
+# and how to remove it.
 .acl_starts_failed_message <- function(starts, abi = .acl_tmb_matrix_abi()) {
   msg <- paste0("All optimization starts failed: ",
                 paste(vapply(starts, `[[`, character(1), "message"), collapse = "; "))
+  nan_note <- .acl_nan_note(.acl_nan_total(starts), stored = FALSE)
+  if (!is.null(nan_note)) msg <- paste0(msg, if (endsWith(msg, ".")) " " else ". ", nan_note)
   if (is.list(abi) && isFALSE(abi$ok))
     msg <- paste0(msg, "\nTMB was built with Matrix ABI version ", abi$built,
                   ", but the installed Matrix package has ABI version ", abi$current,

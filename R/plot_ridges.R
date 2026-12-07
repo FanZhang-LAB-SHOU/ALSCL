@@ -49,9 +49,11 @@
 #'   \code{"PRGn"}, \code{"RdBu"}, \code{"BrBG"}, \code{"rainbow"},
 #'   \code{"terrain"}, \code{"heat"}, \code{"topo"}. All names are matched
 #'   without regard to case, so \code{"Default"} and \code{"rdbu"} work too.
-#'   A character vector of colors, for example
+#'   A character vector of two or more colors, for example
 #'   \code{c("#0D1B2A", "#2E86AB", "#72EFDD")}, is interpolated to the
-#'   number of years.
+#'   number of years. Names are not abbreviated: any other single value,
+#'   such as \code{"lan"} or one color, gives a message and the viridis
+#'   palette.
 #'
 #' @param title Character, FALSE or NULL. NULL (default) draws the default
 #'   title, FALSE (or NA or "") draws no title, and a character string is
@@ -126,7 +128,7 @@ plot_ridges <- function(model_result, ridges_alpha = 0.8,
     stop("Predicted log abundance must contain finite values.", call. = FALSE)
   if (length(len_mid) != nrow(Elog_index) || length(year) != ncol(Elog_index))
     stop("Length and time metadata must match the abundance matrix dimensions.", call. = FALSE)
-  # 两侧按输入时间顺序使用同一渐变 / Share ordered time colors across panels.
+  # Share ordered time colors across panels.
   # Axis labels: whole years, or quarters for quarterly fits.
   year_levels <- .acl_time_labels(year, step = model_result[["growth_step"]], prefix = FALSE)
   if (anyDuplicated(year_levels)) year_levels <- as.character(year)

@@ -31,26 +31,38 @@ recruitment is allowed.}
 bin and one column per future time step. Weights must be nonnegative and
 maturity proportions between zero and one; no values are carried
 forward or recycled. Optional row names must match the fitted length
-labels or midpoints, and column names the future times.}
+labels or midpoints, and column names the future times. A column name
+matches a future time when it lies within one hundredth of a time step
+of it, so monthly times written with three or more decimals (for
+example 2001.083) match. The column names of a matrix F, and of a
+matrix M with one column per future time step, are checked in the same
+way.}
 
 \item{M}{Future natural mortality rate per time step, a nonnegative number
 or one value per future time step. NULL uses the M stored in the recipe
 of the fit. A fit without a recipe needs M, and its first value then
-also sets the natural mortality of the last fitted time step.
-A matrix with one row per age class and one column per future time
-step, or one column that is used for every future time step, gives the
-future rate by
-age. For a fit with a natural mortality rate by age and time step (see
-\code{\link[=run_acl]{run_acl()}}), NULL uses the fitted rate by age when it is the same in
-every time step; when it varies over time the future rate must be
-supplied, because no value is carried forward. For an ALSCL fit with a
-rate by length, NULL uses that rate by length. The last fitted time
-step uses its fitted rate.}
+also sets the natural mortality of the last fitted time step. A matrix
+with one row per age class and one column per future time step, or one
+column that is used for every future time step, gives the future rate
+by age. Optional column names of the first form must match the future
+times, as for \code{weight}; remove the column names of a matrix whose names
+are not future times. For a fit with a natural mortality rate by age
+and time step (see \code{\link[=run_acl]{run_acl()}}), NULL uses the fitted rate by age when
+it is the same in every time step; when it varies over time the future
+rate must be supplied, because no value is carried forward. For an
+ALSCL fit with a natural mortality rate by length, NULL uses that rate
+by length; a different future rate by length cannot be supplied, and a
+number, one value per future time step or a matrix replaces it with a
+rate by age. The last fitted time step uses its fitted rate.}
 
-\item{allow_failed_fit}{Logical; default FALSE. A fit with
-\code{diagnostics$numerical_ok = FALSE} is rejected unless this is TRUE. An
-explicit override gives a warning and is recorded in the result. Use it
-only to explore scenarios for a fit that failed the numerical checks.}
+\item{allow_failed_fit}{Logical; default FALSE. A fit that failed the
+numerical checks is rejected unless this is TRUE: a fit with
+\code{diagnostics$numerical_ok = FALSE} or, for a fit without stored
+diagnostics, a maximum absolute gradient of 0.001 or more, a Hessian
+that is not positive definite or a parameter at an optimizer bound or at
+a natural-scale boundary. An explicit override gives a warning and is
+recorded in the result. Use it only to explore scenarios for a fit that
+failed the numerical checks.}
 }
 \value{
 A list with \code{summary} (future time, N, B, SSB, Rec, CN, CB, F_mean,
@@ -79,22 +91,25 @@ of the last time step. A future F given for one time step therefore changes the
 catch but not the SSB at the start of that time step; project at least
 two time steps to see its effect on the population.
 
-ACL uses its fitted age-length key and age survival with a plus group;
-ALSCL uses its fitted numbers by length and age and its growth matrix,
-with survival before growth. Growth and the age-length probabilities stay
-fixed. ACL catch at length, and with it catch in weight, is derived from
-catch at age through the fitted age-length key. F_mean is the unweighted
-mean over ages or lengths and F_apical the maximum; neither converts a
-rate per quarter to an annual rate.
+ACL uses its fitted age-length probability matrix and age survival with a
+plus group; ALSCL uses its fitted numbers at length and age and its
+growth matrix, with survival before growth. Growth and the age-length
+probabilities stay fixed. ACL catch at length, and with it catch in
+weight, is derived from catch at age through the fitted age-length
+probability matrix. F_mean is the unweighted mean over ages or lengths and
+F_apical the maximum; neither converts a rate per quarter to an annual
+rate.
 
 The projection needs only the saved report arrays and metadata, not the
 TMB object, and the result keeps every assumption and supplied input. A
 fit that does not record the verdict of the numerical checks is
-accepted with the status "unknown"; check its diagnostics before using
-the projection. Passing the numerical checks does not show that the
-model is adequate or its parameters identifiable. The assumptions record
-\code{source_fit_status} as "passed", "failed", or "unknown", along with
-\code{source_fit_numerical_ok} and whether a \code{failed_fit_override} was used.
+accepted with the status "unknown" unless its gradient, Hessian or bound
+status shows a failure (see \code{allow_failed_fit}); check its diagnostics
+before using the projection. Passing the numerical checks does not show
+that the model is adequate or its parameters identifiable. The
+assumptions record \code{source_fit_status} as "passed", "failed", or
+"unknown", along with \code{source_fit_numerical_ok} and whether a
+\code{failed_fit_override} was used.
 }
 \examples{
 \donttest{

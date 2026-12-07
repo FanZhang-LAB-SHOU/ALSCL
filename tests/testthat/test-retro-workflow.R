@@ -300,7 +300,8 @@ test_that("retrospectives reject unnamed time columns before building fit record
   x <- fixture_frames()
   x$data.CatL <- as.matrix(x$data.CatL)
   colnames(x$data.CatL) <- NULL
-  expect_error(retro_acl(x, nyear = 2, silent = TRUE), "increasing numeric labels")
+  expect_error(retro_acl(x, nyear = 2, silent = TRUE),
+               "The time labels in the header row of data.CatL must be increasing numbers.*data.CatL has no column names")
 })
 
 test_that("retrospective flags are validated before any full or peeled fit", {

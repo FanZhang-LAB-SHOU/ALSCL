@@ -19,6 +19,9 @@ and for a cell also the time step and the value.
 }
 \description{
 Read \code{data.CatL.csv}, \code{data.wgt.csv} and \code{data.mat.csv} from one directory.
+The files are comma-separated, with points as decimal marks; a file
+separated by semicolons or tabs, as spreadsheet programs write in some
+locales, stops with a message that names it.
 Each table has length labels in its first column and numeric time labels
 in the remaining headers. Numbers stored as text or factors are converted
 to numbers, and blank cells and \code{NA} are missing values. The tables keep

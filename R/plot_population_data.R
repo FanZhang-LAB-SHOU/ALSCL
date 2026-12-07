@@ -31,7 +31,8 @@
       labels <- model_result$len_label
       if (length(labels) != nrow(value) || anyNA(labels) ||
           any(!nzchar(as.character(labels))) || anyDuplicated(labels))
-        stop("model_result$len_label must identify every length group uniquely.", call. = FALSE)
+        stop("model_result$len_label must give each of the ", nrow(value), " length bins its own label; ",
+             "use the len_label that run_acl() or run_alscl() stored in the fit.", call. = FALSE)
     }
     # Matrix dimnames are optional display metadata, not row/column indices.
     # The model's year and length labels provide the coordinates.
@@ -134,6 +135,15 @@
   times >= .acl_last_informed(fit, .acl_plot_year(fit))
 }
 
+# Time steps whose spawning stock biomass, biomass, numbers and recruitment
+# (also at age and at length) no survey observation informs: every time
+# step after the last one with a survey observation, the rows that
+# extract_estimates() marks as extrapolated for these quantities. `times`
+# are time steps of the fit.
+.acl_predicted_state_times <- function(fit, times) {
+  times > .acl_last_informed(fit, .acl_plot_year(fit))
+}
+
 # Draw predicted time steps so that a reader can tell them from estimates.
 # Layers of `plot` whose data hold the logical column `extrapolated` (see
 # .acl_predicted_F_times()) are split. When x is the time column `time`, a
@@ -207,7 +217,11 @@
       aes_params = utils::modifyList(style, list(linetype = linetype))))
     forms <- c(forms, paste(if (identical(linetype, "dotted")) "dotted" else "dashed", "lines"))
     if (along && mark_points != "none") {
-      args <- c(list(data = data[predicted, , drop = FALSE], mapping = layer$mapping,
+      # Points have no line type: a line type mapped by the line (the series
+      # of plot_SSB() with maturity_at_age) is left out.
+      mapping <- layer$mapping
+      mapping$linetype <- NULL
+      args <- c(list(data = data[predicted, , drop = FALSE], mapping = mapping,
                      inherit.aes = layer$inherit.aes, show.legend = FALSE, shape = 21, fill = "white",
                      size = point_size), style[intersect("colour", names(style))])
       if (mark_points == "line") keep(do.call(ggplot2::geom_point, args)) else

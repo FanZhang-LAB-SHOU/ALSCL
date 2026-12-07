@@ -54,9 +54,12 @@
 #'   stop the batch rather than leave an old success file as the current result.
 #'   Results do not contain the TMB object obj, in memory or in the saved
 #'   files; use refit_model() on a result when a TMB object is needed. Each
-#'   result records the natural mortality rate in simulation_M: the rate used
+#'   result whose natural mortality rate was resolved, which includes every
+#'   fit and every failed fit, records it in simulation_M: the rate used
 #'   (used), the rate recorded in the replicate file (recorded, NA when
-#'   absent) and where the rate used came from (source).
+#'   absent) and where the rate used came from (source); an error record for
+#'   a replicate file that is missing, cannot be read, or whose tables or
+#'   survey catchability cannot be built has none.
 #' @examples
 #' \donttest{
 #' # Simulate one replicate of a ten-year survey and fit ACL to it, with the
@@ -76,7 +79,11 @@
 #' @export
 #' @param train_times Positive integer. Number of optimizer passes from each
 #'   start.
-#' @param control A named list of nlminb() control settings.
+#' @param control A named list of `nlminb()` control settings, as in
+#'   [run_acl()]: the package changes two defaults of `nlminb()`,
+#'   `iter.max = 2000` and `eval.max = 10000`; the other settings keep the
+#'   `nlminb()` defaults, and a NULL entry restores the `nlminb()` default
+#'   of that setting.
 #' @param model Model fitted to each simulation, "acl" (default) or "alscl".
 #'   Letter case does not matter.
 #' @param nstarts Positive integer. Number of independent starts for each

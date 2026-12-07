@@ -39,13 +39,26 @@ no TMB object.
 Standardized conditional residuals do not have unit standard deviation
 when the model is correct. The fitted random effects absorb part of the
 observation error, so the residuals are smaller than the observation
-errors. In 47 refits to data simulated from fits of ACL and ALSCL to
-the yellowtail flounder example (\link{YTF_example}), with the settings of
-the examples of the package, the standard deviation of the
-standardized conditional residuals was below one in every case (0.94 to
-0.98). A standard deviation close to one is therefore not evidence of a
-good fit, and a value below one is not evidence of overestimated
-observation error.
+errors. In 48 refits to data simulated from fits of ACL and ALSCL to
+\code{YTF_example}, 47 passed the numerical checks, and in each of these 47
+the standard deviation of the standardized conditional residuals was
+below one (0.94 to 0.98). A standard deviation close to one is
+therefore not evidence of a good fit, and a value below one is not
+evidence of overestimated observation error.
+\code{\link[=self_test]{self_test()}} simulated six data sets with each of the two simulation
+processes of \code{\link[=simulate_fit]{simulate_fit()}} from each of four fits to the yellowtail
+flounder example (\link{YTF_example}), with the settings of the examples of
+the package, and refitted the model to each data set, starting at the
+estimates of the source fit. The four source fits were ACL and ALSCL
+fitted to all 20 time steps, ACL fitted to the last 10 time steps, and
+ALSCL with one fishing mortality rate per time step, shared by all
+length bins (\code{F_structure = "year"}), fitted to the same 10 time steps.
+The script
+\url{https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/residual_sd_refits.R}
+runs these refits, and
+\url{https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/residual-sd-refits.csv}
+records, for each refit, whether it passed the numerical checks and the
+standard deviation of its standardized residuals.
 }
 \examples{
 \donttest{

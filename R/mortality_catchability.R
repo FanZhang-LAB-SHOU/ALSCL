@@ -19,7 +19,9 @@
 
 # Validate M against the dimensions of the data. Returns the form and M in a
 # standard shape: the number, an age-by-time matrix, or the vector by length.
-.acl_M_input <- function(M, nage, nlength, ntime, time = NULL) {
+# `time` and `step` (the time steps of the data and the time step) check the
+# column names of a matrix by time step (.acl_check_time_names()).
+.acl_M_input <- function(M, nage, nlength, ntime, time = NULL, step = NULL) {
   if (is.data.frame(M) || !is.numeric(M) || length(dim(M)) > 2L)
     stop("M must be one of: ", .acl_M_forms_text(nage, nlength, ntime), ". It is ",
          if (is.data.frame(M)) "a data frame (convert it with as.matrix())" else
@@ -33,7 +35,7 @@
            ntime, " columns (one per time step) or one column.",
            if (nrow(M) == ntime && ncol(M) == nage) " Rows are age classes, so transpose it with t()." else "",
            call. = FALSE)
-    .acl_check_time_names(M, time, "M")
+    .acl_check_time_names(M, time, "M", step)
     value <- matrix(as.numeric(M), nage, ntime)
     form <- "age_time"
   } else {
@@ -96,18 +98,26 @@
   NULL
 }
 
-# Column names of an input by time step that are numbers must be the time
-# steps of the data. Names that are not numbers carry no time information.
-.acl_check_time_names <- function(x, time, name) {
+# Column names of an input by time step (M or survey_q) that are numbers
+# must be the time steps of the data, in their order. With the time step
+# `step`, a name matches when it lies within one hundredth of a time step of
+# its time step, the tolerance of .acl_time_grid(), so that names written as
+# the time labels (2000.083) and as the time steps of a fit
+# (2000.08333333333) both match; without `step`, to a relative 1e-8. The
+# message prints the time step with 15 significant digits, a name that
+# matches. Names that are not numbers carry no time information.
+.acl_check_time_names <- function(x, time, name, step = NULL) {
   labels <- colnames(x)
   if (ncol(x) < 2L || is.null(labels) || is.null(time)) return(invisible(NULL))
   supplied <- suppressWarnings(as.numeric(sub("^X", "", labels)))
   if (!all(is.finite(supplied))) return(invisible(NULL))
-  differs <- which(abs(supplied - time) > 1e-8 * pmax(1, abs(time)))
+  tolerance <- if (is.null(step)) 1e-8 * pmax(1, abs(time)) else 0.01 * step
+  differs <- which(abs(supplied - time) > tolerance)
   if (length(differs))
     stop("The column names of ", name, " do not match the time steps of data.CatL: column ", differs[1L],
-         " is named ", labels[differs[1L]], " and the time step is ", format(time[differs[1L]]),
-         ". Order the columns of ", name, " as the time columns of data.CatL, or remove its column names.",
+         " is named ", labels[differs[1L]], " and the time step is ", format(time[differs[1L]], digits = 15),
+         ". Order the columns of ", name, " as the time columns of data.CatL and name each column by its time step",
+         if (is.null(step)) "" else ", to within one hundredth of a time step,", " or remove its column names.",
          call. = FALSE)
   invisible(NULL)
 }
@@ -116,8 +126,9 @@
 # logistic curve from sel_L50 and sel_L95. A numeric vector, or a matrix with
 # one column, is survey catchability at length for every time step (form
 # "length"). A matrix with one column per time step is survey catchability by
-# length and time step (form "length_time").
-.acl_survey_q <- function(survey_q, nlength, ntime, time = NULL) {
+# length and time step (form "length_time"). `time` and `step` check the
+# column names of a matrix by time step, as for M.
+.acl_survey_q <- function(survey_q, nlength, ntime, time = NULL, step = NULL) {
   expected <- paste0("survey_q must be a numeric vector with ", nlength,
     " finite positive values (one survey catchability per length bin), or a numeric matrix with ", nlength,
     " rows (one per length bin) and ", ntime, " columns (one per time step).")
@@ -128,7 +139,7 @@
       stop(expected, " It is a matrix with ", nrow(survey_q), " rows and ", ncol(survey_q), " columns.",
            if (nrow(survey_q) == ntime && ncol(survey_q) == nlength)
              " Rows are length bins, so transpose it with t()." else "", call. = FALSE)
-    .acl_check_time_names(survey_q, time, "survey_q")
+    .acl_check_time_names(survey_q, time, "survey_q", step)
     value <- matrix(as.numeric(survey_q), nlength, ntime)
   } else {
     if (length(survey_q) != nlength) stop(expected, call. = FALSE)
@@ -152,8 +163,8 @@
 .acl_single_M <- function(M, caller) {
   if (is.numeric(M) && length(M) > 1L)
     stop(caller, " uses a single natural mortality rate. M must be one nonnegative number. ",
-         "A rate by age and time step (a matrix) or by length (a vector) is accepted by run_acl() ",
-         "and run_alscl() only.", call. = FALSE)
+         "run_acl() and run_alscl() accept a rate by age and time step (a matrix); only run_alscl() ",
+         "accepts a rate by length (a vector).", call. = FALSE)
   invisible(M)
 }
 

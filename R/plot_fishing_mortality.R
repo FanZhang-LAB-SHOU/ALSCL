@@ -255,7 +255,8 @@ plot_fishing_mortality <- function(model_result, line_size = NULL, line_color = 
       if (is.null(len_label)) len_label <- paste0("L", seq_len(nrow(FL)))
       if (length(len_label) != nrow(FL) || anyNA(len_label) ||
           any(!nzchar(as.character(len_label))) || anyDuplicated(len_label))
-        stop("len_label must identify the rows of report$FL uniquely.")
+        stop("model_result$len_label must give each of the ", nrow(FL), " length bins its own label; ",
+             "use the len_label that run_acl() or run_alscl() stored in the fit.", call. = FALSE)
 
       if (type == "length") {
         len_mid <- model_result[["len_mid"]]
@@ -418,7 +419,7 @@ plot_fishing_mortality <- function(model_result, line_size = NULL, line_color = 
       # One panel per time step: .acl_tidy_axes() spaces the age labels for
       # the width of the panels.
       auto_breaks = if (is.null(ages)) NULL else .acl_age_breaks(ages),
-      labels = if (is.null(plus_age)) ggplot2::waiver() else .acl_age_axis_labels(plus_age),
+      labels = if (is.null(ages)) ggplot2::waiver() else .acl_age_axis_labels(plus_age, ages),
       check_overlap = !is.null(ages), time = x_name == "Year",
       axis = if (x_name == "Year") "time" else if (x_name == "Length") "length" else "age") +
     .acl_y_zero() + current_theme

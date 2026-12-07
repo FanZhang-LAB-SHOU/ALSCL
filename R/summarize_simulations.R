@@ -126,6 +126,12 @@ summarize_simulations <- function(fits, truth, quantities = c("SSB", "Rec"), con
       stop("Truth quantity ", q, " must match the time coordinates as a finite numeric vector for ",
         id, call. = FALSE)
     if (!is.list(fit)) stop("Every fit must be a fitted result or error list.", call. = FALSE)
+    # The result of a workflow function holds several fits or none. It would
+    # otherwise count as a failed fit, for example through fit$error, which
+    # partially matches the element errors of a retrospective result.
+    kind <- .acl_result_kind(fit)
+    if (!is.null(kind))
+      stop("fits[[\"", id, "\"]] is ", kind, ", not one fit, and cannot be used here.", call. = FALSE)
     status <- .acl_fit_status(fit, error = fit$error)
     elapsed <- fit$elapsed
     if (!is.numeric(elapsed) || length(elapsed) != 1L || !is.finite(elapsed) || elapsed < 0) elapsed <- NA_real_

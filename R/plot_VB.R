@@ -14,9 +14,9 @@
 #' Linf, k and t0 set the mean length of recruits (see [length_at_age()]).
 #' They are not the parameters of a von Bertalanffy curve of mean length at
 #' age. The figure therefore shows mean length at age calculated from the
-#' fitted numbers by length bin and age class ([length_at_age()]), averaged
-#' over the time steps, and has no annotation of Linf and k. The curve
-#' computed from Linf, k and t0 can be added as a reference line with
+#' fitted numbers at length and age ([length_at_age()]), averaged over the
+#' time steps, and has no annotation of Linf and k. The curve computed from
+#' Linf, k and t0 can be added as a reference line with
 #' `parameter_curve = TRUE`.
 #' @param model_result A fitted ACL or ALSCL result. For the von Bertalanffy
 #'   curve the list needs a "report" component with "Linf", "vbk" and "t0".
@@ -103,8 +103,8 @@
 #'   with numbers at length multiplied by the survey catchability at length
 #'   used in the fit. Use `"survey"` to compare with age readings of fish
 #'   caught in the survey. For an ACL fit, `"survey"` draws mean length at age
-#'   from the age-length key in place of the von Bertalanffy curve, which
-#'   describes the population.
+#'   from the age-length probability matrix in place of the von Bertalanffy
+#'   curve, which describes the population.
 #'   Letter case does not matter.
 #' @param years NULL (all time steps) or the time steps over which mean length
 #'   at age from the fitted numbers is averaged, as values of
@@ -123,12 +123,12 @@
 #'   Default is "Age readings".
 #' @details For an ALSCL fit, and for any fit with `basis = "survey"`, mean
 #'   length at age is that of [length_at_age()]: for ALSCL from the estimated
-#'   numbers by length bin, age class and time step, and for ACL from the
-#'   age-length key. Each length bin is represented by its midpoint. The line
-#'   connects the values of the age classes, and the oldest age class is a
-#'   plus group, marked with a plus sign on the age axis. The subtitle states
-#'   the basis and the time steps of the mean. [plot_length_at_age()] shows
-#'   the values of each time step.
+#'   numbers at length and age in each time step, and for ACL from the
+#'   age-length probability matrix. Each length bin is represented by its
+#'   midpoint. The line connects the values of the age classes, and the
+#'   oldest age class is a plus group, marked with a plus sign on the age
+#'   axis. The subtitle states the basis and the time steps of the mean.
+#'   [plot_length_at_age()] shows the values of each time step.
 #'
 #'   In an ALSCL fit with the original structure, the curve computed from
 #'   Linf, k and t0 is the mean length at age in the first time step and the
@@ -143,17 +143,17 @@
 #'   For an ALSCL fit, the annotation of Linf and k is drawn only with the
 #'   curve from the growth parameters (`parameter_curve = TRUE`), under the
 #'   heading "Curve from the growth parameters". `se = TRUE` without
-#'   `parameter_curve = TRUE` gives a warning and draws the estimate only,
+#'   `parameter_curve = TRUE` gives a warning and draws no interval,
 #'   because the model reports no standard error for mean length at age from
 #'   the fitted numbers; add `parameter_curve = TRUE` to draw that curve with
 #'   its interval. An explicit `age_range` that starts before t0 is accepted
 #'   for these fits, because the fitted numbers are not extrapolated.
 #'
 #'   If the growth covariance is unavailable or unusable, or Linf, k and t0
-#'   are all fixed, a request for confidence intervals warns and draws the
-#'   estimate only, preserving all
-#'   supplied labels, axis settings, text styles and theme options. The parameter
-#'   annotation is retained with and without intervals and inherits font_family.
+#'   are all fixed, a request for confidence intervals warns and draws no
+#'   interval, preserving all supplied labels, axis settings, text styles and
+#'   theme options. The parameter annotation is retained with and without
+#'   intervals and inherits font_family.
 #'   The y-axis inherits the global growth label unless ylab is supplied.
 #'   The package holds no unit for length; give it in ylab, for example
 #'   `ylab = "Length (cm)"`. The title uses the theme key `VB` for the von
@@ -185,7 +185,7 @@ plot_VB <- function(model_result, age_range = NULL, line_size = NULL, line_color
                     parameter_curve = FALSE, point_size = NULL, observed_color = NULL,
                     observed_name = "Age readings"){
   .acl_stop_if_failed(model_result, "model_result")
-  # NULL 继承全局色板 / NULL inherits the global palette.
+  # NULL inherits the global palette.
   if (is.null(line_size)) line_size <- .acl_auto_size()
   if (is.null(line_color)) line_color <- acl_theme("line_color")
   if (is.null(se_color)) se_color <- acl_theme("se_color")
@@ -204,7 +204,7 @@ plot_VB <- function(model_result, age_range = NULL, line_size = NULL, line_color
 
   # In ALSCL, Linf, k and t0 are not the parameters of a curve of mean length
   # at age, and on the survey basis no model has such a curve: both cases
-  # draw mean length at age from numbers by length and age.
+  # draw mean length at age from numbers at length and age.
   if (identical(.detect_model_name(model_result, NA_character_), "ALSCL") || basis == "survey")
     return(.acl_tidy_axes_result(.acl_plot_mean_length(model_result, obs, basis, years, age_range, parameter_curve,
       se, se_type, line_size, line_color, line_type, se_color, se_alpha, errorbar_alpha,
@@ -257,6 +257,15 @@ plot_VB <- function(model_result, age_range = NULL, line_size = NULL, line_color
   }
   annotation_font <- if (is.null(font_family)) acl_theme("font_family") else font_family
   has_observed <- !is.null(obs) && nrow(obs) > 0L
+  # The age axis labels its first and last age, as the other age axes do,
+  # with minor ticks at the fitted ages and the plus-group mark on the last
+  # fitted age when the plot shows it.
+  fitted_ages <- model_result[["age"]]
+  fitted_ages <- if (is.numeric(fitted_ages)) fitted_ages[is.finite(fitted_ages)] else numeric()
+  shown_ages <- fitted_ages[fitted_ages >= age_range[1L] - 1e-8 & fitted_ages <= age_range[2L] + 1e-8]
+  axis_ages <- .acl_vb_axis_ages(shown_ages, c(age_range, obs$age))
+  plus_age <- if (length(shown_ages) && abs(max(shown_ages) - max(fitted_ages)) < 1e-8)
+    max(fitted_ages) else NULL
   curve_name <- "Von Bertalanffy curve (model)"
   if (has_observed && identical(observed_name, curve_name))
     stop("observed_name must differ from \"", curve_name, "\".", call. = FALSE)
@@ -271,7 +280,10 @@ plot_VB <- function(model_result, age_range = NULL, line_size = NULL, line_color
                            marks = rbind(data.frame(x = data$age, y = data$length),
                                          if (se) data.frame(x = data$age, y = data$upper),
                                          if (!is.null(obs)) data.frame(x = obs$age, y = obs$mean_length))) +
-    .acl_scale_x(x_breaks, n_breaks = 10, values = c(data$age, obs$age), axis = "age") +
+    .acl_scale_x(x_breaks, n_breaks = 10, values = c(data$age, obs$age),
+                 auto_breaks = .acl_age_breaks(axis_ages),
+                 labels = .acl_age_axis_labels(plus_age, c(fitted_ages, axis_ages)),
+                 check_overlap = TRUE, axis = "age") +
     .acl_base_theme(font_family, title_size, axis_title_size, axis_text_size,
                     strip_text_size, legend_text_size, base_theme = base_theme, title_hjust = title_hjust)
   if (has_observed)
@@ -282,6 +294,8 @@ plot_VB <- function(model_result, age_range = NULL, line_size = NULL, line_color
       ggplot2::labs(caption = .acl_caption(.acl_observed_caption(obs))) + .acl_series_theme()
 
   p <- .acl_tidy_axes(p)
+  # A key long enough for the line type of the curve.
+  if (has_observed) p <- .acl_dashed_key(p, line_type, line_size, guides = "colour")
   return(p)
 }
 
@@ -302,6 +316,18 @@ plot_VB <- function(model_result, age_range = NULL, line_size = NULL, line_color
       age_range[2L] <= age_range[1L])
     stop("age_range must be a finite increasing pair with a positive span", advice, call. = FALSE)
   invisible(age_range)
+}
+
+# Ages of the age axis of plot_VB(), the fitted ages `fitted` that the plot
+# shows and the first and the last of all ages drawn (`drawn`, such as a
+# curve that starts at t0 or covers a wider age_range, or age readings
+# outside the fitted ages). .acl_age_breaks() labels the first and the last
+# of them and puts minor ticks at all of them.
+.acl_vb_axis_ages <- function(fitted, drawn) {
+  fitted <- fitted[is.finite(fitted)]
+  drawn <- c(fitted, drawn[is.finite(drawn)])
+  if (!length(drawn)) return(numeric())
+  sort(unique(round(c(fitted, range(drawn)), 8)))
 }
 
 # The curve Linf * (1 - exp(-k * (age - t0))) on a 0.1-year grid that
@@ -374,7 +400,7 @@ plot_VB <- function(model_result, age_range = NULL, line_size = NULL, line_color
   if (any(inside)) "bottom_right" else "top_left"
 }
 
-# Mean length at age from numbers by length and age, against age: the figure
+# Mean length at age from numbers at length and age, against age: the figure
 # of plot_VB() for an ALSCL fit and for the survey basis.
 .acl_plot_mean_length <- function(model_result, obs, basis, years, age_range, parameter_curve,
                                   se, se_type, line_size, line_color, line_type, se_color, se_alpha,
@@ -406,11 +432,11 @@ plot_VB <- function(model_result, age_range = NULL, line_size = NULL, line_color
   }
   if (se && is.null(curve)) {
     if (!parameter_curve)
-      warning("The model reports no standard error for mean length at age from the fitted numbers; drawing the estimate only. ",
+      warning("The model reports no standard error for mean length at age from the fitted numbers; no interval is drawn. ",
               "For the interval that plot_VB(se = TRUE) drew before version 2.4.4, add parameter_curve = TRUE: ",
               "it draws the curve computed from Linf, k and t0 with its interval.", call. = FALSE) else
       warning("The model reports no standard error for mean length at age from the fitted numbers, and the curve ",
-              "computed from Linf, k and t0 is not drawn; drawing the estimate only.", call. = FALSE)
+              "computed from Linf, k and t0 is not drawn; no interval is drawn.", call. = FALSE)
     se <- FALSE
   }
   if (se) {
@@ -461,6 +487,7 @@ plot_VB <- function(model_result, age_range = NULL, line_size = NULL, line_color
       "The curve from the growth parameters gives the mean length at age in the first time step and the mean length of recruits in every time step."
   caption <- c(curve_text, if (has_observed) .acl_observed_caption(obs))
   plus_age <- if (length(series$ages) %in% shown) series$ages[length(series$ages)] else NULL
+  axis_ages <- .acl_vb_axis_ages(data$age, c(if (!is.null(curve)) range(curve$age), obs$age))
   p <- p +
     ggplot2::labs(x = if (is.null(xlab)) .acl_lab("x", "age") else xlab,
                   y = if (is.null(ylab)) .acl_lab("y", "growth") else ylab,
@@ -469,18 +496,22 @@ plot_VB <- function(model_result, age_range = NULL, line_size = NULL, line_color
                                                   model_result$growth_step),
                   caption = .acl_caption(caption)) +
     .acl_scale_x(x_breaks, n_breaks = 10, values = c(data$age, obs$age),
-                 auto_breaks = if (has_observed && any(obs$age > max(data$age) | obs$age < min(data$age))) NULL else
-                   .acl_age_breaks(data$age),
-                 labels = .acl_age_axis_labels(plus_age), check_overlap = TRUE, axis = "age") +
+                 auto_breaks = .acl_age_breaks(axis_ages),
+                 labels = .acl_age_axis_labels(plus_age, c(series$ages, axis_ages)),
+                 check_overlap = TRUE, axis = "age") +
     theme_layers
   if (legend) p <- p + .acl_series_theme()
+  # Keys long enough for the line types of the lines (a dash, a gap and a
+  # dash for the dashed curve, whose lines are thinner).
+  if (legend) p <- .acl_dashed_key(p, c(line_type, if (!is.null(curve)) "dashed"),
+                                   c(line_size, if (!is.null(curve)) line_size * 0.6), guides = "colour")
   .acl_show_singletons(p, point_size = point_size)
 }
 
 # Warning when the growth curve has no interval.
 .acl_growth_interval_warning <- function()
   warning("A growth confidence interval needs at least one estimated growth parameter (Linf, k or t0) ",
-          "and a finite full parameter covariance matrix; drawing the estimate only.", call. = FALSE)
+          "and a finite full parameter covariance matrix; no interval is drawn.", call. = FALSE)
 
 # Delta method using the full covariance, including correlations and t0.
 # NULL without a usable covariance, or when Linf, k and t0 are all fixed:

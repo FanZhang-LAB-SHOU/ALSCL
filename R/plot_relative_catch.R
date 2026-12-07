@@ -156,5 +156,7 @@ plot_relative_catch <- function(fit, observed = NULL, type = c("number", "weight
   p <- .acl_show_singletons(p, point_size = point_size)
   p <- .acl_mark_predicted(p, "Year", mark_points = "top")
   p <- .acl_tidy_axes(p)
+  # A key long enough for the line type of the model line.
+  if (!is.null(reported)) p <- .acl_dashed_key(p, line_type, guides = "colour")
   if (return_data) list(plot = p, data = data, observed = reported[c("Year", "relative")]) else p
 }

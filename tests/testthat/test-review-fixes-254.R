@@ -213,7 +213,9 @@ test_that("the help states the residual standard deviation that a script reprodu
     expect_false(grepl("0.91 to 0.96", rd, fixed = TRUE))
     expect_match(rd, "0.94 to 0.98", fixed = TRUE)
   }
-  expect_match(fixes254_rd("residuals.alscl_fit.Rd"), "was below one in every case", fixed = TRUE)
+  expect_match(fixes254_rd("residuals.alscl_fit.Rd"),
+               "in each of these 47 the standard deviation of the standardized conditional residuals was below one",
+               fixed = TRUE)
 })
 
 test_that("the help separates the numerical checks from the optimizer code (R4 6)", {

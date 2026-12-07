@@ -177,7 +177,8 @@ plot_CatL <- function(model_result, point_size = NULL, point_color = NULL, point
     len_label <- model_result$len_label
     if (length(len_label) != nrow(Elog_index) || anyNA(len_label) ||
         any(!nzchar(as.character(len_label))) || anyDuplicated(len_label))
-      stop("Length labels must identify every matrix row uniquely.", call. = FALSE)
+      stop("model_result$len_label must give each of the ", nrow(Elog_index), " length bins its own label; ",
+           "use the len_label that run_acl() or run_alscl() stored in the fit.", call. = FALSE)
     len_levels <- .acl_fix_len_labels(len_label)
     long_data <- function(value) data.frame(
       LengthGroup = factor(rep(len_levels, ncol(value)), levels = len_levels),
@@ -202,6 +203,8 @@ plot_CatL <- function(model_result, point_size = NULL, point_color = NULL, point
       .acl_series_theme()
 
     p <- .acl_tidy_axes(p)
+    # A key long enough for the line type of the fitted line.
+    p <- .acl_dashed_key(p, line_type, guides = "colour")
     if (return_data) {
       return(list(plot = p, data1 = Elog_index_long,data2=logN_at_len_long))
     } else {
@@ -263,6 +266,9 @@ plot_CatL <- function(model_result, point_size = NULL, point_color = NULL, point
         color = line_color2, fill = line_color2, alpha = line_alpha2)
     }
     p <- .acl_tidy_axes(p)
+    # Keys long enough for the line types of the observed and the fitted
+    # lines, with the widths of the legend.
+    p <- .acl_dashed_key(p, c(line_type2, line_type1), guides = "colour")
     if (return_data) {
       return(list(plot = p, data1 = df_long1, data2=df_long2))
     } else {

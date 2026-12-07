@@ -30,7 +30,9 @@ and multi-panel figures about 10 inches of width and 1.5 to 1.9 inches of
 height per row of panels. Plots of one quantity against another, such as
 \code{plot_SSB_Rec()} and quantile-quantile plots, get a near-square
 shape, and heat maps a shape whose cells are neither very flat nor very
-tall.
+tall. A legend at the left or the right of the panels widens the figure
+by its own width, so that the panels are as wide as with a legend below
+them.
 }
 \examples{
 fit <- list(year = 2001:2020, report = list(Rec = 100 + 30 * sin(1:20)))

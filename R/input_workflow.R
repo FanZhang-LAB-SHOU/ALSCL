@@ -1,9 +1,11 @@
 # Fully evaluate the original run_* formals without fitting. In particular,
 # nstarts = ncores follows the final override, and named NULL entries survive.
-.acl_resolved_args <- function(x, model, overrides = list()) {
+# `caller` is the exported function that the user called (see
+# .acl_bundle_args()).
+.acl_resolved_args <- function(x, model, overrides = list(), caller = NULL) {
   model <- .acl_match_choice(model, c("acl", "alscl"), "model", partial = TRUE)
   fun <- if (model == "acl") run_acl else run_alscl
-  args <- .acl_bundle_args(x, model, overrides)
+  args <- .acl_bundle_args(x, model, overrides, caller = caller)
   frame <- list2env(args, parent = environment(fun))
   defaults <- formals(fun)
   for (nm in setdiff(names(defaults), names(args)))
@@ -30,9 +32,10 @@
          call. = FALSE)
   x <- as.data.frame(x, stringsAsFactors = FALSE, check.names = FALSE)
   header <- names(x)
-  if (is.null(header))
-    stop(label, " must have column names: a name for the length labels and one time label per column.",
-         call. = FALSE)
+  # A data frame whose names were removed has no time labels. (A matrix
+  # without column names has the names V1, V2, ... here; .acl_input_tables()
+  # gives the same message for it.)
+  if (is.null(header)) .acl_time_label_values(NULL, ncol(x) - 1L, label)
   # Each message names the table and the column or row, so that the cell can
   # be found in the file.
   unnamed <- which(is.na(header) | !nzchar(trimws(header)))
@@ -116,6 +119,9 @@
   if (!all(required %in% names(tables)))
     stop("Three input tables are required: data.CatL, data.wgt and data.mat.",
          call. = FALSE)
+  # A matrix without column names has no time labels; its data frame copy
+  # has the names V1, V2, ..., which are not the labels of the user.
+  named <- !is.null(colnames(tables[["data.CatL"]]))
   tables <- stats::setNames(lapply(required, function(nm)
     .acl_numeric_survey_table(tables[[nm]], nm)), required)
   d <- tables$data.CatL
@@ -126,9 +132,8 @@
         !identical(other[[1L]], d[[1L]]))
       stop(.acl_table_mismatch(nm, names(other)[-1L], names(d)[-1L]), call. = FALSE)
   }
-  survey <- .acl_survey_data(d)
-  if (any(!is.finite(survey$years)) || any(diff(survey$years) <= 0))
-    stop("Time columns must have increasing numeric labels.", call. = FALSE)
+  .acl_survey_data(d)
+  .acl_time_label_values(if (named) names(d)[-1L], ncol(d) - 1L)
   .acl_check_biology(as.matrix(tables$data.wgt[-1L]), as.matrix(tables$data.mat[-1L]), d[[1L]])
   tables
 }
@@ -136,6 +141,9 @@
 #' Read survey tables from three CSV files
 #'
 #' Read `data.CatL.csv`, `data.wgt.csv` and `data.mat.csv` from one directory.
+#' The files are comma-separated, with points as decimal marks; a file
+#' separated by semicolons or tabs, as spreadsheet programs write in some
+#' locales, stops with a message that names it.
 #' Each table has length labels in its first column and numeric time labels
 #' in the remaining headers. Numbers stored as text or factors are converted
 #' to numbers, and blank cells and `NA` are missing values. The tables keep
@@ -176,9 +184,31 @@ read_survey_csv <- function(folder) {
   if (any(!file.exists(files)))
     stop("Missing survey CSV files: ",
          paste(basename(files[!file.exists(files)]), collapse = ", "), call. = FALSE)
+  .acl_check_csv_separator(files)
   tables <- stats::setNames(lapply(files, function(path) .acl_drop_empty_edges(utils::read.csv(path,
     check.names = FALSE, colClasses = "character", na.strings = c("", "NA")))), names)
   .acl_input_tables(tables)
+}
+
+# Stop at a CSV file whose first line has no comma but semicolons or tabs, as
+# a spreadsheet program writes in locales with a decimal comma or when the
+# tables are saved as text. utils::read.csv() would stop with an error that
+# does not name the separator, or read the rows as one column.
+.acl_check_csv_separator <- function(files) {
+  found <- vapply(files, function(path) {
+    first <- tryCatch(readLines(path, n = 1L, warn = FALSE), error = function(e) character())
+    if (!length(first) || grepl(",", first, fixed = TRUE, useBytes = TRUE)) return("")
+    if (grepl(";", first, fixed = TRUE, useBytes = TRUE)) return("semicolons")
+    if (grepl("\t", first, fixed = TRUE, useBytes = TRUE)) return("tabs")
+    ""
+  }, character(1), USE.NAMES = FALSE)
+  if (!any(nzchar(found))) return(invisible(NULL))
+  parts <- vapply(intersect(c("semicolons", "tabs"), found), function(separator) {
+    named <- basename(files)[found == separator]
+    paste(.acl_word_list(named), if (length(named) > 1L) "are" else "is", "separated by", separator)
+  }, character(1))
+  stop(paste(parts, collapse = " and "), "; read_survey_csv() reads comma-separated files. ",
+       "Save the tables as CSV with commas as separators and points as decimal marks.", call. = FALSE)
 }
 
 # Locate cells that hold an Excel error value such as #DIV/0! or #N/A. readxl
@@ -269,7 +299,17 @@ read_survey_excel <- function(file) {
     stop("Reading Excel requires the optional readxl package; install.packages('readxl').",
          call. = FALSE)
   sheets <- c("data.CatL", "data.wgt", "data.mat")
-  absent <- setdiff(sheets, readxl::excel_sheets(file))
+  # In an R session that does not use UTF-8, readxl cannot open a workbook
+  # whose path has non-ASCII characters, and its message ("zip file ...
+  # cannot be opened") does not name the cause.
+  found <- tryCatch(readxl::excel_sheets(file), error = function(e) {
+    if (!isTRUE(l10n_info()[["UTF-8"]]) && grepl("[^ -~]", file, useBytes = TRUE))
+      stop("readxl cannot open a workbook whose path has non-ASCII characters in an R session that ",
+           "does not use UTF-8. Start R with a UTF-8 locale, for example LC_ALL=en_US.UTF-8, or copy ",
+           "the workbook to a path of ASCII characters.", call. = FALSE)
+    stop(e)
+  })
+  absent <- setdiff(sheets, found)
   if (length(absent))
     stop("Missing workbook sheets: ", paste(absent, collapse = ", "), call. = FALSE)
   flagged <- .acl_excel_error_cells(file, sheets)
@@ -322,7 +362,8 @@ read_survey_excel <- function(file) {
 #'   number, a matrix by age and time step or, for ALSCL, a vector by length;
 #'   survey_q can be a vector by length or a matrix by length and time step;
 #'   survey_q_age is an optional survey catchability multiplier by age. See
-#'   [run_alscl()] for these forms. Keep the three tables outside this list.
+#'   [run_alscl()] for these forms and for the column names of the matrices
+#'   by time step. Keep the three tables outside this list.
 #'   The ALSCL arguments len_lower and len_upper are deprecated; they cannot
 #'   change a fit, ACL fits ignore them, and they will be removed. A setting
 #'   that only one model takes (bounds for ACL, t0_lower for ALSCL) can be
@@ -343,8 +384,11 @@ read_survey_excel <- function(file) {
 #'   fitting argument stored at the top level of the returned list, for example
 #'   `x$M <- 0.3` or `x$map <- ...`, is not used, and fitting warns about it.
 #'   Store such a setting in `x$fit_args` or `x$fit_config$acl` or
-#'   `x$fit_config$alscl`. A top-level `parameters` entry is not reported:
-#'   example bundles such as YTF_example keep their simulation settings there.
+#'   `x$fit_config$alscl`. A top-level `parameters` entry is not used either.
+#'   Fitting warns about it only when all its names are parameters of the
+#'   model, as listed by [create_parameters()], because example bundles such
+#'   as YTF_example keep their simulation settings there. Put starting values
+#'   in `x$fit_config$acl$parameters` or `x$fit_config$alscl$parameters`.
 #' @return An input bundle with the three tables, fit_args and optional
 #'   fit_config. It can be saved with saveRDS() and used with either model.
 #' @examples
@@ -380,6 +424,10 @@ prepare_alscl_data <- function(data.CatL = NULL, data.wgt = NULL, data.mat = NUL
   } else {
     if (!is.null(data.CatL) || !is.null(data.wgt) || !is.null(data.mat))
       stop("File imports cannot also supply table arguments.", call. = FALSE)
+    # read_survey_csv() would name its own argument, folder.
+    if (format == "csv" && (!is.character(file) || length(file) != 1L || is.na(file) || !dir.exists(file)))
+      stop("With format = \"csv\", file must name an existing directory with data.CatL.csv, ",
+           "data.wgt.csv and data.mat.csv.", call. = FALSE)
     tables <- if (format == "csv") read_survey_csv(file) else read_survey_excel(file)
   }
   tables$fit_args <- fit_args
@@ -387,8 +435,8 @@ prepare_alscl_data <- function(data.CatL = NULL, data.wgt = NULL, data.mat = NUL
   tables
 }
 
-.acl_preflight <- function(x, model) {
-  args <- .acl_resolved_args(x, model)
+.acl_preflight <- function(x, model, caller = NULL) {
+  args <- .acl_resolved_args(x, model, caller = caller)
   data_names <- intersect(names(formals(.acl_prepare_data)), names(args))
   prepared <- do.call(.acl_prepare_data, args[data_names])
   structure <- .acl_match_choice(args$F_structure, c("group_year", "year"), "F_structure", partial = TRUE)
@@ -498,7 +546,7 @@ prepare_alscl_data <- function(data.CatL = NULL, data.wgt = NULL, data.mat = NUL
 #' @export
 inspect_parameters <- function(x, model = c("acl", "alscl")) {
   model <- .acl_match_choice(model, partial = TRUE)
-  .acl_parameter_table(.acl_preflight(x, model), model)
+  .acl_parameter_table(.acl_preflight(x, model, "inspect_parameters"), model)
 }
 
 #' Check a complete input bundle for ACL or ALSCL without fitting
@@ -533,7 +581,7 @@ inspect_parameters <- function(x, model = c("acl", "alscl")) {
 #' @export
 check_alscl_data <- function(x, model = c("acl", "alscl")) {
   model <- .acl_match_choice(model, partial = TRUE)
-  preflight <- tryCatch(.acl_preflight(x, model), error = function(e) e)
+  preflight <- tryCatch(.acl_preflight(x, model, "check_alscl_data"), error = function(e) e)
   if (inherits(preflight, "error"))
     return(list(valid = FALSE, model = model, errors = conditionMessage(preflight),
       warnings = character(), summary = NULL, time = NULL, length_bins = NULL))

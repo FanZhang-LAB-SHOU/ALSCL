@@ -118,8 +118,9 @@ band between two percentiles, and for each estimated scalar parameter the
 median and the same percentiles. A line at zero marks no error.
 }
 \details{
-The relative error is (estimate - truth) / truth, shown in
-percent; the truth of each replicate is described in \code{\link[=self_test]{self_test()}}.
+The relative error is (estimate - truth) / |truth|, shown in
+percent, so a positive value is an overestimate whatever the sign of the
+truth; the truth of each replicate is described in \code{\link[=self_test]{self_test()}}.
 Refits that fail the numerical checks are not drawn; the subtitle gives
 the number of refits drawn. Parameters are on the natural scale of
 \code{\link[=extract_parameters]{extract_parameters()}}. The plot labels them in words, for example

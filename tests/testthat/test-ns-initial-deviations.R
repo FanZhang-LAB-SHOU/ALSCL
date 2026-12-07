@@ -111,8 +111,8 @@ test_that("ALSCL gives the numbers at length and age of Equation 11 under every 
         if (a == A && equilibrium) state <- as.vector(solve(diag(L) - exp(-Z) * G, state))
         expected[, a] <- state * exp(p$dev_log_N0[a])
       }
-      # Without growth beyond the length-at-age key the numbers at age are
-      # those of Equation 11 when no plus group sum is taken.
+      # Without growth beyond the age-length probability matrix the numbers
+      # at age are those of Equation 11 when no plus group sum is taken.
       if (!equilibrium) expect_equal(colSums(expected), id_equation_11(p, A), tolerance = 1e-10)
     }
     expect_equal(x$report$NLA[, , 1L], expected, tolerance = 1e-10)

@@ -82,7 +82,11 @@ the global setting (default 10).}
 
 \item{x_breaks}{Numeric vector or NULL. Custom breaks of the SSB axis, in the unit of SSB.
 NULL chooses the breaks automatically; the global x_breaks setting, which
-serves time, age and length axes, is not used on the SSB axis.}
+serves time, age and length axes, is not used on the SSB axis. The labels
+of both axes have thousands separators ("28,000"), and the SSB axis gets
+fewer automatic breaks when neighbouring labels would be closer than the
+width of one digit at the size that \code{\link{acl_figure_size}()}
+recommends.}
 
 \item{base_theme}{Character or NULL. Base ggplot2 theme name, for example
 "theme_bw"; NULL uses the global setting. Letter case does not matter.}
@@ -100,6 +104,12 @@ fit against the recruitment it produced. Recruitment in a time step is the
 number of fish
 at the youngest fitted age, so each SSB value is paired with the
 recruitment that many years later.
+}
+\details{
+Recruitment after the last time step with a survey observation is
+a prediction (see \code{\link[=extract_estimates]{extract_estimates()}}): the plot draws the points of
+such recruitment as open points, a caption says so, and the data
+returned with return_data = TRUE mark them in the column extrapolated.
 }
 \examples{
 \donttest{

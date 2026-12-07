@@ -34,6 +34,10 @@ overprint in narrow facets.}
 \item{time}{Logical. The axis is a time axis in years: labels at whole
 years by the rule of \code{.acl_time_axis()}, the first and the last
 year always among them, and unlabelled minor tick marks between them.
+A series of time steps shorter than a year that spans less than two
+years is labelled at time steps instead, the first and the last among
+them, with the labels of \code{.acl_time_labels()} ("2000.08",
+"2000 Q2") unless \code{labels} is given.
 \code{.acl_tidy_axes()} adapts both to the layout.}
 
 \item{axis}{Kind of axis for the global x_breaks setting: "time", "age",

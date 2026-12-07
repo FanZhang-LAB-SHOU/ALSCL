@@ -13,8 +13,9 @@ interpolated between its colors.}
 
 \item{palette}{Character or NULL. "default", "npg", "aaas", "nejm",
 "lancet" or "jama"; NULL uses the palette set with
-\code{\link{acl_theme_set}()}.
-Letter case does not matter.}
+\code{\link{acl_theme_set}()}. A unique abbreviation is accepted, such
+as "lan" for "lancet"; any other value is an error. Letter case does
+not matter.}
 
 \item{role}{Character vector or NULL. Names of color roles: "stock",
 "F", "recruitment", "catch" (stock size, fishing mortality,

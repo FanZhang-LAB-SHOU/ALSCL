@@ -22,7 +22,10 @@ utils::globalVariables(c("Model", "Metric", "lower", "upper"))
 #'
 #' @return Prints a comparison report and returns, invisibly, a list with:
 #' \describe{
-#'   \item{summary}{Data frame with convergence, objective, AIC, BIC, number of parameters.}
+#'   \item{summary}{Data frame of text with convergence, objective, AIC, BIC,
+#'     number of parameters and the maximum absolute gradient, which is
+#'     written as 5.606 x 10^-9 when it is small; fit_diagnostics holds the
+#'     gradient as a number.}
 #'   \item{growth}{Data frame with one block of rows per model: Model,
 #'     Parameter (Linf, k, t0, cv_len, cv_grow for ALSCL, and sigma_index, the
 #'     standard deviation of the observation error of the log survey index),
@@ -188,18 +191,28 @@ compare_models <- function(model1, model2, data.CatL,
     is.finite(value) && value > 0
   # The optimizer code and its message in one cell, such as "code 0,
   # relative convergence"; the number that nlminb appends to its message is
-  # left out, because it is not an error code.
+  # left out, because it is not an error code. The message is looked up as
+  # in .acl_optimizer_code_text(): `[[` matches names exactly, while `$`
+  # would take convergence_code for a fit without converge.
   convergence <- function(status, model) {
-    message <- as.character(model$converge)[1L]
-    message <- if (length(message) && !is.na(message)) sub("\\s*\\([0-9]+\\)\\s*$", "", message)
-    paste0("code ", format(status$convergence_code), if (length(message) && nzchar(message)) paste0(", ", message))
+    message <- model[["converge"]] %||% model[["opt"]][["message"]]
+    message <- if (is.character(message) && length(message) == 1L && !is.na(message))
+      trimws(sub("\\s*\\([0-9]+\\)\\s*$", "", message)) else ""
+    paste0("code ", format(status$convergence_code), if (nzchar(message)) paste0(", ", message))
   }
+  # The gradient as in the sentences of the package (5.606 x 10^-9).
   gradient <- function(model) {
     value <- .acl_max_gradient(model)
-    if (length(value) == 1L && is.finite(value)) .acl_signif_text(value) else NA_character_
+    if (length(value) == 1L && is.finite(value)) .acl_sentence_number(value, 4L) else NA_character_
   }
   elapsed_ratio <- if (valid_elapsed(model1$elapsed) && valid_elapsed(model2$elapsed))
     round(model2$elapsed / model1$elapsed, 4) else NA_real_
+  # The row "Model Type" holds the model of each fit (ACL or ALSCL), not the
+  # labels, which head the columns.
+  model_type <- function(m) {
+    type <- detect_type(m, NA_character_)
+    if (is.character(type) && length(type) == 1L) toupper(type) else NA_character_
+  }
 
   summary_df <- data.frame(
     Metric = c("Model Type", "Convergence", "Boundary Hit",
@@ -207,7 +220,7 @@ compare_models <- function(model1, model2, data.CatL,
                "AIC", "BIC", "Delta AIC", "Delta BIC",
                "Max |Gradient|", "Run Time Ratio"),
     Model1 = as.character(c(
-      model1_name,
+      model_type(model1),
       convergence(fit_diagnostics[1L, ], model1),
       as.character(model1$bound_hit)[1],
       round(obj1[1], 2),
@@ -221,7 +234,7 @@ compare_models <- function(model1, model2, data.CatL,
       if (valid_elapsed(model1$elapsed)) "1.0 (ref)" else NA_character_
     )),
     Model2 = as.character(c(
-      model2_name,
+      model_type(model2),
       convergence(fit_diagnostics[2L, ], model2),
       as.character(model2$bound_hit)[1],
       round(obj2[1], 2),
@@ -317,7 +330,8 @@ compare_models <- function(model1, model2, data.CatL,
 
   cat("\n--- Mean length at age ---\n")
   if (is.null(length_df)) {
-    cat("Not available: the fits do not hold numbers by length and age or an age-length key.\n")
+    cat("Not available: the fits do not hold numbers at length and age or an",
+        "age-length probability matrix.\n")
   } else {
     print(data.frame(Age = length_df$Age, round(length_df[c(model1_name, model2_name)], 2),
                      check.names = FALSE), row.names = FALSE)
@@ -344,9 +358,9 @@ compare_models <- function(model1, model2, data.CatL,
   for (i in seq_len(nrow(fit_diagnostics))) {
     status <- fit_diagnostics[i, ]
     .acl_cat_wrapped(paste0(status$Model, ": ", .acl_checks_text(status), "; optimizer code ",
-      format(status$convergence_code), ", maximum absolute gradient ", .acl_signif_text(status$max_abs_gradient),
-      ", positive-definite Hessian ", format(status$pdHess), ", parameter at an optimizer bound ",
-      format(status$bound_hit), "."))
+      format(status$convergence_code), ", maximum absolute gradient ",
+      .acl_sentence_number(status$max_abs_gradient, 4L), ", positive-definite Hessian ", format(status$pdHess),
+      ", parameter at an optimizer bound ", format(status$bound_hit), "."))
   }
   # Report raw information criteria even when a fit is unsuitable for inference,
   # but never present an automatic winner for unverified or failed fits.

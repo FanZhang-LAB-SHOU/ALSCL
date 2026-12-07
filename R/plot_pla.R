@@ -37,7 +37,11 @@
 #'   and the number of age classes). This changes tick labels only, never the
 #'   heatmap cells. NULL inherits the global x_breaks setting when all of its
 #'   values are such positions; a global setting meant for another axis, for
-#'   example calendar years, is ignored. Otherwise every age class is labelled.
+#'   example calendar years, is ignored. Otherwise every age class is labelled
+#'   when the labels fit at the recommended figure width; when they do not,
+#'   one age class in every k is labelled, k being the smallest step at which
+#'   the labels fit (2 for 24 monthly age classes, 3 for 36, 4 for 60), and
+#'   the first and the last age class are always labelled.
 #' @param base_theme Character or NULL. Base ggplot2 theme name, for example
 #'   "theme_bw"; NULL uses the global setting. Letter case does not matter.
 #' @param title_hjust Numeric or NULL. Horizontal alignment of the title, 0
@@ -87,11 +91,36 @@ plot_pla <- function(model_result, low_col = NULL, high_col = NULL, title = NULL
     global <- acl_theme("x_breaks")
     if (!is.null(global) && valid_positions(global)) breaks <- global
   }
+  n <- length(age_labels)
+  size <- axis_text_size %||% acl_theme("axis_text_size") %||% 10
+  # The tick labels as drawn: the fitted ages without "Age ", or the position
+  # labels of results without age metadata.
+  fitted <- !is.null(.acl_fitted_ages(model_result, n))
+  shown <- if (fitted) sub("^Age ", "", age_labels) else age_labels
+  if (is.null(breaks)) {
+    # Every age class when the labels fit in their cells at the width that
+    # acl_figure_size() recommends; otherwise one age class in every k, k
+    # being the smallest step at which the labels fit (2 for 24 monthly age
+    # classes, 3 for 36, 4 for 60), and always the first and the last.
+    chars <- max(nchar(shown))
+    stride <- max(1L, ceiling(chars * 0.6 * size / 72 / (.acl_panel_width(1, .acl_single_width) / n)))
+    if (stride > 1L) {
+      keep <- seq.int(1L, n, by = stride)
+      breaks <- c(keep[n - keep >= stride], n)
+    }
+  }
   age_breaks <- if (is.null(breaks)) age_labels else age_labels[breaks]
 
   # The axis title names the length; the tick labels are the bins.
   len_levels <- trimws(.acl_fix_len_labels(len_label, prefix = ""))
   df$LengthGroup <- factor(len_levels, levels = len_levels)
+
+  # A colour bar below or above the panel, as under the default style, is
+  # as long as the colour bars of the other heat maps, with fewer breaks
+  # when their labels are long: small probabilities have labels such as
+  # 0.025 (.acl_colour_bar()).
+  bar <- .acl_colour_bar(isTRUE(acl_theme("legend_position") %in% c("bottom", "top")),
+                         legend_text_size %||% acl_theme("legend_text_size") %||% 10)
 
   dfm <- data.frame(
     LengthGroup = rep(df$LengthGroup, times = length(age_labels)),
@@ -104,16 +133,24 @@ plot_pla <- function(model_result, low_col = NULL, high_col = NULL, title = NULL
     # The axis title names the unit, so fitted ages need no "Age" prefix on
     # every tick. Position labels of results without age metadata are kept.
     ggplot2::scale_x_discrete(breaks = age_breaks, drop = FALSE,
-      labels = if (is.null(.acl_fitted_ages(model_result, length(age_labels))))
-        ggplot2::waiver() else function(x) sub("^Age ", "", x)) +
-    ggplot2::scale_fill_gradient(low = low_col, high = high_col) +
+      labels = if (!fitted) ggplot2::waiver() else function(x) sub("^Age ", "", x)) +
+    ggplot2::scale_fill_gradient(low = low_col, high = high_col, breaks = bar$breaks, guide = bar$guide) +
     .acl_base_theme(font_family, title_size, axis_title_size, axis_text_size, strip_text_size, legend_text_size, base_theme = base_theme, title_hjust = title_hjust) +
     .acl_no_grid() +
     ggplot2::labs(x = if (!is.null(xlab)) xlab else
       # Results without age metadata show positions, which have no unit.
-      if (is.null(.acl_fitted_ages(model_result, length(age_labels))) &&
+      if (!fitted &&
           identical(.acl_lab("x", "age"), .acl_defaults$xlab$age)) "Age bin" else .acl_lab("x", "age"), y = if (!is.null(ylab)) ylab else .acl_lab("y", "length"), fill = "Probability", title = .acl_plot_title(title, "pla"))
 
   p <- .acl_tidy_axes(p)
+  # The label of the last age class is centered on the last column, 0.6 of a
+  # column from the right end of the panel. When the columns are narrow, as
+  # with 60 monthly age classes, it reaches beyond the panel: the right plot
+  # margin is widened to hold it, as for the last label of a continuous axis.
+  if (is.null(breaks) || n %in% breaks) {
+    chars <- nchar(shown[n])
+    room <- 0.6 * .acl_panel_width(1, .acl_single_width) * 72 / (n + 0.2)
+    if (chars / 2 * 0.6 * size > room) p <- p + .acl_time_edge_theme(p, 0, 1L, nchar = chars)
+  }
   return(p)
 }

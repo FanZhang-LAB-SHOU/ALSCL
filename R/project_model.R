@@ -18,24 +18,36 @@
 #'   bin and one column per future time step. Weights must be nonnegative and
 #'   maturity proportions between zero and one; no values are carried
 #'   forward or recycled. Optional row names must match the fitted length
-#'   labels or midpoints, and column names the future times.
+#'   labels or midpoints, and column names the future times. A column name
+#'   matches a future time when it lies within one hundredth of a time step
+#'   of it, so monthly times written with three or more decimals (for
+#'   example 2001.083) match. The column names of a matrix F, and of a
+#'   matrix M with one column per future time step, are checked in the same
+#'   way.
 #' @param M Future natural mortality rate per time step, a nonnegative number
 #'   or one value per future time step. NULL uses the M stored in the recipe
 #'   of the fit. A fit without a recipe needs M, and its first value then
-#'   also sets the natural mortality of the last fitted time step.
-#'   A matrix with one row per age class and one column per future time
-#'   step, or one column that is used for every future time step, gives the
-#'   future rate by
-#'   age. For a fit with a natural mortality rate by age and time step (see
-#'   [run_acl()]), NULL uses the fitted rate by age when it is the same in
-#'   every time step; when it varies over time the future rate must be
-#'   supplied, because no value is carried forward. For an ALSCL fit with a
-#'   rate by length, NULL uses that rate by length. The last fitted time
-#'   step uses its fitted rate.
-#' @param allow_failed_fit Logical; default FALSE. A fit with
-#'   `diagnostics$numerical_ok = FALSE` is rejected unless this is TRUE. An
-#'   explicit override gives a warning and is recorded in the result. Use it
-#'   only to explore scenarios for a fit that failed the numerical checks.
+#'   also sets the natural mortality of the last fitted time step. A matrix
+#'   with one row per age class and one column per future time step, or one
+#'   column that is used for every future time step, gives the future rate
+#'   by age. Optional column names of the first form must match the future
+#'   times, as for `weight`; remove the column names of a matrix whose names
+#'   are not future times. For a fit with a natural mortality rate by age
+#'   and time step (see [run_acl()]), NULL uses the fitted rate by age when
+#'   it is the same in every time step; when it varies over time the future
+#'   rate must be supplied, because no value is carried forward. For an
+#'   ALSCL fit with a natural mortality rate by length, NULL uses that rate
+#'   by length; a different future rate by length cannot be supplied, and a
+#'   number, one value per future time step or a matrix replaces it with a
+#'   rate by age. The last fitted time step uses its fitted rate.
+#' @param allow_failed_fit Logical; default FALSE. A fit that failed the
+#'   numerical checks is rejected unless this is TRUE: a fit with
+#'   `diagnostics$numerical_ok = FALSE` or, for a fit without stored
+#'   diagnostics, a maximum absolute gradient of 0.001 or more, a Hessian
+#'   that is not positive definite or a parameter at an optimizer bound or at
+#'   a natural-scale boundary. An explicit override gives a warning and is
+#'   recorded in the result. Use it only to explore scenarios for a fit that
+#'   failed the numerical checks.
 #' @return A list with `summary` (future time, N, B, SSB, Rec, CN, CB, F_mean,
 #'   F_apical), long `trajectories`, `fishing_mortality`, future `F`, `states`
 #'   (NA, NL and, for ALSCL, NLA), `catch` (CNA and CNL), supplied `biology`,
@@ -54,22 +66,25 @@
 #'   catch but not the SSB at the start of that time step; project at least
 #'   two time steps to see its effect on the population.
 #'
-#'   ACL uses its fitted age-length key and age survival with a plus group;
-#'   ALSCL uses its fitted numbers by length and age and its growth matrix,
-#'   with survival before growth. Growth and the age-length probabilities stay
-#'   fixed. ACL catch at length, and with it catch in weight, is derived from
-#'   catch at age through the fitted age-length key. F_mean is the unweighted
-#'   mean over ages or lengths and F_apical the maximum; neither converts a
-#'   rate per quarter to an annual rate.
+#'   ACL uses its fitted age-length probability matrix and age survival with a
+#'   plus group; ALSCL uses its fitted numbers at length and age and its
+#'   growth matrix, with survival before growth. Growth and the age-length
+#'   probabilities stay fixed. ACL catch at length, and with it catch in
+#'   weight, is derived from catch at age through the fitted age-length
+#'   probability matrix. F_mean is the unweighted mean over ages or lengths and
+#'   F_apical the maximum; neither converts a rate per quarter to an annual
+#'   rate.
 #'
 #'   The projection needs only the saved report arrays and metadata, not the
 #'   TMB object, and the result keeps every assumption and supplied input. A
 #'   fit that does not record the verdict of the numerical checks is
-#'   accepted with the status "unknown"; check its diagnostics before using
-#'   the projection. Passing the numerical checks does not show that the
-#'   model is adequate or its parameters identifiable. The assumptions record
-#'   `source_fit_status` as "passed", "failed", or "unknown", along with
-#'   `source_fit_numerical_ok` and whether a `failed_fit_override` was used.
+#'   accepted with the status "unknown" unless its gradient, Hessian or bound
+#'   status shows a failure (see `allow_failed_fit`); check its diagnostics
+#'   before using the projection. Passing the numerical checks does not show
+#'   that the model is adequate or its parameters identifiable. The
+#'   assumptions record `source_fit_status` as "passed", "failed", or
+#'   "unknown", along with `source_fit_numerical_ok` and whether a
+#'   `failed_fit_override` was used.
 #' @examples
 #' \donttest{
 #' fit <- run_acl(YTF_example, silent = TRUE)
@@ -96,7 +111,7 @@ project_model <- function(fit, F, recruitment, weight, maturity, M = NULL,
   failed_fit <- isFALSE(screen)
   if (failed_fit) {
     if (!allow_failed_fit)
-      stop("The source fit failed the numerical checks (diagnostics$numerical_ok = FALSE). ",
+      stop("The source fit failed the numerical checks. ",
         "Review summary(fit); set allow_failed_fit = TRUE only for an exploratory projection.",
         call. = FALSE)
     warning("The source fit failed the numerical checks; this exploratory projection uses that failed fit ",
@@ -124,16 +139,29 @@ project_model <- function(fit, F, recruitment, weight, maturity, M = NULL,
         " matrix", if (is.finite(upper)) paste0(" with values at most ", upper) else "", ".", call. = FALSE)
     x
   }
+  check_times <- function(x, name) {
+    if (!is.null(colnames(x))) {
+      supplied <- suppressWarnings(as.numeric(colnames(x)))
+      # As .acl_time_grid() does for survey time labels, a name stands for a
+      # future time when it lies within one hundredth of a time step of it,
+      # so that monthly times written with three or more decimals match.
+      # Annual and quarterly names equal the future times exactly. A name
+      # that is not a number matches no time. The message prints the future
+      # time with 15 significant digits, a name that matches.
+      differs <- which(!is.finite(supplied) | abs(supplied - years) > 0.01 * step)
+      if (length(differs))
+        stop(name, " column names must match future times: column ", differs[1L], " is named ",
+             colnames(x)[differs[1L]], " and the future time is ", format(years[differs[1L]], digits = 15),
+             ". Name each column by its future time, to within one hundredth of a time step, or remove the",
+             " column names.", call. = FALSE)
+    }
+    x
+  }
   check_names <- function(x, row_values, row_labels, name) {
     if (!is.null(rownames(x)) && !identical(rownames(x), as.character(row_values)) &&
         !identical(rownames(x), as.character(row_labels)))
       stop(name, " row names must match the fitted group order.", call. = FALSE)
-    if (!is.null(colnames(x))) {
-      supplied <- suppressWarnings(as.numeric(colnames(x)))
-      if (any(!is.finite(supplied)) || any(abs(supplied - years) > 1e-8 * max(1, step)))
-        stop(name, " column names must match future times.", call. = FALSE)
-    }
-    x
+    check_times(x, name)
   }
   weight <- check_names(check_matrix(weight, L, horizon, "weight"),
     coordinates$length, coordinates$labels, "weight")
@@ -144,7 +172,15 @@ project_model <- function(fit, F, recruitment, weight, maturity, M = NULL,
   group_labels <- if (model == "ACL") as.character(fit$age) else coordinates$labels
   if (is.numeric(F) && is.null(dim(F)) && length(F) == horizon)
     F <- matrix(rep(F, each = groups), groups, horizon)
-  F <- check_names(check_matrix(F, groups, horizon, "F"), group_values, group_labels, "F")
+  # One message names both accepted forms of F, whether its shape or its
+  # values are wrong.
+  if (!is.matrix(F) || !is.numeric(F) || !identical(dim(F), as.integer(c(groups, horizon))) ||
+      any(!is.finite(F)) || any(F < 0))
+    stop("F must be one finite nonnegative value per future time step (", horizon,
+         ") or a finite nonnegative matrix with ", groups, " rows (one per ",
+         if (model == "ACL") "age class" else "length bin", ") and ",
+         if (horizon == 1L) "one column" else paste(horizon, "columns"), ".", call. = FALSE)
+  F <- check_names(F, group_values, group_labels, "F")
   original_M <- fit$recipe$args$M
   legacy_M <- is.null(original_M)
   # A natural mortality rate by age or by length, in the fit or in M, follows
@@ -153,12 +189,20 @@ project_model <- function(fit, F, recruitment, weight, maturity, M = NULL,
   by_group <- (!legacy_M && !(is.atomic(original_M) && length(original_M) == 1L)) ||
     (is.numeric(M) && length(dim(M)) == 2L)
   rates <- if (by_group) .acl_projection_M(original_M, M, model, L, A, Y, horizon) else NULL
+  # The column names of a matrix M with one column per future time step are
+  # checked as those of F, weight and maturity (stricter than in a fit, where
+  # a leading X is dropped and names that are not numbers are not checked);
+  # one column that is used for every future time step stands for no single
+  # time and is not checked.
+  if (is.numeric(M) && length(dim(M)) == 2L && ncol(M) == horizon && horizon > 1L) check_times(M, "M")
   if (!by_group) {
     if (!is.null(original_M)) .acl_scalar(original_M, "original fitted M", 0)
     if (is.null(M)) {
       if (legacy_M) stop("Original fitted M is unavailable; supply M explicitly for this legacy fit.", call. = FALSE)
       M <- original_M
     }
+    if (is.numeric(M) && is.null(dim(M)) && !length(M) %in% c(1L, horizon))
+      stop("M has ", length(M), " values. M must be ", .acl_projection_M_forms(A, horizon), ".", call. = FALSE)
     if (!is.numeric(M) || !is.null(dim(M)) || !length(M) %in% c(1L, horizon) ||
         any(!is.finite(M)) || any(M < 0))
       stop("M must be finite and nonnegative, with one value or one per future time step.", call. = FALSE)
@@ -283,15 +327,16 @@ project_model <- function(fit, F, recruitment, weight, maturity, M = NULL,
          conditionMessage(e), call. = FALSE))
   if (!legacy && fitted$form == "length" && model == "ACL")
     stop("The fit recipe holds a natural mortality rate by length, which ACL does not use.", call. = FALSE)
-  describe <- paste0("a single number, one value per future time step (", horizon, "), or a matrix with ", A,
-    " rows (one per age class) and ", if (horizon == 1L) "one column" else
-      paste0(horizon, " columns (one per future time step) or one column"))
+  describe <- .acl_projection_M_forms(A, horizon)
   by_length <- FALSE
   if (is.null(M)) {
     if (legacy) stop("Original fitted M is unavailable; supply M explicitly for this legacy fit.", call. = FALSE)
     if (fitted$form == "length") {
       by_length <- TRUE
-    } else if (ncol(original_M) > 1L) {
+    } else if (any(fitted$M != fitted$M[, 1L])) {
+      # fitted$M is the age-by-time matrix of the fit, also when the recipe
+      # holds one column or a full matrix whose columns are equal; a rate
+      # that is the same in every time step is carried forward.
       stop("The fitted natural mortality rate varies over time, and no value is carried forward. ",
            "Supply M for the future time steps: ", describe, ".", call. = FALSE)
     } else future <- matrix(fitted$M[, 1L], A, horizon)
@@ -304,8 +349,11 @@ project_model <- function(fit, F, recruitment, weight, maturity, M = NULL,
              call. = FALSE)
       future <- matrix(as.numeric(M), A, horizon)
     } else {
+      # A vector of the wrong length, such as one value per length bin.
       if (!length(M) %in% c(1L, horizon))
-        stop("M must be finite and nonnegative: ", describe, ".", call. = FALSE)
+        stop("M has ", length(M), " values. M must be ", describe, ".",
+             if (!legacy && fitted$form == "length")
+               " To keep the fitted natural mortality rate by length, use M = NULL.", call. = FALSE)
       future <- matrix(rep(as.numeric(M), length.out = horizon), A, horizon, byrow = TRUE)
     }
   }
@@ -324,6 +372,13 @@ project_model <- function(fit, F, recruitment, weight, maturity, M = NULL,
          array(vapply(seq_len(horizon), function(t) expand(future[, t]), matrix(0, L, A)), c(L, A, horizon)),
        supplied = supplied, terminal_supplied = terminal, form = form)
 }
+
+# Accepted forms of the future natural mortality rate, for the messages of
+# project_model(): `A` age classes and `horizon` future time steps.
+.acl_projection_M_forms <- function(A, horizon)
+  paste0("a single number, one value per future time step (", horizon, "), or a matrix with ", A,
+         " rows (one per age class) and ", if (horizon == 1L) "one column" else
+           paste0(horizon, " columns (one per future time step) or one column"))
 
 .acl_projection_catch_fraction <- function(F, M) {
   total <- F + M

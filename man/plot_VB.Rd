@@ -147,8 +147,8 @@ population. \code{"survey"}: mean length at age in the survey catch, that is,
 with numbers at length multiplied by the survey catchability at length
 used in the fit. Use \code{"survey"} to compare with age readings of fish
 caught in the survey. For an ACL fit, \code{"survey"} draws mean length at age
-from the age-length key in place of the von Bertalanffy curve, which
-describes the population.
+from the age-length probability matrix in place of the von Bertalanffy
+curve, which describes the population.
 Letter case does not matter.}
 
 \item{years}{NULL (all time steps) or the time steps over which mean length
@@ -190,19 +190,19 @@ For an ALSCL fit, Linf and k set the mean growth increment at length, and
 Linf, k and t0 set the mean length of recruits (see \code{\link[=length_at_age]{length_at_age()}}).
 They are not the parameters of a von Bertalanffy curve of mean length at
 age. The figure therefore shows mean length at age calculated from the
-fitted numbers by length bin and age class (\code{\link[=length_at_age]{length_at_age()}}), averaged
-over the time steps, and has no annotation of Linf and k. The curve
-computed from Linf, k and t0 can be added as a reference line with
+fitted numbers at length and age (\code{\link[=length_at_age]{length_at_age()}}), averaged over the
+time steps, and has no annotation of Linf and k. The curve computed from
+Linf, k and t0 can be added as a reference line with
 \code{parameter_curve = TRUE}.
 
 For an ALSCL fit, and for any fit with \code{basis = "survey"}, mean
 length at age is that of \code{\link[=length_at_age]{length_at_age()}}: for ALSCL from the estimated
-numbers by length bin, age class and time step, and for ACL from the
-age-length key. Each length bin is represented by its midpoint. The line
-connects the values of the age classes, and the oldest age class is a
-plus group, marked with a plus sign on the age axis. The subtitle states
-the basis and the time steps of the mean. \code{\link[=plot_length_at_age]{plot_length_at_age()}} shows
-the values of each time step.
+numbers at length and age in each time step, and for ACL from the
+age-length probability matrix. Each length bin is represented by its
+midpoint. The line connects the values of the age classes, and the
+oldest age class is a plus group, marked with a plus sign on the age
+axis. The subtitle states the basis and the time steps of the mean.
+\code{\link[=plot_length_at_age]{plot_length_at_age()}} shows the values of each time step.
 
 In an ALSCL fit with the original structure, the curve computed from
 Linf, k and t0 is the mean length at age in the first time step and the
@@ -217,17 +217,17 @@ caption of the figure states which of the two cases applies.
 For an ALSCL fit, the annotation of Linf and k is drawn only with the
 curve from the growth parameters (\code{parameter_curve = TRUE}), under the
 heading "Curve from the growth parameters". \code{se = TRUE} without
-\code{parameter_curve = TRUE} gives a warning and draws the estimate only,
+\code{parameter_curve = TRUE} gives a warning and draws no interval,
 because the model reports no standard error for mean length at age from
 the fitted numbers; add \code{parameter_curve = TRUE} to draw that curve with
 its interval. An explicit \code{age_range} that starts before t0 is accepted
 for these fits, because the fitted numbers are not extrapolated.
 
 If the growth covariance is unavailable or unusable, or Linf, k and t0
-are all fixed, a request for confidence intervals warns and draws the
-estimate only, preserving all
-supplied labels, axis settings, text styles and theme options. The parameter
-annotation is retained with and without intervals and inherits font_family.
+are all fixed, a request for confidence intervals warns and draws no
+interval, preserving all supplied labels, axis settings, text styles and
+theme options. The parameter annotation is retained with and without
+intervals and inherits font_family.
 The y-axis inherits the global growth label unless ylab is supplied.
 The package holds no unit for length; give it in ylab, for example
 \code{ylab = "Length (cm)"}. The title uses the theme key \code{VB} for the von

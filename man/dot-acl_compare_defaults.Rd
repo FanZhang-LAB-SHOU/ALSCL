@@ -28,7 +28,8 @@
 
 \item{se_alpha}{Per-call override.}
 
-\item{legend_pos}{Per-call override.}
+\item{legend_pos}{Per-call override, checked as compare_legend_pos of
+acl_theme_set() is.}
 
 \item{facet_ncol}{Per-call override.}
 

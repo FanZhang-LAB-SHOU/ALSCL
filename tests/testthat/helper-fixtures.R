@@ -40,9 +40,10 @@ fit_fixture <- function(model="ACL", ncores=1, nstarts=ncores) {
 }
 
 # Add what the growth plots read to a hand-made result: time steps, ages,
-# length-bin midpoints, an age-length key, numbers at age and, for ALSCL,
-# numbers by length bin, age class and time step equal to the key times
-# numbers at age. Entries that the result already has are kept.
+# length-bin midpoints, an age-length probability matrix, numbers at age
+# and, for ALSCL, numbers at length and age in each time step equal to the
+# matrix times numbers at age. Entries that the result already has are
+# kept.
 growth_plot_fixture <- function(fit, year = 2000:2002) {
   if (is.null(fit$year)) fit$year <- year
   A <- if (is.null(fit$age)) ncol(fit$report$pla) else length(fit$age)

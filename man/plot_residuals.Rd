@@ -36,12 +36,10 @@ plot_residuals(
 report$resid_index, the stored observations and the time steps and
 length bins.}
 
-\item{f}{Numeric. Span of the loess smoother, the proportion of points that
-influence the smooth at each value; larger values smooth more. Default
-is 0.4.
-Within each facet, missing observations break the residual line and trend.
-An isolated observation is drawn as a point. Consecutive runs of two to five
-observations use a linear trend; longer runs use loess with at least five neighbors.}
+\item{f}{Numeric greater than 0 and at most 1. Span of the loess trend, the
+proportion of the observations that influence the trend at each value;
+larger values smooth more. The span covers at least five observations.
+Default is 0.4.}
 
 \item{line_color}{Character or NULL. NULL inherits the global line_color setting.}
 
@@ -144,6 +142,11 @@ are left out, using the observations stored in the fit, so a saved fit
 without a TMB object can be plotted.
 }
 \details{
+Within each facet, missing observations break the residual line
+and trend. An isolated observation is drawn as a point. Consecutive runs
+of two to five observations use a linear trend; longer runs use loess
+with at least five neighbors.
+
 A panel of a length bin or time step without observations has
 the x range of the panels with observations.
 }

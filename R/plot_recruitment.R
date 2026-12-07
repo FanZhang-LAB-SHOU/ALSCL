@@ -7,7 +7,8 @@
 #' see the `interval` argument.
 #'
 #' @param model_result A list from \code{run_acl} or \code{run_alscl}, or
-#'   any list whose report element holds the recruitment Rec.
+#'   any list whose report element holds the recruitment Rec and whose year
+#'   element holds the time steps.
 #' @param line_size Numeric or NULL. NULL inherits the global line_size setting
 #'   (1 under the default style, 1.5 under classic). While that setting keeps
 #'   the value of the style, facets of more than
@@ -80,6 +81,11 @@
 #'   The point uses the global point_size setting and the estimate's line color.
 #' @details With the global y_zero setting (TRUE under the default style) the
 #'   y axis starts at zero.
+#' @details Every time step after the last one with a survey observation is a
+#'   prediction (see [extract_estimates()]): the plot draws these time steps
+#'   as a dashed line with an open point at each of them, or as light bars
+#'   with a dashed outline, a caption says so, and the data returned with
+#'   return_data = TRUE mark them in the column extrapolated.
 #' @return A ggplot object, or a list with plot and data (the plotted values) when
 #'   return_data = TRUE.
 #'
@@ -125,6 +131,9 @@ plot_recruitment <- function(model_result, line_size = NULL, line_color = NULL, 
 
   # Add Year to the recruitment data
   recruitment$Year <- model_result[["year"]]
+  # Recruitment after the last time step with a survey observation is a
+  # prediction (extract_estimates() marks it as extrapolated).
+  recruitment$extrapolated <- .acl_predicted_state_times(model_result, recruitment$Year)
   current_theme <- .acl_base_theme(font_family, title_size, axis_title_size, axis_text_size, strip_text_size, legend_text_size, base_theme = base_theme, title_hjust = title_hjust, quantity = "recruitment")
   if (!se){
     # Plot recruitment over the years using ggplot2
@@ -151,6 +160,7 @@ plot_recruitment <- function(model_result, line_size = NULL, line_color = NULL, 
     )
 
     confidence_intervals_rec$Year <-  model_result[["year"]]
+    confidence_intervals_rec$extrapolated <- recruitment$extrapolated
 
     # The estimate as a line or bars, and its interval as a ribbon or error bars.
     estimate_layer <- if (form == "bar")
@@ -174,6 +184,7 @@ plot_recruitment <- function(model_result, line_size = NULL, line_color = NULL, 
 
   }
   p <- .acl_show_singletons(p, intersect(c("AgeGroup", "LengthGroup"), names(p$data)))
+  p <- .acl_mark_predicted(p, "Year", mark_points = "top")
 
   p <- .acl_tidy_axes(p)
   if (return_data) {

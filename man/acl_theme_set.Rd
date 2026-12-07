@@ -78,12 +78,14 @@ facet labels and the legend text.}
 serves time, age and length axes, so a plot uses it only on an axis of
 the kind its values fit: a time axis when at least one break lies
 within the range of the axis, an age or length axis when the breaks
-within its range span at least half of it. Calendar-year breaks
-therefore do not blank age or length axes, and age breaks such as 1, 3,
-5 do not label a length axis from 5 to 49. The setting is never used on
-an axis of values, such as the SSB axis of plot_SSB_Rec(). Breaks given
-in a plot call are used as given. Pass NULL explicitly to restore
-automatic breaks; leaving the argument out keeps the current setting.}
+within its range span at least half of it. plot_pla() is the exception:
+it uses the setting whenever all values of the setting are positions of age
+classes. Calendar-year breaks therefore do not blank age or length axes,
+and age breaks such as 1, 3, 5 do not label a length axis from 5 to 49.
+The setting is never used on an axis of values, such as the SSB axis of
+plot_SSB_Rec(). Breaks given in a plot call are used as given. Pass NULL
+explicitly to restore automatic breaks; leaving the argument out keeps
+the current setting.}
 
 \item{x_expand}{Numeric vector of length 2. Expansion of the x axis.}
 
@@ -98,7 +100,10 @@ here is used as given. The same holds for compare_line_size.}
 
 \item{point_size}{Numeric. Point size of all plots (default 2.5). Plot
 arguments set to NULL take this value unless compare_point_size is set
-for comparison plots; sizes given in a plot call take priority.}
+for comparison plots; sizes given in a plot call take priority. While
+it keeps the default value, plot_deviance() draws its points, like its
+lines, at two thirds of it in facets of 5 to 12 panels and at half of it
+in facets of more panels; another value set here is used as given.}
 
 \item{se_color}{Character. Default color of confidence intervals. NA draws
 intervals without a color, as \code{se_color = NA} does in a plot call.}
@@ -127,8 +132,10 @@ takes priority. Pass NULL explicitly to clear a value set before.}
 comparison plots (0.25 under the default style, 0.15 under "classic").}
 
 \item{compare_legend_pos}{Character. Legend position of comparison plots:
-"bottom" (default), "top", "left", "right", "none" or "inside" (inside
-the panel).
+"bottom" (default), "top", "left", "right", "none" or "inside" (in the
+panel area, at its center unless theme(legend.position.inside = ) gives
+another place; plot_compare_residuals() and plot_compare_metrics(),
+whose panels share one legend, place it as for "bottom").
 Letter case does not matter.}
 
 \item{compare_facet_ncol}{Integer or NULL. Number of columns of panels of
@@ -161,7 +168,8 @@ arguments of the same call take precedence. The four quantity colors
 (stock_color, F_color, recruitment_color and catch_color) are not
 changed by a palette, so after \code{palette = "npg"} under the default
 style stock size is still drawn in "#047c6c".
-Letter case does not matter.}
+A unique abbreviation is accepted, such as "lan" for "lancet"; any
+other value is an error. Letter case does not matter.}
 
 \item{point_color, observed_color, smooth_color, hline_color}{Character or NULL.
 Default point, observation, smoother and reference-line colors.}
@@ -186,10 +194,13 @@ Letter case does not matter.}
 Letter case does not matter.}
 
 \item{title_color}{Character or NULL. Color of plot titles: "black" (both
-styles), any color name or code, or \code{"quantity"}, which gives the
-title the color of the quantity that the plot shows (stock size, fishing
-mortality, recruitment or catch), darkened where needed to a contrast
-ratio of at least 4.5 to 1 with white, and black to other plots.
+styles), any color name or code, or \code{"quantity"}. \code{"quantity"}
+gives the title of a plot of stock size, fishing mortality, recruitment
+or catch the default color of its line or bars: the global color of that
+quantity, or line_color when that color is NULL (as under "classic"),
+darkened where needed to a contrast ratio of at least 4.5 to 1 with
+white. A line_color given in a plot call does not change the title.
+Titles of other plots stay black.
 Letter case does not matter.}
 
 \item{stock_color, F_color, recruitment_color, catch_color}{Character or NULL.

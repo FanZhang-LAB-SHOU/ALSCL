@@ -101,7 +101,8 @@ test_that("plot_VB keeps the von Bertalanffy curve of an ACL fit and adds observ
   expect_identical(q$labels$y, "Length (cm)")
   ns_grid_free(q)
 
-  # On the survey basis the values come from the age-length key.
+  # On the survey basis the values come from the age-length probability
+  # matrix.
   s <- plot_VB(fit, basis = "survey", parameter_curve = TRUE, observed = obs, observed_name = "Otoliths")
   seen <- fit$report$pla * z$q
   expect_equal(s$data$age, as.numeric(1:4))
@@ -221,7 +222,7 @@ test_that("plot_VB rejects unusable input", {
   legacy <- fit; legacy$age <- NULL
   expect_error(plot_VB(legacy), "model_result must contain finite age metadata")
   legacy <- fit; legacy$report$NLA <- NULL
-  expect_error(plot_VB(legacy), "numbers by length, age and time step")
+  expect_error(plot_VB(legacy), "numbers at length and age in each time step")
   bare <- fit; bare$obj <- NULL; bare$recipe <- NULL
   expect_no_error(plot_VB(bare))
   expect_error(plot_VB(bare, basis = "survey"), "Survey catchability at length is unavailable")
@@ -331,9 +332,10 @@ test_that("plot_length_at_age draws mean length at age by time step", {
   expect_identical(n$scales$get_scales("colour")$name, "Age class")
   expect_identical(ns_legend(n, "colour"), c("1", "2", "3", "4+"))
   expect_length(unique(ggplot2::ggplot_build(n)$data[[1L]]$group), 4L)
-  expect_match(n$labels$caption, "Lines show the model and points show Age readings.", fixed = TRUE)
+  expect_match(n$labels$caption, "Lines show the model and points show age readings.", fixed = TRUE)
 
-  # ACL uses one age-length key: mean length at age does not change with time.
+  # ACL uses one age-length probability matrix: mean length at age does not
+  # change with time.
   a <- plot_length_at_age(z$acl, return_data = TRUE)$data
   expect_true(all(tapply(a$mean_length, a$Age, function(x) diff(range(x))) < 1e-12))
   expect_gt(max(tapply(out$data$mean_length, out$data$Age, function(x) diff(range(x)))), .1)

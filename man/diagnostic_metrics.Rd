@@ -37,10 +37,14 @@ log likelihood of the fit with the random effects integrated out by the
 Laplace approximation, k is the number of free scalar parameters
 (process standard deviations and correlations included) and n is the
 number of positive observations. AIC and BIC cannot compare fits that
-differ in the maps of the process deviations, in whether their standard
-deviations and correlations are fixed and at what values, or in M or
-survey catchability; \code{\link[=compare_models]{compare_models()}} gives no preference between
-such fits.
+differ in the maps of the process deviations (dev_log_R, dev_log_F,
+dev_log_N0), in the natural mortality rate (M), in survey catchability
+at length (survey_q, or sel_L50 and sel_L95) or in survey_q_age;
+\code{\link[=compare_models]{compare_models()}} gives no preference between such fits. Fits that
+differ only in which process standard deviations and correlations are
+fixed, and at what values, can be compared, because the process
+deviations are random effects integrated out of the objective by the
+Laplace approximation.
 
 Only finite positive observations are included. MASE divides MAE by
 the pooled absolute one-step differences within each length-bin time series;

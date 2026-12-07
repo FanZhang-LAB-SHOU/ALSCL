@@ -17,8 +17,11 @@
 #'   recruitment_color (type "R") or F_color (type "F") setting, or
 #'   line_color when that is NULL.
 #' @param line_type Character. Line type.
-#' @param point_color Character. Color of the points. Default is "white".
-#' @param point_size Numeric or NULL. NULL inherits the global point_size setting (default 2.5).
+#' @param point_color Character. Fill color of the points, used by shapes 21
+#'   to 25 (the outline is black). Default is "white".
+#' @param point_size Numeric or NULL. NULL inherits the global point_size
+#'   setting (default 2.5). While that setting keeps its default value,
+#'   facets of more than four panels draw smaller points.
 #' @param point_shape Numeric. Shape of the points. Default is 21.
 #' @param se_color Character or NULL. Color of the error bars. NULL takes the
 #'   color of the line, or the global se_color when it was set to a color
@@ -100,7 +103,9 @@ plot_deviance <- function(model_result, se = FALSE, point_size = NULL, point_col
                           strip_text_size = NULL, legend_text_size = NULL, x_breaks = NULL, base_theme = NULL,
                           title_hjust = NULL) {
   .acl_stop_if_failed(model_result, "model_result")
-  if (is.null(point_size)) point_size <- acl_theme("point_size")
+  # Points of the default size are drawn smaller in dense facets, as lines
+  # are (.acl_line_weights()).
+  if (is.null(point_size)) point_size <- .acl_auto_size("point_size")
   if (is.null(line_size)) line_size <- .acl_auto_size()
   type <- .acl_match_choice(type, partial = TRUE)
   family <- if (type == "R") "recruitment" else "F"
@@ -151,7 +156,8 @@ plot_deviance <- function(model_result, se = FALSE, point_size = NULL, point_col
       if (is.null(labels)) labels <- paste0("L", seq_len(n_groups))
       if (length(labels) != n_groups || anyNA(labels) ||
           any(!nzchar(as.character(labels))) || anyDuplicated(labels))
-        stop("model_result$len_label must identify every length group uniquely.", call. = FALSE)
+        stop("model_result$len_label must give each of the ", n_groups, " length bins its own label; ",
+             "use the len_label that run_acl() or run_alscl() stored in the fit.", call. = FALSE)
       labels <- .acl_fix_len_labels(labels)
       ci$Group <- factor(rep(labels, times = length(years)), levels = labels)
     } else {

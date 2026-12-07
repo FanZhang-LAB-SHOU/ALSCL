@@ -73,8 +73,8 @@ test_that("growth comparisons draw mean length at age at the fitted age classes"
   for (name in unique(data$Model)) {
     selected <- data[data$Model == name, ]
     fit <- if (name == "ACL") first else second
-    # One value per age class, from the age-length key (ACL) or the fitted
-    # numbers (ALSCL), not a curve computed from Linf, k and t0.
+    # One value per age class, from the age-length probability matrix (ACL)
+    # or the fitted numbers (ALSCL), not a curve computed from Linf, k and t0.
     expect_equal(selected$Age, as.numeric(fit$age))
     expect_equal(selected$Length, ALSCL:::.acl_mean_length_at_age(fit, "population")$mean_length)
     expect_equal(selected$Length, as.numeric(crossprod(fit$report$pla, fit$len_mid)))
@@ -103,7 +103,7 @@ test_that("growth comparisons need the metadata of mean length at age, not growt
   second <- first; second$len_mid <- NULL
   expect_error(plot_compare_growth(first, second), "length-bin midpoints")
   second <- growth_comparison_fixture_242(model = "ALSCL"); second$report$NLA <- NULL
-  expect_error(plot_compare_growth(first, second), "numbers by length, age and time step")
+  expect_error(plot_compare_growth(first, second), "numbers at length and age in each time step")
   # The growth parameters are not drawn, so unusable values do not stop the plot.
   for (parameter in c("Linf", "vbk", "t0")) {
     bad <- growth_comparison_fixture_242()
@@ -111,7 +111,7 @@ test_that("growth comparisons need the metadata of mean length at age, not growt
     expect_no_error(plot_compare_growth(first, bad))
   }
   failed <- list(error = "optimizer failed", converge = "FAILED")
-  expect_error(plot_compare_growth(first, failed), "model2 is a failed fit without estimates")
+  expect_error(plot_compare_growth(first, failed), "Model 2 is a failed fit without estimates")
 })
 
 test_that("fitted reference growth curves respect their own growth origin", {

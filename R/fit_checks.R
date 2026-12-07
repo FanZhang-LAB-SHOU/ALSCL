@@ -35,8 +35,11 @@
 
 # Numbers stated in a sentence of a message: `digits` significant digits in
 # decimal form, or in the form 4.7 x 10^-6 where R would print E notation
-# (4.7e-06). ASCII, so that every locale prints it. Printed tables keep R's
-# usual formatting.
+# (4.7e-06). ASCII, so that every locale prints it. The maximum absolute
+# gradient has this form wherever it is printed, also in the tables printed
+# by summary(), diagnose_model() and compare_models() and in the summary
+# table that compare_models() returns; the other values of printed tables
+# keep the form of .acl_signif_text().
 .acl_sentence_number <- function(x, digits = 3L) vapply(x, function(v) {
   if (!is.numeric(v) || is.na(v) || !is.finite(v) || v == 0) return(format(v))
   text <- format(signif(v, digits))

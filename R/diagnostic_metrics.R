@@ -24,10 +24,14 @@
 #'   Laplace approximation, k is the number of free scalar parameters
 #'   (process standard deviations and correlations included) and n is the
 #'   number of positive observations. AIC and BIC cannot compare fits that
-#'   differ in the maps of the process deviations, in whether their standard
-#'   deviations and correlations are fixed and at what values, or in M or
-#'   survey catchability; [compare_models()] gives no preference between
-#'   such fits.
+#'   differ in the maps of the process deviations (dev_log_R, dev_log_F,
+#'   dev_log_N0), in the natural mortality rate (M), in survey catchability
+#'   at length (survey_q, or sel_L50 and sel_L95) or in survey_q_age;
+#'   [compare_models()] gives no preference between such fits. Fits that
+#'   differ only in which process standard deviations and correlations are
+#'   fixed, and at what values, can be compared, because the process
+#'   deviations are random effects integrated out of the objective by the
+#'   Laplace approximation.
 #'
 #'   Only finite positive observations are included. MASE divides MAE by
 #'   the pooled absolute one-step differences within each length-bin time series;
@@ -46,11 +50,30 @@
 #' }
 #' @export
 diagnostic_metrics <- function(data.CatL, model_result) {
+  .acl_check_survey_first(data.CatL, "diagnostic_metrics")
   values <- .acl_survey_metrics(data.CatL, model_result)
   # Retain the public metric names and ordering; SD_log_resid is an additional
   # internal metric used by compare_models().
   values <- values[names(values) != "SD_log_resid"]
   data.frame(Metric=names(values),Value=unname(values),row.names=NULL)
+}
+
+# diagnostic_metrics() and diagnose_model() take the survey index table
+# first. A fit (class alscl_fit or alscl_fit_error, or a list with report
+# and opt) or an input bundle (a list with data.CatL) in its place stops with
+# the call to use; the arguments are not swapped, so that a call with the
+# wrong order is corrected where it is written.
+.acl_check_survey_first <- function(data.CatL, fun) {
+  if (!is.list(data.CatL) || is.data.frame(data.CatL)) return(invisible(NULL))
+  usage <- paste0(fun, "(x$data.CatL, fit)")
+  fit <- inherits(data.CatL, c("alscl_fit", "alscl_fit_error")) ||
+    (!is.null(data.CatL[["report"]]) && !is.null(data.CatL[["opt"]]))
+  if (fit)
+    stop(fun, "() takes the survey index table first and the fit second: ", usage, ".", call. = FALSE)
+  if (!is.null(data.CatL[["data.CatL"]]))
+    stop(fun, "() takes the survey index table of the input bundle, not the bundle: ", usage, ".",
+         call. = FALSE)
+  invisible(NULL)
 }
 
 .acl_survey_metrics <- function(data.CatL, model_result) {

@@ -31,7 +31,10 @@ from the model type.}
 \value{
 Prints a comparison report and returns, invisibly, a list with:
 \describe{
-\item{summary}{Data frame with convergence, objective, AIC, BIC, number of parameters.}
+\item{summary}{Data frame of text with convergence, objective, AIC, BIC,
+number of parameters and the maximum absolute gradient, which is
+written as 5.606 x 10^-9 when it is small; fit_diagnostics holds the
+gradient as a number.}
 \item{growth}{Data frame with one block of rows per model: Model,
 Parameter (Linf, k, t0, cv_len, cv_grow for ALSCL, and sigma_index, the
 standard deviation of the observation error of the log survey index),

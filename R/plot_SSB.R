@@ -115,6 +115,12 @@ utils::globalVariables(c("LengthGroup", "Count", "SSB_at_age"))
 #'   The point uses the global point_size setting and the estimate's line color.
 #' @details With the global y_zero setting (TRUE under the default style) the
 #'   y axis of every panel starts at zero.
+#' @details Every time step after the last one with a survey observation is a
+#'   prediction (see [extract_estimates()]): the plot draws these time steps
+#'   as a dashed line with an open point at each of them (a dotted line with
+#'   `maturity_at_age`, whose series is dashed), a caption says so, and the
+#'   data returned with return_data = TRUE mark them in the column
+#'   extrapolated.
 #' @return A ggplot object, or a list with plot and data (the plotted values)
 #'   when return_data = TRUE.
 #' @examples
@@ -186,15 +192,16 @@ plot_SSB <- function(model_result, line_size = NULL, line_color = NULL, line_typ
       # SSB from a maturity ogive by age, next to the SSB of the model.
       by_age <- ssb_at_age(model_result, maturity = maturity_at_age, weight = weight_at_age)
       series <- c("Maturity at length (model)", "Maturity at age")
-      added <- data.frame(Year = by_age$year, SSB_at_age = by_age$SSB)
+      added <- data.frame(Year = by_age$year, SSB_at_age = by_age$SSB,
+                          extrapolated = .acl_predicted_state_times(model_result, by_age$year))
       model_line <- which(vapply(p$layers, function(layer) inherits(layer$geom, "GeomLine"), logical(1)))[1L]
       p$layers[[model_line]] <- ggplot2::geom_line(ggplot2::aes(linetype = series[1L]),
         linewidth = line_size, color = line_color)
+      series_types <- c(line_type, if (identical(line_type, "dashed")) "solid" else "dashed")
       p <- p + ggplot2::geom_line(data = added, ggplot2::aes(x = Year, y = SSB_at_age, linetype = series[2L]),
                                   linewidth = line_size, color = line_color, inherit.aes = FALSE) +
         ggplot2::scale_linetype_manual(name = "SSB from", breaks = series,
-          values = stats::setNames(c(line_type, if (identical(line_type, "dashed")) "solid" else "dashed"), series)) +
-        ggplot2::guides(linetype = ggplot2::guide_legend(keywidth = ggplot2::unit(1.2, "cm")))
+          values = stats::setNames(series_types, series))
       data_out$SSB_at_age <- by_age$SSB
     }
   }
@@ -271,6 +278,11 @@ plot_SSB <- function(model_result, line_size = NULL, line_color = NULL, line_typ
     }
   }
 
+  # Every time step after the last one with a survey observation is a
+  # prediction (extract_estimates() marks it as extrapolated).
+  p$data$extrapolated <- .acl_predicted_state_times(model_result, p$data$Year)
+  data_out$extrapolated <- .acl_predicted_state_times(model_result, data_out$Year)
+
   title_key <- if (se) paste0(type, "_se") else type
   p <- p + ggplot2::labs(x = if (!is.null(xlab)) xlab else .acl_lab("x", "year"),
                          y = if (!is.null(ylab)) ylab else .acl_lab("y", "ssb"),
@@ -278,9 +290,16 @@ plot_SSB <- function(model_result, line_size = NULL, line_color = NULL, line_typ
     .acl_scale_x(x_breaks, n_breaks = 5, values = Year, time = TRUE) + .acl_y_zero() + current_theme
 
   p <- .acl_show_singletons(p, intersect(c("AgeGroup", "LengthGroup"), names(p$data)))
+  # The SSB from maturity at age is a dashed line, so its predicted time
+  # steps, and those of the SSB of the model, are dotted.
+  p <- .acl_mark_predicted(p, "Year", intersect(c("AgeGroup", "LengthGroup"), names(p$data)),
+                            linetype = if (is.null(maturity_at_age)) "22" else "dotted", mark_points = "top")
   if (!is.null(maturity_at_age)) p <- p + ggplot2::theme(legend.position = .acl_series_legend_position())
 
   p <- .acl_tidy_axes(p)
+  # The keys of the two series are long enough for their line types (a
+  # dash, a gap and a dash for "dashed").
+  if (!is.null(maturity_at_age)) p <- .acl_dashed_key(p, series_types, guides = "linetype")
   if (return_data) {
     return(list(plot = p, data = data_out))
   } else {

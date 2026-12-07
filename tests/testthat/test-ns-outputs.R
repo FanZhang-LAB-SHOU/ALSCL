@@ -79,7 +79,7 @@ test_that("length_at_age of an ALSCL fit equals a direct calculation from NLA", 
   expect_equal(one, out[out$basis == "population", ], ignore_attr = TRUE)
 })
 
-test_that("length_at_age of an ACL fit comes from its age-length key", {
+test_that("length_at_age of an ACL fit comes from its age-length probability matrix", {
   z <- ns_output_fits(); fit <- z$acl; key <- fit$report$pla
   out <- length_at_age(fit)
   mean_population <- colSums(key * z$mid)
@@ -172,7 +172,7 @@ test_that("ssb_at_age equals the model SSB for the biomass-weighted maturity at 
                colSums(ogive * c(1, 2, 3, 4) * r[["NA"]]), tolerance = 1e-12)
 })
 
-test_that("ssb_at_age computes ACL biomass at age from the age-length key", {
+test_that("ssb_at_age computes ACL biomass at age from the age-length probability matrix", {
   z <- ns_output_fits(); fit <- z$acl; r <- fit$report
   mean_weight <- t(r$pla) %*% z$weight
   biomass <- r[["NA"]] * mean_weight

@@ -113,8 +113,22 @@ test_that("plot data validation rejects dimension recycling and invalid controls
   bad <- m; bad$report$NL <- bad$report$NL[, 1:2]
   expect_error(plot_abundance(bad, type = "NL"), "group-by-time")
   bad <- m; bad$len_label <- bad$len_label[1:2]
-  expect_error(plot_abundance(bad, type = "NL"), "every length group uniquely")
-  expect_error(plot_deviance(bad, type = "F"), "every length group uniquely")
+  labels_message <- paste("model_result$len_label must give each of the 3 length bins its own label;",
+                          "use the len_label that run_acl() or run_alscl() stored in the fit.")
+  expect_error(plot_abundance(bad, type = "NL"), labels_message, fixed = TRUE)
+  expect_error(plot_deviance(bad, type = "F"), labels_message, fixed = TRUE)
+  # The plots of F and of the survey index by length bin run the same check,
+  # for a dropped and for a repeated label; plot_compare_F() names the fit.
+  repeated <- m; repeated$len_label[2L] <- repeated$len_label[1L]
+  for (fit in list(bad, repeated)) {
+    for (type in c("year", "length"))
+      expect_error(plot_fishing_mortality(fit, type = type), labels_message, fixed = TRUE)
+    fit$report$Elog_index <- log(fit$report$NL); fit$observations <- fit$report$NL
+    expect_error(plot_CatL(fit, facet_by = "length"), labels_message, fixed = TRUE)
+    expect_error(plot_compare_F(plot_data_fixture_227(model = "ACL"), fit),
+      paste("The len_label of ALSCL must give each of the 3 length bins its own label;",
+            "use the len_label that run_acl() or run_alscl() stored in the fit."), fixed = TRUE)
+  }
   bad <- m; bad$report$dev_log_F <- t(bad$report$dev_log_F[, 1:2])
   expect_error(plot_deviance(bad, type = "F", se = FALSE), "matching the model groups")
   for (fun in plot_calls_227(m)) expect_error(fun(NA), "se must be TRUE or FALSE")

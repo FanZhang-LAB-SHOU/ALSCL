@@ -15,12 +15,10 @@
 #' @param model_result A fit from \code{run_acl} or \code{run_alscl}, with
 #'   report$resid_index, the stored observations and the time steps and
 #'   length bins.
-#' @param f Numeric. Span of the loess smoother, the proportion of points that
-#'   influence the smooth at each value; larger values smooth more. Default
-#'   is 0.4.
-#' Within each facet, missing observations break the residual line and trend.
-#' An isolated observation is drawn as a point. Consecutive runs of two to five
-#' observations use a linear trend; longer runs use loess with at least five neighbors.
+#' @param f Numeric greater than 0 and at most 1. Span of the loess trend, the
+#'   proportion of the observations that influence the trend at each value;
+#'   larger values smooth more. The span covers at least five observations.
+#'   Default is 0.4.
 #' @param line_color Character or NULL. NULL inherits the global line_color setting.
 #' @param smooth_color Character or NULL. NULL inherits the global smooth_color setting.
 #' @param hline_color Character or NULL. NULL inherits the global hline_color setting.
@@ -83,6 +81,10 @@
 #' @return A ggplot object, or a list with plot and data (the plotted values) when
 #'   return_data = TRUE. The data hold the residuals in residual and the
 #'   values drawn, capped at resid_cap, in residual_drawn.
+#' @details Within each facet, missing observations break the residual line
+#'   and trend. An isolated observation is drawn as a point. Consecutive runs
+#'   of two to five observations use a linear trend; longer runs use loess
+#'   with at least five neighbors.
 #' @details A panel of a length bin or time step without observations has
 #'   the x range of the panels with observations.
 #'

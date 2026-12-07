@@ -23,10 +23,10 @@ test_that("length biomass and SSB intervals use available SEs and actual coordin
       line_color = "navy", se_color = "orange", se_alpha = .3)
     expected <- as.numeric(model$report[[type]])
     errors <- (seq_len(9L) / 10) / if (type == "BL") 1 else 2
-    expect_named(plain$data, c("LengthGroup", "Year", "Count"))
+    expect_named(plain$data, c("LengthGroup", "Year", "Count", "extrapolated"))
     expect_equal(plain$data$Count, expected)
     expect_length(plain$plot$layers, 1L)
-    expect_named(out$data, c("LengthGroup", "Year", "estimate", "lower", "upper"))
+    expect_named(out$data, c("LengthGroup", "Year", "estimate", "lower", "upper", "extrapolated"))
     expect_equal(out$data$Year, rep(model$year, each = 3L))
     expect_equal(as.character(out$data$LengthGroup), rep(paste("Length bin", c(10, 20, 30)), 3L))
     expect_equal(out$data$estimate, expected, ignore_attr = TRUE)
@@ -74,7 +74,9 @@ test_that("population plots explain missing quantities and unavailable uncertain
   changed <- model; changed$year <- changed$year[-1L]
   expect_error(plot_biomass(changed, type = "BL"), "group-by-time matrix")
   changed <- model; changed$len_label <- changed$len_label[-1L]
-  expect_error(plot_SSB(changed, type = "SBL"), "every length group uniquely")
+  expect_error(plot_SSB(changed, type = "SBL"),
+    paste("model_result$len_label must give each of the 3 length bins its own label;",
+          "use the len_label that run_acl() or run_alscl() stored in the fit."), fixed = TRUE)
 })
 
 test_that("real ACL and ALSCL outputs follow the documented plot support matrix", {

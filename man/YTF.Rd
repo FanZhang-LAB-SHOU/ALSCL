@@ -6,19 +6,21 @@
 \format{
 A list with 26 elements:
 \describe{
-\item{nyear}{Number of time steps used for the model diagnostics.}
-\item{nlen}{Number of length bins.}
-\item{nage}{Number of age classes.}
+\item{nyear}{Number of annual time steps with survey data (20).}
+\item{nlen}{Number of length bins (23).}
+\item{nage}{Number of age classes (15).}
 \item{len_mid}{the midpoints of length bins (cm).}
-\item{len_border}{the border values of length bins (cm).}
-\item{len_lower}{lower bounds of length bins (cm).}
-\item{len_upper}{upper bounds of length bins (cm).}
+\item{len_border}{all 24 borders of the length bins (cm), the first and
+last being -Inf and Inf; \code{\link[=run_acl]{run_acl()}} and \code{\link[=run_alscl]{run_alscl()}} take the 22
+interior borders.}
+\item{len_lower}{lower bounds of length bins (cm); the first is -Inf.}
+\item{len_upper}{upper bounds of length bins (cm); the last is Inf.}
 \item{vbk}{von Bertalanffy growth rate parameter k (per year).}
 \item{Linf}{asymptotic length parameter (cm).}
 \item{t0}{von Bertalanffy age at length zero (years).}
-\item{rec.age}{age class of recruitment.}
+\item{rec.age}{age at recruitment (years).}
 \item{init_Z}{initial total mortality rate (per year) that determines the age structure in the initial time step.}
-\item{cv_L}{the coefficient of variation of length at age at the beginning year.}
+\item{cv_L}{the coefficient of variation of length at age.}
 \item{cv_inc}{the coefficient of variation of the growth increment.}
 \item{M}{natural mortality rate (per year).}
 \item{std_logR}{standard deviation of log recruitment (the innovation standard deviation of the log recruitment deviations; see \code{\link[=initialize_params]{initialize_params()}}).}
@@ -34,7 +36,6 @@ relationship.}
 \item{mat_L95}{length (cm) at which 95\% of individuals are mature.}
 \item{q_surv_L50}{length (cm) at which survey catchability is 50\% of its maximum.}
 \item{q_surv_L95}{length (cm) at which survey catchability is 95\% of its maximum.}
-
 }
 }
 \source{
@@ -51,6 +52,8 @@ simulations. YTF is a parameter list, not a set of survey tables; use
 \code{YTF_example} for simulated tables ready for fitting.
 }
 \references{
-Zhang, F. and Cadigan, N. G. (2022). Fish and Fisheries 23,
-1121-1135. \doi{10.1111/faf.12673}.
+Zhang, F. and Cadigan, N. G. (2022). An age- and
+length-structured statistical catch-at-length model for hard-to-age
+fisheries stocks. Fish and Fisheries, 23(5), 1121-1135.
+\doi{10.1111/faf.12673}
 }

@@ -54,7 +54,8 @@
 #' @param std_SN Numeric. Standard deviation of the survey observation error
 #'   on the log scale (default 0.2).
 #' @param q_surv_L50 Numeric. Length at 50 percent survey catchability (default 15).
-#' @param q_surv_L95 Numeric. Length at 95 percent survey catchability (default 20).
+#' @param q_surv_L95 Numeric. Length at 95 percent survey catchability (default 20);
+#'   must be greater than q_surv_L50.
 #' @param R_init Numeric. Initial recruitment (default 500).
 #' @param F_mean Numeric. Median fishing mortality rate per time step
 #'   (default 0.3). The simulator multiplies this value by exponentiated
@@ -352,6 +353,7 @@ initialize_params <- function(nyear      = NULL,
   .acl_single_M(sp$M, "initialize_params()")
   .acl_scalar(sp$M, "M", 0)
   if (sp$t0 >= sp$rec.age) stop("t0 must be below rec.age.")
+  .acl_survey_catchability_lengths(sp)
   bins <- .acl_simulation_bins(sp$len_mid, sp$len_border, normalize_outer = TRUE)
 
   # Ensure model_type & growth_step exist (for backward compat / custom usage)
@@ -369,7 +371,7 @@ initialize_params <- function(nyear      = NULL,
 
   # Generate age and year vectors. years retains the full-duration vector;
   # observation_years is the post-burn-in grid returned by sim_data().
-  grid <- .acl_simulation_grid(sp, sp$nyear, sp$model_type)
+  grid <- .acl_simulation_grid(sp, sp$nyear, sp$model_type, years_name = "nyear")
   sp$observation_years <- grid$years
   sp$ages <- sp$rec.age + seq.int(0L, sp$nage-1L) * sp$growth_step
   sp$years <- grid$first.year - grid$burn_in + seq.int(0L, grid$nstep-1L) * sp$growth_step

@@ -86,7 +86,9 @@
 #' @param preserve_missing Logical; passed to [simulate_fit()]. Default TRUE
 #'   keeps missing and zero survey cells as they are in the observations.
 #' @param silent Logical. Suppress the progress messages of the refits;
-#'   default TRUE.
+#'   default TRUE. As in [run_acl()], the output of the C++ compiler is not
+#'   suppressed; it appears the first time a model template is compiled in a
+#'   cache folder.
 #' @param save_fits Logical; keep the refits (without the TMB object) in the
 #'   result. Default FALSE.
 #' @return An object of class `alscl_self_test`, a list with:
@@ -250,10 +252,18 @@ self_test <- function(fit, nsim = 20, seed = NULL, process = c("conditional", "r
   if (!is.character(quantities) || !length(quantities) || anyNA(quantities) ||
       anyDuplicated(quantities) || any(!quantities %in% allowed))
     stop("quantities must contain distinct names from SSB, Rec, F, B and N, in any letter case.", call. = FALSE)
-  if (is.list(fit) && (inherits(fit, "alscl_fit_error") || !is.null(fit$error)))
+  # A failure record keeps the message of self_test(); .acl_stop_if_failed()
+  # names a result that holds several fits or none (retro_model(),
+  # hindcast_model() and the other workflow functions). Element names are
+  # matched exactly, because `fit$error` would find the element `errors` of a
+  # retrospective result and `fit$recipe` the element `recipes` of a hindcast
+  # result.
+  if (is.list(fit) && is.null(.acl_result_kind(fit)) &&
+      (inherits(fit, "alscl_fit_error") || !is.null(fit[["error"]])))
     stop("fit is a failed fit (", .acl_error_text(fit), "); a self-test needs a fitted model.",
          call. = FALSE)
-  if (!is.list(fit) || is.null(fit$recipe))
+  .acl_stop_if_failed(fit)
+  if (!is.list(fit) || is.null(fit[["recipe"]]))
     stop("self_test() refits the model with the settings of fit, but fit has no recipe. ",
          "Refit it with the current package, or attach its inputs with save_assessment(fit, file, x = ) ",
          "and read it with read_assessment().", call. = FALSE)

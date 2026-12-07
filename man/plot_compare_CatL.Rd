@@ -70,9 +70,11 @@ points; an explicit point_size takes priority when both are supplied.}
 
 \item{obs_shape}{Integer. Shape of observed points. Default 16.}
 
-\item{legend_pos}{Character or NULL. Legend position; NULL uses the global
-compare_legend_pos setting.
-Letter case does not matter.}
+\item{legend_pos}{Character or NULL. Position of the legend: "bottom",
+"top", "left", "right", "none" or "inside" (in the panel area, at its
+center unless theme(legend.position.inside = ) gives another place), in
+any letter case. NULL takes compare_legend_pos of acl_theme_set()
+(default "bottom").}
 
 \item{...}{The deprecated argument names linewidth (for line_size), ncol
 (for facet_ncol) and scales (for facet_scales), accepted with a warning.}

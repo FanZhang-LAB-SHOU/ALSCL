@@ -179,10 +179,12 @@ test_that("the first and the last year carry a label and a regular label next to
   }
   expect_identical(x_labels(plot_catch(layout_fixture(2000 + (0:19) / 4), type = "CNA")),
                    c("2000", "2002", "2004"))
-  # A single year, annual or quarterly.
+  # A single year, annual or quarterly. A quarterly series shorter than two
+  # years is labelled at its quarters.
   expect_identical(x_labels(plot_recruitment(list(year = 2000, report = list(Rec = 100)))), "2000")
   expect_identical(x_labels(plot_recruitment(list(year = 2000 + (0:3) / 4, growth_step = 0.25,
-                                                  report = list(Rec = c(1, 3, 2, 4))))), "2000")
+                                                  report = list(Rec = c(1, 3, 2, 4))))),
+                   c("2000 Q1", "2000 Q2", "2000 Q3", "2000 Q4"))
   # Facets with free x scales: each panel labels the first and the last year
   # of its own data.
   d <- rbind(data.frame(year = 2000:2019, y = 1, g = "a"), data.frame(year = 2005:2019, y = 1, g = "b"),

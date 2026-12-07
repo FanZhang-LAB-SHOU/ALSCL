@@ -43,8 +43,9 @@ length bins; NULL inherits the global point_size setting.}
 \item{facet_ncol}{Integer or NULL. Number of columns of panels of M by age
 class and time step. NULL chooses it from the number of panels.}
 
-\item{facet_scales}{Character. Facet scales: "fixed", "free_x", "free_y" or
-"free" (default). Letter case does not matter.}
+\item{facet_scales}{Character. Facet scales of the panels of M by age class
+and time step: "fixed", "free_x", "free_y" or "free" (default). Letter
+case does not matter.}
 
 \item{return_data}{Logical. TRUE returns the plotted data with the plot.
 Default FALSE.}

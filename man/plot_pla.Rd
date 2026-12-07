@@ -62,7 +62,11 @@ the global setting (default 10).}
 and the number of age classes). This changes tick labels only, never the
 heatmap cells. NULL inherits the global x_breaks setting when all of its
 values are such positions; a global setting meant for another axis, for
-example calendar years, is ignored. Otherwise every age class is labelled.}
+example calendar years, is ignored. Otherwise every age class is labelled
+when the labels fit at the recommended figure width; when they do not,
+one age class in every k is labelled, k being the smallest step at which
+the labels fit (2 for 24 monthly age classes, 3 for 36, 4 for 60), and
+the first and the last age class are always labelled.}
 
 \item{base_theme}{Character or NULL. Base ggplot2 theme name, for example
 "theme_bw"; NULL uses the global setting. Letter case does not matter.}

@@ -162,6 +162,12 @@ The point uses the global point_size setting and the estimate's line color.
 
 With the global y_zero setting (TRUE under the default style) the
 y axis of every panel starts at zero.
+
+Every time step after the last one with a survey observation is a
+prediction (see \code{\link[=extract_estimates]{extract_estimates()}}): the plot draws these time steps
+as a dashed line with an open point at each of them, a caption says so,
+and the data returned with return_data = TRUE mark them in the column
+extrapolated.
 }
 \examples{
 \donttest{

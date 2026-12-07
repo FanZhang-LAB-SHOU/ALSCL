@@ -12,7 +12,8 @@ review_axis_fit <- function(model = "ACL", ages = 1:4, years = 2000:2005, step =
   if (model == "ALSCL") {
     report <- c(report, list(BA = field(A, .5), SBA = field(A, .25), FL = field(L, .01),
       FA = field(A - 1L, .01)[, -Y, drop = FALSE], dev_log_F = field(L, .001),
-      # Numbers by length, age and time step: the age-length key times numbers at age.
+      # Numbers at length and age in each time step: the age-length probability matrix
+      # times numbers at age.
       NLA = array(vapply(seq_len(Y), function(y) sweep(matrix(1 / L, L, A), 2L, field(A)[, y], "*"),
                          matrix(0, L, A)), c(L, A, Y))))
   } else report <- c(report, list(F = field(A, .01), dev_log_F = field(A, .001)))
@@ -202,7 +203,7 @@ test_that("quarter labels require a quarterly time step", {
   expect_identical(labels(2000.25, step = 0.25), "2000 Q2")
   expect_identical(labels(2000.25), "2000.25")
   expect_identical(labels(c(2000.25, 2001), step = 0.25), c("2000 Q2", "2001 Q1"))
-  expect_identical(labels(c(2000.25, 2000.5), step = 0.5), c("2000.25", "2000.5"))
+  expect_identical(labels(c(2000.25, 2000.5), step = 0.5), c("2000.25", "2000.50"))
   expect_identical(labels(2000:2001), c("Year 2000", "Year 2001"))
   expect_identical(labels(2000:2001, prefix = FALSE), c("2000", "2001"))
   semiannual <- review_axis_fit("ACL", years = 2000.25 + (0:5) / 2, step = .5)

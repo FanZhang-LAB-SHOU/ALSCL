@@ -40,6 +40,16 @@ utils::globalVariables(c(
   labels
 }
 
+# Stop when either input is a failure record or the result of a workflow
+# function, such as retro_model() or hindcast_model(), with the message of
+# .acl_stop_if_failed(), before the plot reads fields that such a result
+# lacks.
+.acl_plot_compare_fits <- function(model1, model2) {
+  .acl_stop_if_failed(model1, "Model 1")
+  .acl_stop_if_failed(model2, "Model 2")
+  invisible(NULL)
+}
+
 .acl_plot_year <- function(model, n = NULL, name = "Model") {
   .acl_stop_if_failed(model, if (identical(name, "Model")) "model_result" else name)
   years <- model$year
@@ -55,9 +65,8 @@ utils::globalVariables(c(
 # results can lack metadata, but known mismatches must never be relabeled.
 .acl_plot_comparison_grid <- function(models, data.CatL, midpoints = FALSE) {
   survey <- .acl_survey_data(data.CatL)
-  observed <- survey$observed; years <- survey$years; labels <- survey$labels
-  if (length(years) != ncol(observed) || any(!is.finite(years)) || any(diff(years) <= 0))
-    stop("data.CatL must have finite, increasing numeric time columns.", call. = FALSE)
+  observed <- survey$observed; labels <- survey$labels
+  years <- .acl_time_label_values(colnames(data.CatL)[-1L], ncol(observed))
   for (i in seq_along(models)) {
     model <- models[[i]]
     # Share the in-sample checks used by diagnostic_metrics() and
@@ -72,7 +81,13 @@ utils::globalVariables(c(
                                      as.numeric(models[[2L]]$len_mid), tolerance = 1e-8)))
     stop("Models have different length midpoints; plot_compare_CatL() needs both fits on the same length bins.",
          call. = FALSE)
-  list(observed = observed, year = years, len_label = labels)
+  # The time steps of the fits, which time labels such as 2000.083 stand for.
+  # They increase unless the time step of the fits is below the precision of
+  # the labels (15 significant digits), so that two time steps coincide; the
+  # message is then the one for time labels that do not increase.
+  year <- .acl_fit_times(years, models[[1L]]$growth_step)
+  .acl_time_label_values(year, ncol(observed))
+  list(observed = observed, year = year, len_label = labels)
 }
 
 
@@ -91,10 +106,13 @@ utils::globalVariables(c(
 #' @param model1 The first fit, from \code{run_acl} or \code{run_alscl} (the
 #'   reference).
 #' @param model2 The second fit (the alternative).
-#' @param quantities Character vector. Quantities to compare. Accepts: "SSB", "R" (or "Rec"),
-#'   "B", "N", "CN", "CB". Default c("SSB","R","B","N","CN"), the
-#'   quantities reported with uncertainty by both ACL and ALSCL. CB can be
-#'   requested explicitly when both supplied results contain it.
+#' @param quantities Character vector. Quantities to compare: "SSB"
+#'   (spawning stock biomass), "R" or "Rec" (recruitment), "B" or "biomass"
+#'   (total biomass), "N" or "abundance" (total abundance), "CN" or "catch"
+#'   (catch in numbers) and "CB" (catch in weight). Default
+#'   c("SSB","R","B","N","CN"), the quantities reported with uncertainty by
+#'   both ACL and ALSCL. CB can be requested explicitly when both supplied
+#'   results contain it.
 #'   For F, use \code{plot_compare_F_ts()} and choose the group mean or the
 #'   apical summary, because the fits report F by age or length, not as one
 #'   series.
@@ -147,7 +165,9 @@ utils::globalVariables(c(
 #'
 #'   No survey observation informs F in the last time step, so catch (CN and
 #'   CB) in that time step, and in every time step from the last one with a
-#'   survey observation on, is a prediction (see [extract_estimates()]).
+#'   survey observation on, is a prediction (see [extract_estimates()]), and
+#'   so are SSB, recruitment, biomass and numbers in every time step after
+#'   the last one with a survey observation.
 #'   These time steps are drawn as dotted lines with open points, because the
 #'   two models already differ by line type, and a caption says so. With
 #'   return_data = TRUE the data mark them in the column extrapolated.
@@ -171,7 +191,7 @@ utils::globalVariables(c(
 #' # Colors for one call, followed by ggplot2 layers
 #' plot_compare_ts(fit_acl, fit_alscl,
 #'   colors = c(ACL = "darkgreen", ALSCL = "orange")) +
-#'   ggplot2::theme(legend.position = "top") +
+#'   ggplot2::theme(legend.position = "top", legend.direction = "horizontal") +
 #'   ggplot2::labs(title = "My Title")
 #'
 #' # Or set the style of all comparison plots, then restore the previous
@@ -197,6 +217,7 @@ plot_compare_ts <- function(model1, model2,
   if (is.null(line_size)) line_size <- renamed$line_size
   if (is.null(facet_ncol)) facet_ncol <- renamed$facet_ncol
   if (is.null(facet_scales)) facet_scales <- renamed$facet_scales
+  .acl_plot_compare_fits(model1, model2)
   model_names <- .acl_plot_compare_names(model1, model2, model1_name, model2_name)
   model1_name <- model_names[1L]; model2_name <- model_names[2L]
 
@@ -207,6 +228,7 @@ plot_compare_ts <- function(model1, model2,
   year1 <- .acl_plot_year(model1, name = model1_name)
   year2 <- .acl_plot_year(model2, name = model2_name)
   .acl_check_flag(se, "se")
+  .acl_check_flag(return_data, "return_data")
   if (!is.character(quantities) || !length(quantities) || anyNA(quantities) ||
       any(!nzchar(quantities)))
     stop("quantities must be a nonempty character vector of supported quantities.", call. = FALSE)
@@ -224,7 +246,8 @@ plot_compare_ts <- function(model1, model2,
   unknown <- setdiff(quantities, names(qty_aliases))
   if (length(unknown))
     stop("Unknown quantities: ", paste(unknown, collapse = ", "),
-         ". Available, in any letter case: SSB, R, Rec, B, N, CN, CB.", call. = FALSE)
+         ". Available, in any letter case: SSB, R or Rec, B or biomass, N or abundance, ",
+         "CN or catch, and CB.", call. = FALSE)
   resolved <- unique(unname(qty_aliases[quantities]))
 
   df_list <- list()
@@ -242,13 +265,15 @@ plot_compare_ts <- function(model1, model2,
     v1 <- series(model1, year1, model1_name)
     v2 <- series(model2, year2, model2_name)
     label <- .acl_quantity_name(q)
-    # Catch from the last time step with a survey observation on is predicted.
+    # Catch from the last time step with a survey observation on is predicted,
+    # and SSB, recruitment, biomass and numbers after it.
     catch <- q %in% c("CN", "CB")
+    predicted <- if (catch) .acl_predicted_F_times else .acl_predicted_state_times
     df_list[[length(df_list) + 1]] <- data.frame(
       Year = c(year1, year2), Value = c(as.numeric(v1), as.numeric(v2)),
       Model = rep(c(model1_name, model2_name), c(length(year1), length(year2))),
       Quantity = label,
-      extrapolated = catch & c(.acl_predicted_F_times(model1, year1), .acl_predicted_F_times(model2, year2)),
+      extrapolated = c(predicted(model1, year1), predicted(model2, year2)),
       stringsAsFactors = FALSE)
   }
   df <- do.call(rbind, df_list)
@@ -295,11 +320,14 @@ plot_compare_ts <- function(model1, model2,
   }
 
   p <- .acl_show_singletons(p, c("Model", "Quantity"), cfg$point_size)
-  # The models differ by line type, so predicted catch is dotted and marked
-  # with open points.
+  # The models differ by line type, so predicted values are dotted and
+  # marked with open points.
   p <- .acl_mark_predicted(p, "Year", c("Model", "Quantity"), linetype = "dotted", mark_points = "line",
                            point_size = cfg$point_size)
   p <- .acl_tidy_axes(p, legend_hole = identical(cfg$legend_pos, "bottom"))
+  # Keys long enough for the line type of each model (a dash, a gap and a
+  # dash for "dashed").
+  p <- .acl_dashed_key(p, cfg$linetypes, guides = c("colour", "linetype", "fill"))
   if (return_data) return(list(plot = p, data = df)) else return(p)
 }
 
@@ -318,9 +346,12 @@ plot_compare_ts <- function(model1, model2,
 #'   the global low_col and high_col settings (white to dark blue under the
 #'   default style). A palette name ("default", "npg", "aaas", "nejm",
 #'   "lancet" or "jama") gives a gradient to the primary color of that
-#'   palette, and any other name is taken as a viridis option, such as
-#'   "magma".
-#'   Letter case does not matter.
+#'   palette; a viridis option ("magma", "inferno", "plasma", "viridis",
+#'   "cividis", "rocket", "mako" or "turbo", or a letter from "A" to "H", in
+#'   this order) gives that viridis scale. A unique abbreviation is
+#'   accepted, such as "lan" for "lancet"; a single letter from "A" to "H" is
+#'   a viridis option, so "d" is "D", not "default". Any other value is an
+#'   error. Letter case does not matter.
 #' @details ACL rows use the ages stored in each fit. The oldest age class is a
 #'   plus group and is marked with a plus sign, for example "Age 15+". Fits
 #'   saved without the ages show the numbers of the age classes. ALSCL rows
@@ -346,6 +377,7 @@ plot_compare_F <- function(model1, model2,
                            model1_name = NULL, model2_name = NULL,
                            palette = NULL, title = NULL) {
 
+  .acl_plot_compare_fits(model1, model2)
   model_names <- .acl_plot_compare_names(model1, model2, model1_name, model2_name)
   model1_name <- model_names[1L]; model2_name <- model_names[2L]
   cfg <- .acl_compare_defaults(m1 = model1_name, m2 = model2_name)
@@ -368,14 +400,15 @@ plot_compare_F <- function(model1, model2,
             any(!is.finite(age)) || any(diff(age) <= 0))
           stop(mname, " ages must be finite, increasing and match the F matrix rows.", call. = FALSE)
         # The oldest age class of an ACL fit is a plus group.
-        labels <- paste("Age", age)
+        labels <- paste("Age", .acl_age_text(age))
         labels[length(labels)] <- paste0(labels[length(labels)], "+")
       }
       dim_type <- "age"
     }
     years <- .acl_plot_year(model, ncol(Fmat), mname)
     if (length(labels) != nrow(Fmat) || anyNA(labels) || anyDuplicated(labels))
-      stop(mname, " length labels must match the F matrix rows and be distinct.", call. = FALSE)
+      stop("The len_label of ", mname, " must give each of the ", nrow(Fmat), " length bins its own label; ",
+           "use the len_label that run_acl() or run_alscl() stored in the fit.", call. = FALSE)
     df <- data.frame(Year = rep(years, each = nrow(Fmat)),
                      F_value = as.numeric(Fmat),
                      Label = factor(rep(labels, ncol(Fmat)), levels = rev(labels)))
@@ -429,7 +462,7 @@ plot_compare_F <- function(model1, model2,
 
   p <- ggplot2::ggplot(df, ggplot2::aes(x = Year, y = Label, fill = F_value)) +
     ggplot2::geom_tile() + ggplot2::scale_y_discrete(labels = row_ticks) +
-    .acl_fill_continuous(palette, name = fill_label) +
+    .acl_fill_continuous(palette, name = fill_label, horizontal = cfg$legend_pos %in% c("bottom", "top")) +
     ggplot2::facet_wrap(~Model, ncol = cfg$facet_ncol, scales = cfg$facet_scales) +
     ggplot2::labs(title = .acl_plot_title(title, "compare_F", model1_name, model2_name),
                   x = .acl_lab("x", "year"), y = row_label) +
@@ -460,9 +493,12 @@ plot_compare_F <- function(model1, model2,
 #' @param point_size Numeric or NULL. Size of the QQ and mean-residual points.
 #'   NULL inherits the comparison point-size override, if set, or the global
 #'   point_size setting.
-#' @param legend_pos Character or NULL. Legend position; NULL uses the global
-#'   compare_legend_pos setting (default "bottom").
-#'   Letter case does not matter.
+#' @param legend_pos Character or NULL. Position of the legend that the four
+#'   panels share: "bottom", "top", "left", "right" or "none", in any letter
+#'   case. "inside", which compare_legend_pos of acl_theme_set() also takes,
+#'   places the legend below the panels, as "bottom" does, because a legend
+#'   that several panels share cannot be placed inside one of them. NULL
+#'   takes compare_legend_pos of acl_theme_set() (default "bottom").
 #' @param qq_alpha Numeric. Transparency of the QQ points. Default 0.6.
 #' @param errorbar_width Numeric or NULL. Error bar cap width in years. NULL
 #'   (default) uses a quarter of the time step.
@@ -509,11 +545,12 @@ plot_compare_residuals <- function(model1, model2, data.CatL,
                                line_size = line_size, point_size = point_size,
                                legend_pos = legend_pos,
                                m1 = model1_name, m2 = model2_name)
+  # The four panels share one legend, which cannot be placed inside one of
+  # them: "inside" draws it below the panels, as "bottom" does.
+  cfg$legend_pos <- .acl_shared_legend_position(cfg$legend_pos)
 
   grid <- .acl_plot_comparison_grid(list(model1, model2), data.CatL)
   observed <- grid$observed; len_label <- grid$len_label; year <- grid$year
-  if (length(year) != ncol(observed) || any(!is.finite(year)) || any(diff(year) <= 0))
-    stop("data.CatL must have finite, increasing numeric time columns.", call. = FALSE)
   valid <- is.finite(observed) & observed > 0
   if (!any(valid)) stop("No positive finite observations are available.", call. = FALSE)
 
@@ -584,7 +621,9 @@ plot_compare_residuals <- function(model1, model2, data.CatL,
                   caption = "Error bars span one standard deviation of the log residuals on each side of the mean.",
                   color = NULL, linetype = NULL) +
     base_layers + .acl_panel_title_theme(position = "panel") + .acl_scale_x(values = year, time = TRUE) +
-    ggplot2::theme(legend.position = "bottom", plot.caption = ggplot2::element_text(hjust = 0)) +
+    # The legend that the figure collects is built in this panel.
+    ggplot2::theme(legend.position = .acl_collected_legend_position(cfg$legend_pos),
+                   plot.caption = ggplot2::element_text(hjust = 0)) +
     ggplot2::expand_limits(x = range(year))
 
   # P4: |Residual| by length bin
@@ -605,6 +644,9 @@ plot_compare_residuals <- function(model1, model2, data.CatL,
   if (requireNamespace("patchwork", quietly = TRUE)) {
     p1 <- .acl_tidy_axes(p1, 2L); p2 <- .acl_tidy_axes(p2, 2L)
     p3 <- .acl_tidy_axes(p3, 2L); p4 <- .acl_tidy_axes(p4, 2L)
+    # The collected legend is that of the mean residuals, with keys long
+    # enough for the line type of each model.
+    p3 <- .acl_dashed_key(p3, cfg$linetypes, guides = c("colour", "linetype"))
     top    <- patchwork::wrap_plots(p1, p2, ncol = 2)
     bottom <- patchwork::wrap_plots(p3, p4, ncol = 2)
     p <- patchwork::wrap_plots(top, bottom, ncol = 1) +
@@ -627,9 +669,9 @@ plot_compare_residuals <- function(model1, model2, data.CatL,
 #'
 #' Compares the growth of two fits in two panels. The left panel shows mean
 #' length at age of each model, calculated on the same basis for both
-#' ([length_at_age()]) and averaged over the time steps. For an ACL
-#' fit the values come from its age-length key, and for an ALSCL fit from the
-#' fitted numbers by length bin and age class. Observed mean length at age
+#' ([length_at_age()]) and averaged over the time steps. For an ACL fit the
+#' values come from its age-length probability matrix, and for an ALSCL fit
+#' from the fitted numbers at length and age. Observed mean length at age
 #' from age readings can be added as points (`observed`), and a von
 #' Bertalanffy curve fitted to observed age-length pairs with \code{nls()}
 #' can be added as a reference (`ref_data`). The right panel shows heat maps
@@ -691,15 +733,16 @@ plot_compare_residuals <- function(model1, model2, data.CatL,
 #'   "Age readings".
 #' @return A patchwork object (a ggplot object that combines the two panels).
 #' @details Both panels need the ages, the length-bin midpoints and the time
-#'   steps of each fit, and an ALSCL fit needs its numbers by length, age and
-#'   time step. Results without them give an error. The heatmap cells sit at
-#'   the ages in \code{model$age} and at the length-bin midpoints in
-#'   \code{model$len_mid}. For an ACL fit on the population basis, the
-#'   heatmap is its age-length key (\code{report$pla}). For an ALSCL fit it is
-#'   the proportion of each age class in each length bin from the fitted
-#'   numbers, averaged over the time steps; \code{report$pla} of an ALSCL fit
-#'   is the length distribution of recruits (and, with the original structure,
-#'   of every age class in the first time step) and is shown by [plot_pla()].
+#'   steps of each fit, and an ALSCL fit needs its numbers at length and age
+#'   in each time step. Results without them give an error. The heatmap
+#'   cells sit at the ages in \code{model$age} and at the length-bin
+#'   midpoints in \code{model$len_mid}. For an ACL fit on the population
+#'   basis, the heatmap is its age-length probability matrix
+#'   (\code{report$pla}). For an ALSCL fit it is the proportion of each age
+#'   class in each length bin from the fitted numbers, averaged over the time
+#'   steps; \code{report$pla} of an ALSCL fit is the length distribution of
+#'   recruits (and, with the original structure, of every age class in the
+#'   first time step) and is shown by [plot_pla()].
 #'   The subtitle of the left panel states the basis and the time steps.
 #' @seealso [length_at_age()], [plot_VB()], [plot_length_at_age()],
 #'   [compare_models()].
@@ -751,6 +794,8 @@ plot_compare_growth <- function(model1, model2, age_range = NULL,
   renamed <- .acl_renamed(list(...), "plot_compare_growth")
   if (is.null(line_size)) line_size <- renamed$line_size
   basis <- .acl_match_choice(basis, partial = TRUE)
+  .acl_check_flag(show_points, "show_points")
+  .acl_plot_compare_fits(model1, model2)
   model_names <- .acl_plot_compare_names(model1, model2, model1_name, model2_name)
   model1_name <- model_names[1L]; model2_name <- model_names[2L]
   if (!is.null(ref_data)) {
@@ -772,7 +817,8 @@ plot_compare_growth <- function(model1, model2, age_range = NULL,
                                m1 = model1_name, m2 = model2_name)
 
   # Mean length at age on the same basis for both fits: from the age-length
-  # key of an ACL fit and from the fitted numbers of an ALSCL fit.
+  # probability matrix of an ACL fit and from the fitted numbers of an ALSCL
+  # fit.
   series <- list(.acl_growth_series(model1, basis, years, "model1"),
                  .acl_growth_series(model2, basis, years, "model2"))
   if (!is.null(age_range))
@@ -786,6 +832,8 @@ plot_compare_growth <- function(model1, model2, age_range = NULL,
       stop("age_range contains no age class of ", name, ".", call. = FALSE)
     data.frame(Age = x$ages[keep], Length = x$mean[keep], Model = name)
   }, series, list(model1_name, model2_name)))
+  # The fitted ages that the left panel shows.
+  shown_ages <- vb_df$Age
   if (is.null(age_range)) age_range <- range(vb_df$Age)
   valid_scalar <- function(x) is.numeric(x) && length(x) == 1L && is.finite(x)
   VB <- function(Linf, k, t0, age) Linf * (1 - exp(-k * (age - t0)))
@@ -798,9 +846,8 @@ plot_compare_growth <- function(model1, model2, age_range = NULL,
 
   # Add reference VB curve from observed data
   if (!is.null(ref_data)) {
-    if (!all(c("Age", "Length") %in% colnames(ref_data))) {
-      stop("ref_data must have columns 'Age' and 'Length'")
-    }
+    if (!all(c("Age", "Length") %in% colnames(ref_data)))
+      stop("ref_data must have columns 'Age' and 'Length'.", call. = FALSE)
 
     # Auto starting values for nls
     if (is.null(nls_start)) {
@@ -885,15 +932,33 @@ plot_compare_growth <- function(model1, model2, age_range = NULL,
                                          model1$growth_step) else
       paste0(.acl_growth_subtitle(basis, by_time = TRUE), ", mean of the time steps of each fit"),
     ref_text), collapse = "\n")
-  # Both panels label fitted ages, with the plus group marked, when the two
-  # fits have the same age classes.
-  same_ages <- isTRUE(all.equal(series[[1L]]$ages, series[[2L]]$ages))
-  age_axis <- function(values) if (same_ages) {
-    ages_shown <- series[[1L]]$ages[series[[1L]]$ages >= min(values) - 1e-8 & series[[1L]]$ages <= max(values) + 1e-8]
-    if (length(ages_shown)) .acl_scale_x(NULL, values = values, auto_breaks = .acl_age_breaks(ages_shown),
-                 labels = .acl_age_axis_labels(series[[1L]]$ages[length(series[[1L]]$ages)]), axis = "age")
+  # The age axis of each panel labels the first and the last age that the
+  # panel shows, also when the two fits have different age classes or the
+  # age readings extend beyond them, with unlabelled ticks at the fitted ages
+  # of both fits (.acl_vb_axis_ages(), as in plot_VB()). The last age class
+  # of a fit is its plus group, marked as in "15+" when no fit has that age
+  # as a younger age class.
+  fitted_ages <- unlist(lapply(series, function(x) x$ages), use.names = FALSE)
+  is_plus <- function(age) all(vapply(series, function(x)
+    !any(abs(x$ages - age) < 1e-8) || abs(max(x$ages) - age) < 1e-8, logical(1)))
+  plus_ages <- Filter(is_plus, unique(round(vapply(series, function(x) max(x$ages), numeric(1)), 8)))
+  age_axis <- function(fitted, drawn) {
+    axis_ages <- .acl_vb_axis_ages(fitted, drawn)
+    if (!length(axis_ages)) return(NULL)
+    tick_text <- .acl_age_axis_labels(NULL, c(fitted_ages, axis_ages))
+    .acl_scale_x(NULL, values = c(fitted, drawn), auto_breaks = .acl_age_breaks(axis_ages),
+                 labels = function(breaks) {
+                   labels <- tick_text(breaks)
+                   plus <- vapply(breaks, function(age) !is.na(age) && any(abs(age - plus_ages) < 1e-8),
+                                  logical(1))
+                   labels[plus] <- paste0(labels[plus], "+")
+                   labels
+                 }, axis = "age")
   }
-  p_vb <- p_vb + age_axis(vb_df$Age) +
+  # The left panel shows the fitted ages, the reference curve and the points
+  # of ref_data and observed.
+  p_vb <- p_vb + age_axis(shown_ages, c(vb_df$Age, if (!is.null(ref_data) && show_points) ref_data$Age,
+                                        if (has_observed) obs$age)) +
     ggplot2::scale_color_manual(values = all_colors) +
     ggplot2::scale_linetype_manual(values = all_linetypes) +
     ggplot2::labs(title = .acl_plot_title(title, "compare_growth", model1_name, model2_name),
@@ -902,6 +967,18 @@ plot_compare_growth <- function(model1, model2, age_range = NULL,
     .acl_base_theme() + ggplot2::theme(legend.position = cfg$legend_pos,
                                        plot.caption = ggplot2::element_text(hjust = 0))
   p_vb <- .acl_show_singletons(p_vb, "Model", point_size = cfg$point_size)
+  # The legend of the models and of the reference curve comes before the key
+  # of the age readings. A legend below or above the left panel lists its
+  # keys in one row. With the reference curve, whose name is long, that row
+  # can be wider than the panel at the size from acl_figure_size(), so the
+  # keys are then listed in one column, with the key of the age readings
+  # below them.
+  if (has_observed)
+    p_vb <- p_vb + ggplot2::guides(colour = ggplot2::guide_legend(order = 1L),
+                                   linetype = ggplot2::guide_legend(order = 1L))
+  if (cfg$legend_pos %in% c("bottom", "top") && length(all_linetypes) > 2L)
+    p_vb <- p_vb + ggplot2::theme(legend.direction = "vertical", legend.box = "vertical",
+                                  legend.box.just = "left")
 
   # Probability of length given age on the same basis and for the same time
   # steps. Heatmap cells sit at fitted ages and length-bin midpoints, on the
@@ -933,8 +1010,9 @@ plot_compare_growth <- function(model1, model2, age_range = NULL,
   pla_df$Model <- factor(pla_df$Model, levels = c(model1_name, model2_name))
 
   p_pla <- ggplot2::ggplot(pla_df, ggplot2::aes(x = Age, y = Length, fill = Probability)) +
-    ggplot2::geom_tile(ggplot2::aes(width = Width, height = Height)) + .acl_fill_continuous() +
-    age_axis(pla_df$Age) +
+    ggplot2::geom_tile(ggplot2::aes(width = Width, height = Height)) +
+    .acl_fill_continuous(horizontal = cfg$legend_pos %in% c("bottom", "top")) +
+    age_axis(pla_df$Age, pla_df$Age) +
     ggplot2::facet_wrap(~Model, ncol = cfg$facet_ncol, scales = cfg$facet_scales) +
     ggplot2::labs(title = "Probability of length given age",
                   x = .acl_lab("x", "age"), y = .acl_lab("y", "length")) +
@@ -942,7 +1020,10 @@ plot_compare_growth <- function(model1, model2, age_range = NULL,
     ggplot2::theme(strip.text = ggplot2::element_text(face = "bold"), legend.position = cfg$legend_pos)
 
   if (requireNamespace("patchwork", quietly = TRUE)) {
-    p <- patchwork::wrap_plots(.acl_tidy_axes(p_vb, 2L) + .acl_panel_title_theme(scale = 0.85),
+    # Keys long enough for the line types of the models and of the
+    # reference curve.
+    p_vb <- .acl_dashed_key(.acl_tidy_axes(p_vb, 2L), all_linetypes, guides = c("colour", "linetype"))
+    p <- patchwork::wrap_plots(p_vb + .acl_panel_title_theme(scale = 0.85),
                                .acl_tidy_axes(p_pla, 2L) + .acl_panel_title_theme(scale = 0.85), ncol = 2)
   } else { p <- p_pla }
   return(p)
@@ -951,7 +1032,7 @@ plot_compare_growth <- function(model1, model2, age_range = NULL,
 # Probability of length given age (L x A) of one fit on one basis: the share
 # of each age class in each length bin, averaged over the time steps of
 # `series` (the result of .acl_growth_series()). For an ACL fit on the
-# population basis this is its age-length key.
+# population basis this is its age-length probability matrix.
 .acl_length_given_age <- function(fit, basis, series) {
   info <- list(model = series$model, years = series$all_years, ages = series$ages)
   numbers <- .acl_basis_numbers(fit, basis, info)$numbers
@@ -999,9 +1080,11 @@ plot_compare_growth <- function(model1, model2, age_range = NULL,
 #'   points; an explicit point_size takes priority when both are supplied.
 #' @param obs_alpha Numeric. Transparency of observed points. Default 0.6.
 #' @param obs_shape Integer. Shape of observed points. Default 16.
-#' @param legend_pos Character or NULL. Legend position; NULL uses the global
-#'   compare_legend_pos setting.
-#'   Letter case does not matter.
+#' @param legend_pos Character or NULL. Position of the legend: "bottom",
+#'   "top", "left", "right", "none" or "inside" (in the panel area, at its
+#'   center unless theme(legend.position.inside = ) gives another place), in
+#'   any letter case. NULL takes compare_legend_pos of acl_theme_set()
+#'   (default "bottom").
 #' @return A ggplot object.
 #' @details The positive observations and missing values must match both
 #'   fitted results when the fits store their observations, and the length
@@ -1060,8 +1143,6 @@ plot_compare_CatL <- function(model1, model2, data.CatL, years = NULL,
 
   grid <- .acl_plot_comparison_grid(list(model1, model2), data.CatL, midpoints = TRUE)
   year <- grid$year; len_mid <- model1$len_mid; observed <- grid$observed
-  if (length(year) != ncol(observed) || any(!is.finite(year)) || any(diff(year) <= 0))
-    stop("data.CatL must have finite, increasing numeric time columns.", call. = FALSE)
   if ("Observed" %in% model_names)
     stop("Model names must differ from the observed-series label 'Observed'.", call. = FALSE)
   if (is.null(years)) years <- year
@@ -1109,6 +1190,9 @@ plot_compare_CatL <- function(model1, model2, data.CatL, years = NULL,
     ggplot2::theme(legend.position = cfg$legend_pos,
                    strip.text = ggplot2::element_text(face = "bold"))
   p <- .acl_tidy_axes(p)
+  # The models are named in the colour legend, whose keys are long enough
+  # for the line type of each model.
+  p <- .acl_dashed_key(p, cfg$linetypes, guides = "colour")
   return(p)
 }
 
@@ -1139,9 +1223,13 @@ plot_compare_CatL <- function(model1, model2, data.CatL, years = NULL,
 #' @param facet_ncol Integer or NULL. Number of columns of panels. NULL
 #'   chooses it from the number of panels, and the legend fills an empty
 #'   cell.
-#' @param legend_pos Character or NULL. Legend position; NULL uses the global
-#'   compare_legend_pos setting.
-#'   Letter case does not matter.
+#' @param legend_pos Character or NULL. Position of the legend that the
+#'   panels share: "bottom" (in the empty cell of the last row when there is
+#'   one, otherwise below the panels), "top", "left", "right" or "none", in
+#'   any letter case. "inside", which compare_legend_pos of acl_theme_set()
+#'   also takes, places the legend as "bottom" does, because a legend that
+#'   several panels share cannot be placed inside one of them. NULL takes
+#'   compare_legend_pos of acl_theme_set() (default "bottom").
 #' @param label_size Numeric. Size in mm (the unit of ggplot2 text sizes) of
 #'   the values printed at the ends of the bars. A size below 2.81 mm (8 pt)
 #'   is raised to 2.81 mm. Default 3.2 mm (about 9 pt).
@@ -1152,8 +1240,9 @@ plot_compare_CatL <- function(model1, model2, data.CatL, years = NULL,
 #' @return A patchwork object (a ggplot object that combines the panels).
 #' @details Each panel shows one row of horizontal bars per statistic, the
 #'   first model above the second, with each value printed horizontally just
-#'   beyond the end of its bar, with three significant digits. R-squared runs
-#'   from 0 to 1 plus room for the values.
+#'   beyond the end of its bar, with three significant digits. The R-squared
+#'   axis runs from 0 (or from below 0 for a negative R-squared) to 1 plus
+#'   room for the values, and has no tick label above 1.
 #'
 #'   \code{title} is the title of the whole figure. The titles of the
 #'   panels stay when it is removed, because they name the panels.
@@ -1190,6 +1279,9 @@ plot_compare_metrics <- function(model1, model2, data.CatL,
   model1_name <- model_names[1L]; model2_name <- model_names[2L]
   cfg <- .acl_compare_defaults(colors = colors, legend_pos = legend_pos, facet_ncol = facet_ncol,
                                m1 = model1_name, m2 = model2_name)
+  # The panels share one legend, which cannot be placed inside one of them:
+  # "inside" places it as "bottom" does.
+  cfg$legend_pos <- .acl_shared_legend_position(cfg$legend_pos)
   facet_ncol <- cfg$facet_ncol
 
   calc_fit <- function(model, d) {
@@ -1206,6 +1298,11 @@ plot_compare_metrics <- function(model1, model2, data.CatL,
   df <- data.frame(Metric_Name = rep(names(f1), 2), Metric_Value = c(f1, f2),
                    Model = rep(c(model1_name, model2_name), each = length(f1)))
   base_layers <- .acl_base_theme()
+  # patchwork draws a legend at the left in the outer columns of the plots of
+  # the first column, where panel titles that start at the left edge of their
+  # plot begin and would run under the legend; with such a legend the panel
+  # titles start at the panel.
+  title_position <- if (identical(cfg$legend_pos, "left")) "panel" else "plot"
 
   # Horizontal bars, one row per statistic: every value is printed
   # horizontally just beyond the end of its bar (right of a positive bar,
@@ -1238,8 +1335,10 @@ plot_compare_metrics <- function(model1, model2, data.CatL,
     share <- function(sel) if (any(sel)) (max(nchar(sub_df$Label[sel])) + 1) * char / panel else 0
     f_hi <- share(positive); f_lo <- share(negative)
     lo <- min(0, values[known]); hi <- max(0, values[known])
-    # R-squared runs from 0 to 1, plus room for the labels.
-    if (identical(metric_names, "R2") && hi <= 1) hi <- 1
+    # R-squared runs from 0 (or below 0 for a negative R-squared) to 1,
+    # plus room for the labels; its axis has no tick label above 1.
+    r_squared <- identical(metric_names, "R2")
+    if (r_squared && hi <= 1) hi <- 1
     span <- if (hi > lo) hi - lo else 1
     total <- span / max(0.3, 1 - f_lo - f_hi - 0.04)
     upper <- if (any(positive)) max(hi, max(values[positive]) + f_hi * total) + 0.02 * total else hi
@@ -1256,14 +1355,19 @@ plot_compare_metrics <- function(model1, model2, data.CatL,
         ggplot2::geom_vline(xintercept = 0, colour = acl_theme("hline_color") %||% "grey55",
                             linewidth = .acl_reference_linewidth)) +
       ggplot2::scale_fill_manual(values = cfg$colors) +
-      ggplot2::scale_x_continuous(limits = c(lower, upper), expand = ggplot2::expansion(0)) +
+      ggplot2::scale_x_continuous(limits = c(lower, upper), expand = ggplot2::expansion(0),
+        breaks = if (r_squared) function(limits) {
+          breaks <- pretty(c(limits[1L], min(limits[2L], 1)))
+          breaks[breaks >= limits[1L] & breaks <= 1]
+        } else ggplot2::waiver()) +
       # Full names of the statistics; a panel of one statistic names it in
       # its title and needs no tick label.
       ggplot2::scale_y_continuous(breaks = if (k > 1L) seq_len(k) else NULL,
         labels = if (k > 1L) scales::label_wrap(14)(rev(unname(metric_labels[metric_names]))) else NULL,
         limits = c(0.5, k + 0.5), expand = ggplot2::expansion(0)) +
       ggplot2::labs(title = .acl_wrap_text(title, 28), x = NULL, y = NULL) +
-      base_layers + .acl_panel_title_theme(scale = 0.7) + ggplot2::theme(legend.position = "none") +
+      base_layers + .acl_panel_title_theme(scale = 0.7, position = title_position) +
+      ggplot2::theme(legend.position = "none") +
       if (k == 1L) ggplot2::theme(axis.ticks.y = ggplot2::element_blank())
   }
   metric_labels <- c(RMSE = "Root mean squared error", MAE = "Mean absolute error", R2 = "R-squared",
@@ -1295,7 +1399,7 @@ plot_compare_metrics <- function(model1, model2, data.CatL,
     nc <- if (!is.null(facet_ncol)) facet_ncol else .acl_facet_columns(n)
     # Add legend to last panel for collection
     panels[[length(panels)]] <- panels[[length(panels)]] +
-      ggplot2::theme(legend.position = "bottom") +
+      ggplot2::theme(legend.position = .acl_collected_legend_position(cfg$legend_pos)) +
       ggplot2::guides(fill = ggplot2::guide_legend(title = NULL))
     cells <- lapply(panels, .acl_tidy_axes, outer_cols = nc)
     # The legend fills the empty cell of the last row.
@@ -1400,6 +1504,7 @@ plot_compare_selectivity <- function(model1, model2,
 
   renamed <- .acl_renamed(list(...), "plot_compare_selectivity")
   if (is.null(line_size)) line_size <- renamed$line_size
+  .acl_plot_compare_fits(model1, model2)
   model_names <- .acl_plot_compare_names(model1, model2, model1_name, model2_name)
   model1_name <- model_names[1L]; model2_name <- model_names[2L]
   cfg <- .acl_compare_defaults(colors = colors, linetypes = linetypes,
@@ -1434,6 +1539,9 @@ plot_compare_selectivity <- function(model1, model2,
   if (varying) p <- p + ggplot2::labs(
     caption = "Survey catchability supplied by time step, with one line for each distinct curve of a fit.")
   p <- .acl_tidy_axes(p)
+  # Keys long enough for the line type of each model on both sides of the
+  # point.
+  p <- .acl_dashed_key(p, cfg$linetypes, guides = c("colour", "linetype"), point = TRUE)
   return(p)
 }
 
@@ -1509,6 +1617,7 @@ plot_compare_F_ts <- function(model1, model2,
   if (is.null(line_size)) line_size <- renamed$line_size
   method <- .acl_match_choice(method, partial = TRUE)
   basis <- .acl_match_choice(basis, partial = TRUE)
+  .acl_plot_compare_fits(model1, model2)
   model_names <- .acl_plot_compare_names(model1, model2, model1_name, model2_name)
   model1_name <- model_names[1L]; model2_name <- model_names[2L]
   cfg <- .acl_compare_defaults(colors = colors, linetypes = linetypes,
@@ -1601,6 +1710,9 @@ plot_compare_F_ts <- function(model1, model2,
     ggplot2::theme(legend.position = cfg$legend_pos)
   p <- .acl_mark_predicted(p, "Year", "Model", linetype = "dotted")
   p <- .acl_tidy_axes(p)
+  # Keys long enough for the line type of each model on both sides of the
+  # point.
+  p <- .acl_dashed_key(p, cfg$linetypes, guides = c("colour", "linetype"), point = TRUE)
   return(p)
 }
 

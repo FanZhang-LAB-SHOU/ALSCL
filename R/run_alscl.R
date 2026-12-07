@@ -2,12 +2,12 @@
 #'
 #' Fits the age- and length-structured statistical catch-at-length (ALSCL)
 #' model of Zhang and Cadigan (2022) to a survey index at length. ALSCL
-#' follows the numbers by length, age and time step. Mortality at length
-#' determines survival, and a growth transition matrix moves the survivors
-#' between length bins. The fit holds the estimates, their standard errors
-#' and the numerical checks, and the other functions of the package take it
-#' as input. [run_acl()] fits the age-structured model; its help describes
-#' the settings that both functions share.
+#' follows the numbers at length and age in each time step. Mortality at
+#' length determines survival, and a growth transition matrix moves the
+#' survivors between length bins. The fit holds the estimates, their
+#' standard errors and the numerical checks, and the other functions of the
+#' package take it as input. [run_acl()] fits the age-structured model; its
+#' help describes the settings that both functions share.
 #'
 #' @inheritParams run_acl
 #' @param data.CatL The survey index table, a data frame or matrix with the
@@ -22,11 +22,15 @@
 #'   (`nage` rows) and one column per time step, or one column that is used
 #'   for every time step, gives M by age and time step. An object with two
 #'   dimensions is read as M by age, so M by age that is constant over time
-#'   is `matrix(M_at_age, ncol = 1)`. A numeric vector without dimensions, with
-#'   one value per length bin, gives M by length, the same for all ages and
-#'   time steps; [lorenzen_M()] computes such a vector. Any other object is
-#'   rejected with the expected dimensions. See "Natural mortality" in
-#'   Details.
+#'   is `matrix(M_at_age, ncol = 1)`. A matrix with one column per time step
+#'   may have numeric column names; each must equal the time step of its
+#'   column to within one hundredth of a time step, so names written as the
+#'   time labels of `data.CatL` (for example 2000.083) and as the time steps
+#'   that the fit stores in `year` (2000.08333333333) are both accepted. A
+#'   numeric vector without dimensions, with one value per length bin, gives
+#'   M by length, the same for all ages and time steps; [lorenzen_M()]
+#'   computes such a vector. Any other object is rejected with the expected
+#'   dimensions. See "Natural mortality" in Details.
 #' @param structure Optional model structures, the name of a set or a named
 #'   list of settings. The default (an empty list) and `"original"` are the
 #'   original structure, and `"von_bertalanffy"` sets four settings
@@ -55,7 +59,10 @@
 #'
 #'   By default ALSCL fixes log_sigma_log_F and log_t0, which leaves 13
 #'   scalar parameters to estimate; release one with
-#'   `map = list(log_sigma_log_F = NULL)`.
+#'   `map = list(log_sigma_log_F = NULL)`. A map given in the call replaces
+#'   the stored map as a whole, so for an input bundle that stores a map,
+#'   release the parameter in a copy of that map:
+#'   `cfg <- x$fit_config$alscl; cfg$map["log_sigma_log_F"] <- list(NULL); run_alscl(x, map = cfg$map)`.
 #'
 #'   ## Starts, bounds and refinement
 #'
@@ -63,7 +70,12 @@
 #'   midpoint and its bounds are 0.7 and 2 times that midpoint. Supply
 #'   `parameters.L$log_Linf` when the bins extend well beyond the largest
 #'   fish, because a Linf below 0.7 times the largest midpoint is otherwise
-#'   excluded. The other rules are those of [run_acl()].
+#'   excluded. The default starts of mean_log_R and log_init_Z, and the upper
+#'   bound of log_init_Z for a large M, are also taken from the data, as the
+#'   Details of [run_acl()] describe, and not from [create_parameters()]. A
+#'   start or bound given in `parameters`, `parameters.L` or `parameters.U`
+#'   replaces the value taken from the data. The other rules are those of
+#'   [run_acl()].
 #'
 #'   ## Numerical checks
 #'
@@ -174,7 +186,8 @@
 #'   describes, together with `growth_check`, which reports whether growth
 #'   stops below Linf under the midpoint growth transition (stalled, the
 #'   length and the probability of staying in that length bin per time
-#'   step), and `t0_lower`.
+#'   step). `t0_lower` holds the lower limit of t0 used by the fit; fits of
+#'   [run_acl()] hold it too, with the value 0.
 #' @seealso [summary.alscl_fit()], [diagnose_model()], [extract_parameters()],
 #'   [extract_estimates()], [save_assessment()] and [refit_model()] inspect,
 #'   save and refit the result.

@@ -62,8 +62,9 @@ utils::globalVariables(c("Value", "AgeClass", "Curve", "Year", "Age", "Length"))
 #'   length bins; NULL inherits the global point_size setting.
 #' @param facet_ncol Integer or NULL. Number of columns of panels of M by age
 #'   class and time step. NULL chooses it from the number of panels.
-#' @param facet_scales Character. Facet scales: "fixed", "free_x", "free_y" or
-#'   "free" (default). Letter case does not matter.
+#' @param facet_scales Character. Facet scales of the panels of M by age class
+#'   and time step: "fixed", "free_x", "free_y" or "free" (default). Letter
+#'   case does not matter.
 #' @param return_data Logical. TRUE returns the plotted data with the plot.
 #'   Default FALSE.
 #' @inheritParams plot_SSB
@@ -113,6 +114,9 @@ plot_natural_mortality <- function(fit, line_size = NULL, line_color = NULL, lin
                                    axis_text_size = NULL, strip_text_size = NULL, legend_text_size = NULL,
                                    x_breaks = NULL, base_theme = NULL, title_hjust = NULL) {
   .acl_check_flag(return_data, "return_data")
+  # Checked for every form of M, although only M by age class and time step
+  # has panels.
+  facet_scales <- .acl_facet_scales(facet_scales)
   if (is.null(line_size)) line_size <- .acl_auto_size()
   if (is.null(line_color)) line_color <- acl_theme("line_color")
   if (is.null(point_size)) point_size <- acl_theme("point_size")
@@ -142,7 +146,7 @@ plot_natural_mortality <- function(fit, line_size = NULL, line_color = NULL, lin
     p <- ggplot2::ggplot(data, ggplot2::aes(x = Age, y = Value)) + line + points
     x_key <- "age"; form <- "By age class, the same in every time step"
     scale_x <- .acl_scale_x(x_breaks, n_breaks = 10, values = ages, auto_breaks = .acl_age_breaks(ages),
-                            labels = .acl_age_axis_labels(ages[length(ages)]), check_overlap = TRUE,
+                            labels = .acl_age_axis_labels(ages[length(ages)], ages), check_overlap = TRUE,
                             axis = "age")
   } else {
     labels <- .acl_age_labels(fit, length(ages))
@@ -150,7 +154,7 @@ plot_natural_mortality <- function(fit, line_size = NULL, line_color = NULL, lin
                        AgeClass = factor(rep(labels, times = length(times)), levels = labels),
                        Value = as.numeric(input$M))
     p <- ggplot2::ggplot(data, ggplot2::aes(x = Year, y = Value)) + line +
-      ggplot2::facet_wrap(~AgeClass, ncol = facet_ncol, scales = .acl_facet_scales(facet_scales))
+      ggplot2::facet_wrap(~AgeClass, ncol = facet_ncol, scales = facet_scales)
     x_key <- "year"; form <- "By age class and time step"
     scale_x <- .acl_scale_x(x_breaks, n_breaks = .acl_facet_n_breaks(length(ages), facet_ncol, 5),
                             values = times, time = TRUE)
@@ -251,7 +255,7 @@ plot_survey_catchability <- function(fit, type = c("length", "age"),
       ggplot2::geom_point(size = point_size, color = line_color)
     scale_x <- .acl_scale_x(x_breaks, n_breaks = 10, values = info$ages,
                             auto_breaks = .acl_age_breaks(info$ages),
-                            labels = .acl_age_axis_labels(info$ages[length(info$ages)]), check_overlap = TRUE,
+                            labels = .acl_age_axis_labels(info$ages[length(info$ages)], info$ages), check_overlap = TRUE,
                             axis = "age")
     x_key <- "age"; y_key <- "survey_q_age"; title_key <- "survey_q_age"
   } else {

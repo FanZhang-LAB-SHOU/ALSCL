@@ -51,9 +51,13 @@ Letter case does not matter.}
 chooses it from the number of panels, and the legend fills an empty
 cell.}
 
-\item{legend_pos}{Character or NULL. Legend position; NULL uses the global
-compare_legend_pos setting.
-Letter case does not matter.}
+\item{legend_pos}{Character or NULL. Position of the legend that the
+panels share: "bottom" (in the empty cell of the last row when there is
+one, otherwise below the panels), "top", "left", "right" or "none", in
+any letter case. "inside", which compare_legend_pos of acl_theme_set()
+also takes, places the legend as "bottom" does, because a legend that
+several panels share cannot be placed inside one of them. NULL takes
+compare_legend_pos of acl_theme_set() (default "bottom").}
 
 \item{label_size}{Numeric. Size in mm (the unit of ggplot2 text sizes) of
 the values printed at the ends of the bars. A size below 2.81 mm (8 pt)
@@ -83,8 +87,9 @@ compare them side by side.
 \details{
 Each panel shows one row of horizontal bars per statistic, the
 first model above the second, with each value printed horizontally just
-beyond the end of its bar, with three significant digits. R-squared runs
-from 0 to 1 plus room for the values.
+beyond the end of its bar, with three significant digits. The R-squared
+axis runs from 0 (or from below 0 for a negative R-squared) to 1 plus
+room for the values, and has no tick label above 1.
 
 \code{title} is the title of the whole figure. The titles of the
 panels stay when it is removed, because they name the panels.

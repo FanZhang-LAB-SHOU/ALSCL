@@ -78,8 +78,10 @@ inherits the global point_size setting.}
 \code{facet_by = "age"}; NULL inherits the global observed_color setting. With
 \code{facet_by = "none"} the points take the color of their age class.}
 
-\item{observed_name}{Character. Name of the observed points in the legend
-and the caption. Default is "Age readings".}
+\item{observed_name}{Character. Name of the observed points, in the legend
+with \code{facet_by = "age"} and in the caption with \code{facet_by = "none"}.
+Default is "Age readings", which the caption writes in lower case
+("points show age readings"); a name given is used as written.}
 
 \item{facet_ncol}{Integer or NULL. Number of columns of panels. NULL chooses
 it from the number of panels, for example 5 columns for 15 panels and 6
@@ -147,14 +149,20 @@ age.
 }
 \details{
 The values are those of \code{\link[=length_at_age]{length_at_age()}}. For an ALSCL fit they
-come from the estimated numbers by length bin, age class and time step,
-so they change over time with growth, recruitment and mortality at
-length. For an ACL fit they come from the age-length key, which is the
-same in every time step, so the lines are horizontal on the population
-basis, and on the survey basis they change only when the supplied survey
-catchability changes over time. Each length bin is represented by its
-midpoint, so the mean of an age class with a large share of its fish in
-the first or the last length bin is drawn toward the midpoint of that bin.
+come from the estimated numbers at length and age in each time step, so
+they change over time with growth, recruitment and mortality at
+length. For an ACL fit they come from the age-length probability matrix,
+which is the same in every time step, so the lines are horizontal on the
+population basis, and on the survey basis they change only when the
+supplied survey catchability changes over time. When each panel has its
+own y axis, as with the default \code{facet_scales = "free"} or with
+\code{"free_y"}, a panel whose values do not change over time (a range below
+0.1 percent of their size) spans its value plus or minus 5 percent, with
+one labelled break at the value; with \code{"fixed"} or \code{"free_x"} the panels
+share one y axis, labelled as usual. Each length bin is represented by
+its midpoint, so the mean of an age class with a large share of its fish
+in the first or the last length bin is drawn toward the midpoint of that
+bin.
 
 The oldest age class is a plus group and is marked with a plus sign.
 The title uses the theme key \code{length_at_age_time}, and the axis labels

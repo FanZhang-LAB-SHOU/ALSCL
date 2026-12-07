@@ -131,7 +131,9 @@ Each fit runs its starts one after the other with one worker, so that
 workers do not start workers.}
 
 \item{silent}{Logical. TRUE suppresses the progress messages; warnings of
-the numerical checks are still given. Default FALSE.}
+the numerical checks are still given. Default FALSE. As in \code{\link[=run_acl]{run_acl()}},
+the output of the C++ compiler is not suppressed; it appears the first
+time a model template is compiled in a cache folder.}
 
 \item{plot}{Logical. TRUE adds the plot to the result (default FALSE).
 When no fit has finite estimates, \code{plot} is NULL with a warning, and
@@ -149,8 +151,13 @@ and the other default fixes still apply. With quarterly time steps the
 shared F is one value per quarter. Letter case does not matter.}
 
 \item{polish}{Logical. TRUE (default) finishes the selected fit with up to
-five Newton steps, each kept only when the Hessian is positive definite
-and the maximum gradient decreases; FALSE skips them. The Details of
+five Newton steps, and up to five more when the maximum absolute
+gradient is still 0.001 or more because a step could not be accepted or
+the five were used. A step is kept only when the Hessian is positive
+definite, the parameters stay within their bounds, the maximum absolute
+gradient decreases and the objective does not rise by more than
+1 x 10^-8, or, in the further five steps, by more than its working
+precision. FALSE skips them. The Details of
 \code{\link[=run_acl]{run_acl()}} list all conditions under "Starts, bounds and refinement".}
 
 \item{zero_action}{\code{"missing"} (default) treats zero observations as
@@ -158,7 +165,11 @@ missing; \code{"error"} stops at them. NA is always missing, and negative or
 infinite values are an error. Letter case does not matter.}
 
 \item{control}{A named list of \code{nlminb()} control settings, for example
-\code{list(iter.max = 3000)}.}
+\code{list(iter.max = 3000)}. The package changes two defaults of
+\code{nlminb()}: \code{iter.max = 2000} and \code{eval.max = 10000} (150 and 200 in
+\code{nlminb()}). The other settings keep the \code{nlminb()} defaults, and a NULL
+entry, for example \code{list(eval.max = NULL)}, restores the \code{nlminb()}
+default of that setting.}
 
 \item{nstarts}{Positive integer. Number of independent starts of each full
 and peel fit, run one after the other within the fit; default 1, or the
@@ -238,8 +249,9 @@ are kept in the result.
 A parameter that the map fixes has the same value in the full fit and in
 every peel. When the map fixes mean_log_R and \code{parameters} gives no
 value for it, the value is derived once from the complete data (the log
-of the mean total survey index over time steps, minus the log of the
-first value of \code{survey_q_age} when that is given) and used in every fit.
+of the mean, over the time steps with a positive total, of the survey
+index summed over length bins, minus the log of the first value of
+\code{survey_q_age} when that is given) and used in every fit.
 
 Warnings raised while fitting are recorded in \code{fit_diagnostics$warnings}
 for the fit that raised them, also for fits on socket workers, and one

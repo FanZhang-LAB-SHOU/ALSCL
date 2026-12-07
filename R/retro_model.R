@@ -227,7 +227,9 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
 #'   Each fit runs its starts one after the other with one worker, so that
 #'   workers do not start workers.
 #' @param silent Logical. TRUE suppresses the progress messages; warnings of
-#'   the numerical checks are still given. Default FALSE.
+#'   the numerical checks are still given. Default FALSE. As in [run_acl()],
+#'   the output of the C++ compiler is not suppressed; it appears the first
+#'   time a model template is compiled in a cache folder.
 #' @param peel_step Positive integer. Number of time steps that each further
 #'   peel removes (default 1). For quarterly data, `peel_step = 4` gives
 #'   annual peels, and peel k then ends k years before the last time step.
@@ -266,8 +268,9 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
 #'   A parameter that the map fixes has the same value in the full fit and in
 #'   every peel. When the map fixes mean_log_R and `parameters` gives no
 #'   value for it, the value is derived once from the complete data (the log
-#'   of the mean total survey index over time steps, minus the log of the
-#'   first value of `survey_q_age` when that is given) and used in every fit.
+#'   of the mean, over the time steps with a positive total, of the survey
+#'   index summed over length bins, minus the log of the first value of
+#'   `survey_q_age` when that is given) and used in every fit.
 #'
 #'   Warnings raised while fitting are recorded in `fit_diagnostics$warnings`
 #'   for the fit that raised them, also for fits on socket workers, and one
@@ -328,6 +331,9 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
                         bounds = c("default", "wide"), ...) {
   .acl_check_flag(plot, "plot")
   .acl_check_flag(silent, "silent")
+  # Checked before fitting, so that a wrong value does not stop the call
+  # after every fit has run.
+  if (plot) .acl_retro_rho_digits(rho_digits)
   renamed <- .acl_renamed(list(...), "retro_model")
   if (is.null(facet_ncol)) facet_ncol <- renamed$facet_ncol
   if (is.null(facet_nrow)) facet_nrow <- renamed$facet_nrow
@@ -365,7 +371,8 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
   if (is.list(data.CatL) && !is.data.frame(data.CatL)) {
     explicit <- intersect(setdiff(supplied, "data.CatL"), fit_names)
     overrides <- mget(explicit, envir = environment())
-    fit_args <- .acl_bundle_args(data.CatL, model_type, overrides, quiet = silent)
+    fit_args <- .acl_bundle_args(data.CatL, model_type, overrides, quiet = silent,
+                                 caller = "retro_model")
     stored <- .acl_stored_parameters(data.CatL, model_type)
     .acl_replaced_parameters_note(.acl_replaced_parameters(stored$parameters, overrides, fit_args$map),
                                   silent, stored$label)
@@ -376,11 +383,8 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
   if (!"nstarts" %in% names(fit_args)) fit_args$nstarts <- 1L
   if (!is.data.frame(fit_args$data.CatL) && !is.matrix(fit_args$data.CatL))
     stop("data.CatL must be a data frame, matrix or input bundle.", call. = FALSE)
-  labels <- colnames(fit_args$data.CatL)
-  years <- suppressWarnings(as.numeric(sub("^X", "", labels[-1L])))
-  if (length(labels) != ncol(fit_args$data.CatL) || any(!is.finite(years)) ||
-      any(diff(years) <= 0))
-    stop("Time columns must have increasing numeric labels before retrospective fitting.", call. = FALSE)
+  # Checked before any fit, with the message of the fits.
+  .acl_time_label_values(colnames(fit_args$data.CatL)[-1L], ncol(fit_args$data.CatL) - 1L)
   if (as.double(nyear) * peel_step > ncol(fit_args$data.CatL) - 3L)
     stop("Every retrospective peel must retain at least two time steps. ",
          "nyear * peel_step is ", as.double(nyear) * peel_step, " and the data have ",
@@ -632,6 +636,15 @@ retro_alscl <- function(nyear = 5, data.CatL, data.wgt, data.mat,
   .acl_palette(palette %||% acl_theme("palette"), n)
 }
 
+# Number of decimal places of Mohn's rho in plot_retro(), checked before it
+# goes into the format of sprintf().
+.acl_retro_rho_digits <- function(rho_digits) {
+  if (!is.numeric(rho_digits) || length(rho_digits) != 1L || !is.finite(rho_digits) ||
+      rho_digits != round(rho_digits) || rho_digits < 0 || rho_digits > 10)
+    stop("rho_digits must be one whole number from 0 to 10, for example 3.", call. = FALSE)
+  as.integer(rho_digits)
+}
+
 #' Plot the results of a retrospective analysis
 #'
 #' Draws the estimates of the full fit and of every peel of a retrospective
@@ -641,7 +654,8 @@ retro_alscl <- function(nyear = 5, data.CatL, data.wgt, data.mat,
 #'
 #' @param retro_result A list returned by [retro_model()], [retro_acl()] or
 #'   [retro_alscl()].
-#' @param rho_digits Integer. Decimal places of Mohn's rho (default 4).
+#' @param rho_digits Integer from 0 to 10. Decimal places of Mohn's rho
+#'   (default 4).
 #' @param rho_position Character. Corner of the panel that holds the rho
 #'   text: "top_right" (default), "top_left", "bottom_right" or "bottom_left".
 #'   Letter case does not matter.
@@ -683,8 +697,9 @@ retro_alscl <- function(nyear = 5, data.CatL, data.wgt, data.mat,
 #'   "nejm", "lancet", "jama"). NULL inherits the global palette. The colors
 #'   of the palette are interpolated when there are more fits than colors.
 #'   With NULL under the default global palette, the full fit is orange and
-#'   the earlier fits are greys, darkest for the first peel.
-#'   Letter case does not matter.
+#'   the earlier fits are greys, darkest for the first peel. A unique
+#'   abbreviation is accepted, such as "lan" for "lancet"; any other value is
+#'   an error. Letter case does not matter.
 #' @param colors Character vector or NULL. Colors of the fits, ordered by
 #'   descending terminal time step or named by the numeric terminal time
 #'   step, for example "2019" or "2019.75". They override palette.
@@ -697,8 +712,9 @@ retro_alscl <- function(nyear = 5, data.CatL, data.wgt, data.mat,
 #'   with a dashed line, and a "Numerical checks" legend is added. A
 #'   requested fit without estimates, for example after a fit error, stays in
 #'   the legend and is marked "(no estimates)". The subtitle names both kinds
-#'   of fit, and each panel states how many requested peels are valid when
-#'   Mohn's rho is withheld.
+#'   of fit. A panel whose Mohn's rho is withheld reads "Mohn's rho not
+#'   available", and the caption states how many requested peels are valid
+#'   and refers to the fit diagnostics.
 #'
 #'   Each panel leaves room for the rho text above the lines (below them for
 #'   the bottom positions). With colors and palette NULL under the default
@@ -729,6 +745,7 @@ plot_retro <- function(retro_result,
   renamed <- .acl_renamed(list(...), "plot_retro")
   if (is.null(facet_ncol)) facet_ncol <- renamed$facet_ncol
   if (is.null(facet_nrow)) facet_nrow <- renamed$facet_nrow
+  rho_digits <- .acl_retro_rho_digits(rho_digits)
   if (is.null(line_size)) line_size <- .acl_auto_size()
   if (is.null(point_size)) point_size <- acl_theme("point_size")
   if (is.null(font_family)) font_family <- acl_theme("font_family")
@@ -772,8 +789,13 @@ plot_retro <- function(retro_result,
       if (!all(periods %in% names(colors))) stop("Named colors must name each fit of the retrospective analysis by its terminal time step.", call. = FALSE)
       colors <- colors[periods]
     } else colors <- stats::setNames(colors[seq_along(periods)], periods)
-    if (anyNA(colors)) stop("colors must not contain missing values.")
-    grDevices::col2rgb(colors)
+    if (anyNA(colors)) stop("colors must not contain missing values.", call. = FALSE)
+    # One color at a time, so that the message names every value that is
+    # not a color. Numbers stay accepted as palette indices, as in col2rgb().
+    bad <- !vapply(as.character(colors), .acl_is_color, logical(1), USE.NAMES = FALSE)
+    if (any(bad))
+      stop("colors must be color names or codes, not ",
+           paste0("\"", as.character(colors)[bad], "\"", collapse = ", "), ".", call. = FALSE)
   }
   results$RetrospectiveYear <- factor(as_period(results$RetrospectiveYear), levels = periods)
   last_points$RetrospectiveYear <- factor(as_period(last_points$RetrospectiveYear), levels = periods)
@@ -844,9 +866,11 @@ plot_retro <- function(retro_result,
                                               color = RetrospectiveYear,
                                               group = RetrospectiveYear)) +
     line_layer +
+    # The legend of the terminal time steps comes first, above the legend
+    # of the numerical checks of failed fits.
     ggplot2::scale_color_manual(values = colors, breaks = periods,
                                 labels = period_labels, drop = FALSE,
-                                guide = .acl_legend_rows(length(periods), 6L)) +
+                                guide = .acl_legend_rows(length(periods), 6L, order = 1L)) +
     ggplot2::geom_point(data = last_points, size = point_size, shape = point_shape) +
     ggplot2::facet_wrap(~Variable, scales = .acl_facet_scales(facet_scales), ncol = facet_ncol, nrow = facet_nrow) +
     .acl_scale_x(x_breaks, n_breaks = .acl_facet_n_breaks(length(unique(results$Variable)), facet_ncol, 10),
@@ -860,15 +884,15 @@ plot_retro <- function(retro_result,
                   title = .acl_plot_title(title, default = auto_title %||% NA))
   if (mark_screen)
     p <- p + ggplot2::scale_linetype_manual(name = "Numerical checks",
-      values = c(Passed = "solid", Failed = "dashed"), drop = FALSE) +
+      values = c(Passed = "solid", Failed = "dashed"), drop = FALSE,
+      guide = ggplot2::guide_legend(order = 2L)) +
       ggplot2::theme(legend.box = "vertical")
 
-  # State how many requested peels are valid when Mohn's rho is withheld.
-  counts <- if (all(c("ValidPeels", "RequestedPeels") %in% names(rho_text)))
-    paste0(" (", rho_text$ValidPeels, " of ", rho_text$RequestedPeels, " peels valid)") else ""
+  # A panel whose Mohn's rho is withheld holds a short label that fits the
+  # panel; the caption gives the number of valid peels.
   rho_text$Label <- ifelse(is.finite(rho_text$Rho),
     paste0("Mohn's rho = ", sprintf(paste0("%.", rho_digits, "f"), rho_text$Rho)),
-    paste0("Mohn's rho not available", counts, "; see the fit diagnostics"))
+    "Mohn's rho not available")
   p <- p + ggplot2::geom_text(
     data = rho_text,
     ggplot2::aes(x = Year, label = Label),
@@ -890,14 +914,59 @@ plot_retro <- function(retro_result,
   }
   if (any(!is.finite(rho_text$Rho)) || mark_screen || length(absent_periods)) {
     unit <- if (annual) "terminal year" else "terminal period"
+    # The terminal time steps are listed in increasing order ("2016 and
+    # 2017", "2014, 2015 and 2016"); `periods`, and so the lists of failed
+    # and absent fits, are in decreasing order. A no-break space keeps a
+    # quarter label such as "2019 Q4" on one line while the subtitle is
+    # wrapped; it is a plain space again afterwards.
     fits <- function(periods) paste0(if (length(periods) == 1L) "The fit with " else "The fits with ",
-      unit, if (length(periods) > 1L) "s", " ", paste(periods, collapse = ", "))
-    p <- p + ggplot2::labs(subtitle = paste(c(
+      unit, if (length(periods) > 1L) "s", " ", .acl_word_list(gsub(" ", "\u00a0", rev(periods), fixed = TRUE)))
+    subtitle <- paste(c(
       "The figure shows the available estimates; some fits failed the numerical checks or have no terminal estimates.",
       if (length(failed_periods)) paste0(fits(failed_periods), " failed the numerical checks."),
-      if (length(absent_periods)) paste0(fits(absent_periods), " returned no estimates.")), collapse = "\n"))
+      if (length(absent_periods)) paste0(fits(absent_periods), " returned no estimates.")), collapse = "\n")
+    # Each line is wrapped to the width that acl_figure_size() recommends for
+    # the layout of the panels (8 inches for one column and 10 for more), at
+    # 11 characters per inch, so that no line is cut at that size.
+    subtitle <- gsub("\u00a0", " ", .acl_wrap_text(subtitle, floor(11 * .acl_figure_width(p))), fixed = TRUE)
+    p <- p + ggplot2::labs(subtitle = subtitle)
+  }
+  # One caption sentence, after any caption of the plot, for the panels whose
+  # Mohn's rho is withheld.
+  withheld <- .acl_retro_rho_caption(retro_result$rho_text, variables)
+  if (!is.null(withheld)) {
+    caption <- p$labels$caption
+    caption <- if (is.character(caption) && length(caption) && nzchar(caption[1L]))
+      paste(caption[1L], .acl_caption(withheld), sep = "\n") else .acl_caption(withheld)
+    p <- p + ggplot2::labs(caption = caption) +
+      ggplot2::theme(plot.caption = ggplot2::element_text(hjust = 0))
   }
 
   p <- .acl_tidy_axes(p)
+  # The keys are wide enough for the key of the failed fits to show two
+  # dashes of their dashed line; the keys of both legends get this width.
+  if (mark_screen) p <- .acl_dashed_key(p)
   return(p)
+}
+
+# Caption sentence of plot_retro() for the panels whose Mohn's rho is
+# withheld: the number of valid peels and a pointer to the fit diagnostics.
+# The panels are named only when some panels have a rho or when the numbers
+# differ between panels. `variables` are the codes of the drawn panels. NULL
+# when every drawn panel has a rho.
+.acl_retro_rho_caption <- function(rho_text, variables) {
+  codes <- as.character(rho_text$Variable)
+  drawn <- codes %in% variables
+  withheld <- drawn & !is.finite(rho_text$Rho)
+  if (!any(withheld)) return(NULL)
+  # The names of the panel strips, with a lower-case first word in the sentence.
+  panel <- sub("^([A-Z])(?=[a-z])", "\\L\\1", .acl_quantity_name(codes), perl = TRUE)
+  counts <- if (all(c("ValidPeels", "RequestedPeels") %in% names(rho_text)))
+    paste0(" (", rho_text$ValidPeels, " of ", rho_text$RequestedPeels, " peels valid)") else
+    rep("", nrow(rho_text))
+  groups <- unique(counts[withheld])
+  where <- if (all(withheld[drawn]) && length(groups) == 1L) groups else
+    paste0(" for ", .acl_word_list(vapply(groups, function(count)
+      paste0(.acl_word_list(panel[withheld & counts == count]), count), character(1), USE.NAMES = FALSE)))
+  paste0("Mohn's rho is not available", where, "; see the fit diagnostics.")
 }

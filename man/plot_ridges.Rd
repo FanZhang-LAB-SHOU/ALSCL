@@ -51,9 +51,11 @@ other global palette, including that of the "classic" style. The names "npg", "a
 \code{"PRGn"}, \code{"RdBu"}, \code{"BrBG"}, \code{"rainbow"},
 \code{"terrain"}, \code{"heat"}, \code{"topo"}. All names are matched
 without regard to case, so \code{"Default"} and \code{"rdbu"} work too.
-A character vector of colors, for example
+A character vector of two or more colors, for example
 \code{c("#0D1B2A", "#2E86AB", "#72EFDD")}, is interpolated to the
-number of years.}
+number of years. Names are not abbreviated: any other single value,
+such as \code{"lan"} or one color, gives a message and the viridis
+palette.}
 
 \item{title}{Character, FALSE or NULL. NULL (default) draws the default
 title, FALSE (or NA or "") draws no title, and a character string is

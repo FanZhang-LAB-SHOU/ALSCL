@@ -149,7 +149,6 @@
       parameter2 = names(par)[pairs[,2]], correlation = cor[pairs])
   }
   issues <- character()
-  if (!isTRUE(fit$convergence_code == 0L)) issues <- c(issues, "nonzero raw optimizer code")
   stationary <- is.finite(fit$max_abs_gradient) && fit$max_abs_gradient < 1e-3
   if (!stationary) issues <- c(issues, "large or nonfinite gradient")
   if (!isTRUE(fit$pdHess) || !covariance_ok) issues <- c(issues, "Hessian or covariance unavailable or not positive definite")
@@ -176,14 +175,53 @@
     if (nrow(limits) > 1L) "parameters at their limit in practice: " else "parameter at its limit in practice: ",
     paste(limits$description, collapse = ", ")))
   # This numerical screen is not a claim of model adequacy or identifiability.
-  list(stationary = stationary, numerical_ok = stationary && isTRUE(fit$pdHess) &&
-      covariance_ok && !isTRUE(fit$bound_hit) && !any(natural$near_boundary) && !nrow(limits),
+  numerical_ok <- stationary && isTRUE(fit$pdHess) && covariance_ok && !isTRUE(fit$bound_hit) &&
+    !any(natural$near_boundary) && !nrow(limits)
+  # The verdict does not use the code of nlminb(): the refinement can reach
+  # its gradient tolerance after nlminb() stopped at its iteration limit. A
+  # nonzero or unavailable code is the first issue of a fit that fails the
+  # checks and a note of a fit that passes them, so that summary() does not
+  # list it under Issues below "Numerical checks: passed".
+  notes <- character()
+  optimizer <- .acl_optimizer_code_text(fit, numerical_ok)
+  if (length(optimizer)) {
+    if (numerical_ok) notes <- optimizer else issues <- c(optimizer, issues)
+  }
+  list(stationary = stationary, numerical_ok = numerical_ok,
     natural_parameters = natural, natural_boundary = any(natural$near_boundary),
     covariance_condition = condition, high_correlations = correlations, issues = issues,
-    sd_near_zero = sd_near_zero, refinement_unfinished = refinement_unfinished,
+    notes = notes, sd_near_zero = sd_near_zero, refinement_unfinished = refinement_unfinished,
     thresholds = list(gradient = 1e-3, natural_boundary = 1e-4, correlation = .95,
                       sd_near_zero = 1e-3, refinement_gradient = 1e-6),
     limit_parameters = limits, at_limit = nrow(limits) > 0L,
     advice = c(limits$advice, .acl_bound_advice(fit)),
     plausibility = .acl_plausibility(fit), check_thresholds = .acl_check_thresholds)
+}
+
+# The code and the message of nlminb() for the diagnostics of a fit; NULL for
+# code 0. `passed` is the verdict of the numerical checks: a fit that fails
+# them gets the short form for its issues, and a fit that passes them a note
+# that says why the code does not change the verdict. The number that
+# nlminb() appends to its message is left out, as in compare_models(),
+# because it is not an error code.
+.acl_optimizer_code_text <- function(fit, passed) {
+  code <- fit$convergence_code
+  if (length(code) != 1L || is.na(code))
+    return(if (passed) "The optimizer code is unavailable; the numerical checks do not use it." else
+      "optimizer code unavailable")
+  if (isTRUE(code == 0L)) return(NULL)
+  # `[[` matches names exactly: `$` would take convergence_code for converge.
+  message <- fit[["converge"]] %||% fit[["opt"]][["message"]]
+  message <- if (is.character(message) && length(message) == 1L && !is.na(message))
+    trimws(sub("\\s*\\([0-9]+\\)\\s*$", "", message)) else ""
+  stopped <- paste0("nlminb() stopped with code ", format(code),
+                    if (nzchar(message)) paste0(" (", message, ")"))
+  if (!passed) return(stopped)
+  gradient <- .acl_sentence_number(fit$max_abs_gradient, 3L)
+  refined <- isTRUE(fit$refinement$enabled) && identical(fit$refinement$status, "gradient_tolerance") &&
+    isTRUE(fit$refinement$steps > 0)
+  paste0(stopped, ". ", if (refined)
+    paste0("The optimizer refinement then reached its gradient tolerance, with a maximum absolute gradient of ",
+           gradient) else paste0("The maximum absolute gradient is ", gradient),
+    ", and the fit passes the numerical checks, which do not use the optimizer code.")
 }

@@ -23,10 +23,12 @@
     stop(name, " must be an integer >= ", minimum, call. = FALSE)
   as.integer(x)
 }
+# One finite number, at least `lower` (above it with strict = TRUE).
 .acl_scalar <- function(x, name, lower = -Inf, strict = FALSE) {
   if (length(x) != 1L || !is.numeric(x) || !is.finite(x) ||
       (if (strict) x <= lower else x < lower))
-    stop(name, " must be finite and ", if (strict) "> " else ">= ", lower, call. = FALSE)
+    stop(name, " must be one finite number",
+         if (is.finite(lower)) paste0(if (strict) " above " else " at least ", lower), ".", call. = FALSE)
   x
 }
 
@@ -87,7 +89,10 @@
 }
 
 .acl_length_number_pattern <- "[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
-.acl_length_interval_pattern <- paste0("^(", .acl_length_number_pattern, ")\\s*-\\s*(", .acl_length_number_pattern, ")$")
+# The dash of an interval label is a hyphen, an en dash (U+2013), as word
+# processors and copied tables write it, or a minus sign (U+2212).
+.acl_length_interval_pattern <- paste0("^(", .acl_length_number_pattern, ")\\s*[-\u2013\u2212]\\s*(",
+                                       .acl_length_number_pattern, ")$")
 
 .acl_length_bins <- function(labels, len_mid = NULL, len_border = NULL,
                              len_lower = NULL, len_upper = NULL) {
@@ -157,6 +162,51 @@
   list(mid = as.numeric(mid), border = as.numeric(edges), lower = c(-Inf, edges),
        upper = c(edges, Inf), labels = labels)
 }
+
+# The time labels of the header row of data.CatL (its column names after the
+# length labels) as numbers; a leading "X", which R adds to a column name
+# that starts with a digit, is dropped. Every function that reads the labels
+# (the readers, prepare_alscl_data(), the fits, retro_model(), fit_scenarios()
+# and the comparison plots) stops with this message unless they are increasing
+# numbers. It names the first label that is not a number, such as a quarter
+# written as 2000Q1. `n` is the number of time columns, so that a table
+# without column names is recognized, and `table` the table whose header
+# row holds the labels (data.wgt and data.mat have the same header row).
+.acl_time_label_values <- function(labels, n = length(labels), table = "data.CatL") {
+  labels <- as.character(labels)
+  values <- suppressWarnings(as.numeric(sub("^X", "", labels)))
+  if (length(values) == n && all(is.finite(values)) && all(diff(values) > 0)) return(values)
+  bad <- which(!is.finite(values))[1L]
+  stop("The time labels in the header row of ", table, " must be increasing numbers, for example ",
+       "2000, 2001 for years or 2000, 2000.25, 2000.5, 2000.75 for quarters",
+       if (length(values) != n) paste0("; ", table, " has no column names") else
+         if (!is.na(bad)) paste0("; \"", labels[bad], "\" is not a number") else "; they do not increase",
+       ".", call. = FALSE)
+}
+
+# The time steps that time labels stand for: the grid first + k * step from
+# the first label, when every label lies within a hundredth of a step of it,
+# or NULL when a label lies farther away. Monthly labels written with three
+# or more decimals (2000.083, 2000.083333) lie on the grid of 1/12 years;
+# annual and quarterly labels equal their grid values exactly. The grid
+# values are those of the 15 significant digits that as.character() writes,
+# so that a time step written as a column name and read back is the same
+# number.
+.acl_time_grid <- function(labels, step) {
+  grid <- labels[1L] + (seq_along(labels) - 1L) * step
+  if (any(abs(labels - grid) > 0.01 * step)) NULL else as.numeric(as.character(grid))
+}
+
+# Time steps of the time labels of a survey table for comparison with the
+# time steps of a fit with time step `step`: the grid of .acl_time_grid(),
+# or the labels themselves when the step is not recorded (fits of earlier
+# versions) or the labels lie off the grid.
+.acl_fit_times <- function(labels, step) {
+  if (!is.numeric(step) || length(step) != 1L || !is.finite(step) || step <= 0 ||
+      !is.numeric(labels) || !length(labels) || any(!is.finite(labels))) return(labels)
+  .acl_time_grid(labels, step) %||% labels
+}
+
 .acl_prepare_data <- function(data.CatL, data.wgt, data.mat, rec.age, nage, M,
                               sel_L50 = NULL, sel_L95 = NULL, growth_step = NULL,
                               len_mid = NULL, len_border = NULL, len_lower = NULL,
@@ -203,13 +253,25 @@
   if (!any(observed)) stop("At least one positive survey observation is required.", call. = FALSE)
   log_obs <- matrix(0, nrow(obs), ncol(obs), dimnames = dimnames(obs)); log_obs[observed] <- log(obs[observed])
   bins <- .acl_length_bins(catl[[1L]], len_mid, len_border, len_lower, len_upper)
-  years <- suppressWarnings(as.numeric(sub("^X", "", names(catl)[-1L])))
-  if (any(!is.finite(years)) || any(diff(years) <= 0)) stop("Time columns must have increasing numeric labels (decimal years are supported).", call. = FALSE)
-  if (any(abs(diff(years) - growth_step) > 1e-8 * max(1, growth_step)))
-    stop("Time column spacing must equal growth_step (", growth_step,
-         " years). Include every model time step; use NA survey observations for missing time steps,",
-         " and provide weights and maturity for the complete time grid.", call. = FALSE)
-  supplied_q <- if (is.null(survey_q)) NULL else .acl_survey_q(survey_q, nrow(obs), ncol(obs), years)
+  # The column names as given: a matrix without them has none, while its
+  # data frame copy has the names V1, V2, ...
+  time_labels <- .acl_time_label_values(colnames(data.CatL)[-1L], ncol(catl) - 1L)
+  # The model and every later check use the exact time steps that the labels
+  # stand for, so that monthly labels such as 2000.083 give exact steps.
+  years <- .acl_time_grid(time_labels, growth_step)
+  # The advice on monthly labels is given only for a monthly time step.
+  if (is.null(years))
+    stop("Time column spacing must equal growth_step (", .acl_sentence_number(growth_step, 4L),
+         if (growth_step == 1) " year" else " years", ") to within one hundredth of a time step",
+         if (abs(growth_step - 1 / 12) < 1e-8)
+           "; write monthly labels with three or more decimals, for example 2000.083" else "",
+         ". Include every model time step; use NA survey observations for missing time",
+         " steps, and provide weights and maturity for the complete time grid.", call. = FALSE)
+  # Column names of M and survey_q are compared with the time steps, to
+  # within one hundredth of a time step, so names written as the labels and
+  # as the time steps of the fit both pass.
+  supplied_q <- if (is.null(survey_q)) NULL else
+    .acl_survey_q(survey_q, nrow(obs), ncol(obs), years, growth_step)
   # With survey catchability by length and time step the templates read
   # log_q_LY (added below); log_q then holds the first time step.
   log_q <- if (is.null(survey_q))
@@ -225,7 +287,7 @@
   # The entries below exist only for the non-default input forms, so the
   # prepared input of a default fit is the same as in earlier versions.
   if (!M_single) {
-    out$natural_mortality <- .acl_M_input(M, nage, nrow(obs), ncol(obs), years)
+    out$natural_mortality <- .acl_M_input(M, nage, nrow(obs), ncol(obs), years, growth_step)
     # The templates still read the single number M; with a non-scalar M it is
     # used only for the default start of init_Z.
     out$data$M <- .acl_M_summary(out$natural_mortality)
@@ -381,8 +443,11 @@
 # first) with cumulative deviations, A with independent deviations.
 .acl_initial_deviation_count <- function(choices, nage)
   if (.acl_initial_deviations(choices) == "independent") nage else nage - 1L
-.acl_observed_log <- function(model_result) {
-  .acl_stop_if_failed(model_result, "model_result")
+# Log of the positive observations of a fit, NA elsewhere. `name` is the
+# argument that holds the fit in the function the user called (model_result
+# in the plots, object in residuals() and nobs()), for the messages.
+.acl_observed_log <- function(model_result, name = "model_result") {
+  .acl_stop_if_failed(model_result, name)
   observed <- model_result$observations
   if (!is.null(observed)) {
     observed <- as.matrix(observed)
@@ -398,7 +463,7 @@
   d <- model_result$obj$env$.data
   z <- d$logN_at_len
   if (is.null(z))
-    stop("Observed data are unavailable; retain model_result$observations when saving a fit.", call. = FALSE)
+    stop("Observed data are unavailable; retain ", name, "$observations when saving a fit.", call. = FALSE)
   if (!is.numeric(z) || length(dim(z)) != 2L)
     stop("Stored log observations must be a numeric matrix.", call. = FALSE)
   if (!is.null(d$na_matrix)) {
