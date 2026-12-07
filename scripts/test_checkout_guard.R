@@ -30,5 +30,28 @@ local({
   error <- tryCatch(require_checkout_alscl(other), error = identity)
   stopifnot(inherits(error, "error"),
             grepl("does not match this checkout", conditionMessage(error), fixed = TRUE))
-  cat("PASS: the checkout guard accepts this checkout and reports a changed version, function, template and data set.\n")
+  # Without a loaded ALSCL the message names both ways to load the checkout;
+  # a copy of the guard that sees no loaded namespaces stands in for such a
+  # session.
+  unloaded <- require_checkout_alscl
+  environment(unloaded) <- list2env(list(loadedNamespaces = function() character()),
+                                    parent = environment(require_checkout_alscl))
+  error <- tryCatch(unloaded(), error = identity)
+  stopifnot(inherits(error, "error"),
+            identical(conditionMessage(error), paste(
+              "ALSCL is not loaded. Load this checkout with pkgload::load_all(), or source",
+              "scripts/checkout_guard.R and call use_checkout_alscl().")))
+  # writes_to_docs() finds docs/ by a relative or an absolute path, also for a
+  # folder that does not exist yet, and no other folder.
+  docs <- normalizePath("docs", winslash = "/")
+  inside <- c("docs", "./docs/figures", docs, file.path(docs, "new", "sub"),
+              file.path(getwd(), "docs", "results"), file.path("..", basename(getwd()), "docs", "new"))
+  outside <- c("output/simulation_examples", "docsx", file.path(getwd(), "docs2"), tempfile("out-"),
+               file.path(getwd(), "R"))
+  for (out in inside) if (!isTRUE(writes_to_docs(out)))
+    stop("writes_to_docs() did not find docs/ in ", out, call. = FALSE)
+  for (out in outside) if (!identical(writes_to_docs(out), FALSE))
+    stop("writes_to_docs() found docs/ in ", out, call. = FALSE)
+  cat("PASS: the checkout guard accepts this checkout and reports a changed version, function, template and data set;",
+      "it names both ways to load the checkout and finds docs/ by relative and absolute paths.\n")
 })

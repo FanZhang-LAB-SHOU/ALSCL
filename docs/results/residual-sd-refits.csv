@@ -1,0 +1,49 @@
+"setting","process","replicate","numerical_ok","sd","qq_slope"
+"ACL, 20 years","conditional","sim_1",TRUE,0.9467,0.9458
+"ACL, 20 years","conditional","sim_2",TRUE,0.9462,0.9448
+"ACL, 20 years","conditional","sim_3",TRUE,0.9464,0.9449
+"ACL, 20 years","conditional","sim_4",TRUE,0.946,0.9453
+"ACL, 20 years","conditional","sim_5",TRUE,0.9465,0.9445
+"ACL, 20 years","conditional","sim_6",TRUE,0.9451,0.9442
+"ACL, 20 years","resample","sim_1",TRUE,0.9461,0.9439
+"ACL, 20 years","resample","sim_2",TRUE,0.9422,0.9402
+"ACL, 20 years","resample","sim_3",TRUE,0.9465,0.9454
+"ACL, 20 years","resample","sim_4",TRUE,0.9456,0.9449
+"ACL, 20 years","resample","sim_5",TRUE,0.9482,0.9449
+"ACL, 20 years","resample","sim_6",TRUE,0.9493,0.9479
+"ACL, 10 years","conditional","sim_1",TRUE,0.9458,0.9449
+"ACL, 10 years","conditional","sim_2",TRUE,0.9478,0.9468
+"ACL, 10 years","conditional","sim_3",TRUE,0.9459,0.9409
+"ACL, 10 years","conditional","sim_4",TRUE,0.947,0.9461
+"ACL, 10 years","conditional","sim_5",TRUE,0.9471,0.942
+"ACL, 10 years","conditional","sim_6",TRUE,0.9455,0.9425
+"ACL, 10 years","resample","sim_1",TRUE,0.951,0.9474
+"ACL, 10 years","resample","sim_2",TRUE,0.9459,0.9447
+"ACL, 10 years","resample","sim_3",TRUE,0.9421,0.9336
+"ACL, 10 years","resample","sim_4",TRUE,0.9424,0.9394
+"ACL, 10 years","resample","sim_5",TRUE,0.9524,0.9498
+"ACL, 10 years","resample","sim_6",TRUE,0.9522,0.9486
+"ALSCL, 20 years","conditional","sim_1",TRUE,0.9389,0.9384
+"ALSCL, 20 years","conditional","sim_2",TRUE,0.9373,0.9363
+"ALSCL, 20 years","conditional","sim_3",TRUE,0.9374,0.9364
+"ALSCL, 20 years","conditional","sim_4",TRUE,0.938,0.9371
+"ALSCL, 20 years","conditional","sim_5",TRUE,0.9386,0.9373
+"ALSCL, 20 years","conditional","sim_6",TRUE,0.9351,0.9346
+"ALSCL, 20 years","resample","sim_1",TRUE,0.9444,0.9433
+"ALSCL, 20 years","resample","sim_2",TRUE,0.9468,0.946
+"ALSCL, 20 years","resample","sim_3",TRUE,0.9432,0.9417
+"ALSCL, 20 years","resample","sim_4",TRUE,0.9424,0.9398
+"ALSCL, 20 years","resample","sim_5",TRUE,0.9475,0.9458
+"ALSCL, 20 years","resample","sim_6",TRUE,0.9471,0.9463
+"ALSCL F_structure = year, 10 years","conditional","sim_1",TRUE,0.974,0.9733
+"ALSCL F_structure = year, 10 years","conditional","sim_2",FALSE,NA,NA
+"ALSCL F_structure = year, 10 years","conditional","sim_3",TRUE,0.9799,0.9725
+"ALSCL F_structure = year, 10 years","conditional","sim_4",TRUE,0.9844,0.983
+"ALSCL F_structure = year, 10 years","conditional","sim_5",TRUE,0.9757,0.9734
+"ALSCL F_structure = year, 10 years","conditional","sim_6",TRUE,0.9777,0.9744
+"ALSCL F_structure = year, 10 years","resample","sim_1",TRUE,0.9721,0.9705
+"ALSCL F_structure = year, 10 years","resample","sim_2",TRUE,0.9818,0.9785
+"ALSCL F_structure = year, 10 years","resample","sim_3",TRUE,0.9828,0.9798
+"ALSCL F_structure = year, 10 years","resample","sim_4",TRUE,0.9747,0.9728
+"ALSCL F_structure = year, 10 years","resample","sim_5",TRUE,0.9735,0.9714
+"ALSCL F_structure = year, 10 years","resample","sim_6",TRUE,0.9704,0.9675

@@ -109,15 +109,9 @@ render('ridges',plot_ridges(b))
 render('compare_ts',plot_compare_ts(a,b,se=TRUE),height=5.6)
 render('compare_F',plot_compare_F(a,b))
 render('compare_residuals',plot_compare_residuals(a,b,dat))
-# 调整组合图排版，不改变估计值 / Adjust the layout without changing estimates.
-# Age 15 is the plus group, labelled 15+ as in the left panel.
-growth_display <- function(p) {
- p[[2]] <- p[[2]] + scale_x_continuous(breaks=c(1,5,10,15),labels=c('1','5','10','15+'))
- p
-}
 # 参考生长点也是模拟数据 / Reference growth points are synthetic too.
 set.seed(42); ref<-data.frame(Age=rep(1:15,each=5)); ref$Length<-VB_func(60,.2,1/60,ref$Age)+rnorm(nrow(ref),0,2)
-render('compare_growth',growth_display(plot_compare_growth(a,b,age_range=c(1,15),ref_data=ref,ref_name='Simulated age readings',nls_start=list(Linf=60,k=.2,t0=1/60))),height=5)
+render('compare_growth',plot_compare_growth(a,b,age_range=c(1,15),ref_data=ref,ref_name='Simulated age readings',nls_start=list(Linf=60,k=.2,t0=1/60)),height=5)
 render('compare_CatL',plot_compare_CatL(a,b,dat,years=c(2000,2005,2010,2015)),height=6)
 render('compare_metrics',plot_compare_metrics(a,b,dat))
 render('compare_selectivity',plot_compare_selectivity(a,b))

@@ -2,7 +2,12 @@
 # Rscript -e 'pkgload::load_all(); source("scripts/model_validation.R"); run_model_validation_guide()'
 # The self-test figure alone (about one minute):
 # Rscript -e 'pkgload::load_all(); source("scripts/model_validation.R"); run_self_test_guide()'
+# When out is under docs/, both functions stop unless the loaded ALSCL has the
+# code of this checkout (scripts/checkout_guard.R).
 run_self_test_guide <- function(out = "docs", fit = NULL) {
+  # Committed figures and tables must come from the code of this checkout.
+  source("scripts/checkout_guard.R", local = TRUE)
+  if (writes_to_docs(out)) require_checkout_alscl()
   source("scripts/plot_helpers.R", local = TRUE)
   if (is.null(fit)) fit <- ALSCL::run_acl(ALSCL::YTF_example, silent = TRUE)
   stopifnot(isTRUE(fit$diagnostics$numerical_ok))
@@ -27,6 +32,9 @@ run_self_test_guide <- function(out = "docs", fit = NULL) {
 }
 
 run_model_validation_guide <- function(out = "docs", fits = NULL, ncores = 2) {
+  # Committed figures and tables must come from the code of this checkout.
+  source("scripts/checkout_guard.R", local = TRUE)
+  if (writes_to_docs(out)) require_checkout_alscl()
   source("scripts/plot_helpers.R", local = TRUE)
   x <- ALSCL::YTF_example
   if (is.null(fits)) {
@@ -116,6 +124,8 @@ run_model_validation_guide <- function(out = "docs", fits = NULL, ncores = 2) {
   # Diagnostics retain every failure; a missing prediction is not plotted as zero.
   d <- d[is.finite(d$log_index), , drop = FALSE]
   d$series <- factor(d$series, levels = names(values))
+  # The default ggplot2 line types of three series, named for the legend keys.
+  series_lines <- c("Observed" = "solid", "Model prediction" = "22", "Last observed value" = "42")
   p <- ggplot2::ggplot(d, ggplot2::aes(year, log_index, colour = series,
       shape = series, linetype = series)) +
     ggplot2::geom_line(linewidth = .7) + ggplot2::geom_point(size = 2.5) +
@@ -123,6 +133,7 @@ run_model_validation_guide <- function(out = "docs", fits = NULL, ncores = 2) {
     ggplot2::scale_color_manual(values = c(Observed = "black",
       "Model prediction" = ALSCL::acl_palette(role = "primary")[[1]],
       "Last observed value" = ALSCL::acl_palette(role = "accent")[[1]])) +
+    ggplot2::scale_linetype_manual(values = series_lines) +
     ggplot2::scale_x_continuous(breaks = sort(unique(d$year)), expand = ggplot2::expansion(mult = .15)) +
     # Room for the point symbols at the top and bottom of each short panel.
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = .1)) +
@@ -131,6 +142,10 @@ run_model_validation_guide <- function(out = "docs", fits = NULL, ncores = 2) {
       shape = NULL, linetype = NULL, title = "One-step predictions of withheld survey observations",
       caption = paste0("Each prediction comes from a separate fit to the years before it.\n",
         "The last two years of the synthetic YTF data are withheld. No prediction intervals are shown."))
+  # Legend keys long enough to show the dotted and the dashed line on both sides
+  # of the symbol, each ending at the end of a dash, as in the package plots.
+  p <- ALSCL:::.acl_dashed_key(p, series_lines, linewidths = .7,
+    guides = c("colour", "shape", "linetype"), point = TRUE)
   # One row per length bin, so each bin keeps its own y scale; three rows need more
   # height than acl_figure_size() gives.
   save_grid_free_plot(file.path(figures, "hindcast-predictions.png"), p, width = 10, height = 7)
