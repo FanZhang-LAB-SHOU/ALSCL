@@ -245,8 +245,12 @@ test_that("plot_compare_growth() labels the first and the last age of both panel
 
   # Age readings beyond the fitted ages extend the left panel; its last
   # label is the oldest reading. The heat maps keep the fitted ages.
+  # The readings follow a curve with t0 = -0.5, not 0: as the estimate of t0
+  # approaches 0, the numerical derivative of nls() with respect to t0 takes
+  # a step of about 1 x 10^-16, and the fit can stop with "singular gradient"
+  # on some platforms.
   readings <- data.frame(Age = rep(1:18, each = 2))
-  readings$Length <- 60 * (1 - exp(-0.2 * readings$Age)) + rep(c(-1, 1), 18)
+  readings$Length <- 60 * (1 - exp(-0.2 * (readings$Age + 0.5))) + rep(c(-1, 1), 18)
   labels <- round2_x_labels(plot_compare_growth(fit15, fit12, ref_data = readings))
   expect_identical(ends(labels[[1L]]), c("1", "18"))
   for (panel in labels[-1L]) expect_identical(ends(panel), c("1", "15+"))
