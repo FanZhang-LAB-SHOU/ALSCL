@@ -6,7 +6,7 @@
 
 **ALSCL 2.5.4 · 简体中文 / English**
 
-本页带你阅读 ACL 和 ALSCL 背后的方程（采用本包的时间单位和随机效应参数化）、检查一次拟合中的两种概率矩阵，并把年率换算到模型时间步。第 1 步需要[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)中的 ALSCL 拟合 `b`；方程采用 [Zhang 和 Cadigan (2022)](https://doi.org/10.1111/faf.12673) 的模型框架。
+本页带你阅读 ACL 和 ALSCL 背后的方程（采用本软件包的时间单位和随机效应参数化）、检查一次拟合中的两种概率矩阵，并把年率换算到模型时间步。第 1 步需要[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)中的 ALSCL 拟合 `b`；方程采用 [Zhang 和 Cadigan (2022)](https://doi.org/10.1111/faf.12673) 的模型框架。
 
 On this page you read the equations behind ACL and ALSCL in the package's time units and parameterization, check the two probability matrices of a fit, and convert annual rates to the model time step. Step 1 needs the ALSCL fit `b` from [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin); the equations follow [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673).
 
@@ -18,7 +18,7 @@ On this page you read the equations behind ACL and ALSCL in the package's time u
 
 #### 种群动态 / Population dynamics
 
-令 $`i=1,\ldots,A`$ 为年龄组索引，$`a_i=a_{rec}+(i-1)\Delta t`$ 为实际年龄，$`t`$ 为时间步。ACL 将补充量计入最小年龄组，并将存活个体推进至下一年龄组。末组（plus group）包括达到或超过该组起始年龄的个体。
+令 $`i=1,\ldots,A`$ 为年龄组索引，$`a_i=a_{rec}+(i-1)\Delta t`$ 为实际年龄，$`t`$ 为时间步。ACL 将补充量计入最小年龄组，将存活个体推进至下一年龄组，并把末组（plus group）的存活个体保留在末组中：
 
 Let $`i=1,\ldots,A`$ index age classes, with actual age $`a_i=a_{rec}+(i-1)\Delta t`$, and let $`t`$ index time steps. ACL advances survivors by age, introduces recruitment in the first class, and retains survivors in the oldest plus group:
 
@@ -63,7 +63,7 @@ F_{s,t}=\exp(\mu_F+d_{s,t}),\qquad
 \mathrm{Cov}(d_{s,t},d_{s-h,t-j})=\sigma_F^2\phi_S^{|h|}\phi_T^{|j|}.
 ```
 
-这里 $`\sigma_F`$ 是 TMB 可分离 AR(1) 密度经缩放后的边际标准差；相关参数描述组间和时间上的相关性。该式已经包含边际方差，无需再除以 $`1-\phi^2`$ 因子，那是创新方差参数化的写法。模型不估计自然死亡率 M。它作为输入给出，可以是一个数、一个按年龄组和时间步的矩阵，或者（仅 ALSCL）一个按体长组的向量（[准备调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#data-preparation-bundle)）。
+这里 $`\sigma_F`$ 是 TMB 可分离 AR(1) 密度经缩放后的边际标准差；相关参数描述组间和时间上的相关性。该式已经包含边际方差，无需再除以 $`1-\phi^2`$ 因子，那是新息方差参数化的写法。模型不估计自然死亡率 M。它作为输入给出，可以是一个数、一个按年龄组和时间步的矩阵，或者（仅 ALSCL）一个按体长组的向量（[准备调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#data-preparation-bundle)）。
 
 Here $`\sigma_F`$ is the marginal SD in TMB's scaled, separable AR(1) density, and the correlation parameters describe dependence across groups and time. The expression already contains the marginal variance, so it needs no further division by $`1-\phi^2`$ factors, which belong to innovation-variance parameterizations. The natural mortality rate M is not estimated. It is supplied as a single number, as a matrix by age class and time step or, for ALSCL, as a vector by length bin ([Prepare your survey data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#data-preparation-bundle)).
 
@@ -82,7 +82,7 @@ r_{t+1}=\phi_R r_t+\eta_t,\quad
 \eta_t\sim N\!\left(0,\sigma_R^2(1-\phi_R^2)\right).
 ```
 
-$`\exp(\mu_R)`$ 是补充量的中位数；算术均值还包含 $`r_t`$ 的方差。完整模拟器 `sim_data()` 使用 Beverton-Holt 亲体补充关系及随机偏差，是另一套补充过程。
+$`\exp(\mu_R)`$ 是补充量的中位数；算术均值还包含 $`r_t`$ 的方差。完整的操作模型 `sim_data()` 使用 Beverton-Holt 亲体补充关系及随机偏差，是另一套补充过程。
 
 $`\exp(\mu_R)`$ is the median recruitment; the arithmetic mean also includes the variance of $`r_t`$. The full `sim_data()` operating model uses Beverton-Holt stock-recruitment with random deviations, a recruitment process of its own.
 
@@ -90,9 +90,9 @@ $`\exp(\mu_R)`$ is the median recruitment; the arithmetic mean also includes the
 
 #### 初始条件 / Initial conditions
 
-第一期最小年龄组由 $`R_1`$ 给定，其余年龄组按初始死亡率与逐组偏差递推：
+第一个时间步的最小年龄组由 $`R_1`$ 给定，其余年龄组按初始死亡率与逐组偏差递推：
 
-Initial recruitment defines the youngest class; the other classes follow a recursive decline with an initial mortality rate and class-to-class deviations:
+Initial recruitment $`R_1`$ defines the youngest class of the first time step; the other classes follow a recursive decline with an initial mortality rate and class-to-class deviations:
 
 ```math
 \log N_{1,1}=\log R_1,\qquad
@@ -100,9 +100,9 @@ Initial recruitment defines the youngest class; the other classes follow a recur
 u_{i-1}\sim N(0,\sigma_{N0}^2).
 ```
 
-因此 $`\log N_{i,1}=\log R_1-(i-1)Z_{init}+\sum_{j=1}^{i-1}u_j`$，偏差沿年龄组累积，相邻年龄组的总偏差因而相互相关。ALSCL 再用初始年龄-体长概率分配这些个体。在默认的原始结构中，第一个时间步的末组（plus group）只含一个世代。`structure` 参数提供平衡状态的末组，对 ALSCL 还提供由生长转移推算的初始年龄别体长分布（[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)）。`structure = list(initial_deviations = "independent")` 时，各年龄组的偏差相互独立，与论文的式 11 相同：对每个年龄组 $`i`$（包括第一个），$`\log N_{i,1}=\log R_1-(i-1)Z_{init}+u_i`$，$`u_i\sim N(0,\sigma_{N0}^2)`$（[包与论文的差别](#model-theory-difference-initial)）。
+因此 $`\log N_{i,1}=\log R_1-(i-1)Z_{init}+\sum_{j=1}^{i-1}u_j`$，偏差沿年龄组累积，相邻年龄组的总偏差因而相互相关。ALSCL 再用初始年龄-体长概率分配这些个体。在默认的原始结构中，第一个时间步的末组只含一个世代。`structure` 参数提供平衡状态的末组，对 ALSCL 还提供由生长转移推算的初始年龄别体长分布（[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)）。`structure = list(initial_deviations = "independent")` 时，各年龄组的偏差相互独立，与论文的式 11 相同：对每个年龄组 $`i`$（包括第一个），$`\log N_{i,1}=\log R_1-(i-1)Z_{init}+u_i`$，$`u_i\sim N(0,\sigma_{N0}^2)`$（[软件包与论文的差别](#model-theory-difference-initial)）。
 
-The initial log abundance of a class therefore contains the cumulative sum of the deviations of the younger classes, so the total deviations of neighboring classes are correlated. ALSCL allocates these initial numbers across length using age-length probabilities. In the original structure, which is the default, the plus group of the first time step holds one cohort. The `structure` argument offers an equilibrium plus group and, for ALSCL, initial lengths at age built from the growth transition ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)). With `structure = list(initial_deviations = "independent")` the deviations are independent by age class, as in Equation 11 of the paper: $`\log N_{i,1}=\log R_1-(i-1)Z_{init}+u_i`$ for every age class $`i`$, the first included, with $`u_i\sim N(0,\sigma_{N0}^2)`$ ([Differences between the package and the paper](#model-theory-difference-initial)).
+Therefore $`\log N_{i,1}=\log R_1-(i-1)Z_{init}+\sum_{j=1}^{i-1}u_j`$: the initial log abundance of a class contains the cumulative sum of the deviations of the younger classes, so the total deviations of neighboring classes are correlated. ALSCL allocates these initial numbers across length using age-length probabilities. In the original structure, which is the default, the plus group of the first time step holds one cohort. The `structure` argument offers an equilibrium plus group and, for ALSCL, initial lengths at age built from the growth transition ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)). With `structure = list(initial_deviations = "independent")` the deviations are independent by age class, as in Equation 11 of the paper: $`\log N_{i,1}=\log R_1-(i-1)Z_{init}+u_i`$ for every age class $`i`$, the first included, with $`u_i\sim N(0,\sigma_{N0}^2)`$ ([Differences between the package and the paper](#model-theory-difference-initial)).
 
 <a id="model-theory-pla"></a>
 
@@ -123,15 +123,15 @@ p_{l|i}=\Phi\!\left(\frac{UB_l-\mu_i}{\sigma_i}\right)
 N_{l,t}=\sum_i p_{l|i}N_{i,t}.
 ```
 
-`pla` 表示这个年龄-体长概率矩阵，`plot_pla()` 用热图展示。实现使用支持自动微分的正态 CDF 差，并通过右尾对称计算和归一化处理数值稳定性，以此代替论文 Appendix S1 的固定阶 Taylor 近似；体长组边界必须与调查的体长组一致。
+`pla` 表示这个年龄-体长概率矩阵，`plot_pla()` 用热图展示。实现使用支持自动微分的正态 CDF 差，并通过右尾对称计算和归一化处理数值稳定性，以此代替论文附录 S1 的固定阶 Taylor 近似；体长组边界必须与调查的体长组一致。
 
-`pla` is the age-length probability matrix shown by `plot_pla()`. The implementation uses differentiable normal CDF differences with symmetric right-tail calculations and normalization, in place of the fixed-order Taylor approximation of Appendix S1 of the paper; boundaries must match the survey bins.
+`pla` is the age-length probability matrix, shown as a heat map by `plot_pla()`. The implementation uses differentiable normal CDF differences, with symmetric right-tail calculations and normalization for numerical stability, in place of the fixed-order Taylor approximation of Appendix S1 of the paper; boundaries must match the survey bins.
 
 <a id="model-theory-growth"></a>
 
 #### 生长转移矩阵（ALSCL） / Growth transition matrix (ALSCL)
 
-ALSCL 保留 $`N_{l,i,t}`$ 的体长、年龄、时间三个维度。$`G_{j,l}`$ 表示从源体长组 $`l`$ 转入目的体长组 $`j`$ 的概率。普通年龄组的存活与增长为：
+ALSCL 保留 $`N_{l,i,t}`$ 的体长、年龄、时间三个维度。$`G_{j,l}`$ 表示从源体长组 $`l`$ 转入目的体长组 $`j`$ 的概率。普通年龄组的存活与生长为：
 
 ALSCL retains length, age and time in $`N_{l,i,t}`$. Entry $`G_{j,l}`$ is the probability of moving from source length bin $`l`$ to destination bin $`j`$. Survival and growth for ordinary age classes follow:
 
@@ -155,7 +155,7 @@ N_{j,i+1,t+1}=\sum_l G_{j,l}N_{l,i,t}\exp[-(M_{l,i,t}+F_{l,t})],\qquad i=1,\ldot
 N_{j,A,t+1}=\sum_l G_{j,l}\left\{N_{l,A-1,t}\exp[-(M_{l,A-1,t}+F_{l,t})]+N_{l,A,t}\exp[-(M_{l,A,t}+F_{l,t})]\right\}.
 ```
 
-生长增量使用下面的平滑下降函数，标准差为 $`CV_G\mu_{\Delta L}`$：
+生长增量的均值是下面的平滑递减函数，标准差为 $`CV_G\mu_{\Delta L}`$：
 
 Growth increments use the following smooth decreasing mean, with SD $`CV_G\mu_{\Delta L}`$:
 
@@ -164,7 +164,7 @@ Growth increments use the following smooth decreasing mean, with SD $`CV_G\mu_{\
 {1+\exp\!\left(-\log(19)\frac{L-0.5L_\infty}{0.05L_\infty-0.5L_\infty}\right)}.
 ```
 
-Zhang 和 Cadigan (2022) 定义了这个 logistic 函数；体长 $`0.5L_\infty`$ 和 $`0.05L_\infty`$ 以及因子 $`\Delta t`$ 是代码中的取法，论文没有给出。此函数与精确的任意时间步 von Bertalanffy 增量 $`(L_\infty-L)(1-e^{-k\Delta t})`$ 不同，并且体长组内所有个体都从组中点开始生长。使用 `structure = "von_bertalanffy"` 时，ALSCL 采用 von Bertalanffy 增量，起始体长在组内均匀分布，第一个时间步的两项设置也随之配套（[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)）。`pla` 是给定年龄的体长分布，G 是给定源体长组的一步转移概率，各模型使用各自的矩阵。`FL` 是体长别 F，`FA` 则由同一世代在相应时间步的存活比例推导。报告中的 `FA` 和对应的年龄别总死亡率 `ZA` 包含末组之前的年龄和最后一个时间步之前的各时间步。`extract_estimates(fit, "FA")` 返回每个年龄（包括末组）和每个时间步的年龄别 F；其余单元格按同一公式由报告的体长和年龄别尾数（`NLA`）和体长别总死亡率（`ZL`）算出。这些单元格在拟合之后计算，因为在模型模板内计算会使拟合值在舍入水平上改变。
+Zhang 和 Cadigan (2022) 定义了这个 logistic 函数；体长 $`0.5L_\infty`$ 和 $`0.05L_\infty`$ 以及因子 $`\Delta t`$ 是代码中的取法，论文没有给出。此函数与精确的任意时间步 von Bertalanffy 增量 $`(L_\infty-L)(1-e^{-k\Delta t})`$ 不同，并且体长组内所有个体都从组中点开始生长。使用 `structure = "von_bertalanffy"` 时，ALSCL 采用 von Bertalanffy 增量，起始体长在组内均匀分布，第一个时间步的两项设置也随之配套（[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)）。`pla` 是给定年龄的体长分布，G 是给定源体长组的一步转移概率，各模型使用各自的矩阵。`FL` 是体长别 F，`FA` 则由同一世代在相应时间步的存活比例推导。报告中的 `FA` 和对应的年龄别总死亡率 `ZA` 只覆盖末组之前的年龄和最后一个时间步之前的时间步。`extract_estimates(fit, "FA")` 返回每个年龄（包括末组）和每个时间步的年龄别 F；其余单元格按同一公式由报告的体长和年龄别尾数（`NLA`）和体长别总死亡率（`ZL`）算出。这些单元格在拟合之后计算，因为在模型模板内计算会使拟合值在舍入水平上改变。
 
 Zhang and Cadigan (2022) define this logistic function; the lengths $`0.5L_\infty`$ and $`0.05L_\infty`$ and the factor $`\Delta t`$ are those of the code and are not given in the paper. This curve differs from the exact von Bertalanffy increment $`(L_\infty-L)(1-e^{-k\Delta t})`$, and every fish in a length bin grows from the bin midpoint. With `structure = "von_bertalanffy"`, ALSCL uses the von Bertalanffy increment and starting lengths that are uniform within the bin, together with the two matching settings of the first time step ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)). `pla` describes length given age, while G describes a one-step transition given source length; each model uses its own. `FL` is length-specific F; `FA` is derived from the survival proportion of the same cohort over the model time step. The report holds `FA` and the matching total mortality at age `ZA` for the ages before the plus group and the time steps before the last. `extract_estimates(fit, "FA")` returns F at age for every age, including the plus group, and every time step; it computes the other cells from the reported numbers at length and age (`NLA`) and total mortality at length (`ZL`) with the same formula. These cells are computed after fitting, because computing them in the model template changed fitted values at rounding level.
 
@@ -202,9 +202,9 @@ b_{l,t}=N_{l,t}w_{l,t},\qquad sb_{l,t}=b_{l,t}m_{l,t},\qquad
 B_t=\sum_l b_{l,t},\qquad SSB_t=\sum_l sb_{l,t}.
 ```
 
-`CN`、`CB` 是模型推算的渔业渔获尾数与渔获重量，区别于输入的调查数量指数。生物量单位由个体重量单位和丰度尺度共同决定。丰度尺度等于调查指数的尺度除以拟合所用的调查可捕性。使用默认的 logistic 曲线时，可捕性的最大值固定为 1（见下一节），丰度尺度就是完全可捕体长处指数的尺度。只有当指数是绝对丰度估计时，丰度、生物量、SSB、补充量、`CN` 和 `CB` 才是绝对量；使用相对指数时，它们是相对值。
+`CN`、`CB` 是模型推算的渔业渔获尾数与渔获重量，区别于输入的调查指数。生物量单位由个体重量单位和丰度尺度共同决定。丰度尺度等于调查指数的尺度除以拟合所用的调查可捕性。使用默认的 logistic 曲线时，可捕性的最大值固定为 1（见下一节），丰度尺度就是完全可捕体长处指数的尺度。只有当指数是绝对丰度估计时，丰度、生物量、SSB、补充量、`CN` 和 `CB` 才是绝对量；使用相对指数时，它们是相对值。
 
-`CN` and `CB` are the derived fishery catch in numbers and catch in weight, distinct from the input survey number index. Biomass units depend on the weight units and the abundance scale. The abundance scale is the scale of the survey index divided by the survey catchability used in the fit. With the default logistic curve, catchability has a fixed maximum of 1 (next section), and the scale is that of the index for fully caught lengths. Abundance, biomass, SSB, recruitment, `CN` and `CB` are absolute only when the index is an absolute abundance estimate; with a relative index they are relative values.
+`CN` and `CB` are the derived fishery catch in numbers and catch in weight, distinct from the input survey index. Biomass units depend on the weight units and the abundance scale. The abundance scale is the scale of the survey index divided by the survey catchability used in the fit. With the default logistic curve, catchability has a fixed maximum of 1 (next section), and the scale is that of the index for fully caught lengths. Abundance, biomass, SSB, recruitment, `CN` and `CB` are absolute only when the index is an absolute abundance estimate; with a relative index they are relative values.
 
 渔获量由 Baranov 渔获方程算出，用到估计的 F、估计的丰度和给定的 M。似然中没有渔获数据。ACL 按年龄组计算渔获量，ALSCL 按体长组和年龄组计算：
 
@@ -223,9 +223,9 @@ C_{l,i,t}=N_{l,i,t}\frac{F_{l,t}}{F_{l,t}+M_{l,i,t}}\left(1-e^{-(F_{l,t}+M_{l,i,
 
 #### 调查观测 / Survey observations
 
-令 $`I_{l,t}`$ 为调查数量指数，$`N_{l,t}`$ 为种群尾数。调查观测使用对数正态模型：
+令 $`I_{l,t}`$ 为调查指数，$`N_{l,t}`$ 为种群尾数。调查观测使用对数正态模型：
 
-Let $`I_{l,t}`$ denote the survey number index and $`N_{l,t}`$ population abundance. Survey observations follow a lognormal model:
+Let $`I_{l,t}`$ denote the survey index and $`N_{l,t}`$ population abundance. Survey observations follow a lognormal model:
 
 ```math
 \log I_{l,t}=\log q_l+\log N_{l,t}+\epsilon_{l,t},\qquad
@@ -240,39 +240,39 @@ q_l=\left[1+\exp\!\left(-\log(19)\frac{L_l-L_{50}}{L_{95}-L_{50}}\right)\right]^
 
 `sel_L50` and `sel_L95` fix survey catchability at 0.5 and 0.95 at the specified lengths, and catchability approaches 1 for large fish; they describe the survey, and fishery selectivity is a separate quantity. No catchability scale is estimated; multiplying the index by a constant multiplies the abundance, biomass, recruitment and catch estimates by the same constant and leaves fishing mortality unchanged. `exp(report$Elog_index)` is the original-scale median; the arithmetic mean also includes $`\exp(\sigma_I^2/2)`$.
 
-调查可捕性也可以直接给出。`survey_q` 以向量给出体长别可捕性，或以按体长组和时间步的矩阵给出，例如用于调查网具更换之后。`survey_q_age` 给出按年龄组的系数。以 $`N_{l,i,t}`$ 表示按体长组、年龄组和时间步的尾数（在 ACL 中为 $`p_{l|i}N_{i,t}`$），指数期望值的一般形式为：
+调查可捕性也可以直接给出。`survey_q` 以向量给出体长别可捕性，或以按体长组和时间步的矩阵给出，例如用于调查网具更换之后。`survey_q_age` 给出按年龄组的乘数。以 $`N_{l,i,t}`$ 表示各时间步的体长和年龄别尾数（在 ACL 中为 $`p_{l|i}N_{i,t}`$），指数期望值的一般形式为：
 
-Survey catchability can also be supplied directly. `survey_q` gives catchability at length as a vector, or by length bin and time step as a matrix, for example after a change of survey gear. `survey_q_age` gives a multiplier by age class. With $`N_{l,i,t}`$ the numbers by length bin, age class and time step ($`p_{l|i}N_{i,t}`$ in ACL), the expected index has the general form:
+Survey catchability can also be supplied directly. `survey_q` gives catchability at length as a vector, or by length bin and time step as a matrix, for example after a change of survey gear. `survey_q_age` gives a multiplier by age class. With $`N_{l,i,t}`$ the numbers at length and age in each time step ($`p_{l|i}N_{i,t}`$ in ACL), the expected index has the general form:
 
 ```math
 \log I_{l,t}=\log q_{l,t}+\log\sum_i q^{A}_i N_{l,i,t}+\epsilon_{l,t}.
 ```
 
-默认情况下 $`q_{l,t}=q_l`$（logistic 曲线），$`q^{A}_i=1`$。这些值都是固定输入。Zhang 和 Cadigan (2022) 指出，只用调查数据时，体长别可捕性和种群数量的尺度都估计不出来，所以他们把可捕性的最大值固定为 1，形状用 logistic 函数或专家知识给定。本包按原样使用给定的值，不重新缩放；要沿用这一约定，请给出最大值为 1 的曲线，`survey_catchability()` 返回的就是这样的曲线。
+默认情况下 $`q_{l,t}=q_l`$（logistic 曲线），$`q^{A}_i=1`$。这些值都是固定输入。Zhang 和 Cadigan (2022) 指出，只用调查数据时，体长别可捕性和种群数量的尺度都估计不出来，所以他们把可捕性的最大值固定为 1，形状用 logistic 函数或专家知识给定。本软件包按原样使用给定的值，不重新缩放；要沿用这一约定，请给出最大值为 1 的曲线，`survey_catchability()` 返回的就是这样的曲线。
 
 The defaults are $`q_{l,t}=q_l`$ from the logistic curve and $`q^{A}_i=1`$. All of these values are fixed inputs. Zhang and Cadigan (2022) explain that with survey data alone, catchability at length and the scale of stock numbers cannot be estimated, so they fix the maximum of catchability at 1 and set its shape from the logistic function or from expert knowledge. Supplied values are used as given and are not rescaled, so supply a curve with a maximum of 1 to keep that convention; `survey_catchability()` returns such curves.
 
-调查指数提供的是总死亡率的信息，不能区分它的组成部分。对按年龄的系数，由上式可知，同一世代的对数指数在相邻两个年龄之间的下降量，等于总死亡率减去这两个年龄可捕性之比的对数。因此，可捕性随年龄或体长下降而输入中没有给出时，拟合会把它当作更高的总死亡率，而 F 等于总死亡率减去给定的 M。在只拟合调查数据的模型中，渔业选择性、M 和调查可捕性可能相互混淆，要得到唯一解，必须对其中一项或几项作出假定（[Cook 2013](https://doi.org/10.1016/j.fishres.2013.01.003)）。
+调查指数提供的是总死亡率的信息，不能区分它的组成部分。对按年龄组的乘数，由上式可知，同一世代的对数指数在相邻两个年龄之间的下降量，等于总死亡率减去这两个年龄可捕性之比的对数。因此，可捕性随年龄或体长下降而输入中没有给出时，拟合会把它当作更高的总死亡率，而 F 等于总死亡率减去给定的 M。在只拟合调查数据的模型中，渔业选择性、M 和调查可捕性可能相互混淆，要得到唯一解，必须对其中一项或几项作出假定（[Cook 2013](https://doi.org/10.1016/j.fishres.2013.01.003)）。
 
 The index informs the total mortality rate and not its parts. For a multiplier by age, the equation above gives a decline of the log index of a cohort between two successive ages equal to the total mortality rate minus the log ratio of the catchabilities at the two ages. A catchability that declines with age or length and is not supplied is therefore fitted as a higher total mortality rate, and F is the total mortality rate minus the supplied M. In a model fitted to survey data alone, fishery selectivity, M and survey catchability can be confounded, and a unique solution needs an assumption about one or more of them ([Cook 2013](https://doi.org/10.1016/j.fishres.2013.01.003)).
 
-Zhang 和 Cadigan (2022) 把 F 表述为捕捞死亡率绝对水平的估计，而种群数量和渔获量只估计趋势；论文的案例还把 F 的水平与该种群现行评估的结果作了比较。论文的讨论部分又指出，只用调查数据时能估计的只有总死亡率，F 和 M 要靠对 M 的假定才能分开。论文没有考察调查可捕性的形状设错时 F 怎样变化。本包对北海国际底拖网调查第一季度指数的拟合显示了这种依赖关系。对挪威长臂鳕，ALSCL 的 F 与国际海洋考察理事会（ICES）评估的 F 之间的秩相关系数，在 M 取常数时为 0.24，改用该评估按年龄和年份的 M 后为 0.64。因此本文档建议，与其他评估比较时，比较趋势（相对 SSB、补充量和渔获量）和总死亡率；报告 F 的水平时，同时说明所假定的 M 和调查可捕性，以及结果对它们的敏感性（[判断拟合是否可用](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics-sensitivity)）。
+Zhang 和 Cadigan (2022) 把 F 表述为捕捞死亡率绝对水平的估计，而种群数量和渔获量只估计趋势；论文的案例还把 F 的水平与该种群现行评估的结果作了比较。论文的讨论部分又指出，只用调查数据时能估计的只有总死亡率，F 和 M 要靠对 M 的假定才能分开。论文没有考察调查可捕性的形状设错时 F 怎样变化。本软件包对北海国际底拖网调查第一季度指数的拟合显示了这种依赖关系。对挪威长臂鳕，ALSCL 的 F 与国际海洋考察理事会（ICES）评估的 F 之间的秩相关系数，在 M 取常数时为 0.24，改用该评估按年龄和年份的 M 后为 0.64。因此本文档建议，与其他评估比较时，比较趋势（相对 SSB、补充量和渔获量）和总死亡率；报告 F 的水平时，同时说明所假定的 M 和调查可捕性，以及结果对它们的敏感性（[判断拟合是否可用](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics-sensitivity)）。
 
 Zhang and Cadigan (2022) present F as an estimate of the absolute fishing mortality rate, while stock size and catch are estimated as trends, and their case study compares the level of F with that of the current assessment of the stock. Their Discussion states that survey data alone allow only total mortality to be estimated and that F and M are separated by the assumed M. The paper does not examine how an error in the shape of survey catchability changes F. Fits of the package to the first-quarter index of the North Sea International Bottom Trawl Survey showed this dependence. For Norway pout, the rank correlation between F from ALSCL and F from the assessment of the International Council for the Exploration of the Sea (ICES) was 0.24 with a constant M and 0.64 with the M by age and year of that assessment. This documentation therefore recommends comparing trends (relative SSB, recruitment and catch) and the total mortality rate with other assessments, and reporting the level of F only together with the assumed M and survey catchability and the sensitivity to them ([Judge whether a fit can be used](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics-sensitivity)).
 
 <a id="model-theory-estimation"></a>
 
-#### 估计与区间 / Estimation and uncertainty
+#### 估计与不确定性 / Estimation and uncertainty
 
-TMB 用自动微分计算目标函数及导数，对随机效应采用 Laplace 近似；R 的 `nlminb()` 优化固定效应。`sdreport()` 使用局部曲率及 delta 方法给出近似标准误。绘图中的 95% 区间是逐点区间，只有被估计的参数对它有贡献。`YTF_example` 固定了生长和部分过程参数，因此生长区间退化为一条线，其余区间以这些固定值为条件。生长区间描述平均曲线的不确定性，单尾鱼按 $`CV_L`$ 散布在曲线周围。解读任何区间之前，先读 Hessian、边界和梯度检查。
+TMB 用自动微分计算目标函数及导数，对随机效应采用 Laplace 近似；R 的 `nlminb()` 优化固定效应。`sdreport()` 使用局部曲率及 delta 方法给出近似标准误。绘图中的 95% 区间是逐点区间，只有被估计的参数对它有贡献。`YTF_example` 固定了生长和部分过程参数，因此生长曲线没有区间（`plot_VB(se = TRUE)` 给出警告，不画区间），其余区间以这些固定值为条件。生长区间描述平均曲线的不确定性，单尾鱼按 $`CV_L`$ 散布在曲线周围。解读任何区间之前，先读 Hessian、边界和梯度检查。
 
-TMB uses automatic differentiation and a Laplace approximation for the random effects; R's `nlminb()` optimizes the fixed effects. `sdreport()` obtains approximate standard errors from local curvature and the delta method. Plotted 95% intervals are pointwise, and only the estimated parameters contribute to them. `YTF_example` fixes growth and some process parameters, so its growth interval collapses to a line and the other intervals are conditional on the fixed values. Growth intervals describe the uncertainty of the mean curve; individual fish scatter around it with $`CV_L`$. Read the Hessian, bound and gradient checks before interpreting any interval.
+TMB uses automatic differentiation and a Laplace approximation for the random effects; R's `nlminb()` optimizes the fixed effects. `sdreport()` obtains approximate standard errors from local curvature and the delta method. Plotted 95% intervals are pointwise, and only the estimated parameters contribute to them. `YTF_example` fixes growth and some process parameters, so its growth curve has no interval (`plot_VB(se = TRUE)` warns and draws no interval) and the other intervals are conditional on the fixed values. Growth intervals describe the uncertainty of the mean curve; individual fish scatter around it with $`CV_L`$. Read the Hessian, bound and gradient checks before interpreting any interval.
 
 <a id="model-theory-paper-differences"></a>
 
-### 包与论文的差别 / Differences between the package and the paper
+### 软件包与论文的差别 / Differences between the package and the paper
 
-本包实现的是 [Zhang 和 Cadigan (2022)](https://doi.org/10.1111/faf.12673) 的模型。本节说明包与论文文字不同、并且影响估计值解读的五处。这些差别是把论文正文与包的模型模板逐项对照得到的。论文的补充材料和作者的代码没有读到，所以作者的实现采用哪种形式并不清楚。论文没有给出规定的地方（例如参数的边界、零观测和负的生长增量），包的做法见本页其他各节。这五处都保留为包的默认做法，这样已有的拟合结果可以重现；最后一处另有论文的形式可选。下面各小节依次说明差别是什么、包为什么保留现有形式，以及使用时该怎么做。
+本软件包实现的是 [Zhang 和 Cadigan (2022)](https://doi.org/10.1111/faf.12673) 的模型。本节说明软件包与论文文字不同、并且影响估计值解读的五处。这些差别是把论文正文与软件包的模型模板逐项对照得到的。论文的补充材料和作者的代码未能获得，所以作者的实现采用哪种形式并不清楚。论文没有给出规定的地方（例如参数的边界、零观测和负的生长增量），软件包的做法见本页其他各节。这五处都保留为软件包的默认做法，这样已有的拟合结果可以重现；最后一处另有论文的形式可选。下面各小节依次说明差别是什么、软件包为什么保留现有形式，以及使用时该怎么做。
 
 The package implements the model of [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673). This section describes five points on which the package differs from the text of the paper and which change how estimates are read. They were found by comparing the main text of the paper with the model templates of the package. The supporting information of the paper and the code of its authors were not available, so the form used in the authors' implementation is not known. Where the paper gives no rule, for example for parameter bounds, zero observations and negative growth increments, the package follows the other sections of this page. All five points are kept as the defaults of the package, so that existing fits are reproduced; for the last one the form of the paper is available as an option. Each subsection states the difference, why the package form is kept and what to do about it.
 
@@ -280,7 +280,7 @@ The package implements the model of [Zhang and Cadigan (2022)](https://doi.org/1
 
 #### F 过程和补充量过程的标准差 / Standard deviations of the F and recruitment processes
 
-在包里，$`\sigma_F`$ 和 $`\sigma_R`$ 是边际标准差，即单个对数 F 偏差和单个对数补充量偏差的标准差（[捕捞死亡率](#model-theory-fishing)、[补充量](#model-theory-recruitment)）。论文的式 7 用两个 AR(1) 过程的创新方差写出对数 F 的协方差，式 8 之后的文字以同样的形式给出补充量偏差的平稳方差。以下标 p 表示论文的参数，两种形式的关系为：
+在软件包里，$`\sigma_F`$ 和 $`\sigma_R`$ 是边际标准差，即单个对数 F 偏差和单个对数补充量偏差的标准差（[捕捞死亡率](#model-theory-fishing)、[补充量](#model-theory-recruitment)）。论文的式 7 用两个 AR(1) 过程的新息方差写出对数 F 的协方差，式 8 之后的文字以同样的形式给出补充量偏差的平稳方差。以下标 p 表示论文的参数，两种形式的关系为：
 
 In the package, $`\sigma_F`$ and $`\sigma_R`$ are marginal standard deviations, that is, the standard deviation of one log F deviation and of one log recruitment deviation ([Fishing mortality](#model-theory-fishing), [Recruitment](#model-theory-recruitment)). Equation 7 of the paper writes the covariance of log F with the innovation variance of the two AR(1) processes, and the text after Equation 8 gives the stationary variance of the recruitment deviations in the same form. With a subscript p for the parameters of the paper, the two forms are related by:
 
@@ -289,11 +289,11 @@ In the package, $`\sigma_F`$ and $`\sigma_R`$ are marginal standard deviations, 
 \sigma_R^2=\frac{\sigma_{R,p}^2}{1-\phi_R^2}.
 ```
 
-$`\phi_S`$ 是 F 在年龄组之间（ACL）或体长组之间（ALSCL）的相关系数，$`\phi_T`$ 是 F 在时间上的相关系数，$`\phi_R`$ 是补充量在时间上的相关系数。`F_structure = "year"` 时 F 过程只有时间一个维度，含 $`\phi_S`$ 的因子不出现。标准差和相关系数全部估计时，两种形式描述的是同一个模型，似然相同，种群估计也相同。包保留边际形式，是因为模板使用的 TMB 密度采用这一尺度，现有输入列表和已保存拟合中的初值、边界和固定值也都在这一尺度上。
+$`\phi_S`$ 是 F 在年龄组之间（ACL）或体长组之间（ALSCL）的相关系数，$`\phi_T`$ 是 F 在时间上的相关系数，$`\phi_R`$ 是补充量在时间上的相关系数。`F_structure = "year"` 时 F 过程只有时间一个维度，含 $`\phi_S`$ 的因子不出现。标准差和相关系数全部估计时，两种形式描述的是同一个模型，似然相同，种群估计也相同。软件包保留边际形式，是因为模板使用的 TMB 密度采用这一尺度，现有输入列表和已保存拟合中的初值、边界和固定值也都在这一尺度上。
 
 $`\phi_S`$ is the correlation of F across age classes (ACL) or length bins (ALSCL), $`\phi_T`$ the correlation of F over time and $`\phi_R`$ the correlation of recruitment over time. With `F_structure = "year"` the F process has the time dimension only, and the factor with $`\phi_S`$ is absent. When the standard deviation and the correlations are all estimated, the two forms describe the same model and give the same likelihood and the same population estimates. The package keeps the marginal form because it is the scale of the TMB density that the templates use, and the starting values, bounds and fixed values of existing bundles and saved fits are on this scale.
 
-要把标准差与论文中的数值比较，把包的估计值乘以 $`\sqrt{(1-\phi_S^2)(1-\phi_T^2)}`$（F）或 $`\sqrt{1-\phi_R^2}`$（补充量）；论文中的数值要用作初值或固定值时，先除以同一因子。模拟器 `sim_data()` 的输入是创新标准差（`F_sd`、`std_logR`）。它的 F 过程只有时间维度，所以 `F_sd = 0.2`、`F_ar = 0.75` 对应的边际标准差是 0.2 / sqrt(1 - 0.75^2) = 0.302，也就是 `YTF_example` 中固定的值。
+要把标准差与论文中的数值比较，把软件包的估计值乘以 $`\sqrt{(1-\phi_S^2)(1-\phi_T^2)}`$（F）或 $`\sqrt{1-\phi_R^2}`$（补充量）；论文中的数值要用作初值或固定值时，先除以同一因子。模拟器 `sim_data()` 的输入是新息标准差（`F_sd`、`std_logR`）。它的 F 过程只有时间维度，所以 `F_sd = 0.2`、`F_ar = 0.75` 对应的边际标准差是 0.2 / sqrt(1 - 0.75^2) = 0.302，也就是 `YTF_example` 中固定的值。
 
 To compare a standard deviation with a value in the paper, multiply an estimate of the package by $`\sqrt{(1-\phi_S^2)(1-\phi_T^2)}`$ for F, or by $`\sqrt{1-\phi_R^2}`$ for recruitment, and divide a value from the paper by the same factor before using it as a starting value or a fixed value. The simulator `sim_data()` takes innovation standard deviations (`F_sd`, `std_logR`). Its F process has the time dimension only, so `F_sd = 0.2` with `F_ar = 0.75` is a marginal standard deviation of 0.2 / sqrt(1 - 0.75^2) = 0.302, the value that `YTF_example` fixes.
 
@@ -301,27 +301,27 @@ To compare a standard deviation with a value in the paper, multiply an estimate 
 
 #### F 过程的标准差默认固定 / The standard deviation of the F process is fixed by default
 
-论文把对数 F 的均值、F 过程的方差和两个相关系数都列为待估参数。包的默认 `map` 把 F 过程的标准差固定在初值上（ALSCL 中是 `log_sigma_log_F`，ACL 中是 `log_std_log_F`）。论文的 ACL 写在补充材料里，所以这项比较只针对 ALSCL。`create_parameters()` 设定的初值，不选物种预设时 ALSCL 为 1、ACL 为 0.8，`"flatfish"` 预设为 0.8，`"tuna"` 为 0.5，`"krill"` 为 1。它们都是边际标准差（见上一小节）。`YTF_example` 在自己的配置里存的是 0.302。
+论文把对数 F 的均值、F 过程的方差和两个相关系数都列为待估参数。软件包的默认 `map` 把 F 过程的标准差固定在初值上（ALSCL 中是 `log_sigma_log_F`，ACL 中是 `log_std_log_F`）。论文的 ACL 写在补充材料里，所以这项比较只针对 ALSCL。`create_parameters()` 设定的初值，不选物种预设时 ALSCL 为 1、ACL 为 0.8，`"flatfish"` 预设为 0.8，`"tuna"` 为 0.5，`"krill"` 为 1。它们都是边际标准差（见上一小节）。`YTF_example` 在自己的配置里存的是 0.302。
 
 The paper lists the mean of log F, the variance of the F process and its two correlations as parameters to estimate. The default `map` of the package fixes the standard deviation of the F process at its starting value (`log_sigma_log_F` in ALSCL and `log_std_log_F` in ACL). The ACL of the paper is described in its supporting information, so this comparison applies to ALSCL. `create_parameters()` sets the starting values to 1 for ALSCL and 0.8 for ACL without a species preset, 0.8 with the `"flatfish"` preset, 0.5 with `"tuna"` and 1 with `"krill"`. They are marginal standard deviations (previous subsection). `YTF_example` stores 0.302 in its own configuration.
 
-包保留默认固定有两个原因。一是用默认设置得到的拟合结果保持不变。二是状态空间评估模型中的过程方差本身难以估计；估计值可能很不精确，而试图估计过多的随机效应过程时，常常得到某个方差被估计为零的解（[Stock 和 Miller 2021](https://doi.org/10.1016/j.fishres.2021.105967)；[Punt 2023](https://doi.org/10.1016/j.fishres.2023.106642)）。本包对北海若干种群的拟合中，多数种群在放开后可以估计出这个标准差，派生量变化很小，有一个种群放开后拟合不收敛。
+软件包保留默认固定有两个原因。一是用默认设置得到的拟合结果保持不变。二是状态空间评估模型中的过程方差本身难以估计；估计值可能很不精确，而试图估计过多的随机效应过程时，常常得到某个方差被估计为零的解（[Stock 和 Miller 2021](https://doi.org/10.1016/j.fishres.2021.105967)；[Punt 2023](https://doi.org/10.1016/j.fishres.2023.106642)）。本软件包对北海若干种群的拟合中，多数种群在释放后可以估计出这个标准差，派生量变化很小，有一个种群释放后拟合不收敛。
 
 The package keeps the fix for two reasons. Fits made with the default settings stay the same. Process variances are also difficult to estimate in state-space assessment models; the estimates can be imprecise, and attempts to estimate too many random-effects processes often give solutions in which a variance is estimated at zero ([Stock and Miller 2021](https://doi.org/10.1016/j.fishres.2021.105967); [Punt 2023](https://doi.org/10.1016/j.fishres.2023.106642)). In fits of the package to North Sea stocks, the standard deviation could be estimated for most stocks with little change in the derived quantities, and one fit did not converge when it was released.
 
-固定值是一项假定，所以应当把标准差放开重新拟合一次作为检查。在 `map` 中用具名 `NULL` 放开，ALSCL 用 `map = list(log_sigma_log_F = NULL)`，ACL 用 `map = list(log_std_log_F = NULL)`，然后比较两次拟合的目标函数、数值检查和种群估计（代码见[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-f-sd)）。估计结果有差别时，两次拟合都要报告。放开后的拟合通不过数值检查时，保留固定值，并说明数据不足以确定这个参数。
+固定值是一项假定，所以应当把标准差释放后重新拟合一次作为检查。在拟合所用的 map 中用具名 `NULL` 释放它。输入列表在 `x$fit_config$acl` 中保存了 map 时，写 `cfg <- x$fit_config$acl; cfg$map["log_std_log_F"] <- list(NULL); run_acl(x, map = cfg$map)`（ALSCL 用 `x$fit_config$alscl` 中的 `log_sigma_log_F` 和 `run_alscl()`）。调用中给出的 map 会整体替换保存的 map，所以只有输入列表没有保存 map 时才能直接写 `map = list(log_std_log_F = NULL)`。然后比较两次拟合的目标函数、数值检查和种群估计（代码见[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-f-sd)）。估计结果有差别时，两次拟合都要报告。释放后的拟合通不过数值检查时，保留固定值，并说明数据不足以确定这个参数。
 
-A fixed value is an assumption, so refit with the standard deviation estimated as a check. Release it with a named `NULL` in `map`, `map = list(log_sigma_log_F = NULL)` for ALSCL or `map = list(log_std_log_F = NULL)` for ACL, and compare the objective, the numerical checks and the population estimates of the two fits ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-f-sd) shows the code). Report both fits when the estimates differ. When the refit fails the numerical checks, keep the fixed value and report that the data did not determine this parameter.
+A fixed value is an assumption, so refit with the standard deviation estimated as a check. Release it with a named `NULL` in the map that the fit uses. For a bundle that stores a map in `x$fit_config$acl`, write `cfg <- x$fit_config$acl; cfg$map["log_std_log_F"] <- list(NULL); run_acl(x, map = cfg$map)` (for ALSCL, `log_sigma_log_F` in `x$fit_config$alscl` with `run_alscl()`). A map given in the call replaces the stored one, so `map = list(log_std_log_F = NULL)` alone is right only for a bundle without a stored map. Then compare the objective, the numerical checks and the population estimates of the two fits ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-f-sd) shows the code). Report both fits when the estimates differ. When the refit fails the numerical checks, keep the fixed value and report that the data did not determine this parameter.
 
 <a id="model-theory-difference-increment"></a>
 
 #### logistic 生长增量的两个体长 / Lengths of the logistic growth increment
 
-论文的式 6 把平均生长增量定义为体长的递减 logistic 函数，其中有两个体长 $`l_{50}`$ 和 $`l_{95}`$，分别是增量等于最大增量 50% 和 95% 时的体长。论文没有给出它们的取值。包把它们取在 $`0.5L_\infty`$ 和 $`0.05L_\infty`$（[生长转移矩阵](#model-theory-growth)）。按这两个取值，时间步为一年时，logistic 增量在体长为 0.05、0.5 和 0.95 $`L_\infty`$ 处等于 von Bertalanffy 增量 $`(L_\infty-L)(1-e^{-k})`$。在 0.05 和 0.5 $`L_\infty`$ 之间它大于 von Bertalanffy 增量（在 0.25 $`L_\infty`$ 处为最大增量的 84%，后者为 75%），在 0.5 和 0.95 $`L_\infty`$ 之间小于后者（在 0.75 $`L_\infty`$ 处为 16%，后者为 25%）。超过 0.95 $`L_\infty`$ 后它又大于后者，并且始终为正；在 $`L_\infty`$ 处仍有最大增量的 3.7%，而 von Bertalanffy 增量为零。因此个体会长到 $`L_\infty`$ 以上，$`L_\infty`$ 不是各年龄平均体长的渐近值。
+论文的式 6 把平均生长增量定义为体长的递减 logistic 函数，其中有两个体长 $`l_{50}`$ 和 $`l_{95}`$，分别是增量等于最大增量 50% 和 95% 时的体长。论文没有给出它们的取值。软件包把它们取在 $`0.5L_\infty`$ 和 $`0.05L_\infty`$（[生长转移矩阵](#model-theory-growth)）。按这两个取值，时间步为一年时，logistic 增量在体长为 0.05、0.5 和 0.95 $`L_\infty`$ 处等于 von Bertalanffy 增量 $`(L_\infty-L)(1-e^{-k})`$。在 0.05 和 0.5 $`L_\infty`$ 之间它大于 von Bertalanffy 增量（在 0.25 $`L_\infty`$ 处为最大增量的 84%，后者为 75%），在 0.5 和 0.95 $`L_\infty`$ 之间小于后者（在 0.75 $`L_\infty`$ 处为 16%，后者为 25%）。超过 0.95 $`L_\infty`$ 后它又大于后者，并且始终为正；在 $`L_\infty`$ 处仍有最大增量的 3.7%，而 von Bertalanffy 增量为零。因此个体会长到 $`L_\infty`$ 以上，$`L_\infty`$ 不是各年龄平均体长的渐近值。
 
 Equation 6 of the paper defines the mean growth increment as a decreasing logistic function of length with two lengths, $`l_{50}`$ and $`l_{95}`$, at which the increment is 50% and 95% of its maximum. The paper gives no values for them. The package places them at $`0.5L_\infty`$ and $`0.05L_\infty`$ ([Growth transition matrix](#model-theory-growth)). With these values and an annual time step, the logistic increment equals the von Bertalanffy increment $`(L_\infty-L)(1-e^{-k})`$ at lengths of 0.05, 0.5 and 0.95 $`L_\infty`$. It is larger than the von Bertalanffy increment between 0.05 and 0.5 $`L_\infty`$ (84% against 75% of the maximum increment at 0.25 $`L_\infty`$) and smaller between 0.5 and 0.95 $`L_\infty`$ (16% against 25% at 0.75 $`L_\infty`$). Above 0.95 $`L_\infty`$ it is larger again and stays positive; at $`L_\infty`$ it is still 3.7% of its maximum, where the von Bertalanffy increment is zero. Fish therefore grow beyond $`L_\infty`$, and $`L_\infty`$ is not the asymptote of mean length at age.
 
-论文选用 logistic 形式，是因为体长组高于 $`L_\infty`$ 时 von Bertalanffy 增量为负。包把这两个体长作为原始结构的一部分保留。对采用原始结构的 ALSCL 拟合，不要把 $`L_\infty`$ 和 $`k`$ 当作各年龄平均体长的 von Bertalanffy 曲线参数，也不要把它们与用年龄鉴定资料拟合的曲线或 ACL 拟合的参数相比较。应比较 `length_at_age()` 给出的各年龄平均体长（[评估工作流](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md#assessment-workflows-outputs)）。`structure = "von_bertalanffy"` 采用 von Bertalanffy 增量（[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)）。
+论文选用 logistic 形式，是因为体长组高于 $`L_\infty`$ 时 von Bertalanffy 增量为负。软件包把这两个体长作为原始结构的一部分保留。对采用原始结构的 ALSCL 拟合，不要把 $`L_\infty`$ 和 $`k`$ 当作各年龄平均体长的 von Bertalanffy 曲线参数，也不要把它们与用年龄鉴定资料拟合的曲线或 ACL 拟合的参数相比较。应比较 `length_at_age()` 给出的各年龄平均体长（[评估工作流](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md#assessment-workflows-outputs)）。`structure = "von_bertalanffy"` 采用 von Bertalanffy 增量（[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)）。
 
 The paper chose the logistic form because the von Bertalanffy increment is negative for length bins above $`L_\infty`$. The package keeps the two lengths as part of the original structure. In an ALSCL fit with this structure, do not read $`L_\infty`$ and $`k`$ as the parameters of a von Bertalanffy curve of mean length at age, and do not compare them with a curve fitted to age readings or with an ACL fit. Compare mean length at age from `length_at_age()` ([Assessment workflows](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md#assessment-workflows-outputs)). `structure = "von_bertalanffy"` uses the von Bertalanffy increment ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)).
 
@@ -329,11 +329,11 @@ The paper chose the logistic form because the von Bertalanffy increment is negat
 
 #### 增量乘以时间步长 / Multiplication of the increment by the time step
 
-论文中的 $`k`$ 按年给出，没有把增量换算到短于一年的时间步的公式。包把年增量乘以时间步长 $`\Delta t`$（`growth_step`）。时间步为一年时这没有任何影响。时间步短于一年时，一个时间步的增量带有因子 $`\Delta t(1-e^{-k})`$，而 $`k`$ 相同的 von Bertalanffy 曲线在一个时间步内走完到 $`L_\infty`$ 剩余距离的 $`1-e^{-k\Delta t}`$。$`k`$ 为每年 0.38、时间步为季度时，这两个值是 0.079 和 0.091，所以在两种年增量相等的体长上，包在一个季度内的增量小 13%。以 $`L_\infty`$ = 152 cm、体长 76 cm 的个体为例，在这个体长上两种年增量相等。一年之后，von Bertalanffy 曲线给出 100.0 cm。按包的增量走四个季度得到 95.9 cm（计算中不含增量的变异，也不分体长组）。后一个数更小，是因为每个季度的增量都按已经达到的体长计算。
+论文中的 $`k`$ 按年给出，没有把增量换算到短于一年的时间步的公式。软件包把年增量乘以时间步长 $`\Delta t`$（`growth_step`）。时间步为一年时这没有任何影响。时间步短于一年时，一个时间步的增量带有因子 $`\Delta t(1-e^{-k})`$，而 $`k`$ 相同的 von Bertalanffy 曲线在一个时间步内走完到 $`L_\infty`$ 剩余距离的 $`1-e^{-k\Delta t}`$。$`k`$ 为每年 0.38、时间步为季度时，这两个值是 0.079 和 0.091，所以在两种年增量相等的体长上，软件包在一个季度内的增量小 13%。以 $`L_\infty`$ = 152 cm、体长 76 cm 的个体为例，在这个体长上两种年增量相等。一年之后，von Bertalanffy 曲线给出 100.0 cm。按软件包的增量走四个季度得到 95.9 cm（计算中不含增量的变异，也不分体长组）。后一个数更小，是因为每个季度的增量都按已经达到的体长计算。
 
 The paper gives $`k`$ per year and has no equation that converts the increment to a time step shorter than one year. The package multiplies the annual increment by the time step $`\Delta t`$ (`growth_step`). With annual time steps this changes nothing. With shorter time steps, the increment of one step carries the factor $`\Delta t(1-e^{-k})`$, whereas a von Bertalanffy curve with the same $`k`$ closes the fraction $`1-e^{-k\Delta t}`$ of the distance to $`L_\infty`$ in one step. For $`k`$ = 0.38 per year and quarterly time steps the two values are 0.079 and 0.091, so at a length where the two annual increments are equal, the increment of the package in one quarter is 13% smaller. Take a fish of 76 cm with $`L_\infty`$ = 152 cm, a length at which the two annual increments are equal. After one year the von Bertalanffy curve gives 100.0 cm. Four quarterly steps of the package increment give 95.9 cm, in a calculation without variation of the increment and without length bins. The second figure is lower because each quarterly increment is calculated from the length already reached.
 
-所以时间步短于一年时，原始结构的 $`k`$ 不是按年的 von Bertalanffy 生长率，不同时间步长的拟合得到的 $`k`$ 也不能相互比较。包把这一乘法作为原始结构的一部分保留。`structure = "von_bertalanffy"` 采用精确换算 $`1-e^{-k\Delta t}`$。
+所以时间步短于一年时，原始结构的 $`k`$ 不是按年的 von Bertalanffy 生长率，不同时间步长的拟合得到的 $`k`$ 也不能相互比较。软件包把这一乘法作为原始结构的一部分保留。`structure = "von_bertalanffy"` 采用精确换算 $`1-e^{-k\Delta t}`$。
 
 With time steps shorter than one year, $`k`$ of the original structure is therefore not the annual von Bertalanffy growth rate, and values of $`k`$ from fits with different time steps are not comparable. The package keeps the multiplication as part of the original structure. `structure = "von_bertalanffy"` uses the exact conversion $`1-e^{-k\Delta t}`$.
 
@@ -341,7 +341,7 @@ With time steps shorter than one year, $`k`$ of the original structure is theref
 
 #### 初始年龄别尾数的偏差 / Deviations of the initial numbers at age
 
-论文的式 11 把第一个时间步 $`a`$ 龄的尾数写成补充量乘以 $`\exp[-Z_{init}(a-1)]`$，再乘以各年龄之间相互独立的对数正态偏差，从第一个年龄组直到末组都是如此。包默认采用另一种形式，其中每个年龄组的对数尾数等于前一年龄组的对数尾数减去 `init_Z` 再加一个偏差，所以偏差沿年龄累积（[初始条件](#model-theory-initial)）。相互独立的偏差表示各世代的补充量不同，但随年龄的下降相同。累积的偏差表示较老年龄组共有的死亡历史；相邻两个年龄组之间的一个偏差会改变所有更老年龄组的尾数，对数尾数的方差随年龄增大。
+论文的式 11 把第一个时间步 $`a`$ 龄的尾数写成补充量乘以 $`\exp[-Z_{init}(a-1)]`$，再乘以各年龄之间相互独立的对数正态偏差，从第一个年龄组直到末组都是如此。软件包默认采用另一种形式，其中每个年龄组的对数尾数等于前一年龄组的对数尾数减去 `init_Z` 再加一个偏差，所以偏差沿年龄累积（[初始条件](#model-theory-initial)）。相互独立的偏差表示各世代的补充量不同，但随年龄的下降相同。累积的偏差表示较老年龄组共有的死亡历史；相邻两个年龄组之间的一个偏差会改变所有更老年龄组的尾数，对数尾数的方差随年龄增大。
 
 Equation 11 of the paper gives the numbers at age $`a`$ in the first time step as recruitment multiplied by $`\exp[-Z_{init}(a-1)]`$ and by a lognormal deviation that is independent among ages, for every age class from the first to the plus group. By default the package uses another form, in which the log numbers of each age class equal those of the previous age class minus `init_Z` plus a deviation, so the deviations accumulate over ages ([Initial conditions](#model-theory-initial)). Independent deviations represent cohorts that differ in their recruitment and share one decline with age. Accumulated deviations represent a mortality history that the older age classes share; a deviation between two age classes changes the numbers of all older age classes, and the variance of the log numbers increases with age.
 
@@ -349,15 +349,15 @@ Equation 11 of the paper gives the numbers at age $`a`$ in the first time step a
 
 `structure = list(initial_deviations = "independent")` gives the form of Equation 11 in `run_acl()` and `run_alscl()`, and in `sim_data()` through `pa$structure` ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)). As in the equation, the first age class also has a deviation. With this form the recruitment that the fit reports for the first time step (`Rec` and its standard error) is the number of the first age class in that step, this deviation included, so that the recruitment series, `plot_recruitment()`, `plot_SSB_Rec()`, `extract_estimates()` and the truth of `self_test()` agree with the numbers that drive the model. The density of the recruitment deviations (dev_log_R) is unchanged and does not include this deviation. The paper does not say how this deviation relates to the recruitment deviation of the same step. With the default `initial_plus_group = "single_cohort"` the plus group follows Equation 11. With `"equilibrium"`, which the paper does not have, the deviation of the plus group multiplies the sum of the older cohorts.
 
-一项模拟检验比较了两种形式。操作模型是 `initialize_params()` 的 `"flatfish"` 预设（年时间步、15 个年龄组、20 年），不设预热期（burn-in），使调查的第一年就是初始尾数，初始偏差的标准差取 0.4 而不是 0.2。取 0.2 时，两种形式第一年的对数 SSB 之差的中位数为 0.24，与调查观测误差的标准差（0.2）相当；取 0.4 时为 0.48。每种形式各生成 20 组数据，补充量、F 和调查误差使用相同的随机数，再用两种形式分别拟合 ACL 和 ALSCL，生长固定为真值，初始偏差的标准差参与估计。估计模型的形式对 SSB 和补充量（全部年份和前五年）以及捕捞死亡率的绝对相对误差中位数的影响不超过 0.01。例外是 ALSCL 前五年的 SSB，ALSCL 的生长模型与按年龄的操作模型不同，两种形式下其误差都在 0.12 到 0.15 之间。不论数据由哪种形式生成，初始偏差的标准差被估计为零（这时拟合不能通过数值检查）的比例，累积形式为 40% 到 55%，独立形式为 25% 到 30%。通过检查的拟合低估了这个标准差（相对误差中位数 -0.03 到 -0.61）。两种形式的固定效应参数相同，但对两种操作模型的数据，目标函数（负对数边际似然）都在 75% 到 80% 的数据组中选择独立形式，差值的中位数为 0.2 到 0.7，因此它不能识别生成数据的形式。
+一项模拟检验比较了两种形式。操作模型是 `initialize_params()` 的 `"flatfish"` 预设（年时间步、15 个年龄组、20 年），不设预热期，使调查的第一年就是初始尾数，初始偏差的标准差取 0.4 而不是 0.2。取 0.2 时，两种形式第一年的对数 SSB 之差的中位数为 0.24，与调查观测误差的标准差（0.2）相当；取 0.4 时为 0.48。每种形式各生成 20 组数据，补充量、F 和调查误差使用相同的随机数，再用两种形式分别拟合 ACL 和 ALSCL，生长固定为真值，初始偏差的标准差参与估计。估计模型的形式对 SSB 和补充量（全部年份和前五年）以及捕捞死亡率的绝对相对误差中位数的影响不超过 0.01。例外是 ALSCL 前五年的 SSB，ALSCL 的生长模型与年龄型操作模型不同，两种形式下其误差都在 0.12 到 0.15 之间。不论数据由哪种形式生成，初始偏差的标准差被估计为零（这时拟合不能通过数值检查）的比例，累积形式为 40% 到 55%，独立形式为 25% 到 30%。通过检查的拟合低估了这个标准差（相对误差中位数 -0.03 到 -0.61）。两种形式的固定效应参数相同，但对两种操作模型的数据，目标函数（负对数边际似然）都在 75% 到 80% 的数据组中选择独立形式，差值的中位数为 0.2 到 0.7，因此它不能识别生成数据的形式。
 
 A simulation test compared the two forms. The operating model was the `"flatfish"` preset of `initialize_params()` (annual time steps, 15 age classes, 20 years) without burn-in, so that the first survey year holds the initial numbers, and with a standard deviation of the initial deviations of 0.4 instead of 0.2. With 0.2, the log SSB of the first year differed between the two forms by a median of 0.24, about the standard deviation of the survey observation error (0.2); with 0.4 it differed by 0.48. Twenty data sets were generated with each form, with the same random numbers for recruitment, F and survey error, and ACL and ALSCL were fitted with each form, with growth fixed at its true values and the standard deviation of the initial deviations estimated. The form of the estimation model changed the median absolute relative error by 0.01 or less for SSB and recruitment, over all years and over the first five years, and for the fishing mortality rate. The exception was SSB of the first five years in ALSCL, whose growth model differs from that of the age-based operating model. Its error was 0.12 to 0.15 with either form. The standard deviation of the initial deviations was estimated at zero, which fails the numerical checks, in 40% to 55% of the fits with the cumulative form and in 25% to 30% with the independent form, whichever form generated the data. The fits that passed underestimated it (median relative error -0.03 to -0.61). Both forms have the same fixed-effect parameters, yet the objective (the negative log marginal likelihood) chose the independent form for 75% to 80% of the data sets from either operating model, by a median of 0.2 to 0.7 units, so it did not identify the form that generated the data.
 
-对三个北海种群重新拟合的结果与模拟一致。此前用本包拟合挪威长臂鳕（*Trisopterus esmarkii*）和黄盖鲽（*Limanda limanda*）时，这个标准差曾被估计为零，因此固定为 0.05。在这个固定值下，独立形式使挪威长臂鳕的目标函数值变化 0.01（715.035 对 715.049），黄盖鲽变化 0.15（337.056 对 337.209）。估计这个标准差时，两个种群在累积形式下都估计为零。在独立形式下黄盖鲽仍为零；挪威长臂鳕估计为 0.40，拟合通过数值检查，目标函数值低 0.27，前五年的 SSB 变化 1.6%，补充量变化 -2.2%。1983 到 2002 年的牙鳕在两种形式下都估计了这个标准差（累积 1.22，独立 1.05），独立形式的目标函数值低 5.5（240.10 对 245.56）；前五年和最后五年的 SSB 和补充量变化都小于 2%。
+对三个北海种群重新拟合的结果与模拟一致。此前用本软件包拟合挪威长臂鳕（*Trisopterus esmarkii*）和欧洲黄盖鲽（*Limanda limanda*）时，这个标准差曾被估计为零，因此固定为 0.05。在这个固定值下，独立形式使挪威长臂鳕的目标函数值变化 0.01（715.035 对 715.049），欧洲黄盖鲽变化 0.15（337.056 对 337.209）。估计这个标准差时，两个种群在累积形式下都估计为零。在独立形式下欧洲黄盖鲽仍为零；挪威长臂鳕估计为 0.40，拟合通过数值检查，目标函数值低 0.27，前五年的 SSB 变化 1.6%，补充量变化 -2.2%。1983 到 2002 年的牙鳕在两种形式下都估计了这个标准差（累积 1.22，独立 1.05），独立形式的目标函数值低 5.5（240.10 对 245.56）；前五年和最后五年的 SSB 和补充量变化都小于 2%。
 
 Refits of three North Sea stocks agree with the simulation. In earlier fits of the package to Norway pout (*Trisopterus esmarkii*) and dab (*Limanda limanda*), the standard deviation was fixed at 0.05 because it had been estimated at zero. With this fixed value the independent form changed the objective by 0.01 units for Norway pout (715.035 against 715.049) and by 0.15 units for dab (337.056 against 337.209). With the standard deviation estimated, it went to zero under the cumulative form for both stocks. Under the independent form it went to zero again for dab, whereas for Norway pout it was estimated at 0.40, the fit passed the numerical checks and its objective was 0.27 units lower; SSB of the first five years changed by 1.6% and recruitment by -2.2%. For whiting from 1983 to 2002 the standard deviation was estimated under both forms (1.22 cumulative, 1.05 independent), and the independent form had an objective 5.5 units lower (240.10 against 245.56); SSB and recruitment changed by less than 2% in the first and the last five years.
 
-包保留累积形式为默认，这样已有的拟合结果可以重现。这项模拟只覆盖一个预设、一个标准差取值和每个操作模型 20 组数据。在这种情形下，形式对 SSB、补充量和 F 的影响很小，但改变了初始偏差的标准差被估计为零的频率。这个标准差被估计为零时，用 `initial_deviations = "independent"` 重新拟合，比较两个拟合的目标函数值、数值检查和最初几年的估计值，两者不同时都要报告。包的 `init_Z` 和累积形式下初始偏差的标准差，与式 11 中的 $`Z_{init}`$ 和标准差不是同一个量，取用论文中的数值时要注意这一点。
+软件包保留累积形式为默认，这样已有的拟合结果可以重现。这项模拟只覆盖一个预设、一个标准差取值和每个操作模型 20 组数据。在这种情形下，形式对 SSB、补充量和 F 的影响很小，但改变了初始偏差的标准差被估计为零的频率。这个标准差被估计为零时，用 `initial_deviations = "independent"` 重新拟合，比较两个拟合的目标函数值、数值检查和最初几年的估计值，两者不同时都要报告。软件包的 `init_Z` 和累积形式下初始偏差的标准差，与式 11 中的 $`Z_{init}`$ 和标准差不是同一个量，取用论文中的数值时要注意这一点。
 
 The package keeps the cumulative form as the default, so that existing fits are reproduced. The simulation covers one preset, one value of the standard deviation and 20 data sets per operating model. In that case the form mattered little for SSB, recruitment and F, but it changed how often the standard deviation of the initial deviations was estimated at zero. When this standard deviation is estimated at zero, refit with `initial_deviations = "independent"`, compare the objectives, the numerical checks and the estimates of the first years of both fits, and report both when they differ. `init_Z` and the standard deviation of the cumulative form are not the same quantities as $`Z_{init}`$ and the standard deviation in Equation 11, so do not take values for them from the paper without this in mind.
 
@@ -383,7 +383,7 @@ stopifnot(all(G >= 0), max(abs(colSums(G) - 1)) < 1e-8)
 
 ![金枪鱼案例的生长转移矩阵 / Growth transition matrix of the tuna case](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/cases/tuna_growth_transition.png?raw=true&v=ab8d2f1f4b9c)
 
-鱼长大了也可能留在同一组内，因为分组是离散的。最后一组承接右尾概率。改变体长组边界会改变两个矩阵和状态的含义。
+鱼长大了也可能留在同一组内，因为分组是离散的。最大体长组吸收右尾概率。改变体长组边界会改变两个矩阵和状态的含义。
 
 A fish can stay in the same bin although it grew, because the bins are discrete. The largest bin absorbs the right tail. Changing the bin boundaries changes both matrices and the meaning of the states.
 

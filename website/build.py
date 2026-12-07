@@ -206,6 +206,15 @@ def rewrite_links(soup, route, lang):
             tag['loading'] = 'lazy'; tag['decoding'] = 'async'
     return soup
 
+def package_year(lang):
+    """Year of the package reference in the Citation section of the homepage, which the sidebar cites."""
+    match = re.search(r'^Lin, H\., Zhang, F\. and Dong, S\. \((\d{4})\)\.',
+                      (WEB / 'content' / lang / 'index.md').read_text(encoding='utf-8'), re.M)
+    if match is None:
+        sys.exit(f'website/content/{lang}/index.md: the Citation section must give the package reference '
+                 '"Lin, H., Zhang, F. and Dong, S. (year). ..." on one line.')
+    return match[1]
+
 def render_page(out, route_base, lang, title, body, source='', kind='article', description=''):
     route = lang_route(lang, route_base)
     ui = UI[lang]
@@ -262,7 +271,7 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
         <p><a href="{REPO}/issues">{'Report a bug' if lang=='en' else '问题反馈'}</a></p>
         <p>{link(route, lang_route(lang,'articles/data-preparation.html'), 'Data and Excel templates' if lang=='en' else '数据与 Excel 模板')}</p></section>
         <section><h2>{'License' if lang=='en' else '许可证'}</h2><a href="{REPO}/blob/main/LICENSE">GPL-3</a></section>
-        <section><h2>{'Citation' if lang=='en' else '引用'}</h2><p><a href="#citation">Zhang &amp; Cadigan (2022)</a></p><p><a href="#krill-paper">Dong et al. (2025)</a></p></section>
+        <section><h2>{'Citation' if lang=='en' else '引用'}</h2><p><a href="#citation">{'Zhang and Cadigan (2022)' if lang=='en' else 'Zhang 和 Cadigan (2022)'}</a></p><p><a href="#citation">Lin et al. ({package_year(lang)})</a></p><p><a href="#krill-paper">Dong et al. (2025)</a></p></section>
         <section><h2>{'Developers' if lang=='en' else '开发者'}</h2>
         <p><span class="author-name">Hongyu Lin {orcid_link(route, 'Hongyu Lin', '0000-0001-6226-179X')}</span><small>{'Author, maintainer' if lang=='en' else '作者、维护者'}</small></p>
         <p><span class="author-name">Fan Zhang {orcid_link(route, 'Fan Zhang', '0000-0003-0214-1790')}</span><small>{'Author' if lang=='en' else '作者'}</small></p>

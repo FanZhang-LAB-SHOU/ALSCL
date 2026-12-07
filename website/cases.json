@@ -44,7 +44,7 @@
     },
     "description": {
       "en": "Fit ALSCL and ACL to the North Sea whiting index of 1983-2026, read the starts and the numerical checks, and compare the fit with age readings and with the ICES assessment.",
-      "zh": "用 1983-2026 年北海牙鳕调查指数拟合 ALSCL 和 ACL，读多个初值的结果和数值检查，并与年龄判读结果和 ICES 评估对比。"
+      "zh": "用 1983-2026 年北海牙鳕调查指数拟合 ALSCL 和 ACL，读多个初值的结果和数值检查，并与年龄鉴定资料和 ICES 评估对比。"
     }
   },
   {
@@ -75,15 +75,15 @@
       "zh": "评估结果的可靠性"
     },
     "description": {
-      "en": "Refit successively shorter time series and interpret retrospective trajectories and Mohn’s rho.",
-      "zh": "逐次截短时间序列并重新拟合，解释回溯轨迹与 Mohn rho。"
+      "en": "Refit successively shorter time series and interpret retrospective trajectories and Mohn's rho.",
+      "zh": "逐次截短时间序列并重新拟合，解释回溯轨迹与 Mohn's rho。"
     }
   },
   {
     "slug": "case-sensitivity-projection",
     "title": {
-      "en": "How sensitive is the assessment, and what happens under future F?",
-      "zh": "评估对假设有多敏感，未来 F 会怎样改变结果？"
+      "en": "How sensitive is an assessment, and what happens under future F scenarios?",
+      "zh": "评估对假设有多敏感，未来 F 情景会怎样改变结果？"
     },
     "group": "scenarios",
     "group_title": {

@@ -32,21 +32,21 @@ Use these task-based entry points without reading every chapter in numerical ord
 
 | 章 / Chapter | 内容 / Contents |
 |---|---|
-| 01 | [安装与第一次拟合 · Install and run a first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/01-Start) |
+| 01 | [安装 ALSCL 并完成第一次拟合 · Install ALSCL and run a first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/01-Start) |
 | 02 | [模型原理 · Model principles](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/02-Theory) |
 | 03 | [准备调查数据 · Prepare your survey data](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/03-Data-and-Excel) |
 | 04 | [理解第一次拟合 · Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/04-Built-in-YTF) |
-| 05 | [模拟与批量实验 · Simulation](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/05-Simulation) |
+| 05 | [模拟调查数据 · Simulate survey data](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/05-Simulation) |
 | 06 | [选择拟合设置 · Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/06-Fitting) |
 | 07 | [判断拟合是否可用 · Judge whether a fit can be used](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/07-Diagnostics) |
 | 08 | [调查与种群图 · Survey and population plots](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/08-Population-Plots) |
 | 09 | [生长、死亡与残差图 · Growth, mortality and residuals](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/09-Growth-and-Mortality) |
 | 10 | [模型比较 · Model comparisons](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/10-Model-Comparisons) |
-| 11 | [回溯分析 · Retrospectives](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/11-Retrospectives) |
-| 12 | [年度与季度案例 · Annual and quarterly cases](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/12-Case-Studies) |
+| 11 | [运行回溯分析 · Run a retrospective analysis](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/11-Retrospectives) |
+| 12 | [年度与季度时间步 · Annual and quarterly time steps](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/12-Case-Studies) |
 | 13 | [配色与导出 · Colors and export](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/13-Colors-and-Export) |
 | 14 | [全部函数与参数 · Complete function reference](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) |
-| 15 | [复现与故障处理 · Reproducibility and troubleshooting](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/15-Reproducibility) |
+| 15 | [复现结果与排除故障 · Reproduce results and fix problems](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/15-Reproducibility) |
 | 16 | [评估工作流 · Assessment workflows](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/16-Assessment-Workflows) |
 | 17 | [模型模拟与预测验证 · Model simulation and prediction checks](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/17-Model-Validation) |
 | 18 | [应用案例 · Worked cases](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/18-Worked-Cases) |
@@ -62,6 +62,14 @@ Use these task-based entry points without reading every chapter in numerical ord
 **董思宋 · Sisong Dong**
 
 - [GitHub · dongworks97](https://github.com/dongworks97)
-- [南极磷虾评估论文 · Antarctic krill assessment (Dong, Zhang & Zhu, 2025)](https://doi.org/10.3354/meps14923)
+- [南极磷虾评估论文 · Antarctic krill assessment (Dong, Zhang and Zhu, 2025)](https://doi.org/10.3354/meps14923)
 
-理论来源 / Reference: Zhang & Cadigan (2022), *Fish and Fisheries* 23,1121–1135. [Paper and Appendix S1](https://doi.org/10.1111/faf.12673).
+## 引用 · Citation
+
+请同时引用模型论文和软件包。`citation("ALSCL")` 会给出这两条文献。
+
+Cite the model paper and the package. `citation("ALSCL")` prints both references.
+
+Zhang, F. and Cadigan, N. G. (2022). An age- and length-structured statistical catch-at-length model for hard-to-age fisheries stocks. *Fish and Fisheries*, 23(5), 1121-1135. [doi:10.1111/faf.12673](https://doi.org/10.1111/faf.12673)
+
+Lin, H., Zhang, F. and Dong, S. (2026). *ALSCL: Age- and Length-Structured Statistical Catch-at-Length Models*. R package version 2.5.4. [https://github.com/FanZhang-LAB-SHOU/ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL)

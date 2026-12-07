@@ -1,6 +1,6 @@
 # 评估工作流：从输入列表到保存结果
 
-本页带你把一个拟合好的模型走完评估报告包含的各项分析：保存估计值、检查残差、检验对固定输入的敏感性、对一个被估计的参数做剖面、投影未来情景、拟合模拟重复，最后得到一份保存的拟合结果和一个结果表文件夹。你需要已安装软件包（[安装 ALSCL 并完成第一次拟合](getting-started.html)）；使用自己的数据时，按[准备调查数据](data-preparation.html)建立输入列表 `x`。第 4 到 7 步每步都要多次重新拟合模型；按需要选做，顺序不限，都从第 1 步的对象开始。
+本页带你把一个拟合好的模型走完评估报告包含的各项分析：保存估计值、检查残差、检验对固定输入的敏感性、对一个被估计的参数做剖面、投影未来情景、拟合模拟重复，最后得到一份保存的拟合结果和一个结果表文件夹。你需要已安装软件包（[安装 ALSCL 并完成第一次拟合](getting-started.html)）；使用自己的数据时，按[准备调查数据](data-preparation.html)建立输入列表 `x`。第 4、6、7 步每步都要多次拟合模型，第 5 步直接用第 1 步的拟合做投影，不重新拟合；按需要选做，顺序不限，都从第 1 步的对象开始。
 
 <h2 id="fit-teaching-models">1. 拟合一次，保留对象</h2>
 
@@ -15,7 +15,7 @@ summary(a)
 summary(b)
 ```
 
-ACL 拟合 `a` 用于情景和剖面，因为一次 ACL 重新拟合不到十秒；ALSCL 拟合 `b` 用于结果提取、残差和投影。`summary()` 打印模型、时间步、F 结构、数值检查的结论（`Numerical checks: passed`）和各项检查的表，然后用两张表列出自然尺度上被估计的和被固定的标量参数，参数名用文字写出，旁边是代码中的名称。F 结构用不到的参数列在固定参数中，并注明未使用。适用时还会在 `Issues` 下列出未通过的检查，打印 `Fixed inputs` 一行，说明用了按年龄或按体长的自然死亡率，或以 `survey_q`、`survey_q_age` 给出的调查可捕性；以及来自数值检查的 `Advice` 和 `Plausibility notes` 两个列表（[判断拟合是否可用](diagnostics.html#limits)）。先读数值检查，因为后面的每个函数都会记录它，`project_model()` 会拒绝未通过检查的拟合。若 `numerical_ok` 为 `FALSE`，按[判断拟合是否可用](diagnostics.html)改一项设置并重新拟合。
+ACL 拟合 `a` 用于情景和剖面，因为一次 ACL 重新拟合不到十秒；ALSCL 拟合 `b` 用于结果提取、残差和投影。`summary()` 打印模型、时间步、F 结构、数值检查的结论（`Numerical checks: passed`）和各项检查的表，然后用两张表列出自然尺度上被估计的和被固定的标量参数，参数名用文字写出，旁边是代码中的名称。F 结构用不到的参数列在固定参数中，并注明未使用。适用时还会在 `Issues` 下列出未通过的检查，在拟合通过检查而 `nlminb()` 以非零收敛码停止时打印一条 `Note`，打印 `Fixed inputs` 一行，说明用了按年龄或按体长的自然死亡率，或以 `survey_q`、`survey_q_age` 给出的调查可捕性；以及来自数值检查的 `Advice` 和 `Plausibility notes` 两个列表（[判断拟合是否可用](diagnostics.html#limits)）。先读数值检查，因为后面的每个函数都会记录它，`project_model()` 会拒绝未通过检查的拟合。若 `numerical_ok` 为 `FALSE`，按[判断拟合是否可用](diagnostics.html)改一项设置并重新拟合。
 
 <h2 id="section-4">2. 提取结果，保存拟合结果</h2>
 
@@ -33,9 +33,9 @@ plot_SSB(saved, se = TRUE)
 b_again <- refit_model(saved, silent = TRUE)
 ```
 
-`extract_parameters()` 每个标量参数返回一行：`status`（`estimated`、`fixed` 或 `inactive`）、自然尺度上的估计值、标准误和 95% 区间（固定参数为 `NA`）；`exp(mean_log_F)` 是 F 过程的中位数，即第 4 步做剖面的捕捞死亡率中位数，每个 F 等于它乘以所在组和时间步的偏差的指数。`extract_estimates()` 返回种群量的长表，带 `year`、`age` 或 `length` 和每个值的区间（默认为对数正态区间，与图中的区间相同；`interval = "wald"` 给出对称区间 `estimate +/- 1.96 * SE`）；ALSCL 的 `F` 按体长组给出（`report_name` 为 `FL`），ACL 按年龄给出，不取平均。`extrapolated` 列在最后一个时间步的捕捞死亡率和渔获量上为 `TRUE`，没有观测为它们提供信息。它们是由 F 过程得到的预测，标准误反映的也是这一过程。最后几个时间步没有正的调查观测时，从最后一个有观测的时间步起的各行也会被标记。其他量按名称请求。`extract_estimates(b, c("FA", "N_at_age"))` 返回 ALSCL 每个年龄和每个时间步的年龄别 F，以及年龄别尾数。拟合报告（`b$report$FA`）只包含末组（plus group）之前的年龄和最后一个时间步之前的各时间步的年龄别 F，并带有标准误；其余单元格由 `extract_estimates()` 从报告的按体长和年龄的尾数算出，标准误为 `NA`。`N_at_age` 是 `NA` 的别名；标签为“NA”的表写入 CSV 文件后再用 `read.csv()` 的默认设置读回时，这个标签会丢失。`fitted(b)`、`logLik(b)`、`AIC(b)`、`BIC(b)` 和 `nobs(b)` 也可用于拟合结果；保存的协方差非有限或非正定时，`vcov(b)` 返回 `NULL`。
+`extract_parameters()` 每个标量参数返回一行：`status`（`estimated`、`fixed` 或 `inactive`）、自然尺度上的估计值、标准误和 95% 区间（固定参数为 `NA`）；`exp(mean_log_F)` 是 F 过程的中位数，即第 4 步做剖面的捕捞死亡率中位数，每个 F 等于它乘以所在组和时间步的偏差的指数。`extract_estimates()` 返回种群量的长表，带 `year`、`age` 或 `length` 和每个值的区间（默认为对数正态区间，与图中的区间相同；`interval = "wald"` 给出对称区间 `estimate +/- 1.96 * SE`）；ALSCL 的 `F` 按体长组给出（`report_name` 为 `FL`），ACL 按年龄给出，不取平均。`extrapolated` 列在最后一个时间步的捕捞死亡率和渔获量上为 `TRUE`，没有观测为它们提供信息。它们是由 F 过程得到的预测，标准误反映的也是这一过程。最后几个时间步没有正的调查观测时，捕捞死亡率和渔获量从最后一个有观测的时间步起都会被标记，其他量从其后一个时间步起被标记。`plot_SSB()`、`plot_biomass()`、`plot_abundance()`、`plot_recruitment()`、`plot_catch()` 和 `plot_fishing_mortality()` 把被标记的时间步画成预测值，并在图注中说明。其他量按名称请求。`extract_estimates(b, c("FA", "N_at_age"))` 返回 ALSCL 每个年龄和每个时间步的年龄别 F，以及年龄别尾数。拟合报告（`b$report$FA`）只包含末组之前的年龄和最后一个时间步之前的各时间步的年龄别 F，并带有标准误；其余单元格由 `extract_estimates()` 从报告的体长和年龄别尾数算出，标准误为 `NA`。`N_at_age` 是 `NA` 的别名；标签为“NA”的表写入 CSV 文件后再用 `read.csv()` 的默认设置读回时，这个标签会丢失。`fitted(b)`、`logLik(b)`、`AIC(b)`、`BIC(b)` 和 `nobs(b)` 也可用于拟合结果；保存的协方差非有限或非正定时，`vcov(b)` 返回 `NULL`。
 
-`save_assessment()` 写出保存的拟合结果，包括 `b` 中除 TMB 对象 `b$obj` 以外的全部内容，以及重新拟合所需的信息（三张表、设置、`map`、边界、初值、软件包版本和模型源码的哈希值）。`summary()`、提取函数和绘图函数都能直接用于 `read_assessment()` 读回的对象，同事无需重新拟合就能读你的结果；需要可执行模型时，`refit_model()` 使用保存的输入和设置重新拟合，例如用 `refit_model(saved, M = 0.25)` 改变一项假设，并在软件包、TMB 或模型源码与保存时不同时发出警告。文件已存在时 `save_assessment()` 会停止（传入 `overwrite = TRUE`），拟合结果缺少原始输入和设置时也会停止（把它的输入列表作为 `x` 传入）。
+`save_assessment()` 写出保存的拟合结果，包括 `b` 中除 TMB 对象 `b$obj` 以外的全部内容，以及重新拟合所需的信息（三张表、设置、`map`、边界、初值、软件版本和模型源文件的 MD5 值）。`summary()`、提取函数和绘图函数都能直接用于 `read_assessment()` 读回的对象，同事无需重新拟合就能读你的结果；需要带有当前会话 TMB 对象的拟合结果时，`refit_model()` 使用保存的输入和设置重新拟合，例如用 `refit_model(saved, M = 0.25)` 改变一项假设，并在模型源文件、源码的 Git 修订号，或 ALSCL、TMB、Matrix、RcppEigen 的版本与保存的记录不同时给出警告（各项何时比较，见[复现结果与排除故障](reproducibility.html#reproduce)）。文件已存在时 `save_assessment()` 会停止（传入 `overwrite = TRUE`），拟合结果缺少原始输入和设置时也会停止（把它的输入列表作为 `x` 传入）。
 
 并行保存时，请给每个拟合指定不同文件名。若两个会话用默认的 `overwrite = FALSE` 写入同一新路径，只有一个能成功。如果会话意外中断后仍提示锁错误，请先确认写入进程已停止，再删除报错中列出的锁目录。
 
@@ -55,11 +55,11 @@ tail(catch, 3)
 
 有三个函数返回可以用模型之外的资料核对的量：各年龄平均体长对照年龄鉴定资料，按年龄型评估所用的成熟比例计算的产卵生物量，以及渔获量的趋势对照上报渔获量。它们可用于拟合结果，也可用于保存的拟合结果。
 
-`length_at_age()` 按两种口径返回每个年龄组和时间步的平均体长及其标准差：种群中的（`"population"`），以及调查所见的（`"survey"`），后者把体长别尾数乘以拟合所用的体长别调查可捕性。与同一调查所捕个体的年龄鉴定资料比较时，用调查口径。本例最后一年 1 龄的平均体长，种群口径为 10.7 cm，调查口径为 12.8 cm，因为调查很少捕到该年龄中最小的个体；5 龄时两种口径一致。ALSCL 拟合由按体长组、年龄组和时间步的尾数算出这些值。ACL 拟合由年龄-体长概率算出，各时间步相同。每个体长组以组中点代表。因此，某个年龄组有很大一部分落在第一个或最后一个体长组时，平均体长会被拉向该组的中点，标准差偏小。10 龄的 49.5 cm 就很接近最后一组的中点 50 cm。把 ALSCL 拟合的生长与年龄鉴定资料比较时，用这些平均体长，不要用 `Linf` 和 `k`，因为由生长增量估计的生长参数与由年龄-体长资料估计的生长参数含义不同（[Francis 1988](https://doi.org/10.1139/f88-115)；[模型原理](model-theory.html#difference-increment)）。
+`length_at_age()` 按两种口径返回每个年龄组和时间步的平均体长及其标准差：种群中的（`"population"`），以及调查所见的（`"survey"`），后者把体长别尾数乘以拟合所用的体长别调查可捕性。与同一调查所捕个体的年龄鉴定资料比较时，用调查口径。本例最后一年 1 龄的平均体长，种群口径为 10.7 cm，调查口径为 12.8 cm，因为调查很少捕到该年龄中最小的个体；5 龄时两种口径一致。ALSCL 拟合由各时间步的体长和年龄别尾数算出这些值。ACL 拟合由年龄-体长概率矩阵算出，该矩阵在各时间步相同。每个体长组以组中点代表。因此，某个年龄组有很大一部分落在第一个或最后一个体长组时，平均体长会被拉向该组的中点，标准差偏小。10 龄的 49.5 cm 就很接近最后一组的中点 50 cm。把 ALSCL 拟合的生长与年龄鉴定资料比较时，用这些平均体长，不要用 `Linf` 和 `k`，因为由生长增量估计的生长参数与由年龄-体长资料估计的生长参数含义不同（[Francis 1988](https://doi.org/10.1139/f88-115)；[模型原理](model-theory.html#difference-increment)）。
 
 `ssb_at_age()` 把各年龄组的生物量乘以年龄别成熟比例后求和，得到产卵生物量，并同时给出 `SSB_model`，即模型按拟合时给定的体长别成熟比例算出的产卵生物量。`maturity` 是每个年龄组一个值的向量，或按年龄组和时间步的矩阵；`weight` 可以给出各年龄的平均体重。要比较的评估按年龄别成熟比例定义产卵生物量时，用这个函数。两条序列都在模型生物量的尺度上，而这个尺度取决于给定的调查可捕性，所以比较趋势，不比较水平。本例两条对数序列的相关系数为 0.999。
 
-`relative_catch()` 返回尾数和重量计的渔获量，各自除以它在各时间步上的均值，或在 `years` 指定的时间步上的均值。请给出有上报渔获量的时间步，并把上报渔获量除以它在同样时间步上的均值。函数只返回相对值，因为只拟合调查指数时渔获量的水平无法确定（[模型原理](model-theory.html#survey)）。`extrapolated` 列在最后一个时间步为 `TRUE`，该时间步的渔获量是预测值。
+`relative_catch()` 返回渔获尾数和渔获重量，各自除以它在各时间步上的均值，或在 `years` 指定的时间步上的均值。请给出有上报渔获量的时间步，并把上报渔获量除以它在同样时间步上的均值。函数只返回相对值，因为只拟合调查指数时渔获量的水平无法确定（[模型原理](model-theory.html#survey)）。`extrapolated` 列在最后一个时间步为 `TRUE`，该时间步的渔获量是预测值。
 
 ```r
 plot_VB(b, basis = "survey")
@@ -87,7 +87,7 @@ checks$plots$qq
 
 ![合并标准化残差的正态分位数-分位数图](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/workflows/residual-qq.png?raw=true)
 
-`check_fit()` 把对数残差标准化（观测减拟合的对数指数，再除以拟合的观测 SD），并画三种图。热图按体长组和时间步排列（被排除的零值和空白为灰色），同色成块表示相邻体长组或时间步的残差方向一致。滞后图对每个体长组画出相隔一到 `max_lag` 个时间步的残差相关系数；没有调查的时间步仍是空缺，`checks$lag_correlations` 给出每个点背后的配对数。正态分位数-分位数图（QQ 图）把合并后的残差与标准正态分布 N(0,1) 比较。即使模型设定正确，标准化条件残差的标准差也略小于 1（从对 `YTF_example` 的拟合模拟数据再重新拟合的 47 次中都小于 1，为 0.94 到 0.98），所以两端的点略微落在参考线内侧属于预期。教学拟合中，16 cm 体长组几乎每年都是正残差，最大体长组从 2013 年起为正且滞后一步的相关系数为 0.75，QQ 图正尾偏重。虽然数值检查通过，这些规律仍值得查看。残差以拟合的过程偏差为条件，所以把这些图当作提示而不是检验；[判断拟合是否可用](diagnostics.html)说明某种规律通常指向哪项设置。
+`check_fit()` 把对数残差标准化（观测减拟合的对数指数，再除以拟合的观测 SD），并画三种图。热图按体长组和时间步排列（被排除的零值和空白为灰色），同色成块表示相邻体长组或时间步的残差方向一致。滞后图对每个体长组画出相隔一到 `max_lag` 个时间步的残差相关系数；没有调查的时间步仍是空缺，`checks$lag_correlations` 给出每个点背后的配对数。正态分位数-分位数图（QQ 图）把合并后的残差与标准正态分布 N(0,1) 比较。即使模型设定正确，标准化条件残差的标准差也略小于 1。从 ACL 和 ALSCL 对 `YTF_example` 的拟合模拟数据并重新拟合 48 次，其中 47 次通过数值检查，这 47 次的标准化条件残差的标准差都小于 1（0.94 到 0.98；[重新拟合的记录](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/residual-sd-refits.csv)）。因此两端的点略微落在参考线内侧属于预期。教学拟合中，16 cm 体长组几乎每年都是正残差，最大体长组从 2013 年起为正且滞后一步的相关系数为 0.75，QQ 图正尾偏重。虽然数值检查通过，这些规律仍值得查看。残差以拟合的过程偏差为条件，所以把这些图当作提示而不是检验；[判断拟合是否可用](diagnostics.html)说明某种规律通常指向哪项设置。
 
 <h2 id="section-6">4. 敏感性情景与参数剖面</h2>
 
@@ -107,19 +107,32 @@ scenarios <- fit_scenarios(x, list(
 ), model = "acl", ncores = 2, F_summary = "mean", silent = TRUE)
 scenarios$status
 head(scenarios$estimates)
+scenario_ids <- c("reference", "low_M", "shared_F")
 scenario_ssb <- subset(scenarios$estimates, quantity == "SSB")
-ggplot(scenario_ssb, aes(year, estimate, color = scenario)) +
-  geom_line() +
-  labs(x = "Year", y = "Spawning stock biomass (SSB)", color = "Scenario") +
-  scale_colour_manual(values = acl_palette(3), labels = c(reference = "Reference",
-    low_M = "Natural mortality rate 0.15 per year",
-    shared_F = "Fishing mortality by year only")) +
-  expand_limits(y = 0) + theme_acl(quantity = "stock")
+# 按 scenario_ids 的顺序画线，先画参考情景
+scenario_ssb$scenario <- factor(scenario_ssb$scenario, levels = scenario_ids)
+p_scenarios <- ggplot(scenario_ssb, aes(year, estimate, color = scenario)) +
+  geom_line(linewidth = 0.8) +
+  # 与软件包的图一样，标出第一年和最后一年，并在每一年画刻度线
+  scale_x_continuous(breaks = c(seq(2000, 2016, by = 2), 2019), minor_breaks = 2000:2019,
+                     guide = guide_axis(minor.ticks = TRUE),
+                     expand = expansion(mult = acl_theme("x_expand"))) +
+  labs(x = "Year", y = "Spawning stock biomass (SSB)", color = "Scenario",
+       title = "ACL spawning stock biomass under three model settings") +
+  scale_colour_manual(values = setNames(acl_palette(3), scenario_ids), breaks = scenario_ids,
+    labels = c(reference = "Reference",
+      low_M = "Natural mortality rate 0.15 per year",
+      shared_F = "Fishing mortality by year only")) +
+  expand_limits(y = 0) + theme_acl(quantity = "stock") +
+  # 与软件包的图相同的右边距为最后一年的标签留出空间
+  theme(plot.margin = margin(5.5, 13, 5.5, 5.5))
+p_scenarios
+acl_save_plot(p_scenarios, "scenario-SSB.png")
 ```
 
 ![三种模型设置下 ACL 的产卵生物量](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/workflows/scenario-SSB.png?raw=true)
 
-每个情景是一个具名的参数列表，用来替换 `x` 中的设置；空列表就是参考情景，`map` 这类列表会整体替换保存的列表，三张表保持不变。情景也可以给出按年龄组或按体长组的 `M`，或者以 `survey_q` 给出调查可捕性，同时设 `sel_L50 = NULL` 和 `sel_L95 = NULL`（[判断拟合是否可用](diagnostics.html#sensitivity)）。先看 `scenarios$status` 再看曲线。它每个情景一行，记录耗时、错误、警告和数值检查。未通过检查的情景仍留在 `scenarios$estimates` 中且 `numerical_ok = FALSE`；因错误停止的情景没有估计值。估计值表按情景和年份给出产卵生物量、补充量和 F，其中 F 由 `F_summary = "mean"` 在每个时间步内对各年龄（或体长组）取平均，或由 `"apical"` 取最大值。`ncores` 把各情景放在不同的工作进程上运行，每个情景使用 `x` 中保存的初值个数，否则一个初值。这里三条曲线几乎重合。较低的 M 和共用的 F 使产卵生物量至多变动百分之几；换成自己的数据，曲线之间的差距就是要报告的敏感性。`theme_acl()` 让图具有包内绘图的外观，`acl_palette()` 给出它们的颜色。
+每个情景是一个具名的参数列表，用来替换 `x` 中的设置；空列表就是参考情景，`map` 这类列表会整体替换保存的列表，三张表保持不变。情景也可以给出按年龄组或按体长组的 `M`，或者以 `survey_q` 给出调查可捕性，同时设 `sel_L50 = NULL` 和 `sel_L95 = NULL`（[判断拟合是否可用](diagnostics.html#sensitivity)）。先看 `scenarios$status` 再看曲线。它每个情景一行，记录耗时、错误、警告和数值检查。未通过检查的情景仍留在 `scenarios$estimates` 中且 `numerical_ok = FALSE`；因错误停止的情景没有估计值。估计值表按情景和年份给出产卵生物量、补充量和 F，其中 F 由 `F_summary = "mean"` 在每个时间步内对各年龄（或体长组）取平均，或由 `"apical"` 取最大值。`ncores` 把各情景放在不同的工作进程上运行，每个情景使用 `x` 中保存的初值个数，否则一个初值。这里三条曲线几乎重合。较低的 M 和共用的 F 使产卵生物量至多变动百分之几；换成自己的数据，曲线之间的差距就是要报告的敏感性。`theme_acl()` 让这张图的外观与软件包的图相同，`acl_palette()` 给出这些图所用的颜色，`acl_save_plot()` 以 300 dpi 保存这张图，尺寸取 `acl_figure_size()` 按图形布局给出的推荐值。
 
 <h3 id="section-7">对被估计的参数做剖面</h3>
 
@@ -128,12 +141,16 @@ profile_values <- exp(a$opt$par[["mean_log_F"]]) * c(0.9, 1, 1.1)
 profile_F <- profile_model(a, "mean_log_F", profile_values,
                            scale = "natural", ncores = 1)
 profile_F$grid
-ggplot(profile_F$grid, aes(value, delta_nll)) +
-  geom_line(colour = acl_palette(role = "primary")) +
-  geom_point(colour = acl_palette(role = "primary")) +
+p_profile <- ggplot(profile_F$grid, aes(value, delta_nll)) +
+  geom_line(linewidth = 0.8, colour = acl_palette(role = "primary")) +
+  geom_point(size = 2.5, colour = acl_palette(role = "primary")) +
   labs(x = "Median fishing mortality rate (per year)",
-       y = "Change in negative log likelihood") +
+       y = "Change in negative log likelihood",
+       title = "ACL likelihood profile of the median fishing mortality rate",
+       caption = "Other parameters are refitted at each point; no interval is inferred.") +
   theme_acl()
+p_profile
+acl_save_plot(p_profile, "profile-F.png")
 ```
 
 ![捕捞死亡率中位数在三个网格值上的剖面](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/workflows/profile-F.png?raw=true)
@@ -158,17 +175,26 @@ low_F$assumptions
 projection_ssb <- rbind(
   transform(low_F$summary, scenario = "0.10"),
   transform(higher_F$summary, scenario = "0.25"))
-ggplot(projection_ssb, aes(year, SSB, color = scenario)) +
-  geom_line() + geom_point() + labs(x = "Year",
-    y = "Spawning stock biomass (SSB)",
-    color = "Future fishing mortality rate (per year)") +
+p_projection <- ggplot(projection_ssb, aes(year, SSB, color = scenario)) +
+  geom_line(linewidth = 0.8) + geom_point(size = 2) +
+  # 与软件包的图一样，标出每一年，并在两端为点留出空间
+  scale_x_continuous(breaks = 2020:2023, expand = expansion(mult = 0.03)) +
+  labs(x = "Year", y = "Spawning stock biomass (SSB)",
+       color = "Future fishing mortality rate (per year)",
+       title = "ALSCL projection of spawning stock biomass",
+       caption = paste("Biomass at the start of each year. Recruitment, weight and maturity are held",
+                       "at their last values by assumption; no uncertainty bands are shown.")) +
   scale_colour_manual(values = acl_palette(2)) +
-  expand_limits(y = 0) + theme_acl(quantity = "stock")
+  expand_limits(y = 0) + theme_acl(quantity = "stock") +
+  # 与软件包的图相同的右边距为最后一年的标签留出空间
+  theme(plot.margin = margin(5.5, 13, 5.5, 5.5))
+p_projection
+acl_save_plot(p_projection, "projection-SSB.png")
 ```
 
 ![两种未来捕捞死亡率下 ALSCL 产卵生物量的投影](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/workflows/projection-SSB.png?raw=true)
 
-`project_model()` 用你提供的值把最后一个拟合的种群向未来时间步推进：`F`（每步一个值、各组共用，或组乘时间步的矩阵）、`recruitment`（它的长度决定投影期数），以及完整的 `weight` 和 `maturity` 矩阵，每个未来时间步一列。函数不替你延续任何值；代码重复最后一列观测的体重和成熟比例以及最后一个拟合的补充量，这是需要在报告中说明的选择。`M` 保持拟合时的值，除非另外传入一个数、每个未来时间步一个值，或者每个年龄组一行、每个未来时间步一列的矩阵（也可以只有一列并用于所有时间步）。拟合时按年龄给定且各时间步相同的 M，以及 ALSCL 中按体长给定的 M，都按原样使用。拟合时的 M 随时间变化时，函数不延续任何值，`project_model()` 会停止，直到你给出 `M`。`low_F$summary` 对每个未来时间步列出丰度、生物量、产卵生物量、补充量、尾数和重量计的渔获以及 F 的平均值和最大值；`low_F$assumptions` 记录每项选择。
+`project_model()` 用你提供的值把最后一个拟合的种群向未来时间步推进：`F`（每步一个值、各组共用，或组乘时间步的矩阵）、`recruitment`（它的长度决定投影期数），以及完整的 `weight` 和 `maturity` 矩阵，每个未来时间步一列。函数不替你延续任何值；代码重复最后一列观测的体重和成熟比例以及最后一个拟合的补充量，这是需要在报告中说明的选择。`M` 保持拟合时的值，除非另外传入一个数、每个未来时间步一个值，或者每个年龄组一行、每个未来时间步一列的矩阵（也可以只有一列并用于所有时间步）。拟合时按年龄给定且各时间步相同的 M，以及 ALSCL 中按体长给定的 M，都按原样使用。拟合时的 M 随时间变化时，函数不延续任何值，`project_model()` 会停止，直到你给出 `M`。`low_F$summary` 对每个未来时间步列出丰度、生物量、产卵生物量、补充量、渔获尾数和渔获重量以及 F 的平均值和最大值；`low_F$assumptions` 记录每项选择。
 
 每一行描述一个时间步的期初。第一个未来状态是最后一个拟合种群经最后一个拟合的 F 和 M 存活后加上第一个提供的补充量，未来的 `F[t]` 决定第 `t` 步的渔获和进入第 `t + 1` 步的存活。因此第一个提供的 F 不会改变第一个未来产卵生物量；两条曲线从第二步起才分开。投影是确定性的，并以拟合为条件，没有区间、亲体补充关系或参考点。来源拟合未通过数值检查时 `project_model()` 会停止，除非 `allow_failed_fit = TRUE`，这时覆盖会记录在 `assumptions` 中；出现“weight must be a finite nonnegative 23-by-4 matrix”这类信息，说明某个矩阵的行数（体长组）或列数（未来时间步）不对。
 

@@ -44,11 +44,11 @@ resampled$simulations[[1]]$truth$SSB
 simulated_x <- resampled$simulations[[1]]$x
 ```
 
-`process = "resample"` 还在拟合的标量参数值下重新抽取补充量、捕捞死亡率和初始丰度的过程偏差。补充量和 F 遵循拟合的平稳 AR(1) 过程（`F_structure = "year"` 时各组共用一条 F 时间序列，每个时间步有一个 F 值），初始各龄尾数的偏差按拟合所用的写法抽取（默认逐龄累加；`structure = list(initial_deviations = "independent")` 时各龄独立）。C++ 种群模型根据抽得的偏差计算新的种群状态。条件抽样使用源拟合的 `Elog_index`，过程重抽样则从新的过程状态重新计算 `Elog_index`。两种模式均按拟合的观测标准差添加对数尺度的观测误差，因此对应状态的 `exp(Elog_index)` 是观测中位数；标量参数、生物学设置和调查可捕性保持固定，因此两种模式都没有参数不确定性。`$simulations` 的每个元素包含 `observations`（体长组 × 时间步）、`truth`（种群量、标量参数和所用的偏差）和 `x`，后者是可交给 `run_alscl()` 的输入列表，保留 `b` 的拟合配置，但 `output`、`ncores` 和 `silent` 除外，由你在拟合时指定。原始调查的缺失和零值单元保持原样，除非 `preserve_missing = FALSE`；种子让抽样可以重复，结束后恢复调用者的随机数状态。固定或绑定过程偏差的 `map` 会使重抽模式终止，条件抽样仍可使用。若要用有自己补充量假设的操作模型，见[模拟调查数据](simulation.html)。
+`process = "resample"` 还在拟合的标量参数值下重新抽取补充量、捕捞死亡率和初始丰度的过程偏差。补充量和 F 遵循拟合的平稳 AR(1) 过程（`F_structure = "year"` 时各组共用一条 F 时间序列，每个时间步有一个 F 值），初始各龄尾数的偏差按拟合所用的写法抽取（默认逐龄累加；`structure = list(initial_deviations = "independent")` 时各龄独立）。C++ 种群模型根据抽得的偏差计算新的种群状态。条件抽样使用源拟合的 `Elog_index`，过程重抽样则从新的过程状态重新计算 `Elog_index`。两种模式均按拟合的观测标准差添加对数尺度的观测误差，因此对应状态的 `exp(Elog_index)` 是观测中位数；标量参数、生物学设置和调查可捕性保持固定，因此两种模式都没有参数不确定性。`$simulations` 的每个元素包含 `observations`（体长组 × 时间步）、`truth`（种群量、标量参数和所用的偏差）和 `x`，后者是可交给 `run_alscl()` 的输入列表，保留 `b` 的拟合配置，但 `output`、`ncores` 和 `silent` 除外，由你在拟合时指定。原始调查的缺失和零值单元保持原样，除非 `preserve_missing = FALSE`；种子让抽样可以重复，结束后恢复调用者的随机数状态。固定或共享过程偏差的 `map` 会使过程重抽样终止，条件抽样仍可使用。若要用有自己补充量假设的操作模型，见[模拟调查数据](simulation.html)。
 
 ![给定状态或重新抽取过程后生成的 ALSCL 调查观测](../assets/manual/figures/workflows/fitted-simulation.png)
 
-图中为两种模式各三次抽样，左列为条件抽样，右列为重抽过程，6、28 和 50 cm 三个体长组各占一行；黑色虚线是拟合的对数中位数。条件抽样围绕相同的拟合状态散布，重抽过程的抽样还会移动轨迹。每条曲线是一次抽样，是生成分布的一个例子。
+图中为两种模式各三次抽样，左列为条件抽样，右列为过程重抽样，6、28 和 50 cm 三个体长组各占一行；黑色虚线是拟合的对数中位数。条件抽样围绕相同的拟合状态散布，过程重抽样还会移动轨迹。每条曲线是一次抽样，是生成分布的一个例子。
 
 <h2 id="section-3">3. 重新拟合重复数据并与真值比较</h2>
 
@@ -80,11 +80,11 @@ plot_self_test(st)
 
 取 `"conditional"` 时，源拟合的偏差保持拟合值不变，其算术平均不一定为零。所有标量参数的真值（包括 `mean_log_F` 和 `mean_log_R`）仍是源拟合的估计值。在估计值处，AR(1) 过程的均值参数接近拟合过程的加权平均，其中第一个和最后一个时间步的权重较大；重新拟合若找回了这个过程，也就找回了这个加权平均。F 和补充量的水平由时间序列衡量，其真值是实现的过程。可能与偏差相互替代的参数（如 `init_Z` 与初始偏差）也更适合用时间序列判断。
 
-打印 `st` 会显示有多少次重新拟合通过数值检查，以及每个时间序列和每个估计参数的中位相对误差（即偏差）、它的第 10 和第 90 百分位数、中位绝对相对误差和近似 95% 区间的覆盖率。相对误差为 (estimate - truth) / |truth|，所以这里的偏差不同于 `summarize_simulations()` 的 `bias` 列，后者是估计值减真值的均值，单位与该量相同。这里的 F 是各年龄的平均值，没有标准误，所以没有覆盖率。`st$by_year` 按年份给出同样的汇总，`st$replicates` 给出每次重新拟合的检查结果，`st$series` 和 `st$parameters` 列出每个估计值及其真值；未通过检查的重新拟合留在这些表中，但不进入汇总。在记录运行中五次重新拟合都通过检查。中位相对误差为产卵生物量 -0.2%、补充量 -0.5%、平均 F 1.9%；产卵生物量和补充量的 100 个区间中分别有 99 个和 98 个包含真值（[self-test-summary.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/model-validation/self-test-summary.csv)）。五套数据只演示函数的用法；[Deroba et al. (2015)](https://doi.org/10.1093/icesjms/fst237) 的每个自检使用 100 套模拟数据。
+打印 `st` 会显示有多少次重新拟合通过数值检查，以及每个时间序列和每个估计参数的相对误差中位数（即偏差）、它的第 10 和第 90 百分位数、绝对相对误差中位数和近似 95% 区间的覆盖率。相对误差为 (estimate - truth) / |truth|，所以这里的偏差不同于 `summarize_simulations()` 的 `bias` 列，后者是估计值减真值的均值，单位与该量相同。这里的 F 是各年龄的平均值，没有标准误，所以没有覆盖率。`st$by_year` 按年份给出同样的汇总，`st$replicates` 给出每次重新拟合的检查结果，`st$series` 和 `st$parameters` 列出每个估计值及其真值；未通过检查的重新拟合留在这些表中，但不进入汇总。在记录运行中五次重新拟合都通过检查。相对误差中位数为产卵生物量 -0.2%、补充量 -0.5%、平均 F 1.9%；产卵生物量和补充量的 100 个区间中分别有 99 个和 98 个包含真值（[self-test-summary.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/model-validation/self-test-summary.csv)）。五套数据只演示函数的用法；[Deroba et al. (2015)](https://doi.org/10.1093/icesjms/fst237) 的每个自检使用 100 套模拟数据。
 
 ![五套模拟数据的自检中 ACL 估计值的相对误差](../assets/manual/figures/workflows/self-test.png)
 
-上面几幅图给出各年份相对误差的中位数（线）及其在各次重新拟合间的第 10 至第 90 百分位数（带），虚线表示误差为零。下图对估计参数给出相对误差的中位数（点）及第 10 至第 90 百分位数（线），参数取自然尺度，名称用文字写出，例如 `mean_log_R` 写作“Median recruitment”。这里各年份的中位数都在真值的 8% 以内；只有五套数据时，它们逐年的变化大多是随机波动。估计值能恢复真值的自检说明，在模型假设成立时，模型能从与此类似的数据估计其参数。它不能说明自然死亡率、调查可捕性或生长形式设错带来的偏差。在[北海牙鳕案例](case-north-sea-whiting.html#sensitivity)中，换一个 M 或换一种调查可捕性形状后，F、产卵生物量或补充量的水平发生了变化，而它们的趋势几乎不变；检验这类错误需要用假设不同的操作模型做模拟（[模拟调查数据](simulation.html)）。
+上方各面板给出各年份相对误差的中位数（线）及其在各次重新拟合间的第 10 至第 90 百分位数（带），虚线表示误差为零。下方面板对估计参数给出相对误差的中位数（点）及第 10 至第 90 百分位数（线），参数取自然尺度，名称用文字写出，例如 `mean_log_R` 写作“Median recruitment”。这里各年份的中位数都在真值的 8% 以内；只有五套数据时，它们逐年的变化大多是随机波动。估计值能恢复真值的自检说明，在模型假设成立时，模型能从与此类似的数据估计其参数。它不能说明自然死亡率、调查可捕性或生长形式设错带来的偏差。在[北海牙鳕案例](case-north-sea-whiting.html#sensitivity)中，换一个 M 或换一种调查可捕性形状后，F、产卵生物量或补充量的水平发生了变化，而它们的趋势几乎不变；检验这类错误需要用假设不同的操作模型做模拟（[模拟调查数据](simulation.html)）。
 
 <h2 id="section-4">4. 预测未参与拟合的时间步</h2>
 
@@ -109,11 +109,11 @@ head(alscl_validation$predictions)
 | `min_train = 8` | 要求至少八个训练时间步 |
 | `ncores = 2` | 最多并行运行两个训练折；一折内的初值依次运行 |
 
-`horizon` 和 `min_train` 都按时间步计（季度数据就是季度）；每一折截短三张表和随时间变化的 map，固定或绑定过程偏差随时间变化的 `map` 会使调用终止。先读 `$diagnostics`。它每折一行，含 `origin`、数值检查、`prediction_ok`、警告和报错；失败的折留在表中，但不产生预测和评分。`$predictions` 列出每个留出单元的观测、预测和朴素预测的对数指数，以及是否纳入的标志。
+`horizon` 和 `min_train` 都按时间步计（季度数据就是季度）；每一折截短三张表和随时间变化的 map，在时间方向上固定或共享过程偏差的 `map` 会使调用终止。先读 `$diagnostics`。它每折一行，含 `origin`、数值检查、`prediction_ok`、警告和报错；失败的折留在表中，但不产生预测和评分。`$predictions` 列出每个留出单元的观测、预测和朴素预测的对数指数，以及是否纳入的标志。
 
 ![留出的调查指数与模型预测及朴素预测](../assets/manual/figures/workflows/hindcast-predictions.png)
 
-图中 6、28 和 50 cm 三个体长组各占一行，两个模型各占一列，比较 2018 和 2019 年留出的对数调查指数（“Observed”）和两种预测。朴素预测（[朴素方法](https://otexts.com/fppcn/toolbox.html)），即图中的“Last observed value”，对每个体长组沿用训练期内最近一次大于零的调查观测值。模型预测（图中的“Model prediction”）先将补充量和 F 的末期对数偏差分别乘以各自 AR(1) 相关系数的预测步数次方，再按种群方程推进数量。各体长组的预测尾数乘以预先指定的调查可捕系数，得到这条种群轨迹下原尺度调查指数的条件中位数。计算生物量时沿用训练末期的体重和成熟比例。这些点预测固定参数，并将未来过程扰动设为零。请只用训练期资料选择固定值和初值，并对同一起点、预测期和观测比较模型。
+图中 6、28 和 50 cm 三个体长组各占一行，两个模型各占一列，比较 2018 和 2019 年留出的对数调查指数（“Observed”）和两种预测。朴素预测（[朴素方法](https://otexts.com/fppcn/toolbox.html)），即图中的“Last observed value”，对每个体长组沿用训练期内最近一次大于零的调查观测值。模型预测（图中的“Model prediction”）先将补充量和 F 的末期对数偏差分别乘以各自 AR(1) 相关系数的预测步数次方，再按种群方程推进数量。各体长组的预测尾数乘以预先指定的调查可捕性，得到这条种群轨迹下原尺度调查指数的条件中位数。计算生物量时沿用训练末期的体重和成熟比例。这些点预测固定参数，并将未来过程扰动设为零。请只用训练期资料选择固定值和初值，并对同一起点、预测期和观测比较模型。
 
 <h2 id="section-5">5. 读评分并保存分析</h2>
 
@@ -126,7 +126,7 @@ head(alscl_validation$predictions)
 | `naive_log_RMSE`、`naive_log_MAE` | 同一批单元上朴素预测的误差 |
 | `log_MASE`、`naive_log_MASE`、`n_scaled` | 缩放后的绝对误差，以及训练期尺度可用的单元数 |
 
-评分使用自然对数调查指数；留出观测中的零值和缺失值被排除，模型和朴素预测的误差使用相同的单元。MASE 把每个绝对对数误差除以该体长组训练期内相邻时间步的平均绝对对数指数变化，只使用两端观测均为正值的配对。保留原时间网格，不跨越零值或缺失时段配对。没有有效配对或缩放分母为零的体长组不计算缩放评分；解读前先查看 `n_scaled`。在记录运行中，两个模型对 2018-2019 年相同的 46 个正观测评分，四个训练拟合都通过检查（[hindcast-scores.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/model-validation/hindcast-scores.csv)）：
+评分使用自然对数调查指数；留出观测中的零值和缺失值被排除，模型和朴素预测的误差使用相同的单元。因此，留出时间步没有正观测的折对评分没有贡献。这样的折仍留在 `$diagnostics` 和 `$predictions` 中，`hindcast_model()` 会给出警告，写明它的预测起点。MASE 把每个绝对对数误差除以该体长组训练期内相邻时间步的平均绝对对数指数变化，只使用两端观测均为正值的配对。保留原时间网格，不跨越零值或缺失时段配对。没有有效配对或缩放分母为零的体长组不计算缩放评分；解读前先查看 `n_scaled`。在记录运行中，两个模型对 2018-2019 年相同的 46 个正观测评分，四个训练拟合都通过检查（[hindcast-scores.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/model-validation/hindcast-scores.csv)）：
 
 | 预测 | 评分观测数 | 对数 RMSE | 对数 MAE | 对数 MASE |
 |---|---:|---:|---:|---:|
@@ -159,7 +159,7 @@ again <- simulate_fit(saved, nsim = 1, seed = 20261101,
   process = "conditional")
 ```
 
-`save_assessment()` 保存拟合结果时去掉只在当前会话有效的 TMB 对象，`simulate_fit()` 接受 `read_assessment()` 读回的结果，所以新会话无需重新拟合即可模拟；相同种子给出相同抽样。`saved$recipe$implementation` 记录包版本、源码修订和模型源码哈希，`refit_model()` 会与当前安装比较，有差异就警告。把模拟对象和真值与这个拟合一起永久保存。
+`save_assessment()` 保存拟合结果时去掉只在当前会话有效的 TMB 对象，`simulate_fit()` 接受 `read_assessment()` 读回的结果，所以新会话无需重新拟合即可模拟；相同种子给出相同抽样。`saved$recipe$versions` 记录 ALSCL、TMB 和 R 的版本。`saved$recipe$implementation` 记录模型源文件的 MD5 值、已知时的源码 Git 修订号（从 Git 仓库的工作目录加载软件包或用 `remotes::install_github()` 安装时）、平台、BLAS 和 LAPACK 库，以及 Matrix 和 RcppEigen 的版本。`refit_model()` 在重新拟合前把 ALSCL、TMB、Matrix 和 RcppEigen 的版本、修订号和 MD5 值与当前安装比较，有差异就发出警告。把模拟对象和真值与这个拟合一起永久保存。
 
 <h2 id="next">下一步</h2>
 

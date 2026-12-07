@@ -62,10 +62,10 @@ USER_GUIDE = [
 DOCUMENTS = [
     ('ASSESSMENT_WORKFLOWS.md', ('评估工作流', 'Assessment workflows'), ['assessment-workflows']),
     ('MODEL_VALIDATION.md', ('模型模拟与预测验证', 'Model simulation and prediction checks'), ['case-model-validation']),
-    ('CASE_STUDIES.md', ('年度与季度案例', 'Annual and quarterly cases'), ['case-studies']),
-    ('PLOT_STYLE.md', ('配色、标签与导出', 'Colors, labels and export'), ['plot-customization']),
+    ('CASE_STUDIES.md', ('年度与季度时间步', 'Annual and quarterly time steps'), ['case-studies']),
+    ('PLOT_STYLE.md', ('配色与导出', 'Colors and export'), ['plot-customization']),
     ('SPEED_GUIDE.md', ('速度设置', 'Speed settings'), ['speed']),
-    ('ADVANCED_WORKFLOWS.md', ('复现与故障处理', 'Reproducibility and troubleshooting'), ['reproducibility']),
+    ('ADVANCED_WORKFLOWS.md', ('复现结果与排除故障', 'Reproduce results and fix problems'), ['reproducibility']),
     ('CASES.md', ('应用案例', 'Worked cases'), ['case-fit-survey', 'case-north-sea-whiting',
      'case-compare-assessments', 'case-retrospective-bias', 'case-sensitivity-projection',
      'case-simulate-survey']),

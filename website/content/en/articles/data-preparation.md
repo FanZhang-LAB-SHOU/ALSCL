@@ -1,6 +1,6 @@
 # Prepare your survey data
 
-On this page you turn your survey observations into an input bundle `x` that `run_acl(x)` and `run_alscl(x)` accept, and you check it before the first fit. You need the package installed ([Install ALSCL](getting-started.html)), your survey numbers at length by year or quarter, mean weight and maturity at length, and the biological values of your stock listed in step 4.
+On this page you turn your survey observations into an input bundle `x` that `run_acl(x)` and `run_alscl(x)` accept, and you check it before the first fit. You need the package installed ([Install ALSCL](getting-started.html)), your survey numbers at length for each time step (years, or shorter steps such as quarters or months), mean weight and maturity at length, and the biological values of your stock listed in step 4.
 
 | Step | What you will have afterwards |
 |---|---|
@@ -45,7 +45,7 @@ Enter the proportion mature as a number between 0 and 1 (0.6 for 60%). Every cel
 
 <h2 id="time-and-bins">2. Choose the time step and handle gaps</h2>
 
-The models advance the population one time step at a time, and `growth_step` is the length of that step in years, 1 for annual surveys and 0.25 for quarterly surveys. Consecutive column labels must differ by exactly `growth_step`, so the models know how much time passed between two columns. A time step without a survey stays in the table as a column of blank survey cells with its weight and maturity filled in; the models then treat that step as unobserved.
+The models advance the population one time step at a time, and `growth_step` is the length of that step in years, 1 for annual surveys and 0.25 for quarterly surveys. The time labels must lie on the regular grid that starts at the first label and has the spacing `growth_step`, so the models know how much time passed between two columns. A label within one hundredth of a time step of the grid is accepted and read as the grid value, so monthly labels (`growth_step = 1/12`) need three or more decimals, for example 2000.083; a fit stores the grid values in its element `year`. A time step without a survey stays in the table as a column of blank survey cells with its weight and maturity filled in; the models then treat that step as unobserved.
 
 | Situation | What to enter |
 |---|---|
@@ -54,7 +54,7 @@ The models advance the population one time step at a time, and `growth_step` is 
 | One bin not observed in one time step | Leave that survey cell blank |
 | A recorded zero | Keep the 0; decide in step 4 whether zeros are treated as missing (`zero_action = "missing"`, the default) or stop the fit (`"error"`) |
 
-Supply length-bin midpoints (`len_mid`, one per row) and internal boundaries (`len_border`, one fewer than the rows). For equal-width bins, midpoints are the row labels and internal boundaries are halfway between them. Otherwise supply the boundaries used in your survey design. When the labels are single numbers with unequal spacing and `len_border` is missing, the fit sets the boundaries halfway between adjacent labels and gives a warning.
+Supply length-bin midpoints (`len_mid`, one per row) and internal boundaries (`len_border`, one fewer than the rows). For equal-width bins, midpoints are the row labels and internal boundaries are halfway between them. Otherwise supply the boundaries used in your survey design. When the labels are single numbers with unequal spacing and `len_border` is missing, the fit sets the boundaries halfway between adjacent labels and gives a warning. Labels can also be intervals such as `7-9`, written with a hyphen, an en dash or a minus sign; the first and the last label can then be open, such as `<7` and `>49`. The fit takes a missing `len_mid` or `len_border` from such labels, and unless both are supplied the intervals must join without gaps.
 
 <h2 id="import">3. Read the files into R</h2>
 
@@ -81,7 +81,7 @@ tables <- read_survey_csv("my_data")
 str(tables)
 ```
 
-`str(tables)` should show three data frames with the same number of rows and columns, the first column of each being the length labels. When a table cannot be read, the message names the table and the length bin or row, and for a cell also the time step and the value. For example, `Not a number in length bin 14, time step 2002: "1,234.5"` points to a text entry in the grid, and "must match data.CatL length labels and time columns" means that the rows or columns of one table differ from the others. `read_survey_excel()` also stops when a cell holds an Excel error value such as `#DIV/0!` or `#N/A`, and names the sheet and the cells; only blank cells and `NA` denote missing values. It stops as well when the header row of a sheet holds dates, which Excel stores as day numbers (36526 for 1 January 2000). Enter the time labels as numbers, for example 2000 or 2000.25, and format these cells as numbers or text. `read_survey_csv()` drops empty rows below a table and empty columns to its right, which a spreadsheet program writes when cells next to the table carry formatting, but an empty row inside a table is an error. Fix the file and read it again.
+`str(tables)` should show three data frames with the same number of rows and columns, the first column of each being the length labels. When a table cannot be read, the message names the table and the length bin or row, and for a cell also the time step and the value. For example, `Not a number in length bin 14, time step 2002: "1,234.5"` points to a text entry in the grid, and "must match data.CatL length labels and time columns" means that the rows or columns of one table differ from the others. `read_survey_excel()` also stops when a cell holds an Excel error value such as `#DIV/0!` or `#N/A`, and names the sheet and the cells; only blank cells and `NA` denote missing values. It stops as well when the header row of a sheet holds dates, which Excel stores as day numbers (36526 for 1 January 2000). Enter the time labels as numbers, for example 2000 or 2000.25, and format these cells as numbers or text. `read_survey_csv()` drops empty rows below a table and empty columns to its right, which a spreadsheet program writes when cells next to the table carry formatting, but an empty row inside a table is an error. It reads files with commas as separators and points as decimal marks; for a file separated by semicolons or tabs, as spreadsheet programs write in some locales, it stops with a message that names the file. Fix the file and read it again.
 
 <h3 id="import-details">Details on cell values and the outer bins</h3>
 
@@ -111,7 +111,7 @@ x <- prepare_alscl_data(tables, fit_args = list(
 saveRDS(x, "my_bundle.rds")
 ```
 
-The numbers above are the settings of the synthetic example; replace them with the values for your stock. `x` is a plain list, so `saveRDS()` keeps it for later sessions and `readRDS()` brings it back. Starting values and a `map` for each model can be added later as `fit_config`; without them the models use their default starting values and fix the parameters listed in [Fitting controls](fitting-controls.html).
+The numbers above are the settings of the synthetic example; replace them with the values for your stock. `x` is a plain list, so `saveRDS()` keeps it for later sessions and `readRDS()` brings it back. Starting values and a `map` for each model can be added later as `fit_config`; without them the models use their default starting values and fix the parameters listed in [Choose the fitting settings](fitting-controls.html).
 
 <h3 id="mortality-catchability">Natural mortality and survey catchability in other forms</h3>
 
@@ -138,7 +138,7 @@ check_alscl_data(x_dome, "acl")$valid
 
 `survey_q` replaces `sel_L50` and `sel_L95`. It is a vector with one positive value per length bin, or a matrix with one row per length bin and one column per time step when catchability changed over time, for example after a change of survey gear. `survey_catchability()` computes a logistic curve or a dome-shaped curve with a maximum of 1. For the dome, `L50_desc` and `L95_desc` are the lengths at which the descending part is at 0.5 and 0.95, and `minimum` is the value that it approaches for the largest fish. `survey_q_age` is a multiplier by age class, with one positive value per age class, for example the relative catchability at age that an age-based assessment estimated for the same survey. Supplying `survey_q` together with `sel_L50` or `sel_L95` is an error. `check_alscl_data()` should return `TRUE` for the new bundle.
 
-These inputs are assumptions, and the fit cannot check them. The survey index informs the total mortality rate and not its split into fishing and natural mortality, and a catchability that declines with length or age is fitted as higher mortality when it is not supplied ([Model principles](model-theory.html#survey)). Take M by age and time step from independent estimates, for example a multispecies model, and the shape of catchability from studies of the survey gear or from age data. Do not choose them by the objective of the fit. Record the source of each input and report how the results change with it ([Judge whether a fit can be used](diagnostics.html#sensitivity)).
+These inputs are assumptions, and the fit cannot check them. The survey index informs the total mortality rate and not its split into fishing and natural mortality, and a catchability that declines with length or age is fitted as higher mortality when it is not supplied ([Model principles](model-theory.html#survey)). Take M by age and time step from independent estimates, for example a multispecies model, and the shape of catchability from studies of the survey gear or from age readings. Do not choose them by the objective of the fit. Record the source of each input and report how the results change with it ([Judge whether a fit can be used](diagnostics.html#sensitivity)).
 
 <h2 id="check">5. Check the bundle before fitting</h2>
 
@@ -165,6 +165,6 @@ Scripts that call `validate_survey_tables()` or `fit_survey_tables()` from `scri
 | What you want to do | Read |
 |---|---|
 | Fit the bundle and judge the result | [Understand your first fit](first-model.html) |
-| Decide which parameters to fix or estimate, choose the F structure | [Fitting controls](fitting-controls.html) |
+| Decide which parameters to fix or estimate, choose the F structure | [Choose the fitting settings](fitting-controls.html) |
 | Follow a complete own-data example from CSV to saved results | [How do I fit my own survey data?](case-fit-survey.html) |
 | Check the time grid of a quarterly survey | [Annual and quarterly time steps](case-studies.html) |

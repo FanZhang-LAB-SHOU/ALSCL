@@ -62,21 +62,21 @@ library(patchwork)
 
 '''
 chapters=[
-('01-Start','安装与第一次拟合 · Install and run a first fit',no_title(sections['start'])),
+('01-Start','安装 ALSCL 并完成第一次拟合 · Install ALSCL and run a first fit',no_title(sections['start'])),
 ('02-Theory','模型原理 · Model principles',no_title(sections['theory'])),
 ('03-Data-and-Excel','准备调查数据 · Prepare your survey data',no_title(sections['excel'])),
 ('04-Built-in-YTF','理解第一次拟合 · Understand your first fit',no_title(sections['builtin'])),
-('05-Simulation','模拟与批量实验 · Simulation',no_title(sections['simulation'])),
+('05-Simulation','模拟调查数据 · Simulate survey data',no_title(sections['simulation'])),
 ('06-Fitting','选择拟合设置 · Choose the fitting settings',no_title(sections['fitting'])),
 ('07-Diagnostics','判断拟合是否可用 · Judge whether a fit can be used',no_title(sections['diagnostics'])),
 ('08-Population-Plots','调查与种群图 · Survey and population plots',gallery_chapter('08-Population-Plots')),
 ('09-Growth-and-Mortality','生长、死亡与残差图 · Growth, mortality and residuals',gallery_chapter('09-Growth-and-Mortality')),
 ('10-Model-Comparisons','模型比较 · Model comparisons',gallery_chapter('10-Model-Comparisons')),
-('11-Retrospectives','回溯分析 · Retrospectives',no_title(sections['retrospective'])),
-('12-Case-Studies','年度与季度案例 · Annual and quarterly cases',no_title(read('CASE_STUDIES.md'))),
+('11-Retrospectives','运行回溯分析 · Run a retrospective analysis',no_title(sections['retrospective'])),
+('12-Case-Studies','年度与季度时间步 · Annual and quarterly time steps',no_title(read('CASE_STUDIES.md'))),
 ('13-Colors-and-Export','配色与导出 · Colors and export',no_title(read('PLOT_STYLE.md'))),
 ('14-Function-Reference','全部函数与参数 · Complete function reference',no_title(read('FUNCTION_REFERENCE.md'))),
-('15-Reproducibility','复现与故障处理 · Reproducibility and troubleshooting',no_title(read('ADVANCED_WORKFLOWS.md'))),
+('15-Reproducibility','复现结果与排除故障 · Reproduce results and fix problems',no_title(read('ADVANCED_WORKFLOWS.md'))),
 ('16-Assessment-Workflows','评估工作流 · Assessment workflows',no_title(read('ASSESSMENT_WORKFLOWS.md'))),
 ('17-Model-Validation','模型模拟与预测验证 · Model simulation and prediction checks',no_title(read('MODEL_VALIDATION.md'))),
 ('18-Worked-Cases','应用案例 · Worked cases',no_title(read('CASES.md')))]
@@ -115,6 +115,13 @@ for i,(slug,title,body) in enumerate(chapters):
  content=f'# {i+1:02d} {title}\n\n{generated(edit_source[slug])}\n\n{navigation}\n\n**ALSCL {version} · 简体中文 / English**\n\n'+body+'\n\n---\n\n'+navigation+'\n'
  write_output(out/(slug+'.md'),content)
 contents='\n'.join(f'| {i+1:02d} | [{title}]({base}/wiki/{slug}) |' for i,(slug,title,_) in enumerate(chapters))
+# The Wiki Home repeats the two references of the Citation section of README.md.
+readme=(root/'README.md').read_text(encoding='utf-8')
+references=[re.search('^'+re.escape(start)+'.*$',readme,re.M) for start in ('Zhang, F. and Cadigan, N. G. (2022).','Lin, H., Zhang, F. and Dong, S. (')]
+if not all(references):
+ sys.exit('README.md: the Citation section must give the reference of the model paper (Zhang, F. and Cadigan, N. G. (2022). ...) '
+  'and that of the package (Lin, H., Zhang, F. and Dong, S. (year). ...), each on one line.')
+model_reference,package_reference=(m[0] for m in references)
 home=f'''# ALSCL 完整使用手册 · Complete user manual
 
 <img src="{base}/blob/main/ALSCLlogo.png?raw=true" alt="ALSCL logo" align="right" height="140" />
@@ -160,13 +167,21 @@ Use these task-based entry points without reading every chapter in numerical ord
 **董思宋 · Sisong Dong**
 
 - [GitHub · dongworks97](https://github.com/dongworks97)
-- [南极磷虾评估论文 · Antarctic krill assessment (Dong, Zhang & Zhu, 2025)](https://doi.org/10.3354/meps14923)
+- [南极磷虾评估论文 · Antarctic krill assessment (Dong, Zhang and Zhu, 2025)](https://doi.org/10.3354/meps14923)
 
-理论来源 / Reference: Zhang & Cadigan (2022), *Fish and Fisheries* 23,1121–1135. [Paper and Appendix S1](https://doi.org/10.1111/faf.12673).
+## 引用 · Citation
+
+请同时引用模型论文和软件包。`citation("ALSCL")` 会给出这两条文献。
+
+Cite the model paper and the package. `citation("ALSCL")` prints both references.
+
+{model_reference}
+
+{package_reference}
 '''
 write_output(out/'Home.md',home.replace('\n\n','\n\n'+generated('scripts/build_wiki.py')+'\n\n',1))
 write_output(out/'_Sidebar.md','**ALSCL · 使用手册 / Manual**\n\n'+f'[首页与目录 · Home]({base}/wiki)\n\n'+'\n'.join(f'- [{i+1:02d} {title}]({base}/wiki/{slug})' for i,(slug,title,_) in enumerate(chapters))+f'\n\n[代码与数据 · Code and data]({base}/tree/main)\n')
-write_output(out/'_Footer.md',f'[目录 · Contents]({base}/wiki) · [代码 · Code]({base}/tree/main) · [问题反馈 · Issues]({base}/issues)\n\nALSCL {version} · 简体中文 / English · [Zhang & Cadigan (2022)](https://doi.org/10.1111/faf.12673)\n')
+write_output(out/'_Footer.md',f'[目录 · Contents]({base}/wiki) · [代码 · Code]({base}/tree/main) · [问题反馈 · Issues]({base}/issues)\n\nALSCL {version} · 简体中文 / English · [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673)\n')
 book=[home.split('## 目录 · Contents')[0].replace('\n\n','\n\n'+generated('the sources named at the top of each docs/wiki chapter')+'\n\n',1), '## 全书目录 · Book contents','']
 book+= [f'- [{i+1:02d} {title}](#chapter-{i+1:02d})' for i,(_,title,_) in enumerate(chapters)]
 for i,(slug,title,body) in enumerate(chapters):

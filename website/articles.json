@@ -2,8 +2,8 @@
   {
     "slug": "getting-started",
     "title": {
-      "en": "Install and run a first fit",
-      "zh": "安装并完成第一次拟合"
+      "en": "Install ALSCL and run a first fit",
+      "zh": "安装 ALSCL 并完成第一次拟合"
     },
     "source": "docs/wiki/01-Start.md",
     "description": {
@@ -140,7 +140,7 @@
     "source": "docs/wiki/08-Population-Plots.md",
     "description": {
       "en": "Plot survey numbers, abundance, biomass, spawning stock biomass, recruitment and catch with the population plotting functions.",
-      "zh": "使用种群绘图函数展示调查数量、丰度、生物量、产卵生物量、补充量与渔获量。"
+      "zh": "使用种群绘图函数展示调查尾数、丰度、生物量、产卵生物量、补充量与渔获量。"
     }
   },
   {

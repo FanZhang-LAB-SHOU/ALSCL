@@ -19,11 +19,11 @@ writeLines(capture.output(sessionInfo()), "sessionInfo.txt")
 | Tables, settings, starting values, bounds, `map`, `nstarts` and the other arguments of the call | `recipe$args` |
 | ALSCL, TMB and R versions | `recipe$versions` |
 | MD5 hashes of the model source, Git revision when known, platform, BLAS, LAPACK, Matrix and RcppEigen | `recipe$implementation` |
-| Speed settings, `framework` and `sd_cores` | `recipe$settings` |
+| The speed settings `framework` and `sd_cores` | `recipe$settings` |
 
 `sessionInfo()` adds the operating system, the BLAS and LAPACK libraries and the loaded packages; keep its output next to the saved file. A fitted-model simulation also depends on its seed, which `simulate_fit()` records in `metadata$seed`.
 
-`save_assessment()` stops when the file exists (set `overwrite = TRUE`), when its folder is missing, or when a fit has no recipe; then pass the bundle as `x` and the recipe is rebuilt from it.
+`save_assessment()` stops when the file exists (set `overwrite = TRUE`), when its folder is missing, or when a fit has no recipe; then pass the bundle as `x` and the recipe is rebuilt from it. It also stops when given a result that is not one fit, such as that of `retro_model()` or `hindcast_model()`; save such a result with `saveRDS()` and read it with `readRDS()`.
 
 <h2 id="reproduce">2. Reproduce a fit later</h2>
 
@@ -39,7 +39,7 @@ all.equal(refit$report$SSB, saved$report$SSB)
 
 Compare refitted estimates explicitly. `all.equal()` checks agreement within a numerical tolerance; TRUE does not establish bitwise identity. `identical()` provides an exact object comparison, including attributes. Matching package versions helps reproducibility, but source revisions, compiler and numerical libraries, fitting settings and numerical sensitivity can also matter. If differences affect a conclusion, compare those records, objectives, gradients and alternative starts before interpreting the change.
 
-`refit_model()` warns when the ALSCL, TMB, Matrix or RcppEigen version or the model source differs from the recipe; use `saved$recipe$versions` together with the implementation and session records to reconstruct the original environment. `A complete fit recipe is required` means the fit has no recipe; save it again with `x` as in step 1.
+`refit_model()` compares the MD5 hashes of the model source, the Git revision of the source and the versions of ALSCL, TMB, Matrix and RcppEigen with the recipe before fitting, and warns on a difference. The revision is known for a package installed with `remotes::install_github()` or loaded from a Git checkout; for a package loaded from its source folder, as with `pkgload::load_all()`, the MD5 hashes of the R source files are compared as well. An item missing from the recipe or from the current installation is skipped, and the R version, the platform and the BLAS and LAPACK libraries are recorded but not compared. Use `saved$recipe$versions` together with the implementation and session records to reconstruct the original environment. `A complete fit recipe is required` means the fit has no recipe; save it again with `x` as in step 1.
 
 <h2 id="parallel">3. Run fits in parallel</h2>
 
@@ -69,7 +69,7 @@ In a benchmark on 7 October 2026 (Apple M2 Pro, R 4.6.0, TMB 1.9.21), both model
 | ACL | 1 | 4.23 | 4.18-4.44 | 1.00x |
 | ACL | 2 | 3.50 | 3.27-3.90 | 1.21x |
 | ACL | 4 | 3.08 | 2.93-3.14 | 1.38x |
-| ALSCL | 1 | 71.4 | 71.3-72.4 | 1.00x |
+| ALSCL | 1 | 71.4 | 71.3-72.3 | 1.00x |
 | ALSCL | 2 | 45.0 | 44.6-51.0 | 1.59x |
 | ALSCL | 4 | 33.2 | 31.2-34.0 | 2.15x |
 
@@ -106,14 +106,15 @@ Error messages are quoted as the package prints them.
 | `YTF$data.CatL` is `NULL` | `YTF` holds parameters, not tables | Use `YTF_example` |
 | Year labels read as `X2000`, or `must match data.CatL length labels and time columns` | `read.csv()` adds `X`; the tables differ | Read all tables with `check.names = FALSE` |
 | `Length intervals must have positive widths and be contiguous` | Bin labels overlap or leave gaps | Correct the labels or supply `len_mid` and `len_border` |
-| `Time columns must have increasing numeric labels` or `Time column spacing must equal growth_step` | A missing time step or a wrong `growth_step` | Keep the step as an NA column and set `growth_step` |
+| `The time labels in the header row of data.CatL must be increasing numbers` (from `read_survey_csv()`, `read_survey_excel()`, `prepare_alscl_data()`, `check_alscl_data()`, `inspect_parameters()`, `run_acl()`, `run_alscl()`, `retro_model()`, `hindcast_model()`, `fit_scenarios()`, `plot_compare_residuals()`, `plot_compare_CatL()` and `plot_compare_metrics()`) | A time label is not a number, such as `2000Q1`, the labels do not increase, or the table has no column names; the end of the message says which. When `data.wgt` or `data.mat` is a data frame without column names, `prepare_alscl_data()` names that table instead | Write the labels as increasing numbers, for example 2000, 2000.25, 2000.5 and 2000.75 for quarters |
+| `Time column spacing must equal growth_step` | A missing time step, a wrong `growth_step`, or monthly labels with fewer than three decimals | Keep the step as an NA column, set `growth_step`, and write monthly labels with three or more decimals, for example 2000.083 |
 | Zeros in the survey table | Zeros count as missing (`zero_action = "missing"`) | Decide whether a zero is real before fitting |
 | Blank cells in the weight or maturity table | Both tables must be complete | Fill them and record the source |
 | Convergence code not 0, large gradient or Hessian not positive definite | The optimizer stopped early or a parameter is not informed | See [Understand your first fit](first-model.html#checks) |
-| `numerical_ok` is `FALSE` and the issues name a parameter at its limit in practice | A variance is estimated at zero, a correlation is at the end of its range, or the ALSCL `t0` equals `t0_lower` | Follow `diagnostics$advice`; see [Judge whether a fit can be used](diagnostics.html#limits) |
+| `numerical_ok` is `FALSE` and `issues` names a parameter at its limit in practice | A variance is estimated at zero, a correlation is at the end of its range, or the ALSCL `t0` equals `t0_lower` | Follow `diagnostics$advice`; see [Judge whether a fit can be used](diagnostics.html#limits) |
 | `survey_q replaces the logistic survey catchability curve, so it cannot be combined with sel_L50 or sel_L95` | The bundle or the saved fit holds `sel_L50` and `sel_L95` | Add `sel_L50 = NULL, sel_L95 = NULL` to the call |
 | `M is a numeric vector, which is read as the natural mortality rate by length` from `run_acl()` | A vector is M by length, which only ALSCL accepts | For M by age, supply a matrix with one column, `matrix(M_at_age, ncol = 1)` |
-| `The fitted natural mortality rate varies over time, and no value is carried forward` from `project_model()` | The fit used M by age and time step | Supply `M` for the future time steps |
+| `The fitted natural mortality rate varies over time, and no value is carried forward` from `project_model()` | The fitted M by age differs between time steps | Supply `M` for the future time steps |
 | Quarterly F looks small | Every output gives F per time step | Report F per time step |
 | `plot_fishing_mortality(a, type = "length")` warns on an ACL fit | ACL has no F by length; `"length"` means `"age"` | Use `type = "age"` or fit ALSCL |
 | `plot_VB()` draws a line without an interval | The growth parameters are fixed | Expected; release them with `map` |
@@ -124,8 +125,9 @@ Error messages are quoted as the package prints them.
 | `Socket worker loaded a different ALSCL installation` | A worker found another copy in a different library | Keep one installation, or use `ncores = 1` |
 | Socket workers fail on Windows or in RStudio, or `Parallel standard errors failed` | The new R processes could not start | Use `ncores = 1` or `alscl_speed(sd_cores = 1)` |
 | `rho_text$Rho` is `NA` after a retrospective analysis | A fit failed the numerical checks | Read `fit_diagnostics` and `rho_by_peel`, fix that fit |
-| `The current implementation differs from the saved assessment` | Package, TMB or model source changed since the save | Expect last-digit differences, or install the recorded versions |
+| `The current implementation differs from the saved assessment` | The model or R source, the Git revision of the source, or the ALSCL, TMB, Matrix or RcppEigen version changed since the save; the message lists which | Expect last-digit differences, or install the recorded versions |
 | `A complete fit recipe is required` | The fit has no recipe | Refit, or save with `x = x` |
+| `fit is the result of a retrospective analysis (...), not one fit` | A function that takes one fit, such as `save_assessment()`, was given the result of `retro_model()`; the message names other results, such as that of `hindcast_model()`, in the same way | Pass one fit; save such a result with `saveRDS()` and read it with `readRDS()` |
 
 <h2 id="next">What next</h2>
 
@@ -133,6 +135,6 @@ Error messages are quoted as the package prints them.
 |---|---|
 | Test the sensitivity of the estimates to the fixed values | [Judge whether a fit can be used](diagnostics.html#sensitivity) |
 | Choose the speed settings and check what your session does | [Speed settings](speed.html) |
-| Run a retrospective analysis and read Mohn's rho | [Retrospectives](retrospectives.html) |
-| Simulate from the fit or test predictions of withheld time steps | [Model validation](case-model-validation.html) |
+| Run a retrospective analysis and read Mohn's rho | [Run a retrospective analysis](retrospectives.html) |
+| Simulate from the fit or test predictions of withheld time steps | [Can the fitted model reproduce observations and predict withheld time steps?](case-model-validation.html) |
 | Compare scenarios, profile a parameter, project forward | [Assessment workflows](assessment-workflows.html) |

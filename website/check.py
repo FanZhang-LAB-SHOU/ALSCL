@@ -32,10 +32,9 @@ for command in [
         if output:
             print(output)
 version=re.search(r'^Version: (.+)$',(ROOT/'DESCRIPTION').read_text(encoding='utf-8'),re.M)[1].strip()
-# Between releases main carries a development version: a fourth component of
-# 9000 or more after the last release, for example 2.4.3.9000 after 2.4.3.
-# The site and manuals describe that version; 'Latest release' and the first
-# numbered NEWS entry name the release.
+# main carries the latest release; a development version (fourth component
+# 9000 or more, for example 2.5.4.9000) is also accepted, and then 'Latest
+# release' and the first numbered NEWS entry name the release.
 components=re.split(r'[.-]',version)
 development=len(components)>3 and components[3].isdigit() and int(components[3])>=9000
 release='.'.join(components[:3]) if development else version
@@ -198,6 +197,23 @@ quoted=[('docs/FUNCTION_REFERENCE.md',reference,[f'对应 ALSCL {version}，覆�
 for name,text,needles in quoted:
     for needle in needles:
         if needle not in text:errors.append(f'{name}: expected {needle.strip()!r}')
+# A release updates the package citation ("R package version X.Y.Z", in the
+# reference and in the BibTeX entry) and the install line of a specific
+# release ("ALSCL@vX.Y.Z" or ref = "vX.Y.Z"), if there is one, in both
+# READMEs. Like "Latest release", they name the release, also when
+# DESCRIPTION has a development version. The whole tag is read, with a suffix
+# such as "-rc1"; it ends in an ASCII letter or digit, so that a full stop,
+# comma, backtick, bracket or Chinese text after it is not taken.
+described=version if version==release else f'{version}, a development version of {release}'
+for name in ('README.md','README.zh-CN.md'):
+    text=(ROOT/name).read_text(encoding='utf-8')
+    cited=re.findall(r'R package version (\d+(?:\.\d+)+)',text)
+    if not cited:errors.append(f'{name}: expected the package citation with "R package version {release}"')
+    for found in sorted(set(cited)-{release}):
+        errors.append(f'{name}: the package citation gives "R package version {found}"; DESCRIPTION has {described}')
+    tags=re.findall(r'/ALSCL@v?(\d(?:[\w.\-]*\w)?)',text,re.A)+re.findall(r'''\bref\s*=\s*["']v?(\d(?:[\w.\-]*\w)?)["']''',text,re.A)
+    for found in sorted(set(tags)-{release}):
+        errors.append(f'{name}: the install line of a specific release names {found}; DESCRIPTION has {described}')
 for name,level in [('NEWS.md','#'),('website/content/en/news.md','##'),('website/content/zh/news.md','##')]:
     text=(ROOT/name).read_text(encoding='utf-8')
     numbered=list(re.finditer(rf'^{level} ALSCL (\d\S*)',text,re.M))

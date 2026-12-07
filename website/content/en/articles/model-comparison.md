@@ -1,14 +1,13 @@
 # Model comparisons
 
-On this page you compare two fits of the same survey data in figures of the population series, fishing mortality, residuals, growth, survey fits, fit statistics and survey catchability. You need the input bundle `x` and the fits `a` and `b` of [Understand your first fit](first-model.html). The block below loads ggplot2 and patchwork, which some sections use, and names the survey table `dat`.
+On this page you compare two fits of the same survey data in figures of the population series, fishing mortality, residuals, growth, survey fits, fit statistics and survey catchability. You need the input bundle `x` and the fits `a` and `b` of [Understand your first fit](first-model.html). The block below loads ggplot2, which the last section uses, and names the survey table `dat`.
 
 ```r
 library(ggplot2)
-library(patchwork)
 dat <- x$data.CatL
 ```
 
-A panel or model group containing only one estimate is shown as a point. With `se = TRUE`, an error bar shows the 95% interval (lognormal by default; see the `interval` argument) because a one-point ribbon has no visible width. This applies to population and fishing-mortality plots and to each model separately in `plot_compare_ts()`. Point size follows `point_size`; a single-model point takes the color of the line of its plot and its error bar the color of the interval. Grid lines follow the `grid` setting of `acl_theme_set()`.
+A panel or model group containing only one estimate is shown as a point. With `se = TRUE`, an error bar shows the 95% interval (lognormal by default; see the `interval` argument) because a one-point ribbon has no visible width. This applies to population and fishing-mortality plots and to each model separately in `plot_compare_ts()`. Point size follows the global `point_size` setting of `acl_theme_set()` (default 2.5); in `plot_compare_ts()` it follows the global `compare_point_size` setting, or `point_size` when that is `NULL`. A single-model point takes the color of the line of its plot and its error bar the color of the interval. Grid lines follow the `grid` setting of `acl_theme_set()`.
 
 ## Population time series comparison
 
@@ -19,7 +18,7 @@ plot_compare_ts(a, b, se = TRUE)
 
 [![Population time series comparison](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_ts.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_ts.png?raw=true)
 
-Time series of spawning stock biomass (SSB), recruitment, total biomass, total abundance and catch in numbers from two fits, one panel per quantity with its own vertical scale. ACL is the dark blue solid line and ALSCL the orange dashed line (`compare_colors`, `compare_linetypes`), and `se = TRUE` adds each fit's 95% band. In the catch panel the last time step, 2019, is a prediction that no survey observation informs, so the segment into it is dotted and its points are open, as the caption says. Use it to see where the two models disagree; the ACL and ALSCL series separate after 2014 in total biomass and SSB here, and the free vertical scales make amplitudes comparable within a panel but not across panels.
+Time series of spawning stock biomass (SSB), recruitment, total biomass, total abundance and catch in numbers from two fits, one panel per quantity with its own vertical scale. ACL is the dark blue solid line and ALSCL the orange dashed line (`compare_colors`, `compare_linetypes`), and `se = TRUE` adds each fit's 95% band. In the catch panel the last time step, 2019, is a prediction that no survey observation informs, so the segment into it is dotted and its points are open, as the caption says. Use it to see where the two models disagree. Here the ACL and ALSCL series of total biomass and SSB separate after 2014, and ALSCL SSB is 11% to 16% below ACL SSB from 2015 on; it is also 12% to 16% above ACL SSB in 2000 and in 2010-2011. The free vertical scales make amplitudes comparable within a panel but not across panels.
 
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_compare_ts)
 
@@ -45,7 +44,7 @@ plot_compare_residuals(a, b, dat)
 
 [![Combined residual diagnostics](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_residuals.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_residuals.png?raw=true)
 
-Four panels show the in-sample log residuals of both fits: the distribution of log residuals as a histogram, a normal quantile-quantile plot, the mean log residual by time step with error bars of one standard deviation on each side, and the absolute log residual by length bin as box plots. ACL is dark blue and ALSCL orange. A wider histogram indicates greater dispersion; in the quantile-quantile plot, read curvature and asymmetry of the points as signs of skewness or heavy tails, not the slope, because the residuals are conditional on the fitted process deviations, and in 47 refits to data simulated from fits of ACL and ALSCL to `YTF_example` the standard deviation of the standardized conditional residuals was below 1 in every case (0.94 to 0.98). Higher absolute log residuals identify poorly fitted bins, including bins 16 and 50 for ALSCL here. The error bars describe residual spread, not confidence intervals for the mean.
+Four panels show the in-sample log residuals of both fits: the distribution of log residuals as a histogram, a normal quantile-quantile plot, the mean log residual by time step with error bars of one standard deviation on each side, and the absolute log residual by length bin as box plots. ACL is dark blue and ALSCL orange. A wider histogram indicates greater dispersion; in the quantile-quantile plot, read curvature and asymmetry of the points as signs of skewness or heavy tails, not the slope, because the residuals are conditional on the fitted process deviations. In 48 refits to data simulated from fits of ACL and ALSCL to `YTF_example`, 47 passed the numerical checks, and in each of these 47 the standard deviation of the standardized conditional residuals was below 1 (0.94 to 0.98; [residual-sd-refits.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/residual-sd-refits.csv)). Higher absolute log residuals identify poorly fitted bins, including the 16 cm and 50 cm bins for ALSCL here. The error bars describe residual spread, not confidence intervals for the mean.
 
 A wholly unobserved time step breaks the mean-residual line. Isolated observed time steps remain visible as points. An error bar is drawn only when the time step contains at least two observed length bins; a single observation still contributes its residual point.
 
@@ -55,28 +54,25 @@ The mean-residual panel retains the full fitted time range, including unobserved
 
 ## Mean length at age of both models
 
-Reference data and layout helper
+The first block simulates the age readings of the reference curve, and the second draws the figure.
 
 ```r
 # Simulated age readings, not observations from the paper
 set.seed(42)
 ref <- data.frame(Age = rep(1:15, each = 5))
 ref$Length <- VB_func(60, .2, 1/60, ref$Age) + rnorm(nrow(ref), 0, 2)
-growth_display <- function(p) {
-  p[[2]] <- p[[2]] + scale_x_continuous(breaks=c(1,5,10,15))
-  p
-}
 ```
 
 ```r
 # Draw this figure
-growth_display(plot_compare_growth(a, b, age_range = c(1, 15), ref_data = ref, ref_name = "Simulated age readings",
-    nls_start = list(Linf = 60, k = 0.2, t0 = 1/60)))
+plot_compare_growth(a, b, age_range = c(1, 15), ref_data = ref,
+  ref_name = "Simulated age readings",
+  nls_start = list(Linf = 60, k = 0.2, t0 = 1/60))
 ```
 
 [![Mean length at age of both models](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_growth.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_growth.png?raw=true)
 
-The left panel shows the mean length at age of both fits on the same basis, averaged over the time steps (ACL dark blue solid, from its age-length key; ALSCL orange dashed, from its fitted numbers by length bin and age class), with the dark grey dotted reference curve that `nls()` fits to `ref_data` and the grey points of that data. The subtitle states the basis and the time steps, and gives `Linf` and `k` of the reference curve. The right panel shows the probability of length given age of both fits as heat maps on the same basis, with the fitted ages on the horizontal axis and the length-bin midpoints on the vertical axis; for ALSCL the probability is the proportion of each age class in each length bin from the fitted numbers. In both panels the oldest age, a plus group, is marked 15+. The left panel does not draw curves from the growth parameters of the fits. In ACL, `Linf`, `k` and `t0` are the parameters of a curve of mean length at age; in ALSCL they set the growth increment at length and the mean length of recruits, so the parameters of the two models have different meanings. `compare_models(a, b, dat)$length_at_age` holds the same values as a table. The lines of the two fits level off near 50 cm because the last length bin, which holds all fish above 49 cm, is represented by its midpoint. The reference lengths are not assigned to length bins, so the reference curve continues to rise.
+The left panel shows the mean length at age of both fits on the same basis, averaged over the time steps (ACL dark blue solid, from its age-length probability matrix; ALSCL orange dashed, from its fitted numbers at length and age), with the dark grey dot-dash reference curve that `nls()` fits to `ref_data` and the grey points of that data. The subtitle states the basis and the time steps, and gives `Linf` and `k` of the reference curve. The right panel shows the probability of length given age of both fits as heat maps on the same basis, with the fitted ages on the horizontal axis and the length-bin midpoints on the vertical axis; for ALSCL the probability is the proportion of each age class in each length bin from the fitted numbers. In both panels the oldest age, a plus group, is marked 15+. The left panel does not draw curves from the growth parameters of the fits. In ACL, `Linf`, `k` and `t0` are the parameters of a curve of mean length at age; in ALSCL they set the growth increment at length and the mean length of recruits, so the parameters of the two models have different meanings. The figure uses the default `basis = "population"`. `compare_models(a, b, dat)$length_at_age` gives mean length at age as a table on the survey basis (column `Basis`), with the numbers at length multiplied by the survey catchability at length, so its values are those of `plot_compare_growth(a, b, basis = "survey")`. The lines of the two fits level off near 50 cm because the last length bin, which holds all fish above 49 cm, is represented by its midpoint. The reference lengths are not assigned to length bins, so the reference curve continues to rise.
 
 `observed` adds mean length at age from age readings as points, with an optional standard deviation or interval, for example `plot_compare_growth(a, b, observed = readings, basis = "survey")` with the `readings` of [Growth, mortality and residuals](growth-mortality.html). Use `basis = "survey"` for readings of fish caught in the survey. Omit `age_range` to draw all age classes of both fits; an explicit range must contain two finite increasing ages and selects the age classes within it. `years` selects the time steps of the mean.
 
@@ -180,6 +176,8 @@ series$Quantity <- factor(quantity_names[series$Quantity], levels = quantity_nam
 series$Model <- factor(series$Model, levels = c("ACL", "ALSCL", "Simulated value"))
 ggplot(series, aes(Year, Value, color = Model, linetype = Model)) + geom_line() +
   expand_limits(y = 0) +
+  # label the first and the last year, as the package plots do
+  scale_x_continuous(breaks = c(seq(2000, 2016, by = 2), 2019)) +
   scale_color_manual(values = c(setNames(acl_theme("compare_colors"), c("ACL", "ALSCL")),
                                 "Simulated value" = "black")) +
   scale_linetype_manual(values = c(ACL = "solid", ALSCL = "solid",

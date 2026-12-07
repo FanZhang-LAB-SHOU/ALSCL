@@ -1,6 +1,6 @@
 # Install ALSCL and run a first fit
 
-On this page you install the package, confirm that it loads, fit one model to the bundled example, check the fit and plot one estimate. You need R 4.1 or later and an internet connection; the example data are included. Allow about fifteen minutes, including the one-time compilation in step 4.
+On this page you install the package, confirm that it loads, fit one model to the bundled example, check the fit and plot one estimate. You need R 4.1 or later and an internet connection; the example data are included. Allow about fifteen minutes; most of the time goes into installing the compiler and the packages.
 
 | Step | What you will have afterwards |
 |---|---|
@@ -11,7 +11,7 @@ On this page you install the package, confirm that it loads, fit one model to th
 
 <h2 id="compiler">1. Install the compiler</h2>
 
-The two models are written in C++ for Template Model Builder (TMB). The first fit compiles them on your computer; later fits reuse the compiled files. Install the compiler for your system before the first fit.
+The two models are written in C++ for Template Model Builder (TMB). The first fit of each model in an R session compiles that model on your computer, and later fits of the session reuse the compiled files ([Reproduce results and fix problems](reproducibility.html#compile) shows how to keep them between sessions). Install the compiler for your system before the first fit.
 
 | System | What to install |
 |---|---|
@@ -68,7 +68,7 @@ Start every session with `library(ALSCL)`. `YTF_example` is a simulated teaching
 
 You should see version 2.5.4 or later, and `23 obs. of 21 variables` for each table, that is 23 length bins and 21 columns, the first for the length-bin labels and one for each year from 2000 to 2019. Nothing is compiled yet; this step only confirms that the installation works.
 
-If loading the package gives a warning that TMB was built with another Matrix ABI version, the TMB binary does not match the installed Matrix package, and every fit can then fail with `All optimization starts failed` and `NA/NaN`. Run `install.packages(c("Matrix", "TMB"))` and restart R. If the warning remains, compile TMB with `install.packages("TMB", type = "source")` (on macOS this needs the GNU Fortran compiler named in step 2), restart R and load the package again.
+If loading the package gives a warning that TMB was built with another Matrix ABI version, the TMB binary does not match the installed Matrix package, and every fit can then fail with an error that begins `All optimization starts failed` and reports that the objective function was NA or NaN. Run `install.packages(c("Matrix", "TMB"))` and restart R. If the warning remains, compile TMB with `install.packages("TMB", type = "source")` (on macOS this needs the GNU Fortran compiler named in step 2), restart R and load the package again.
 
 <h2 id="first-fit">4. Fit the example</h2>
 
@@ -79,9 +79,9 @@ diagnose_model(x$data.CatL, a)
 plot_SSB(a, se = TRUE)
 ```
 
-`x` is the input bundle, a list that holds the three tables and the settings. `run_acl()` fits the age-structured model, ACL, to the three tables with the biological settings and starting values stored in `x`. The first call compiles the model, which takes one to three minutes and prints the commands of the compiler; the fit itself takes about ten seconds. `silent = TRUE` hides the progress messages of the fit.
+`x` is the input bundle, a list that holds the three tables and the settings. `run_acl()` fits the age-structured model, ACL, to the three tables with the biological settings and starting values stored in `x`. The first call compiles the model and prints the commands of the compiler. Compiling took about 15 s and the fit itself about 7 s on an Apple M2 Pro with R 4.6.0; slower computers take longer. `silent = TRUE` hides the progress messages of the fit but not the commands of the compiler.
 
-`diagnose_model()` prints the numerical checks and then a table of the fit statistics and the checks, with a short explanation of the statistics under it. For this fit the checks include `Optimizer convergence code: 0`, `Numerical checks: TRUE`, `Parameters at their limit in practice: 0` and `Plausibility notes: 0`. `Numerical checks: TRUE`, stored as `a$diagnostics$numerical_ok`, means that the gradient, Hessian, covariance and boundary criteria passed and that no parameter is at its limit in practice. The optimizer code and strong parameter correlations are reported separately, in `a$diagnostics$issues`. The fit statistics (errors of the fitted survey index, AIC and BIC) serve later to compare fits. When a check fails, [Understand your first fit](first-model.html#checks) says what to try.
+`diagnose_model()` prints the numerical checks and then a table of the fit statistics and the checks, with a short explanation of the statistics under it. For this fit the checks include `Optimizer convergence code: 0`, `Numerical checks: TRUE`, `Parameters at their limit in practice: 0` and `Plausibility notes: 0`. `Numerical checks: TRUE`, stored as `a$diagnostics$numerical_ok`, means that the gradient, Hessian, covariance and boundary criteria passed and that no parameter is at its limit in practice. The numerical checks do not use the optimizer code or strong parameter correlations. `a$diagnostics$issues` lists strong correlations; a nonzero optimizer code is listed there when the fit fails the checks, and given in `a$diagnostics$notes` with the message of `nlminb()` when the fit passes them. `diagnose_model()` prints this note at the end of its checks. The fit statistics (errors of the fitted survey index, AIC and BIC) serve later to compare fits. When a check fails, [Understand your first fit](first-model.html#checks) says what to try.
 
 `plot_SSB()` draws spawning stock biomass with its 95% interval. In this fit it falls to a low in 2010 and then rises until 2016.
 

@@ -45,13 +45,21 @@ observations <- data.frame(
   Index = as.vector(as.matrix(inputs$data.CatL[-1])))
 p_data <- ggplot(observations, aes(Year, Length, fill = log10(Index))) +
   geom_tile() +
+  # label the first and the last year and mark every year, as the package plots do
+  scale_x_continuous(breaks = c(seq(2000, 2016, by = 2), 2019), minor_breaks = years,
+                     guide = guide_axis(minor.ticks = TRUE),
+                     expand = expansion(mult = acl_theme("x_expand"))) +
   scale_fill_gradient(low = "white", high = acl_palette(role = "primary")) +
-  labs(x = "Year", y = "Length (cm)", fill = "Survey index (log10)") + theme_acl()
+  labs(x = "Year", y = "Length (cm)", fill = "Survey index (log10)",
+       title = "Simulated survey index of the flatfish case") +
+  theme_acl() +
+  # a wider color bar keeps its labels apart; the right margin is that of the package plots
+  theme(legend.key.width = unit(1.6, "cm"), plot.margin = margin(5.5, 13, 5.5, 5.5))
 p_data
-ggsave("my_full_simulation/survey.png", p_data, width = 10, height = 4, dpi = 300)
+acl_save_plot(p_data, "my_full_simulation/survey.png")
 ```
 
-The heatmap shows the log10 survey index by year and length bin, with `pa$len_mid` as the 23 bin midpoints.
+The heatmap shows the log10 survey index by year and length bin, with `pa$len_mid` as the 23 bin midpoints; `acl_save_plot()` saves it at 300 dpi in the size that `acl_figure_size()` recommends for its layout.
 
 ![Full flatfish simulation: simulated survey index by length and year](../assets/manual/figures/cases/flatfish_data.png)
 
@@ -108,22 +116,37 @@ estimates <- rbind(
     Value = c(a$report$B, a$report$SSB, a$report$Rec), Model = "ACL"),
   data.frame(Year = rep(years, 3), Quantity = truth$Quantity,
     Value = c(b$report$B, b$report$SSB, b$report$Rec), Model = "ALSCL"))
-p_truth <- ggplot(estimates, aes(Year, Value, color = Model)) + geom_line() +
-  scale_color_manual(values = acl_palette(2)) +
-  geom_line(data = truth, aes(Year, Truth, linetype = "Simulated value"),
-            inherit.aes = FALSE) +
-  scale_linetype_manual(values = 2, name = NULL) +
+# the simulated values join the two fits in one legend
+series <- rbind(estimates, data.frame(Year = truth$Year, Quantity = truth$Quantity,
+                                      Value = truth$Truth, Model = "Simulated value"))
+series$Model <- factor(series$Model, levels = c("ACL", "ALSCL", "Simulated value"))
+p_truth <- ggplot(series, aes(Year, Value, color = Model, linetype = Model)) +
+  geom_line() +
+  scale_color_manual(values = c(setNames(acl_theme("compare_colors"), c("ACL", "ALSCL")),
+                                "Simulated value" = "black")) +
+  scale_linetype_manual(values = c(ACL = "solid", ALSCL = "solid",
+                                   "Simulated value" = "dashed")) +
+  # label the first and the last year and mark every year, as the package plots do
+  scale_x_continuous(breaks = c(seq(2000, 2016, by = 2), 2019), minor_breaks = years,
+                     guide = guide_axis(minor.ticks = TRUE),
+                     expand = expansion(mult = acl_theme("x_expand"))) +
+  # y breaks from the range of each panel, as in the figure below
+  scale_y_continuous(breaks = scales::breaks_extended(n = 5)) +
+  expand_limits(y = 0) +
   facet_wrap(~ Quantity, scales = "free_y", ncol = 1) +
-  labs(y = "Estimate", color = NULL) + theme_acl()
+  labs(x = "Year", y = "Estimate", color = NULL, linetype = NULL,
+       title = "Estimated and simulated population of the flatfish case") +
+  theme_acl() +
+  # the right margin of the package plots leaves room for the last year label
+  theme(plot.margin = margin(5.5, 13, 5.5, 5.5))
 p_truth
-ggsave("my_full_simulation/truth_comparison.png", p_truth,
-       width = 10, height = 6, dpi = 300)
+acl_save_plot(p_truth, "my_full_simulation/truth_comparison.png")
 saveRDS(list(parameters = pa, truth = sm, inputs = inputs, checks = checks,
              ACL_report = a$report, ALSCL_report = b$report),
         "my_full_simulation/assessment_summary.rds")
 ```
 
-The simulator calls total biomass `TB` and the fitted report calls it `B`; the code lines them up by year and quantity and labels the panels as in the figure below.
+The simulator calls total biomass `TB` and the fitted report calls it `B`; the code lines them up by year and quantity and labels the panels as in the figure below. `series` holds the two fits and the simulated values, so one legend names all three lines, and `acl_save_plot()` saves the figure at 300 dpi in the size that `acl_figure_size()` recommends for its layout.
 
 ![Flatfish replicate 4: generating truth and conditional ACL/ALSCL estimates](../assets/manual/figures/cases/flatfish_truth.png)
 

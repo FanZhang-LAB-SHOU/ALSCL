@@ -18,7 +18,7 @@ summary(a)
 summary(b)
 ```
 
-The ACL fit `a` serves the scenarios and the profile, because an ACL refit takes less than ten seconds; the ALSCL fit `b` serves the projections. `summary()` prints the time steps, the F structure, the numerical checks (they should read `Numerical checks: passed`) and the estimated and the fixed scalar parameters on the natural scale. `YTF_example` fixes growth, the length CVs, two process standard deviations and the recruitment correlation at teaching values, with `M` = 0.20 per annual time step and the default `F_structure = "group_year"`; your own bundle needs supported biology ([Choose the fitting settings](fitting-controls.html)). If a check fails, repair the fit before any scenario ([Judge whether a fit can be used](diagnostics.html)).
+The ACL fit `a` serves the scenarios and the profile, because an ACL refit takes less than ten seconds; the ALSCL fit `b` serves the projections. `summary()` prints the time steps, the F structure, the numerical checks (they should read `Numerical checks: passed`), a `Note` for a fit that passes them although `nlminb()` stopped with a nonzero code, and the estimated and the fixed scalar parameters on the natural scale. `YTF_example` fixes growth, the length CVs, two process standard deviations, the recruitment correlation and the two F correlations at teaching values, with `M` = 0.20 per annual time step and the default `F_structure = "group_year"`; your own bundle needs supported biology ([Choose the fitting settings](fitting-controls.html)). If a check fails, repair the fit before any scenario ([Judge whether a fit can be used](diagnostics.html)).
 
 <h2 id="scenarios">2. Fit the sensitivity scenarios</h2>
 
@@ -32,17 +32,30 @@ scenarios <- fit_scenarios(x, list(
 scenarios$status
 head(scenarios$estimates)
 
+scenario_ids <- c("reference", "low_M", "shared_F")
 scenario_ssb <- subset(scenarios$estimates, quantity == "SSB")
-ggplot(scenario_ssb, aes(year, estimate, color = scenario)) +
-  geom_line() +
-  labs(x = "Year", y = "Spawning stock biomass (SSB)", color = "Scenario") +
-  scale_colour_manual(values = acl_palette(3), labels = c(reference = "Reference",
-    low_M = "Natural mortality rate 0.15 per year",
-    shared_F = "Fishing mortality by year only")) +
-  expand_limits(y = 0) + theme_acl(quantity = "stock")
+# draw the lines in the order of scenario_ids, the reference first
+scenario_ssb$scenario <- factor(scenario_ssb$scenario, levels = scenario_ids)
+p_scenarios <- ggplot(scenario_ssb, aes(year, estimate, color = scenario)) +
+  geom_line(linewidth = 0.8) +
+  # label the first and the last year and mark every year, as the package plots do
+  scale_x_continuous(breaks = c(seq(2000, 2016, by = 2), 2019), minor_breaks = 2000:2019,
+                     guide = guide_axis(minor.ticks = TRUE),
+                     expand = expansion(mult = acl_theme("x_expand"))) +
+  labs(x = "Year", y = "Spawning stock biomass (SSB)", color = "Scenario",
+       title = "ACL spawning stock biomass under three model settings") +
+  scale_colour_manual(values = setNames(acl_palette(3), scenario_ids), breaks = scenario_ids,
+    labels = c(reference = "Reference",
+      low_M = "Natural mortality rate 0.15 per year",
+      shared_F = "Fishing mortality by year only")) +
+  expand_limits(y = 0) + theme_acl(quantity = "stock") +
+  # the right margin of the package plots leaves room for the last year label
+  theme(plot.margin = margin(5.5, 13, 5.5, 5.5))
+p_scenarios
+acl_save_plot(p_scenarios, "scenario-SSB.png")
 ```
 
-`fit_scenarios()` refits the same three tables under named changes of the inputs the model takes as given. Each scenario is a list of arguments that replace the settings of `x`, an empty list is the reference, and a list such as `map` replaces the stored list completely. `low_M` lowers natural mortality from 0.20 to 0.15 per time step; `shared_F` sets `F_structure = "year"`, one F per time step shared by all ages (one per quarter for quarterly data), leaving the correlation across ages inactive. `ncores` runs scenarios on separate workers, each fit with one worker and the bundle's or the call's `nstarts` (one start when neither sets it); `F_summary = "mean"` averages F over the ages of each time step and `"apical"` takes the maximum. Read `scenarios$status` first. It has one row per scenario with time taken, warnings, errors and the numerical checks. A scenario that failed the checks stays in `scenarios$estimates` with `numerical_ok = FALSE`, and one that stopped with an error has no estimates. `theme_acl()` gives the figure the look of the package plots, and `acl_palette()` gives their colors.
+`fit_scenarios()` refits the same three tables under named changes of the inputs the model takes as given. Each scenario is a list of arguments that replace the settings of `x`, an empty list is the reference, and a list such as `map` replaces the stored list completely. `low_M` lowers natural mortality from 0.20 to 0.15 per time step; `shared_F` sets `F_structure = "year"`, one F per time step shared by all ages (one per quarter for quarterly data), leaving the correlation across ages inactive. `ncores` runs scenarios on separate workers, each fit with one worker and the bundle's or the call's `nstarts` (one start when neither sets it); `F_summary = "mean"` averages F over the ages of each time step and `"apical"` takes the maximum. Read `scenarios$status` first. It has one row per scenario with time taken, warnings, errors and the numerical checks. A scenario that failed the checks stays in `scenarios$estimates` with `numerical_ok = FALSE`, and one that stopped with an error has no estimates. `theme_acl()` gives the figure the look of the package plots, `acl_palette()` gives their colors, and `acl_save_plot()` saves it at 300 dpi in the size that `acl_figure_size()` recommends for its layout.
 
 ![ACL spawning stock biomass under the reference settings, the lower M and the shared F](../assets/manual/figures/workflows/scenario-SSB.png)
 
@@ -63,12 +76,16 @@ profile_values <- exp(a$opt$par[["mean_log_F"]]) * c(0.9, 1, 1.1)
 profile_F <- profile_model(a, "mean_log_F", profile_values,
                            scale = "natural", ncores = 1)
 profile_F$grid
-ggplot(profile_F$grid, aes(value, delta_nll)) +
-  geom_line(colour = acl_palette(role = "primary")) +
-  geom_point(colour = acl_palette(role = "primary")) +
+p_profile <- ggplot(profile_F$grid, aes(value, delta_nll)) +
+  geom_line(linewidth = 0.8, colour = acl_palette(role = "primary")) +
+  geom_point(size = 2.5, colour = acl_palette(role = "primary")) +
   labs(x = "Median fishing mortality rate (per year)",
-       y = "Change in negative log likelihood") +
+       y = "Change in negative log likelihood",
+       title = "ACL likelihood profile of the median fishing mortality rate",
+       caption = "Other parameters are refitted at each point; no interval is inferred.") +
   theme_acl()
+p_profile
+acl_save_plot(p_profile, "profile-F.png")
 ```
 
 `profile_model()` fixes one estimated scalar parameter at each grid value and refits the other scalar parameters and the process deviations; the name must be in `names(a$opt$par)`, so `log_Linf`, fixed in `YTF_example`, stops with an error, while `mean_log_F` is estimated. With `scale = "natural"` the grid is on the natural scale, here 0.9, 1 and 1.1 times the fitted median fishing mortality rate `exp(mean_log_F)`, and must lie within the optimizer bounds. `profile_F$grid` gives each value with its objective, `delta_nll` (the rise in negative log likelihood relative to the original fit) and the numerical checks of that refit; failed points stay visible. Negative `delta_nll` values are retained; a value below -10⁻⁶ triggers a warning about a lower objective. Check that grid fit's numerical status and rerun the original with more starts. Tiny negative differences can reflect roundoff. Fixed inputs such as `M` and survey catchability belong in step 2.
@@ -97,12 +114,21 @@ low_F$assumptions
 projection_ssb <- rbind(
   transform(low_F$summary, scenario = "0.10"),
   transform(higher_F$summary, scenario = "0.25"))
-ggplot(projection_ssb, aes(year, SSB, color = scenario)) +
-  geom_line() + geom_point() + labs(x = "Year",
-    y = "Spawning stock biomass (SSB)",
-    color = "Future fishing mortality rate (per year)") +
+p_projection <- ggplot(projection_ssb, aes(year, SSB, color = scenario)) +
+  geom_line(linewidth = 0.8) + geom_point(size = 2) +
+  # label every year and leave room for the points at both ends, as the package plots do
+  scale_x_continuous(breaks = 2020:2023, expand = expansion(mult = 0.03)) +
+  labs(x = "Year", y = "Spawning stock biomass (SSB)",
+       color = "Future fishing mortality rate (per year)",
+       title = "ALSCL projection of spawning stock biomass",
+       caption = paste("Biomass at the start of each year. Recruitment, weight and maturity are held",
+                       "at their last values by assumption; no uncertainty bands are shown.")) +
   scale_colour_manual(values = acl_palette(2)) +
-  expand_limits(y = 0) + theme_acl(quantity = "stock")
+  expand_limits(y = 0) + theme_acl(quantity = "stock") +
+  # the right margin of the package plots leaves room for the last year label
+  theme(plot.margin = margin(5.5, 13, 5.5, 5.5))
+p_projection
+acl_save_plot(p_projection, "projection-SSB.png")
 ```
 
 `project_model()` advances the last fitted population through future time steps under values you supply: `F` (one value per step shared by all groups, or a group by step matrix), `recruitment` (its length sets the horizon), and complete `weight` and `maturity` matrices with one column per future step; `M` stays at the fitted value unless you pass another. Nothing is carried forward for you. The code repeats the last observed weight and maturity columns and the last fitted recruitment for four steps, a choice to state in the report. Each row of `summary` describes the start of a time step. The first future state is the last fitted population survived through the last fitted F and M plus the first supplied recruitment, and a future `F[t]` sets the catch of step `t` and the survival into step `t + 1`, so the two scenarios share the first future SSB and separate from the second step on, though their first catches differ. The projection is deterministic and conditional on the fit, without intervals, a stock-recruitment relationship or reference points; `low_F$assumptions` records every choice. A fit that failed the numerical checks is refused unless `allow_failed_fit = TRUE`, which records the override.

@@ -5,23 +5,22 @@ On this page you draw the fit to the survey and the estimated population of one 
 ```r
 library(ALSCL)
 x <- YTF_example
-b <- run_alscl(x, silent = TRUE)  # about two minutes; skip it when b is in your session
+b <- run_alscl(x, silent = TRUE)  # 1 to 2 minutes; skip it when b is in your session
 ```
 
-Letter case does not matter in `type` and the other choice arguments, so `plot_SSB(b, type = "sbl")` draws the same figure as `type = "SBL"`. Time axes always label the first and the last year.
+Letter case does not matter in `type` and the other choice arguments, so `plot_SSB(b, type = "sbl")` draws the same figure as `type = "SBL"`. Time axes always label the first and the last year. Abundance, biomass, SSB and recruitment after the last survey observation are predictions, drawn like the predicted catch below with a dashed line and open points or as light bars with dashed outlines; `YTF_example` has a survey observation in its last time step, so these figures show no predictions.
 
 ## Survey index by length bin (log scale)
 
 ```r
 # Draw this figure
 plot_CatL(b, facet_by = "length", exp_transform = FALSE,
-  point_size = 1, line_size = 0.6,
-  ylab = "Log survey index")
+  point_size = 1, ylab = "Log survey index")
 ```
 
 [![Survey index by length bin (log scale)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/CatL_length_FALSE.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/CatL_length_FALSE.png?raw=true)
 
-One panel per length bin, with time on the horizontal axis and the log survey index on the vertical axis. Orange points ("Observed" in the legend) are the observed log index and the dark blue line ("Fitted") is the fitted `Elog_index`. Use it to judge the fit bin by bin; a run of points on one side of the line, as in bins 16 and 50 here, marks a bin the model under- or over-predicts, and the log scale shows this equally well in small and large bins.
+One panel per length bin, with time on the horizontal axis and the log survey index on the vertical axis. Orange points ("Observed" in the legend) are the observed log index and the dark blue line ("Fitted") is the fitted `Elog_index`. Use it to judge the fit bin by bin; a run of points on one side of the line, as in the 16 cm and 50 cm bins here, marks a bin the model under- or over-predicts, and the log scale shows this equally well in small and large bins.
 
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_CatL)
 
@@ -30,8 +29,7 @@ One panel per length bin, with time on the horizontal axis and the log survey in
 ```r
 # Draw this figure
 plot_CatL(b, facet_by = "length", exp_transform = TRUE,
-  point_size = 1, line_size = 0.6,
-  ylab = "Survey index")
+  point_size = 1, ylab = "Survey index")
 ```
 
 [![Survey index by length bin (original scale)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/CatL_length_TRUE.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/CatL_length_TRUE.png?raw=true)
@@ -76,8 +74,7 @@ The curves show fitted survey-index medians on the original scale, `exp(Elog_ind
 
 ```r
 # Draw this figure
-plot_abundance(b, type = "N", se = TRUE,
-  line_size = 0.6)
+plot_abundance(b, type = "N", se = TRUE)
 ```
 
 [![Abundance N](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_abundance_N.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_abundance_N.png?raw=true)
@@ -90,8 +87,7 @@ Total abundance sums the estimated numbers across all groups in each time step. 
 
 ```r
 # Draw this figure
-plot_abundance(b, type = "NA", se = TRUE,
-  line_size = 0.6)
+plot_abundance(b, type = "NA", se = TRUE)
 ```
 
 [![Abundance NA](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_abundance_NA.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_abundance_NA.png?raw=true)
@@ -104,8 +100,7 @@ Each panel shows numbers at one age with an approximate 95% interval. Panels are
 
 ```r
 # Draw this figure
-plot_abundance(b, type = "NL", se = TRUE,
-  line_size = 0.6)
+plot_abundance(b, type = "NL", se = TRUE)
 ```
 
 [![Abundance NL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_abundance_NL.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_abundance_NL.png?raw=true)
@@ -118,8 +113,7 @@ Each panel shows estimated numbers in one length bin with an approximate 95% int
 
 ```r
 # Draw this figure
-plot_biomass(b, type = "B", se = TRUE,
-  line_size = 0.6)
+plot_biomass(b, type = "B", se = TRUE)
 ```
 
 [![Biomass B](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_biomass_B.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_biomass_B.png?raw=true)
@@ -132,8 +126,7 @@ Total biomass by time step with an approximate 95% interval. Compare it with tot
 
 ```r
 # Draw this figure
-plot_biomass(b, type = "BA", se = TRUE,
-  line_size = 0.6)
+plot_biomass(b, type = "BA", se = TRUE)
 ```
 
 [![Biomass BA](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_biomass_BA.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_biomass_BA.png?raw=true)
@@ -146,8 +139,7 @@ Biomass at age, one panel per age class with free vertical scales and the 95% ba
 
 ```r
 # Draw this figure
-plot_biomass(b, type = "BL", se = TRUE,
-  line_size = 0.6)
+plot_biomass(b, type = "BL", se = TRUE)
 ```
 
 [![Biomass BL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_biomass_BL.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_biomass_BL.png?raw=true)
@@ -160,8 +152,7 @@ Each panel shows biomass in one length bin and its approximate 95% interval. Com
 
 ```r
 # Draw this figure
-plot_SSB(b, type = "SSB", se = TRUE,
-  line_size = 0.6)
+plot_SSB(b, type = "SSB", se = TRUE)
 ```
 
 [![Spawning stock biomass SSB](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_SSB_SSB.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_SSB_SSB.png?raw=true)
@@ -176,8 +167,7 @@ Spawning stock biomass (SSB) sums numbers multiplied by mean weight and the prop
 
 ```r
 # Draw this figure
-plot_SSB(b, type = "SBA", se = TRUE,
-  line_size = 0.6)
+plot_SSB(b, type = "SBA", se = TRUE)
 ```
 
 [![Spawning stock biomass SBA](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_SSB_SBA.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_SSB_SBA.png?raw=true)
@@ -190,8 +180,7 @@ SSB at age, one panel per age class with the 95% band. Use it to see which ages 
 
 ```r
 # Draw this figure
-plot_SSB(b, type = "SBL", se = TRUE,
-  line_size = 0.6)
+plot_SSB(b, type = "SBL", se = TRUE)
 ```
 
 [![Spawning stock biomass SBL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_SSB_SBL.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_SSB_SBL.png?raw=true)
@@ -204,8 +193,7 @@ SSB at length, one panel per length bin with the 95% band. Use it to see which l
 
 ```r
 # Draw this figure
-plot_catch(b, type = "CN", se = TRUE,
-  line_size = 0.6)
+plot_catch(b, type = "CN", se = TRUE)
 ```
 
 [![Catch in numbers CN](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_catch_CN.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_catch_CN.png?raw=true)
@@ -218,13 +206,12 @@ Model-derived catch in numbers (`CN`) by time step, drawn as bars with approxima
 
 ```r
 # Draw this figure
-plot_catch(b, type = "CNA", se = TRUE,
-  line_size = 0.6)
+plot_catch(b, type = "CNA", se = TRUE)
 ```
 
 [![Catch in numbers CNA](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_catch_CNA.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_catch_CNA.png?raw=true)
 
-Each panel shows estimated catch in numbers for one age class, with an approximate 95% interval. Each line runs dashed into the last time step and has an open point there, because the catch of that time step is a prediction that no survey observation informs. In this example, catches are largest in the younger age classes. Read the values against the vertical scale of each panel.
+Each panel shows estimated catch in numbers for one age class, with an approximate 95% interval. Each line ends in an open point at the last time step, because the catch of that time step is a prediction that no survey observation informs; in these narrow panels the dashed segment into it is too short to show its dashes. In this example, catches are largest in the younger age classes. Read the values against the vertical scale of each panel.
 
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_catch)
 
@@ -232,13 +219,12 @@ Each panel shows estimated catch in numbers for one age class, with an approxima
 
 ```r
 # Draw this figure
-plot_catch(b, type = "CNL", se = TRUE,
-  line_size = 0.6)
+plot_catch(b, type = "CNL", se = TRUE)
 ```
 
 [![Catch in numbers CNL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_catch_CNL.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_catch_CNL.png?raw=true)
 
-Each panel shows the expected catch in numbers for one length bin, with an approximate 95% interval. Each line runs dashed into the last time step and has an open point there, because the catch of that time step is a prediction that no survey observation informs. For a group with starting abundance N and instantaneous mortality rates F and M per time step, the Baranov catch equation gives `C = N × (F/Z) × (1 − exp(−Z))`, where `Z = F + M`. ALSCL sums these catches across ages within each length bin. [Baranov catch equation, eq. 15](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11).
+Each panel shows the expected catch in numbers for one length bin, with an approximate 95% interval. Each line ends in an open point at the last time step, because the catch of that time step is a prediction that no survey observation informs; in these narrow panels the dashed segment into it is too short to show its dashes. For a group with starting abundance N and instantaneous mortality rates F and M per time step, the Baranov catch equation gives `C = N × (F/Z) × (1 − exp(−Z))`, where `Z = F + M`. ALSCL sums these catches across ages within each length bin. [Baranov catch equation, eq. 15](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11).
 
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_catch)
 
@@ -296,7 +282,7 @@ stopifnot(identical(paired$SSB, 1:7), identical(paired$Rec, 102:108))
 
 ## Displaying a single saved estimate
 
-A panel or model group containing only one estimate is shown as a point. With `se = TRUE`, an error bar shows the 95% interval (lognormal by default; see the `interval` argument) because a one-point ribbon has no visible width. This applies to population and fishing-mortality plots and to each model separately in `plot_compare_ts()`. Point size follows `point_size`; a single-model point takes the color of the line of its plot and its error bar the color of the interval. Grid lines follow the `grid` setting of `acl_theme_set()`.
+A panel or model group containing only one estimate is shown as a point. With `se = TRUE`, an error bar shows the 95% interval (lognormal by default; see the `interval` argument) because a one-point ribbon has no visible width. This applies to population and fishing-mortality plots and to each model separately in `plot_compare_ts()`. Point size follows the global `point_size` setting of `acl_theme_set()` (default 2.5); in `plot_compare_ts()` it follows the global `compare_point_size` setting, or `point_size` when that is `NULL`. A single-model point takes the color of the line of its plot and its error bar the color of the interval. Grid lines follow the `grid` setting of `acl_theme_set()`.
 
 This display-only list contains the final SSB estimate from `b` and its standard error. It is not a model fitted to one observation and is not an input for simulation or forecasting. The point and approximate 95% interval remain visible without changing the estimate.
 

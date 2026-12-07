@@ -20,16 +20,16 @@ readings <- data.frame(age = 1:15,
   mean_length = as.numeric(tapply(ref$Mid, ref$Age, mean)),
   sd_length = as.numeric(tapply(ref$Mid, ref$Age, sd)))
 # 绘制本图
-plot_VB(b, observed = readings, parameter_curve = TRUE, text_size = 3.5)
+plot_VB(b, observed = readings, parameter_curve = TRUE)
 ```
 
 [![年龄别平均体长](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/VB.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/VB.png?raw=true)
 
-对 ALSCL 拟合，`plot_VB()` 画由拟合的体长组、年龄组尾数算出的各年龄平均体长，并取各时间步的均值（实线，数值与 `length_at_age()` 相同）。在 ALSCL 中，`Linf` 和 `k` 决定体长别生长增量，`Linf`、`k` 和 `t0` 决定补充个体的平均体长，所以它们不是各年龄平均体长的 von Bertalanffy 曲线的参数（[模型原理](model-theory.html#paper-differences)）。默认图 `plot_VB(b)` 只画实线，不标注 `Linf` 和 `k`。`parameter_curve = TRUE` 把由 `Linf`、`k` 和 `t0` 计算的曲线加画为灰色虚线，图例和标注中称为“Curve from the growth parameters”，标注给出 `Linf` 和 `k`；原始结构下，这条曲线给出第一个时间步各年龄的平均体长，也给出各时间步补充个体的平均体长。`observed` 把年龄鉴定得到的各年龄平均体长加画为点（“Age readings”），本例带两侧各一个标准差的误差线。对 ACL 拟合，`plot_VB(a)` 画 von Bertalanffy 曲线，它就是该模型的各年龄平均体长，并标注 `Linf` 和 `k`。
+对 ALSCL 拟合，`plot_VB()` 画由拟合的体长和年龄别尾数算出的各年龄平均体长，并取各时间步的均值（实线，数值与 `length_at_age()` 相同）。在 ALSCL 中，`Linf` 和 `k` 决定体长别生长增量，`Linf`、`k` 和 `t0` 决定补充个体的平均体长，所以它们不是各年龄平均体长的 von Bertalanffy 曲线的参数（[模型原理](model-theory.html#paper-differences)）。默认图 `plot_VB(b)` 只画实线，不标注 `Linf` 和 `k`。`parameter_curve = TRUE` 把由 `Linf`、`k` 和 `t0` 计算的曲线加画为灰色虚线，图例和标注中称为“Curve from the growth parameters”，标注给出 `Linf` 和 `k`；原始结构下，这条曲线给出第一个时间步各年龄的平均体长，也给出各时间步补充个体的平均体长。`observed` 把年龄鉴定得到的各年龄平均体长加画为点（“Age readings”），本例带两侧各一个标准差的误差线。对 ACL 拟合，`plot_VB(a)` 画 von Bertalanffy 曲线，它就是该模型的各年龄平均体长，并标注 `Linf` 和 `k`。
 
 每个体长组用其中点代表。本例最后一个体长组包含 49 cm 以上的全部个体，中点为 50 cm，所以高龄组的平均体长在 50 cm 处持平，低于虚线。与年龄鉴定资料比较时，请像上面的代码那样，先把鉴定个体的体长归入模型的体长组，两者才按同样的方法计算。与调查中采集的鉴定资料比较时用 `basis = "survey"`，此时体长别尾数先乘以体长别调查可捕性。`years` 选择求均值的时间步。
 
-`se = TRUE` 画由 `Linf`、`k` 和 `t0` 计算的曲线的 95% 区间，对 ACL 拟合是图中的曲线，对 ALSCL 拟合是虚线。本例固定了三个参数，因此区间宽度为零。模型不报告由拟合尾数算出的平均体长的标准误，不画虚线而设 `se = TRUE` 时，函数给出警告并只画估计值。若参数协方差不可用，函数会警告并只画估计值，保留传入的标签、字号、刻度和主题。
+`se = TRUE` 画由 `Linf`、`k` 和 `t0` 计算的曲线的 95% 区间，对 ACL 拟合是图中的曲线，对 ALSCL 拟合是虚线。本例中这三个参数都固定，所以曲线没有区间，`se = TRUE` 会给出警告，图中不画区间。模型不报告由拟合尾数算出的平均体长的标准误，所以不画虚线而设 `se = TRUE` 时，函数同样给出警告，不画区间。若生长参数的协方差不可用或无法使用，函数同样会警告且不画区间，保留传入的标签、字号、刻度和主题。
 
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_VB)
 
@@ -37,12 +37,12 @@ plot_VB(b, observed = readings, parameter_curve = TRUE, text_size = 3.5)
 
 ```r
 # 绘制本图
-plot_length_at_age(b, ages = c(2, 5, 8, 11), line_size = 0.6)
+plot_length_at_age(b, ages = c(2, 5, 8, 11))
 ```
 
 [![各时间步的年龄别平均体长](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/length_at_age.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/length_at_age.png?raw=true)
 
-每个面板显示一个年龄组在各时间步的平均体长，数值来自 `length_at_age()`。原始结构的 ALSCL 拟合中，第一个时间步各年龄组的体长分布由 `Linf`、`k` 和 `t0` 给出。之后各时间步的体长由生长增量和体长别死亡决定，所以平均体长在最初几年变化较大，随后随补充和捕捞而波动。ACL 拟合只用一个年龄体长概率矩阵，得到水平线。`observed` 接受年龄鉴定得到的各时间步、各年龄平均体长（列 `year`、`age` 和 `mean_length`，可加 `sd_length`），画成所属年龄组面板中的点；与调查中采集的鉴定资料比较时用 `basis = "survey"`。`ages` 和 `years` 选择年龄组和时间步，`facet_by = "none"` 把全部年龄组画在一个面板中。
+每个面板显示一个年龄组在各时间步的平均体长，数值来自 `length_at_age()`。原始结构的 ALSCL 拟合中，第一个时间步各年龄组的体长分布由 `Linf`、`k` 和 `t0` 给出。之后各时间步的体长由生长增量和体长别死亡决定，所以平均体长在最初几年发生变化，随后随补充和捕捞而变动。ACL 拟合只用一个年龄-体长概率矩阵，得到水平线。各面板有各自的纵轴时（默认的 `facet_scales = "free"` 或 `"free_y"`），这样的面板纵轴范围为该值上下各 5%，只在该值处有一个刻度标签；`facet_scales = "fixed"` 或 `"free_x"` 时，各面板共用一个纵轴，刻度照常标注。`observed` 接受年龄鉴定得到的各时间步、各年龄平均体长（列 `year`、`age` 和 `mean_length`，可加 `sd_length`），画成所属年龄组面板中的点；与调查中采集的鉴定资料比较时用 `basis = "survey"`。`ages` 和 `years` 选择年龄组和时间步，`facet_by = "none"` 把全部年龄组画在一个面板中。
 
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_length_at_age)
 
@@ -55,11 +55,11 @@ plot_pla(b)
 
 [![给定年龄的体长分布](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/pla.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/pla.png?raw=true)
 
-静态矩阵 `pla` 的每一列给出一个年龄组的体长组概率，列内概率之和为 1。ACL 在每个时间步用它将年龄别尾数转换为体长别尾数。ALSCL 用它初始化种群并分配补充个体的体长，后续体长分布由生长和存活过程决定。要得到 ALSCL 某年龄、某时间步的实际体长分布，应将 `NLA` 中对应的体长向量归一化。颜色表示各组概率，最高体长组包含右尾。横轴显示拟合年龄，最大的年龄是末组（plus group），标为“15+”。保存时没有年龄元数据的结果按年龄组的位置绘制，横轴标签为 Age bin。
+静态矩阵 `pla` 的每一列给出一个年龄组的体长组概率，列内概率之和为 1。ACL 在每个时间步用它将年龄别尾数转换为体长别尾数。ALSCL 用它初始化种群并分配补充个体的体长，后续体长分布由生长和存活过程决定。要得到 ALSCL 某年龄、某时间步的实际体长分布，应将 `NLA` 中对应的体长向量归一化。颜色表示各组概率，最后一个体长组包含分布的上尾。横轴显示拟合年龄，最大的年龄是末组，标为“15+”。保存时没有年龄元数据的结果按年龄组的位置绘制，横轴标签为 Age bin。
 
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_pla)
 
-面板或模型组只有一个估计值时显示为点。设置 `se = TRUE` 后，以误差线显示 95% 区间（默认为对数正态区间，见 `interval` 参数），因为只有一个点的带状区间没有可见宽度。该规则适用于种群与捕捞死亡率图，也分别适用于 `plot_compare_ts()` 中的每个模型。点大小继承 `point_size`；单模型图的点取该图线条的颜色，误差线取区间的颜色。网格线由 `acl_theme_set()` 的 `grid` 设置决定。
+面板或模型组只有一个估计值时显示为点。设置 `se = TRUE` 后，以误差线显示 95% 区间（默认为对数正态区间，见 `interval` 参数），因为只有一个点的带状区间没有可见宽度。该规则适用于种群与捕捞死亡率图，也分别适用于 `plot_compare_ts()` 中的每个模型。点的大小取 `acl_theme_set()` 的全局 `point_size` 设置（默认 2.5）；`plot_compare_ts()` 中取全局 `compare_point_size` 设置，该设置为 `NULL` 时取 `point_size`。单模型图的点取该图线条的颜色，误差线取区间的颜色。网格线由 `acl_theme_set()` 的 `grid` 设置决定。
 
 ## ACL 各年龄组捕捞死亡率随时间的变化
 
@@ -67,13 +67,12 @@ plot_pla(b)
 
 ```r
 # 绘制本图
-plot_fishing_mortality(a, type = "year",
-  se = TRUE, line_size = 0.6)
+plot_fishing_mortality(a, type = "year", se = TRUE)
 ```
 
 [![ACL 各年龄组捕捞死亡率随时间的变化](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ACL_year.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ACL_year.png?raw=true)
 
-每个面板显示 ACL 一个年龄组的瞬时捕捞死亡率（`F`）及其近似 95% 区间。F 的时间单位由模型时间步决定，本例为一年，季度拟合则为一个季度。通向最后一个时间步（2019 年）的一段为虚线，末端为空心点，因为该时间步的 F 没有调查观测提供信息。
+每个面板显示 ACL 一个年龄组的瞬时捕捞死亡率（`F`）及其近似 95% 区间。F 的时间单位由模型时间步决定，本例为一年，季度拟合则为一个季度。每条线的最后一个时间步（2019 年）画成空心点，因为该时间步的 F 没有调查观测提供信息；这些面板较窄，通向该点的虚线段太短，看不出是虚线。
 
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_fishing_mortality)
 
@@ -81,8 +80,7 @@ plot_fishing_mortality(a, type = "year",
 
 ```r
 # 绘制本图
-plot_fishing_mortality(a, type = "age",
-  se = TRUE, line_size = 0.6)
+plot_fishing_mortality(a, type = "age", se = TRUE)
 ```
 
 [![ACL 各时间步的年龄别捕捞死亡率](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ACL_age.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ACL_age.png?raw=true)
@@ -95,13 +93,12 @@ plot_fishing_mortality(a, type = "age",
 
 ```r
 # 绘制本图
-plot_fishing_mortality(b, type = "year",
-  se = TRUE, line_size = 0.6)
+plot_fishing_mortality(b, type = "year", se = TRUE)
 ```
 
 [![ALSCL 各体长组捕捞死亡率随时间的变化](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ALSCL_year.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ALSCL_year.png?raw=true)
 
-每个面板显示一个体长组的捕捞死亡率（`FL`）随时间的变化及其近似 95% 区间。本例在 2008 年前后的高值以中等体长组最为明显。通向最后一个时间步（2019 年）的一段为虚线，末端为空心点，因为该时间步的 F 没有调查观测提供信息。
+每个面板显示一个体长组的捕捞死亡率（`FL`）随时间的变化及其近似 95% 区间。本例在 2008 年前后的高值以中等体长组最为明显。每条线的最后一个时间步（2019 年）画成空心点，因为该时间步的 F 没有调查观测提供信息；这些面板较窄，通向该点的虚线段太短，看不出是虚线。
 
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_fishing_mortality)
 
@@ -109,8 +106,7 @@ plot_fishing_mortality(b, type = "year",
 
 ```r
 # 绘制本图
-plot_fishing_mortality(b, type = "age",
-  se = TRUE, line_size = 0.6)
+plot_fishing_mortality(b, type = "age", se = TRUE)
 ```
 
 [![ALSCL 各时间步的年龄别捕捞死亡率](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ALSCL_age.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ALSCL_age.png?raw=true)
@@ -123,8 +119,7 @@ ALSCL 先把同一年龄组各体长组的存活尾数相加，再除以该年�
 
 ```r
 # 绘制本图
-plot_fishing_mortality(b, type = "length",
-  se = TRUE, line_size = 0.6)
+plot_fishing_mortality(b, type = "length", se = TRUE)
 ```
 
 [![ALSCL 各时间步的体长别捕捞死亡率](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ALSCL_length.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ALSCL_length.png?raw=true)
@@ -137,15 +132,15 @@ plot_fishing_mortality(b, type = "length",
 
 ```r
 # 绘制本图
-(plot_natural_mortality(b, line_size = 0.8, title = "Natural mortality rate") +
+(plot_natural_mortality(b, title = "Natural mortality rate") +
    expand_limits(y = 0)) |
-  plot_survey_catchability(b, line_size = 0.8, point_size = 1.5,
+  plot_survey_catchability(b, point_size = 1.5,
     title = "Survey catchability at length")
 ```
 
 [![拟合所用的自然死亡率和调查可捕性](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/inputs.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/inputs.png?raw=true)
 
-两个面板显示的都是你给定的输入，不是估计值。`plot_natural_mortality()` 的图形随 `M` 的形式而定。单个数值画成水平线（如本例，副标题为“One value for all age classes and time steps”）；按年龄组给定时画 M 随年龄的变化，随时间变化时改为画 M 随时间步的变化，每个年龄组一个面板；按体长给定（ALSCL）时画 M 随体长的变化。`plot_survey_catchability()` 显示由 `sel_L50` 和 `sel_L95` 或由 `survey_q` 给出的体长别可捕性。`survey_q` 各时间步不同时，每条不同的曲线画一条线并标出其适用的时间步；`type = "age"` 显示年龄别乘数（`survey_q_age`）。调查指数不能确定总死亡中捕捞死亡和自然死亡各占多少，也不能确定可捕性的水平，所以 F、渔获量和丰度的水平取决于这两项输入（[选择拟合设置](fitting-controls.html)）。报告中请把它们与估计值一并给出。
+两个面板显示的都是你给定的输入，不是估计值。`plot_natural_mortality()` 的图形随 `M` 的形式而定。单个数值画成水平线（如本例，副标题为“One value for all age classes and time steps”）；按年龄组给定时画 M 随年龄的变化，随时间变化时改为画 M 随时间步的变化，每个年龄组一个面板；按体长给定（ALSCL）时画 M 随体长的变化。`plot_survey_catchability()` 显示由 `sel_L50` 和 `sel_L95` 或由 `survey_q` 给出的体长别可捕性。`survey_q` 各时间步不同时，每条不同的曲线画一条线并标出其适用的时间步；`type = "age"` 显示年龄别调查可捕性乘数（`survey_q_age`）。调查指数不能确定总死亡中捕捞死亡和自然死亡各占多少，也不能确定可捕性的水平，所以 F、渔获量和丰度的水平取决于这两项输入（[选择拟合设置](fitting-controls.html)）。报告中请把它们与估计值一并给出。
 
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_natural_mortality)
 
@@ -153,12 +148,12 @@ plot_fishing_mortality(b, type = "length",
 
 ```r
 # 绘制本图
-plot_residuals(b, facet_by = "length", line_size = 0.6)
+plot_residuals(b, facet_by = "length")
 ```
 
 [![按体长组分面的对数残差](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/residuals_length.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/residuals_length.png?raw=true)
 
-对数残差，即观测对数调查指数减拟合值，每个体长组一个面板，横轴为时间。深蓝线连接残差，灰线为零，青绿色虚线为平滑线。用它找模型拟合不好的体长组（零值和缺失观测没有残差）；多年同号的残差（如本例 16 组为正、20 组为负）说明系统性偏差，序列末端的趋势（如 50 组）提示模型没有跟上的变化。
+对数残差，即观测对数调查指数减拟合值，每个体长组一个面板，横轴为时间。深蓝线连接残差，灰线为零，青绿色虚线为平滑线。用它找模型拟合不好的体长组（零值和缺失观测没有残差）；多年同号的残差（如本例 16 cm 组为正、20 cm 组为负）说明系统性偏差，序列末端的趋势（如 50 cm 组）提示模型没有跟上的变化。
 
 每个分面内，缺失或排除的观测会断开残差线和趋势线。单个有效观测画成点。连续 2 到 5 个观测用直线拟合趋势，连续至少 6 个观测用 loess。
 
@@ -168,7 +163,7 @@ plot_residuals(b, facet_by = "length", line_size = 0.6)
 
 ```r
 # 绘制本图
-plot_residuals(b, facet_by = "year", line_size = 0.6)
+plot_residuals(b, facet_by = "year")
 ```
 
 [![按时间步分面的对数残差](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/residuals_year.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/residuals_year.png?raw=true)
@@ -181,8 +176,7 @@ plot_residuals(b, facet_by = "year", line_size = 0.6)
 
 ```r
 # 绘制本图
-plot_deviance(b, type = "R", log = TRUE, se = TRUE,
-  point_size = 1.2, line_size = 0.5)
+plot_deviance(b, type = "R", log = TRUE, se = TRUE, point_size = 1.2)
 ```
 
 [![补充量的对数偏差](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_R_TRUE.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_R_TRUE.png?raw=true)
@@ -195,8 +189,7 @@ plot_deviance(b, type = "R", log = TRUE, se = TRUE,
 
 ```r
 # 绘制本图
-plot_deviance(b, type = "R", log = FALSE, se = TRUE,
-  point_size = 1.2, line_size = 0.5)
+plot_deviance(b, type = "R", log = FALSE, se = TRUE, point_size = 1.2)
 ```
 
 [![补充量相对于中位数的倍数](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_R_FALSE.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_R_FALSE.png?raw=true)
@@ -209,8 +202,7 @@ plot_deviance(b, type = "R", log = FALSE, se = TRUE,
 
 ```r
 # 绘制本图
-plot_deviance(b, type = "F", log = TRUE, se = TRUE,
-  point_size = 1.2, line_size = 0.5)
+plot_deviance(b, type = "F", log = TRUE, se = TRUE, point_size = 1.2)
 ```
 
 [![捕捞死亡率的对数偏差](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_F_TRUE.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_F_TRUE.png?raw=true)
@@ -223,8 +215,7 @@ plot_deviance(b, type = "F", log = TRUE, se = TRUE,
 
 ```r
 # 绘制本图
-plot_deviance(b, type = "F", log = FALSE, se = TRUE,
-  point_size = 1.2, line_size = 0.5)
+plot_deviance(b, type = "F", log = FALSE, se = TRUE, point_size = 1.2)
 ```
 
 [![捕捞死亡率相对于中位数的倍数](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_F_FALSE.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_F_FALSE.png?raw=true)
@@ -248,11 +239,11 @@ plot_ridges(b) # 默认蓝色渐变
 
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_ridges)
 
-山脊图两栏均保留模型的完整体长范围，包括最小或最大体长组缺测以及全部观测缺失的情况。自定义 `x_breaks` 和全局 `x_expand` 同时作用于两栏。`ridges_scale` 必须为 `NULL`（自动高度）或一个有限正数；零、负数、缺失值、无穷大和向量均会报错。
+山脊图的两个面板均保留模型的完整体长范围，包括最小或最大体长组缺测以及全部观测缺失的情况。自定义 `x_breaks` 和全局 `x_expand` 同时作用于两个面板。`ridges_scale` 必须为 `NULL`（自动高度）或一个有限正数；零、负数、缺失值、无穷大和向量均会报错。
 
 ## 边界体长组缺测
 
-这个合成绘图示例的最小两个和最大两个体长组均缺测，第一个时间步也全部缺测。两栏仍显示 10 到 90 个长度单位的范围，并保留四个时间步的位置。观测组成用剩余体长组归一化，拟合组成用全部体长组归一化，两者的归一化总量不同。空白区域不代表零观测。
+这个合成绘图示例的最小两个和最大两个体长组均缺测，第一个时间步也全部缺测。两个面板仍显示 10 到 90 个长度单位的范围，并保留四个时间步的位置。观测组成用剩余体长组归一化，拟合组成用全部体长组归一化，两者的归一化总量不同。空白区域不代表零观测。
 
 ```r
 # 边界体长组缺测的合成绘图示例
