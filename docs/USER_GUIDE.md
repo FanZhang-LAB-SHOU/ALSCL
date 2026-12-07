@@ -62,6 +62,10 @@ install.packages("remotes")
 remotes::install_github("FanZhang-LAB-SHOU/ALSCL")
 ```
 
+在 R 4.1 上，在这两行之间用 `remotes::install_version("S7", "0.2.2")` 安装 S7 0.2.2。ggplot2 需要 S7，而 S7 的当前版本需要 R 4.2。
+
+On R 4.1, install the package S7 0.2.2 between these two lines, with `remotes::install_version("S7", "0.2.2")`. ggplot2 needs S7, and the current version of S7 needs R 4.2.
+
 ALSCL 发布在 GitHub 而不是 CRAN，因此用 `remotes` 安装，它会一并安装依赖包，其中包括 TMB 1.9.17 或更高版本和 ggplot2 4.0.0 或更高版本。有新版本时重新运行这两行即可；[更新日志](../NEWS.md)列出每个版本的变化。
 
 ALSCL is published on GitHub, not on CRAN, so `remotes` installs it together with the packages it depends on, among them TMB 1.9.17 or later and ggplot2 4.0.0 or later. Run the same two lines again when a new release appears; the [changelog](../NEWS.md) lists what changed.
@@ -76,12 +80,13 @@ On Windows and macOS, R installs ready-made binary packages where it can. If it 
 | 4.3 | TMB 是二进制包；ggplot2、patchwork 等几个不含编译代码的软件包从源码安装，不需要编译器 / TMB as a binary; a few packages without compiled code, such as ggplot2 and patchwork, from source, which needs no compiler | `no` |
 | 4.1 和 4.2 / 4.1 and 4.2 | TMB 和其他一些软件包用第 1 步的编译器从源码编译；在 macOS 上，TMB 还需要 [CRAN macOS 工具页](https://mac.r-project.org/tools/)上的 GNU Fortran 编译器 / TMB and other packages compiled from source with the compiler of step 1; on macOS, TMB also needs the GNU Fortran compiler from [CRAN's macOS tools page](https://mac.r-project.org/tools/) | `yes` |
 
-在 Windows 上使用 R 4.1 至 4.2.2 时，编译器无法构建 TMB 1.9.22 或更高版本。先安装 TMB 1.9.21，再安装 ALSCL，并且不升级 TMB：
+在 Windows 上使用 R 4.1 至 4.2.2 时，编译器无法构建 TMB 1.9.22 或更高版本。使用 RcppEigen 0.5.0 或更高版本时，TMB 必须是 1.9.25 或更高版本。先安装 RcppEigen 0.3.4.0.2，再安装 TMB 1.9.21（不升级 RcppEigen），最后安装 ALSCL（两者都不升级）：
 
-On Windows with R 4.1 to 4.2.2, the compiler cannot build TMB 1.9.22 or later. Install TMB 1.9.21 first, then ALSCL without upgrading TMB:
+On Windows with R 4.1 to 4.2.2, the compiler cannot build TMB 1.9.22 or later. With RcppEigen 0.5.0 or later, TMB must be 1.9.25 or later. Install RcppEigen 0.3.4.0.2 first, then TMB 1.9.21 without upgrading RcppEigen, then ALSCL without upgrading either package:
 
 ```r
-remotes::install_version("TMB", "1.9.21")
+remotes::install_version("RcppEigen", "0.3.4.0.2")
+remotes::install_version("TMB", "1.9.21", upgrade = "never")
 remotes::install_github("FanZhang-LAB-SHOU/ALSCL", upgrade = "never")
 ```
 
@@ -100,10 +105,6 @@ Everything on this website works from an installed package. Only examples that c
 在 R 4.1 上读取 Excel 文件时，安装 readxl 1.4.5；[数据准备示例](USER_GUIDE.md#data-preparation-import)会自动选择该版本。读取 CSV 不需要额外的软件包。
 
 To read Excel files on R 4.1, install readxl 1.4.5; the [data preparation example](USER_GUIDE.md#data-preparation-import) selects that version automatically. CSV input needs no extra package.
-
-在 R 4.1 上，先用 `remotes::install_version("S7", "0.2.2")` 安装 S7 0.2.2，再安装 ALSCL。ggplot2 需要 S7，而 S7 的当前版本需要 R 4.2。
-
-On R 4.1, install the package S7 0.2.2 before ALSCL with `remotes::install_version("S7", "0.2.2")`. ggplot2 needs S7, and the current version of S7 needs R 4.2.
 
 <a id="getting-started-load"></a>
 

@@ -70,7 +70,7 @@ remotes::install_github("FanZhang-LAB-SHOU/ALSCL")  # latest release (main)
 # remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.4")
 ```
 
-ALSCL is installed from GitHub, not from CRAN. It needs R 4.1 or later, TMB 1.9.17 or later and a C++ compiler that matches R: Rtools on Windows, the Xcode Command Line Tools on macOS, and a C++ compiler and make on Linux. [Install ALSCL and run a first fit](https://fanzhang-lab-shou.github.io/ALSCL/articles/getting-started.html) explains each step, including what to answer when R offers to install packages from source on R 4.3 and older, and the extra steps on R 4.1 and 4.2. The package check runs on Linux, macOS and Windows with the current R release, on Windows with the previous release, and on Linux with R 4.1, with the current and with the oldest allowed versions of the dependencies.
+ALSCL is installed from GitHub, not from CRAN. It needs R 4.1 or later, TMB 1.9.17 or later and a C++ compiler that matches R: Rtools on Windows, the Xcode Command Line Tools on macOS, and a C++ compiler and make on Linux. With RcppEigen 0.5.0 or later, TMB must be 1.9.25 or later. [Install ALSCL and run a first fit](https://fanzhang-lab-shou.github.io/ALSCL/articles/getting-started.html) explains each step, including what to answer when R offers to install packages from source on R 4.3 and older, and the extra steps on R 4.1 and 4.2. The package check runs on Linux, macOS and Windows with the current R release, on Windows with the previous release, and on Linux with R 4.1, with the current and with the oldest allowed versions of the dependencies.
 
 ## Quick start
 

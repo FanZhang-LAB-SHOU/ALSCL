@@ -28,6 +28,8 @@ install.packages("remotes")
 remotes::install_github("FanZhang-LAB-SHOU/ALSCL")
 ```
 
+On R 4.1, install the package S7 0.2.2 between these two lines, with `remotes::install_version("S7", "0.2.2")`. ggplot2 needs S7, and the current version of S7 needs R 4.2.
+
 ALSCL is published on GitHub, not on CRAN, so `remotes` installs it together with the packages it depends on, among them TMB 1.9.17 or later and ggplot2 4.0.0 or later. Run the same two lines again when a new release appears; the [changelog](../news/index.html) lists what changed.
 
 On Windows and macOS, R installs ready-made binary packages where it can. If it asks whether to install packages from sources (`Do you want to install from sources the packages which need compilation?`), answer as the table says for your version of R:
@@ -38,10 +40,11 @@ On Windows and macOS, R installs ready-made binary packages where it can. If it 
 | 4.3 | TMB as a binary; a few packages without compiled code, such as ggplot2 and patchwork, from source, which needs no compiler | `no` |
 | 4.1 and 4.2 | TMB and other packages compiled from source with the compiler of step 1; on macOS, TMB also needs the GNU Fortran compiler from [CRAN's macOS tools page](https://mac.r-project.org/tools/) | `yes` |
 
-On Windows with R 4.1 to 4.2.2, the compiler cannot build TMB 1.9.22 or later. Install TMB 1.9.21 first, then ALSCL without upgrading TMB:
+On Windows with R 4.1 to 4.2.2, the compiler cannot build TMB 1.9.22 or later. With RcppEigen 0.5.0 or later, TMB must be 1.9.25 or later. Install RcppEigen 0.3.4.0.2 first, then TMB 1.9.21 without upgrading RcppEigen, then ALSCL without upgrading either package:
 
 ```r
-remotes::install_version("TMB", "1.9.21")
+remotes::install_version("RcppEigen", "0.3.4.0.2")
+remotes::install_version("TMB", "1.9.21", upgrade = "never")
 remotes::install_github("FanZhang-LAB-SHOU/ALSCL", upgrade = "never")
 ```
 
@@ -52,8 +55,6 @@ If the installation stops on a dependency, install that package with `install.pa
 Everything on this website works from an installed package. Only examples that call `source("scripts/...")` or read a `docs/data/...` path need a downloaded copy of the [repository](https://github.com/FanZhang-LAB-SHOU/ALSCL), opened as the R working directory.
 
 To read Excel files on R 4.1, install readxl 1.4.5; the [data preparation example](data-preparation.html#import) selects that version automatically. CSV input needs no extra package.
-
-On R 4.1, install the package S7 0.2.2 before ALSCL with `remotes::install_version("S7", "0.2.2")`. ggplot2 needs S7, and the current version of S7 needs R 4.2.
 
 <h2 id="load">3. Load the package and the example data</h2>
 

@@ -118,7 +118,8 @@ list.files(getOption("ALSCL.tmb.cache"))
 | 季度 F 看起来偏小 | F 在所有输出中都按时间步计 | 按时间步报告 F |
 | 对 ACL 拟合调用 `plot_fishing_mortality(a, type = "length")` 给出警告 | ACL 没有按体长的 F；`"length"` 等同 `"age"` | 用 `type = "age"`，或拟合 ALSCL |
 | `plot_VB()` 只画出一条线，没有区间 | 生长参数被固定 | 属于预期；用 `map` 释放 |
-| 第一次拟合报错，信息中出现 `TMB::compile`、`make`、`g++` 或 `clang` | 没有编译器，或 Rtools 对应另一个 R 版本 | 安装编译器（第 4 步），重启 R |
+| 第一次拟合报错，信息中出现 `TMB::compile`、`make`、`g++` 或 `clang`，但没有下一行的提示信息 | 没有编译器，或 Rtools 对应另一个 R 版本 | 安装编译器（第 4 步），重启 R |
+| `TMB::compile() stopped: Compilation failed`，信息中有 `could not compile the model templates with RcppEigen`，并给出已安装的 TMB 和 RcppEigen 版本 | 使用 RcppEigen 0.5.0 或更高版本时，TMB 必须是 1.9.25 或更高版本；已安装的 TMB 低于 1.9.25 | 把 TMB 更新到 1.9.25 或更高版本；无法更新时（在 Windows 上使用 R 4.1 至 4.2.2），按[安装软件包](getting-started.html#install)的说明安装 RcppEigen 0.3.4.0.2。然后重启 R，再运行一次拟合。如果仍然编译失败，按上一行处理 |
 | `Install RcppEigen to compile model templates` 或 `Model sources are missing` | 缺少 RcppEigen，或安装损坏 | 安装 RcppEigen 或重新安装 ALSCL |
 | `All optimization starts failed`，信息中有 `NA/NaN`，且之前有警告说 TMB 构建时用的是另一个 Matrix ABI 版本 | TMB 的二进制包与已安装的 Matrix 不匹配 | 运行 `install.packages(c("Matrix", "TMB"))` 并重启 R；如果 TMB 仍给出警告，运行 `install.packages("TMB", type = "source")`。若是这个原因，报错信息会给出两个 ABI 版本 |
 | 安装或 `library(ALSCL)` 提示需要 TMB 1.9.17 或更高版本 | CRAN 为 R 4.2 及更早版本保留的 TMB 二进制包低于 1.9.17 | 按[安装软件包](getting-started.html#install)中对应你的 R 版本的说明从源码安装 TMB，再重新安装 ALSCL |

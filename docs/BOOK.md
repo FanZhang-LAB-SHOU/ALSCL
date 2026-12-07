@@ -91,6 +91,10 @@ install.packages("remotes")
 remotes::install_github("FanZhang-LAB-SHOU/ALSCL")
 ```
 
+在 R 4.1 上，在这两行之间用 `remotes::install_version("S7", "0.2.2")` 安装 S7 0.2.2。ggplot2 需要 S7，而 S7 的当前版本需要 R 4.2。
+
+On R 4.1, install the package S7 0.2.2 between these two lines, with `remotes::install_version("S7", "0.2.2")`. ggplot2 needs S7, and the current version of S7 needs R 4.2.
+
 ALSCL 发布在 GitHub 而不是 CRAN，因此用 `remotes` 安装，它会一并安装依赖包，其中包括 TMB 1.9.17 或更高版本和 ggplot2 4.0.0 或更高版本。有新版本时重新运行这两行即可；[更新日志](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/NEWS.md)列出每个版本的变化。
 
 ALSCL is published on GitHub, not on CRAN, so `remotes` installs it together with the packages it depends on, among them TMB 1.9.17 or later and ggplot2 4.0.0 or later. Run the same two lines again when a new release appears; the [changelog](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/NEWS.md) lists what changed.
@@ -105,12 +109,13 @@ On Windows and macOS, R installs ready-made binary packages where it can. If it 
 | 4.3 | TMB 是二进制包；ggplot2、patchwork 等几个不含编译代码的软件包从源码安装，不需要编译器 / TMB as a binary; a few packages without compiled code, such as ggplot2 and patchwork, from source, which needs no compiler | `no` |
 | 4.1 和 4.2 / 4.1 and 4.2 | TMB 和其他一些软件包用第 1 步的编译器从源码编译；在 macOS 上，TMB 还需要 [CRAN macOS 工具页](https://mac.r-project.org/tools/)上的 GNU Fortran 编译器 / TMB and other packages compiled from source with the compiler of step 1; on macOS, TMB also needs the GNU Fortran compiler from [CRAN's macOS tools page](https://mac.r-project.org/tools/) | `yes` |
 
-在 Windows 上使用 R 4.1 至 4.2.2 时，编译器无法构建 TMB 1.9.22 或更高版本。先安装 TMB 1.9.21，再安装 ALSCL，并且不升级 TMB：
+在 Windows 上使用 R 4.1 至 4.2.2 时，编译器无法构建 TMB 1.9.22 或更高版本。使用 RcppEigen 0.5.0 或更高版本时，TMB 必须是 1.9.25 或更高版本。先安装 RcppEigen 0.3.4.0.2，再安装 TMB 1.9.21（不升级 RcppEigen），最后安装 ALSCL（两者都不升级）：
 
-On Windows with R 4.1 to 4.2.2, the compiler cannot build TMB 1.9.22 or later. Install TMB 1.9.21 first, then ALSCL without upgrading TMB:
+On Windows with R 4.1 to 4.2.2, the compiler cannot build TMB 1.9.22 or later. With RcppEigen 0.5.0 or later, TMB must be 1.9.25 or later. Install RcppEigen 0.3.4.0.2 first, then TMB 1.9.21 without upgrading RcppEigen, then ALSCL without upgrading either package:
 
 ```r
-remotes::install_version("TMB", "1.9.21")
+remotes::install_version("RcppEigen", "0.3.4.0.2")
+remotes::install_version("TMB", "1.9.21", upgrade = "never")
 remotes::install_github("FanZhang-LAB-SHOU/ALSCL", upgrade = "never")
 ```
 
@@ -129,10 +134,6 @@ Everything on this website works from an installed package. Only examples that c
 在 R 4.1 上读取 Excel 文件时，安装 readxl 1.4.5；[数据准备示例](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#data-preparation-import)会自动选择该版本。读取 CSV 不需要额外的软件包。
 
 To read Excel files on R 4.1, install readxl 1.4.5; the [data preparation example](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#data-preparation-import) selects that version automatically. CSV input needs no extra package.
-
-在 R 4.1 上，先用 `remotes::install_version("S7", "0.2.2")` 安装 S7 0.2.2，再安装 ALSCL。ggplot2 需要 S7，而 S7 的当前版本需要 R 4.2。
-
-On R 4.1, install the package S7 0.2.2 before ALSCL with `remotes::install_version("S7", "0.2.2")`. ggplot2 needs S7, and the current version of S7 needs R 4.2.
 
 <a id="getting-started-load"></a>
 
@@ -8177,7 +8178,8 @@ Error messages are quoted as the package prints them.
 | 季度 F 看起来偏小 / Quarterly F looks small | F 在所有输出中都按时间步计 / Every output gives F per time step | 按时间步报告 F / Report F per time step |
 | 对 ACL 拟合调用 `plot_fishing_mortality(a, type = "length")` 给出警告 / `plot_fishing_mortality(a, type = "length")` warns on an ACL fit | ACL 没有按体长的 F；`"length"` 等同 `"age"` / ACL has no F by length; `"length"` means `"age"` | 用 `type = "age"`，或拟合 ALSCL / Use `type = "age"` or fit ALSCL |
 | `plot_VB()` 只画出一条线，没有区间 / `plot_VB()` draws a line without an interval | 生长参数被固定 / The growth parameters are fixed | 属于预期；用 `map` 释放 / Expected; release them with `map` |
-| 第一次拟合报错，信息中出现 `TMB::compile`、`make`、`g++` 或 `clang` / The first fit names `TMB::compile`, `make`, `g++` or `clang` | 没有编译器，或 Rtools 对应另一个 R 版本 / No compiler, or Rtools for another R version | 安装编译器（第 4 步），重启 R / Install the compiler (step 4), restart R |
+| 第一次拟合报错，信息中出现 `TMB::compile`、`make`、`g++` 或 `clang`，但没有下一行的提示信息 / The first fit names `TMB::compile`, `make`, `g++` or `clang`, without the message of the next row | 没有编译器，或 Rtools 对应另一个 R 版本 / No compiler, or Rtools for another R version | 安装编译器（第 4 步），重启 R / Install the compiler (step 4), restart R |
+| `TMB::compile() stopped: Compilation failed`，信息中有 `could not compile the model templates with RcppEigen`，并给出已安装的 TMB 和 RcppEigen 版本 / `TMB::compile() stopped: Compilation failed` with `could not compile the model templates with RcppEigen` and the installed versions of TMB and RcppEigen | 使用 RcppEigen 0.5.0 或更高版本时，TMB 必须是 1.9.25 或更高版本；已安装的 TMB 低于 1.9.25 / With RcppEigen 0.5.0 or later, TMB must be 1.9.25 or later; the installed TMB is older | 把 TMB 更新到 1.9.25 或更高版本；无法更新时（在 Windows 上使用 R 4.1 至 4.2.2），按[安装软件包](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#getting-started-install)的说明安装 RcppEigen 0.3.4.0.2。然后重启 R，再运行一次拟合。如果仍然编译失败，按上一行处理 / Update TMB to 1.9.25 or later; where that is not possible (Windows with R 4.1 to 4.2.2), install RcppEigen 0.3.4.0.2 as [Install the package](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#getting-started-install) says. Then restart R and fit again. If compiling still fails, follow the row above |
 | `Install RcppEigen to compile model templates` 或 `Model sources are missing` / `Install RcppEigen to compile model templates` or `Model sources are missing` | 缺少 RcppEigen，或安装损坏 / RcppEigen absent, or a damaged installation | 安装 RcppEigen 或重新安装 ALSCL / Install RcppEigen or reinstall ALSCL |
 | `All optimization starts failed`，信息中有 `NA/NaN`，且之前有警告说 TMB 构建时用的是另一个 Matrix ABI 版本 / `All optimization starts failed` with `NA/NaN`, after a warning that TMB was built with another Matrix ABI version | TMB 的二进制包与已安装的 Matrix 不匹配 / The TMB binary does not match the installed Matrix package | 运行 `install.packages(c("Matrix", "TMB"))` 并重启 R；如果 TMB 仍给出警告，运行 `install.packages("TMB", type = "source")`。若是这个原因，报错信息会给出两个 ABI 版本 / Run `install.packages(c("Matrix", "TMB"))` and restart R; if TMB still warns, run `install.packages("TMB", type = "source")`. The error names the two ABI versions when this is the cause |
 | 安装或 `library(ALSCL)` 提示需要 TMB 1.9.17 或更高版本 / The installation or `library(ALSCL)` says that TMB 1.9.17 or later is required | CRAN 为 R 4.2 及更早版本保留的 TMB 二进制包低于 1.9.17 / The binary TMB that CRAN keeps for R 4.2 and older is older than 1.9.17 | 按[安装软件包](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#getting-started-install)中对应你的 R 版本的说明从源码安装 TMB，再重新安装 ALSCL / Install TMB from source as [Install the package](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#getting-started-install) says for your R version, then install ALSCL again |

@@ -27,6 +27,7 @@
 - `create_parameters(species = "?")` 打印的预设列表末尾改为 `Use species = NULL for the defaults without a preset; for ACL, bounds = "wide" gives the wider bounds of ALSCL for five parameters.`，2.5.3 把不带预设的默认值称为“generic wide-range defaults”。
 - `alscl_speed_info()` 改用帮助页的术语，写作“the optimizer refinement can change estimates at numerical precision”，不再写“the optimizer finishing step”。
 - 提示信息、`compare_models()` 的打印输出和帮助页与教程一样，把 ACL 拟合的 `report$pla`（给定年龄时各体长组的概率）称为年龄-体长概率矩阵；2.5.3 称之为 age-length key，这是由年龄鉴定资料得到的年龄-体长换算表的名称。ACL 拟合的报告中缺少该矩阵或年龄别尾数时，`length_at_age()` 报错停止：`The ACL report must contain the age-length probability matrix (pla) and numbers at age (NA).`；无法计算年龄别生物量时，`ssb_at_age()` 报错停止：`Biomass at age of this ACL fit is unavailable: it needs numbers at age, the age-length probability matrix and the weight at length used in the fit (a live TMB object or a stored recipe). Supply weight at age in weight.`。提示信息和帮助页与函数参考一样，把 ALSCL 拟合的 `report$NLA` 称为体长和年龄别尾数。`length_at_age()` 和年龄别平均体长图报错停止时给出 `The ALSCL report must contain numbers at length and age in each time step (NLA).` 或 `The numbers at length and age do not match the ages and time steps of fit, or are not finite.`；2.5.3 的这些信息写作“numbers by length, age and time step”。两次拟合都无法计算年龄别平均体长时，`compare_models()` 打印 `Not available: the fits do not hold numbers at length and age or an age-length probability matrix.`；2.5.3 写作“numbers by length and age or an age-length key”。
+- TMB 低于 1.9.25 而 RcppEigen 为 0.5.0 或更高版本时，如果模型模板编译失败，报错信息保留 `TMB::compile()` 报错的第一行，并给出两个版本和解决办法，例如 `TMB 1.9.17 could not compile the model templates with RcppEigen 0.5.0.1-1, which uses Eigen 5. Update TMB to 1.9.25 or later. Where that is not possible (Windows with R 4.1 to 4.2.2), install RcppEigen 0.3.4.0.2 with remotes::install_version("RcppEigen", "0.3.4.0.2"). Then restart R and fit again.`。2026 年 12 月 3 日发布到 CRAN 的 RcppEigen 0.5.0.1-1 改用 Eigen 5。用它编译时，TMB 1.9.21 及更早版本在自身的头文件中出现编译器错误，第一次拟合原来停在这些错误和 `Compilation failed` 上，看不出原因。`TMB::compile()` 的其他错误不变。README 和安装页说明，使用 RcppEigen 0.5.0 或更高版本时，TMB 必须是 1.9.25 或更高版本。在 Windows 上使用 R 4.1 至 4.2.2 时，安装页先安装 RcppEigen 0.3.4.0.2，再安装 TMB 1.9.21；故障排除表新增了这条提示信息的一行。
 
 ### 绘图
 
@@ -93,6 +94,7 @@
 - README 改为若干短节，新增假设与模型选择、读懂第一次拟合、示例数据以及开发与测试几节，`README.zh-CN.md` 也随之修改。两者都像 `citation("ALSCL")` 一样，在模型论文之外给出软件包的文献，网站首页的引用也是这样。快速开始把拟合保存到本次 R 会话的临时文件夹（`file.path(tempdir(), "ytf_acl.rds")`），不再保存到工作目录，并用 `compare_models(a, b, x$data.CatL)` 比较两次拟合。第一条安装命令的注释原来把 `main` 分支上的版本称为开发版，现在说明它是最新版本；安装指定版本的命令改为注释，作为另一种选择放在其下（`# 或安装指定版本：`）。两个 README 还给出读取三个 CSV 文件、组成输入列表并检查它的代码。
 - 教程、函数参考和绘图图谱按这些变化更新。渔获尾数图和捕捞死亡率随时间变化图的说明指出，每条线的最后一个时间步画成空心点，这些面板较窄，通向该点的虚线段太短，看不出是虚线。图谱中渔获量和相对渔获量、捕捞死亡率、年龄别平均体长和年龄-体长概率矩阵、回溯分析、各体长组的调查指数以及 F 偏差的图已重新绘制，时间序列、F、调查可捕性、调查指数、残差、年龄别平均体长和拟合指标的比较图也是如此。配色教程中比较各调色板的图，以及两个模拟案例中比较种群估计值与模拟值的图，也已重新绘制。函数参考和模型验证案例中的预测检验图重新绘制，图例键显示线型；北海牙鳕案例中调查可捕性和自然死亡率的图改为给出 ICES 表中各龄自然死亡率 1983 至 2022 年的均值，即正文给出的均值，2.5.3 取的是 1983 至 2026 年的均值。速度设置一文和 `docs/SPEED.md` 中，估计值与标准误图的图注及其上方的正文说明，该图在对数尺度上只画正值，即 4,365 个估计值中的 4,212 个和全部 4,365 个标准误；拟合耗时图的各个标签与符号的距离相同，较短的标签不再几乎碰到符号。
 - 手册 `docs/CASE_STUDIES.md`、`docs/ADVANCED_WORKFLOWS.md` 和 `docs/PLOT_STYLE.md` 以及 Wiki 第 05、11、12 和 15 章采用其所依据教程的标题，例如 `docs/CASE_STUDIES.md` 和 Wiki 第 12 章的标题为“年度与季度时间步”，2.5.3 为“年度与季度案例”。
+- 安装页中 R 4.1 安装 S7 0.2.2 的步骤紧接在安装 ALSCL 的两行代码之后，并说明要在这两行之间运行；2.5.3 把它放在这一节的末尾，在需要它的代码之后。
 
 ### 仓库
 
@@ -108,6 +110,7 @@
 - `DESCRIPTION` 新增 `Date` 字段，给出发布日期，`citation("ALSCL")` 从中取软件包文献的年份。2.5.3 没有这个字段，取软件包构建的年份，没有构建记录时取当前年份。
 - `scripts/benchmark_speed.R` 让原始代码和当前代码拟合相同的设置：每次拟合都使用本仓库的 `YTF_example`，当前代码以 `polish = FALSE` 运行。已发表的耗时不变。没有给出其他文件夹时，该脚本写入 `docs/` 之外的 `output/speed-repeat`；2.5.3 写入 `docs/results/speed`，因而会替换已发表的记录。`docs/SPEED.md` 给出重复运行的命令。`scripts/assessment_workflow.R` 和 `scripts/model_validation.R` 向 `docs/` 写文件时，若已加载的 ALSCL 与本仓库的代码不同就停止，`scripts/simulation_workflow.R`、`scripts/case_studies.R` 和 `scripts/whiting_case_report.R` 原来就是这样。这五个脚本现在也能识别以绝对路径给出的 `docs/` 中的输出文件夹（`scripts/checkout_guard.R` 中的 `writes_to_docs()`）；没有加载 ALSCL 时，这一检查给出 `ALSCL is not loaded. Load this checkout with pkgload::load_all(), or source scripts/checkout_guard.R and call use_checkout_alscl().`，2.5.3 给出的是“ALSCL is not loaded; call use_checkout_alscl() first.”。`hindcast_model()` 的两个拟合 `YTF_example` 的测试在 CRAN 上跳过。
 - `docs/data/cases/README.md` 列出每个案例的六个文件及写出它们的脚本：三张输入表和 `truth.rds` 来自 `scripts/simulation_workflow.R`，`truth_timeseries.csv` 和 `estimated_timeseries.csv` 来自 `scripts/case_studies.R`。2.5.3 只列出三张表和 `truth.rds`。该文件还说明 `parameters$years` 也包括预热期，并把金枪鱼案例的生成路径写作“体长型（按体长和年龄）”，2.5.3 写作“年龄与长度联合”。
+- CI 中用 R 4.1.0 和依赖包最低版本运行的作业安装 RcppEigen 0.3.4.0.2，即最后一个使用 Eigen 3 的版本，因为 `DESCRIPTION` 允许的最早 TMB 版本 1.9.17 无法用 RcppEigen 0.5.0 或更高版本编译模型模板。`DESCRIPTION` 没有规定 RcppEigen 的版本，所以该作业原先安装了 RcppEigen 0.5.0.1-1，每次编译模型模板都失败。
 
 ## ALSCL 2.5.3
 

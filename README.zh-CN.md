@@ -70,7 +70,7 @@ remotes::install_github("FanZhang-LAB-SHOU/ALSCL")  # 最新版本（main 分支
 # remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.4")
 ```
 
-ALSCL 从 GitHub 安装，不在 CRAN 上。它需要 R 4.1 或更高版本、TMB 1.9.17 或更高版本，以及与 R 匹配的 C++ 编译器：Windows 装 Rtools，macOS 装 Xcode Command Line Tools，Linux 装 C++ 编译器和 make。[安装 ALSCL 并完成第一次拟合](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/getting-started.html)逐步说明安装过程，包括在 R 4.3 及更早版本上 R 提示从源码安装软件包时如何回答，以及 R 4.1 和 4.2 上需要的额外步骤。软件包检查在 Linux、macOS 和 Windows 上用当前的 R 版本运行，在 Windows 上也用上一个 R 版本运行，在 Linux 上还用 R 4.1 分别配合依赖包的当前版本和允许的最早版本运行。
+ALSCL 从 GitHub 安装，不在 CRAN 上。它需要 R 4.1 或更高版本、TMB 1.9.17 或更高版本，以及与 R 匹配的 C++ 编译器：Windows 装 Rtools，macOS 装 Xcode Command Line Tools，Linux 装 C++ 编译器和 make。使用 RcppEigen 0.5.0 或更高版本时，TMB 必须是 1.9.25 或更高版本。[安装 ALSCL 并完成第一次拟合](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/getting-started.html)逐步说明安装过程，包括在 R 4.3 及更早版本上 R 提示从源码安装软件包时如何回答，以及 R 4.1 和 4.2 上需要的额外步骤。软件包检查在 Linux、macOS 和 Windows 上用当前的 R 版本运行，在 Windows 上也用上一个 R 版本运行，在 Linux 上还用 R 4.1 分别配合依赖包的当前版本和允许的最早版本运行。
 
 ## 快速开始
 
