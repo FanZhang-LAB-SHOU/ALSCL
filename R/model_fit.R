@@ -428,7 +428,11 @@
   muffle_nan <- function(w) if (grepl("NaNs produced", conditionMessage(w), fixed = TRUE))
     invokeRestart("muffleWarning")
   sdresult <- tryCatch(withCallingHandlers(.acl_sdreport(obj, opt$par), warning = muffle_nan),
-    error = function(e) {warning("Standard errors unavailable: ", conditionMessage(e)); NULL})
+    error = function(e) {
+      warning("Standard errors could not be calculated (", sub("[.[:space:]]+$", "", conditionMessage(e)),
+              "), so the fit has none and fails the numerical checks; see summary(fit).", call. = FALSE)
+      NULL
+    })
   # Numerical Hessian evaluations can leave the live TMB object at a perturbed
   # parameter, including after a failed standard-error calculation. Restore the
   # fitted joint mode before returning it for downstream report/evaluation use.
@@ -533,9 +537,11 @@
                 catch = function() plot_catch(result), CatL = function() plot_CatL(result),
                 fishing_mortality = function() plot_fishing_mortality(result),
                 residuals = function() plot_residuals(result), VB = function() plot_VB(result))
-  for (nm in names(plots)) tryCatch({
-    acl_save_plot(plots[[nm]](), file.path("output/figures/result", paste0("plot_", nm, ".png")))
-  }, error = function(e) warning("Could not save ", nm, ": ", conditionMessage(e)))
+  for (nm in names(plots)) {
+    file <- file.path("output/figures/result", paste0("plot_", nm, ".png"))
+    tryCatch(acl_save_plot(plots[[nm]](), file), error = function(e)
+      warning("Could not save the figure ", file, ": ", conditionMessage(e), call. = FALSE))
+  }
   printed <- utils::capture.output(table <- diagnose_model(data.CatL, result))
   if (!isTRUE(silent) && length(printed)) cat(printed, sep = "\n")
   utils::write.csv(table, "output/tables/diagnostics.csv", row.names = FALSE)

@@ -76,7 +76,7 @@ plot_compare_growth(a, b, age_range = c(1, 15), ref_data = ref,
 
 `observed` 把年龄鉴定得到的各年龄平均体长加画为点，可带标准差或区间，例如 `plot_compare_growth(a, b, observed = readings, basis = "survey")`，其中 `readings` 见[生长、死亡与残差图](growth-mortality.html)。与调查中采集的鉴定资料比较时用 `basis = "survey"`。省略 `age_range` 时画两次拟合的全部年龄组；显式范围须为两个有限且递增的年龄，选取其中的年龄组。`years` 选择求均值的时间步。
 
-可选参考曲线仅在不早于其自身拟合 `t0` 的年龄绘制。若拟合得到的生长参数无效，或 `t0` 之后没有可绘制的年龄范围，函数会给出警告，说明省略参考曲线的原因；两次拟合的线和观测点仍保留。
+拟合参考曲线至少需要三个不同年龄的完整年龄和体长观测对。曲线从拟合的 `t0` 和 `age_range` 下限两者中较大的值开始绘制，止于 `age_range` 的上限。默认上下限取自两次模型拟合的全部年龄组。如果曲线拟合失败，请核对 `ref_data` 中 `Age` 和 `Length` 的单位是否与模型拟合所用单位一致。要更换初值，可参照示例，通过 `nls_start` 传入命名列表或命名数值向量。如果上限小于或等于拟合的 `t0`，可扩大 `age_range` 以包含更大的年龄。省略参考曲线时，图中仍可显示模型估计和观测点。
 
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_compare_growth)
 

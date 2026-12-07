@@ -665,6 +665,75 @@ plot_compare_residuals <- function(model1, model2, data.CatL,
 # plot_compare_growth: mean length at age + length distribution at age
 # ==========================================================================
 
+# nls() can lose the derivative with respect to t0 when a finite-difference
+# step is too small to change Age - t0. Supply the derivatives in start order.
+.acl_vb_with_gradient <- function(Age, Linf, k, t0) {
+  age_diff <- Age - t0
+  e <- exp(-k * age_diff)
+  fraction <- -expm1(-k * age_diff)
+  value <- Linf * fraction
+  attr(value, "gradient") <- cbind(Linf = fraction, k = Linf * age_diff * e, t0 = -Linf * k * e)
+  value
+}
+
+# Starting values of the reference curve: NULL, or three finite numbers named
+# Linf, k and t0 in any order, in a list or a named numeric vector. nls()
+# pairs the columns of the gradient with the starting values by position, not
+# by name, so they are returned as a list in the order Linf, k, t0.
+.acl_vb_start <- function(nls_start) {
+  if (is.null(nls_start)) return(NULL)
+  parameters <- c("Linf", "k", "t0")
+  number <- function(x) is.numeric(x) && is.null(dim(x)) && length(x) == 1L && is.finite(x)
+  if (!(is.list(nls_start) || is.numeric(nls_start)) || !is.null(dim(nls_start)) ||
+      length(nls_start) != 3L || !setequal(names(nls_start), parameters) ||
+      !all(vapply(nls_start, number, logical(1)))) {
+    stop("nls_start must be NULL, a named list or a named numeric vector. Give one finite number for each of Linf, k and t0, ",
+         "such as list(Linf = 60, k = 0.2, t0 = 0).", call. = FALSE)
+  }
+  lapply(nls_start[parameters], as.numeric)
+}
+
+.acl_fit_growth_reference <- function(ref_data, nls_start) {
+  n_ages <- length(unique(ref_data$Age))
+  if (n_ages < 3L) {
+    detail <- c("no complete age-length pairs", "complete pairs at only one age",
+                "complete pairs at only two ages")[n_ages + 1L]
+    warning("ref_data contains ", detail, ", so the figure has no reference curve. ",
+            "Give both Age and Length at three or more distinct ages in ref_data.", call. = FALSE)
+    return(NULL)
+  }
+
+  # Default starting values, in the order Linf, k, t0 of the columns of the
+  # gradient of .acl_vb_with_gradient().
+  if (is.null(nls_start)) {
+    nls_start <- list(
+      Linf = max(ref_data$Length) * 1.1,
+      k    = 0.3,
+      t0   = 0
+    )
+  }
+
+  # The relative convergence test in nls() needs a length-scale offset
+  # when residuals are all zero up to rounding. With three observations
+  # and three parameters the residual degrees of freedom are zero, which
+  # cancels this offset. PORT can then test convergence on the parameters.
+  three_readings <- nrow(ref_data) == 3L
+  control <- if (three_readings) list(maxiter = 200, abs.tol = 0) else
+    stats::nls.control(maxiter = 200, scaleOffset = sqrt(.Machine$double.eps) * max(abs(ref_data$Length)))
+  tryCatch(
+    stats::nls(Length ~ .acl_vb_with_gradient(Age, Linf, k, t0),
+               data = ref_data, start = nls_start, control = control,
+               algorithm = if (three_readings) "port" else "default"),
+    error = function(e) {
+      warning("nls() could not fit the von Bertalanffy curve to ref_data (",
+              sub("[.[:space:]]+$", "", conditionMessage(e)), "), so the figure has no reference curve. ",
+              "Check the Age and Length values in ref_data, or try other starting values with nls_start.",
+              call. = FALSE)
+      NULL
+    }
+  )
+}
+
 #' Compare mean length at age and the length distribution at age of two fits
 #'
 #' Compares the growth of two fits in two panels. The left panel shows mean
@@ -690,7 +759,10 @@ plot_compare_residuals <- function(model1, model2, data.CatL,
 #'   and selects the age classes within it; each fit needs at least one.
 #' @param ref_data Optional data.frame with columns \code{Age} and \code{Length}
 #'   containing observed age-length measurements, for example from otolith
-#'   readings. A von Bertalanffy curve is fitted to them with \code{nls()} and
+#'   readings. Give numeric ages and lengths in the units of the fits.
+#'   Rows missing either measurement are omitted. The reference curve needs
+#'   complete pairs at three or more distinct ages. A von Bertalanffy curve
+#'   is fitted to the complete pairs with \code{nls()} and
 #'   drawn as a reference, with the measurements as points. The reference curve is
 #'   drawn only at ages at or above its fitted t0, within the plotted ages. A
 #'   fit with invalid growth parameters or no positive age span in that range
@@ -710,8 +782,10 @@ plot_compare_residuals <- function(model1, model2, data.CatL,
 #'   global point_size.
 #' @param point_alpha Numeric. Transparency of the raw data points of
 #'   \code{ref_data}. Default 0.4.
-#' @param nls_start Named list or NULL. Starting values for nls(); NULL
-#'   (default) sets them from the range of the data.
+#' @param nls_start Starting values for the reference curve. Supply a named
+#'   list or numeric vector with one finite number for each of `Linf`, `k`
+#'   and `t0`, in any order. The default (`NULL`) starts `Linf` at 1.1 times
+#'   the largest observed length in `ref_data`, `k` at 0.3 and `t0` at zero.
 #' @param ... The deprecated argument name linewidth, accepted with a warning.
 #' @param observed NULL or a data frame of observed mean length at age from
 #'   age readings, drawn as points in the left panel. Required columns: `age`
@@ -804,6 +878,7 @@ plot_compare_growth <- function(model1, model2, age_range = NULL,
       stop("ref_name must be a nonempty character string.", call. = FALSE)
     if (ref_name %in% model_names)
       stop("ref_name must be distinct from both model names.", call. = FALSE)
+    nls_start <- .acl_vb_start(nls_start)
   }
   obs <- .acl_observed_length(observed)
   if (!is.null(obs)) {
@@ -836,7 +911,6 @@ plot_compare_growth <- function(model1, model2, age_range = NULL,
   shown_ages <- vb_df$Age
   if (is.null(age_range)) age_range <- range(vb_df$Age)
   valid_scalar <- function(x) is.numeric(x) && length(x) == 1L && is.finite(x)
-  VB <- function(Linf, k, t0, age) Linf * (1 - exp(-k * (age - t0)))
   ages <- seq(age_range[1], age_range[2], by = 0.5)
   if (tail(ages, 1L) < age_range[2L]) ages <- c(ages, age_range[2L])
 
@@ -846,40 +920,49 @@ plot_compare_growth <- function(model1, model2, age_range = NULL,
 
   # Add reference VB curve from observed data
   if (!is.null(ref_data)) {
-    if (!all(c("Age", "Length") %in% colnames(ref_data)))
+    if (!is.data.frame(ref_data))
+      stop("Give ref_data as a data frame with columns 'Age' and 'Length'.", call. = FALSE)
+    if (!all(c("Age", "Length") %in% names(ref_data)))
       stop("ref_data must have columns 'Age' and 'Length'.", call. = FALSE)
+    ref_data <- as.data.frame(ref_data)[c("Age", "Length")]
+    measurement <- function(x) is.null(dim(x)) &&
+      ((is.numeric(x) && !any(is.infinite(x))) || (is.logical(x) && all(is.na(x))))
+    if (!all(vapply(ref_data, measurement, logical(1))))
+      stop("Give finite numeric ages in ref_data$Age and lengths in ref_data$Length. Use NA for missing measurements.",
+           call. = FALSE)
+    ref_data <- ref_data[stats::complete.cases(ref_data), , drop = FALSE]
 
-    # Auto starting values for nls
-    if (is.null(nls_start)) {
-      nls_start <- list(
-        Linf = max(ref_data$Length) * 1.1,
-        k    = 0.3,
-        t0   = 0
-      )
-    }
-
-    # Fit VB via nls
-    nls_fit <- tryCatch(
-      stats::nls(Length ~ Linf * (1 - exp(-k * (Age - t0))),
-                 data = ref_data, start = nls_start,
-                 control = stats::nls.control(maxiter = 200)),
-      error = function(e) {
-        warning("nls VB fitting failed: ", e$message, ". Skipping reference curve.")
-        NULL
-      }
-    )
+    nls_fit <- .acl_fit_growth_reference(ref_data, nls_start)
 
     if (!is.null(nls_fit)) {
       nls_coef <- stats::coef(nls_fit)
+      number <- function(x) .acl_sentence_number(unname(x), 3L)
+      # A reference curve needs a positive Linf and k and a finite t0. It is
+      # drawn from age t0, or from the youngest plotted age if that is older,
+      # to the oldest plotted age (age_range, or the range of the fitted
+      # ages), so it needs plotted ages above t0 that span a range.
       if (!valid_scalar(nls_coef["Linf"]) || nls_coef["Linf"] <= 0 ||
           !valid_scalar(nls_coef["k"]) || nls_coef["k"] <= 0 ||
           !valid_scalar(nls_coef["t0"])) {
-        warning("nls VB reference requires finite positive Linf and k and finite t0. Skipping reference curve.",
-                call. = FALSE)
+        warning("The von Bertalanffy curve fitted to ref_data has Linf = ", number(nls_coef["Linf"]),
+                ", k = ", number(nls_coef["k"]), " and t0 = ", number(nls_coef["t0"]),
+                ", but a reference curve needs a positive Linf and k and a finite t0, so the figure has ",
+                "no reference curve. Check the Age and Length values in ref_data, or try other starting ",
+                "values with nls_start.", call. = FALSE)
         nls_fit <- NULL
-      } else if (max(age_range[1L], nls_coef["t0"]) >= age_range[2L]) {
-        warning("nls VB reference has no positive age span at or above its t0 within age_range. Skipping reference curve.",
-                call. = FALSE)
+      } else if (nls_coef["t0"] >= age_range[2L]) {
+        warning("The von Bertalanffy curve fitted to ref_data has t0 = ", number(nls_coef["t0"]), ", and ",
+                if (selected_ages) "the oldest age in age_range" else "the oldest fitted age", " is ",
+                number(age_range[2L]), ". The curve is drawn only from age t0 on, so the figure has no ",
+                "reference curve. Set age_range to include ages above t0, or check the Age and Length ",
+                "values in ref_data.", call. = FALSE)
+        nls_fit <- NULL
+      } else if (age_range[1L] >= age_range[2L]) {
+        # Without age_range, when both fits have the same single age class.
+        warning("Both fits have only age class ", number(age_range[1L]), ", so there is no range of ",
+                "ages to draw the von Bertalanffy curve fitted to ref_data over, and the figure has no ",
+                "reference curve. Set age_range to a range of ages that contains ", number(age_range[1L]),
+                ".", call. = FALSE)
         nls_fit <- NULL
       }
     }
@@ -890,7 +973,7 @@ plot_compare_growth <- function(model1, model2, age_range = NULL,
                                       ages[ages >= nls_coef["t0"]])))
       ref_curve <- data.frame(
         Age    = reference_ages,
-        Length = VB(nls_coef["Linf"], nls_coef["k"], nls_coef["t0"], reference_ages),
+        Length = as.numeric(stats::predict(nls_fit, newdata = data.frame(Age = reference_ages))),
         Model  = ref_name
       )
       vb_df <- rbind(vb_df, ref_curve)

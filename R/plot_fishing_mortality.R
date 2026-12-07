@@ -260,8 +260,10 @@ plot_fishing_mortality <- function(model_result, line_size = NULL, line_color = 
 
       if (type == "length") {
         len_mid <- model_result[["len_mid"]]
-        if (!is.numeric(len_mid) || length(len_mid) != nrow(FL) || any(!is.finite(len_mid))) {
-          stop("type = 'length' requires finite numeric len_mid values matching the rows of report$FL.")
+        if (!is.numeric(len_mid) || !is.null(dim(len_mid)) || length(len_mid) != nrow(FL) || any(!is.finite(len_mid))) {
+          stop("model_result$len_mid must give a finite midpoint for each of the ", nrow(FL), " length bins ",
+               "to draw F against length (type = \"length\"); use the len_mid that run_alscl() stored in ",
+               "the fit.", call. = FALSE)
         }
       }
 
@@ -276,11 +278,6 @@ plot_fishing_mortality <- function(model_result, line_size = NULL, line_color = 
         FL_long$Group <- GroupLabels[FL_long$Group]
         data_out <- FL_long
       } else {
-        est_std <- model_result[["est_std"]]
-        rows <- which(rownames(est_std) == "FL")
-        if (length(rows) != length(FL) || !all(c("Estimate", "Std. Error") %in% colnames(est_std))) {
-          stop("se = TRUE requires one FL estimate and standard error for every length-by-time cell in est_std.")
-        }
         ss_fl <- interval_table("FL", length(FL))
 
         ci <- data.frame(

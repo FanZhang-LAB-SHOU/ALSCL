@@ -54,7 +54,10 @@ compare_line_size setting.}
 
 \item{ref_data}{Optional data.frame with columns \code{Age} and \code{Length}
 containing observed age-length measurements, for example from otolith
-readings. A von Bertalanffy curve is fitted to them with \code{nls()} and
+readings. Give numeric ages and lengths in the units of the fits.
+Rows missing either measurement are omitted. The reference curve needs
+complete pairs at three or more distinct ages. A von Bertalanffy curve
+is fitted to the complete pairs with \code{nls()} and
 drawn as a reference, with the measurements as points. The reference curve is
 drawn only at ages at or above its fitted t0, within the plotted ages. A
 fit with invalid growth parameters or no positive age span in that range
@@ -81,8 +84,10 @@ global point_size.}
 \item{point_alpha}{Numeric. Transparency of the raw data points of
 \code{ref_data}. Default 0.4.}
 
-\item{nls_start}{Named list or NULL. Starting values for nls(); NULL
-(default) sets them from the range of the data.}
+\item{nls_start}{Starting values for the reference curve. Supply a named
+list or numeric vector with one finite number for each of \code{Linf}, \code{k}
+and \code{t0}, in any order. The default (\code{NULL}) starts \code{Linf} at 1.1 times
+the largest observed length in \code{ref_data}, \code{k} at 0.3 and \code{t0} at zero.}
 
 \item{...}{The deprecated argument name linewidth, accepted with a warning.}
 

@@ -52,7 +52,8 @@
           note = calculation$note))
         h <- calculation$value
         h <- (h + t(h))/2
-        if (any(!is.finite(h))) stop("nonfinite Hessian")
+        if (any(!is.finite(h)))
+          stop("The refinement Hessian contains nonfinite entries.", call. = FALSE)
         # chol both checks positive definiteness and avoids an unstable inverse.
         r <- chol(h)
         as.numeric(backsolve(r, forwardsolve(t(r), current$gradient)))

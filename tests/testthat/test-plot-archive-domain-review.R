@@ -140,7 +140,9 @@ test_that("fitted reference growth curves respect their own growth origin", {
   expect_false(grepl("ACL", panel$labels$subtitle, fixed = TRUE))
 
   expect_warning(plot <- plot_compare_growth(fit, fit, age_range = c(1, 1.5),
-    ref_data = observed, nls_start = start), "no positive age span.*Skipping reference curve")
+    ref_data = observed, nls_start = start),
+    "and the oldest age in age_range is 1.5. The curve is drawn only from age t0 on, so the figure has no reference curve.",
+    fixed = TRUE)
   data <- growth_comparison_data_242(plot)
   expect_false("Von Bertalanffy curve from age readings" %in% data$Model)
   # One age class lies in this range; each model is then drawn as a point.
@@ -160,7 +162,8 @@ test_that("fitted reference growth curves respect their own growth origin", {
   observed$Length <- -60 * (1 - exp(.2 * observed$Age)) + sin(observed$Age)
   expect_warning(plot <- plot_compare_growth(fit, fit, ref_data = observed,
     nls_start = list(Linf = -60, k = -.2, t0 = 0)),
-    "finite positive Linf and k.*Skipping reference curve")
+    "but a reference curve needs a positive Linf and k and a finite t0, so the figure has no reference curve.",
+    fixed = TRUE)
   expect_false("Von Bertalanffy curve from age readings" %in% growth_comparison_data_242(plot)$Model)
 })
 

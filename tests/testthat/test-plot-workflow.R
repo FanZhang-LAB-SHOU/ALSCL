@@ -99,11 +99,21 @@ test_that("year fishing-mortality plots preserve time axes and length facets", {
 
 test_that("length plots reject incomplete outputs and identify the legacy ACL alias", {
   model <- plot_workflow_fixture()
-  model$len_mid <- NULL
-  expect_error(plot_fishing_mortality(model, type = "length"), "finite numeric len_mid")
+  for (midpoints in list(NULL, matrix(model$len_mid))) {
+    model$len_mid <- midpoints
+    expect_error(plot_fishing_mortality(model, type = "length"),
+                 paste("model_result$len_mid must give a finite midpoint for each of the 3 length bins to draw F",
+                       "against length (type = \"length\"); use the len_mid that run_alscl() stored in the fit."),
+                 fixed = TRUE)
+  }
   model <- plot_workflow_fixture()
-  model$est_std <- model$est_std[-1L, , drop = FALSE]
-  expect_error(plot_fishing_mortality(model, type = "length", se = TRUE), "one FL estimate")
+  ss <- model$est_std
+  for (incomplete in list(NULL, ss[-1L, , drop = FALSE], ss[, "Estimate", drop = FALSE])) {
+    model$est_std <- incomplete
+    expect_error(plot_fishing_mortality(model, type = "length", se = TRUE),
+                 "Standard errors for 'FL' are unavailable or incomplete in this model output. Use se = FALSE to draw estimates only.",
+                 fixed = TRUE)
+  }
   model$report$F <- model$report$FL
   model$report$FL <- NULL
   expect_warning(out <- plot_fishing_mortality(model, type = "length", return_data = TRUE),

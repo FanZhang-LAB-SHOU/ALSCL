@@ -339,6 +339,7 @@ initialize_params <- function(nyear      = NULL,
   if (!is.null(F_sd))       sp$F_sd       <- F_sd
   if (!is.null(R_ar))       sp$R_ar       <- R_ar
 
+  .acl_scalar(sp$rec.age, "rec.age", 0, TRUE)
   if (is.null(species) && is.null(growth_step) && !is.null(rec.age) && rec.age < 1) sp$growth_step <- rec.age
   if (!is.null(growth_step)) sp$growth_step <- growth_step
   if (!is.null(burn_in)) sp$burn_in <- burn_in
@@ -349,10 +350,12 @@ initialize_params <- function(nyear      = NULL,
   sp$nage <- .acl_positive_integer(sp$nage, "nage", 2L)
   sp$nyear <- .acl_positive_integer(sp$nyear, "nyear", 2L)
   .acl_scalar(sp$growth_step, "growth_step", 0, TRUE)
-  .acl_scalar(sp$rec.age, "rec.age", 0, TRUE)
   .acl_single_M(sp$M, "initialize_params()")
   .acl_scalar(sp$M, "M", 0)
-  if (sp$t0 >= sp$rec.age) stop("t0 must be below rec.age.")
+  .acl_scalar(sp$t0, "t0")
+  if (sp$t0 >= sp$rec.age)
+    stop("t0 must be below the recruitment age rec.age; t0 is ", .acl_sentence_number(sp$t0, 4L),
+         " and rec.age is ", .acl_sentence_number(sp$rec.age, 4L), ".", call. = FALSE)
   .acl_survey_catchability_lengths(sp)
   bins <- .acl_simulation_bins(sp$len_mid, sp$len_border, normalize_outer = TRUE)
 

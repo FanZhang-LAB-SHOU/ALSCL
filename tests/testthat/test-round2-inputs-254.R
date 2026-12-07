@@ -226,7 +226,8 @@ test_that("a value that is not one finite number is named with its bound (refB-1
   expect_error(simulate_example_data(wgt_b = "a"), "wgt_b must be one finite number.", fixed = TRUE)
   expect_error(simulate_example_data(M = -1), "M must be one finite number at least 0.", fixed = TRUE)
   expect_error(simulate_example_data(Linf = 0), "Linf must be one finite number above 0.", fixed = TRUE)
-  expect_error(initialize_params(rec.age = 0), "growth_step must be one finite number above 0.", fixed = TRUE)
+  expect_error(initialize_params(rec.age = 0), "rec.age must be one finite number above 0.", fixed = TRUE)
+  expect_error(initialize_params(growth_step = 0), "growth_step must be one finite number above 0.", fixed = TRUE)
 })
 
 test_that("VB_func() checks its arguments element by element and stays vectorized (refB-11)", {

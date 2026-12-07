@@ -70,8 +70,8 @@ test_that("warnings are recorded with the fit that raised them (F89)", {
   f <- review_retro_frames()
   handler <- function(args) {
     if (ncol(args$data.CatL) == 5L) {
-      warning("Standard errors unavailable: test cause")
-      warning("Standard errors unavailable: test cause")
+      warning("Standard errors could not be calculated (test cause), so the fit has none and fails the numerical checks; see summary(fit).")
+      warning("Standard errors could not be calculated (test cause), so the fit has none and fails the numerical checks; see summary(fit).")
       warning("second message")
     }
     review_retro_fit(args)
@@ -83,7 +83,7 @@ test_that("warnings are recorded with the fit that raised them (F89)", {
     invokeRestart("muffleWarning")
   })
   expect_identical(out$fit_diagnostics$warnings,
-                   c("", "Standard errors unavailable: test cause; second message", ""))
+                   c("", "Standard errors could not be calculated (test cause), so the fit has none and fails the numerical checks; see summary(fit).; second message", ""))
   expect_identical(names(out$fit_diagnostics)[ncol(out$fit_diagnostics)], "warnings")
   expect_length(seen, 1L)
   expect_match(seen, "Warnings were raised while fitting peel 1. See the warnings column")

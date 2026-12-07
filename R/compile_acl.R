@@ -151,10 +151,12 @@
 # one. Returns the paths of the template and the library and the DLL name.
 .acl_compile <- function(model, framework = .acl_framework()) {
   # Binary TMB installations do not necessarily install their LinkingTo headers.
-  if (!requireNamespace("RcppEigen", quietly = TRUE)) stop("Install RcppEigen to compile model templates.")
+  if (!requireNamespace("RcppEigen", quietly = TRUE))
+    stop("Install RcppEigen to compile model templates.", call. = FALSE)
   src <- system.file("extdata", paste0(model, ".cpp"), package = "ALSCL")
   header <- system.file("extdata", "model_math.hpp", package = "ALSCL")
-  if (!nzchar(src) || !nzchar(header)) stop("Model sources are missing; reinstall the ALSCL package.")
+  if (!nzchar(src) || !nzchar(header))
+    stop("Model sources are missing; reinstall the ALSCL package.", call. = FALSE)
   dll <- paste0(model, "_", .acl_compile_key(src, header, framework))
   root <- getOption("ALSCL.tmb.cache", file.path(tempdir(), "ALSCL-tmb"))
   dir.create(root, recursive = TRUE, showWarnings = FALSE)

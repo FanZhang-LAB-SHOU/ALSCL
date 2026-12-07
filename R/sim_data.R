@@ -99,7 +99,7 @@ sim_data <- function(bio_vars, params, sim_year = NULL,
   if (!is.numeric(iter_range) || !length(iter_range) || any(!is.finite(iter_range)) ||
       any(iter_range < 0 | iter_range > .Machine$integer.max | iter_range != floor(iter_range)) ||
       anyDuplicated(iter_range))
-    stop("iter_range must contain distinct finite nonnegative integer seeds.")
+    stop("iter_range must contain distinct nonnegative integer replicate IDs.", call. = FALSE)
   # Determine model type from bio_vars (set by sim_cal).
   model_type <- if (!is.null(bio_vars$model_type)) bio_vars$model_type else "age_based"
   .acl_simulation_biology(bio_vars, params, model_type)
@@ -112,7 +112,7 @@ sim_data <- function(bio_vars, params, sim_year = NULL,
   if (is.null(return_iter)) return_iter <- max(iter_range)
   if (length(return_iter) != 1L || !is.numeric(return_iter) ||
       !is.finite(return_iter) || !(return_iter %in% iter_range))
-    stop("return_iter must identify one seed in iter_range.")
+    stop("return_iter must be NULL or one of the replicate IDs in iter_range.", call. = FALSE)
   dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
   # Each replicate sets its own seed; leave the caller's random-number stream
   # and generator settings as they were.
@@ -229,11 +229,6 @@ sim_data <- function(bio_vars, params, sim_year = NULL,
   obs_start <- grid$burn_steps + 1L
   obs_end   <- sim_year
   nyear_obs <- length(grid$years)
-
-  # Determine return iteration
-  if (is.null(return_iter)) return_iter <- max(iter_range)
-  if (!(return_iter %in% iter_range))
-    stop("return_iter = ", return_iter, " is not in iter_range")
 
   return_data <- NULL
   replicates <- list()
@@ -439,11 +434,6 @@ sim_data <- function(bio_vars, params, sim_year = NULL,
   obs_start <- grid$burn_steps + 1L
   obs_end   <- nstep
   nstep_obs <- length(grid$years)
-
-  # Determine return iteration
-  if (is.null(return_iter)) return_iter <- max(iter_range)
-  if (!(return_iter %in% iter_range))
-    stop("return_iter = ", return_iter, " is not in iter_range")
 
   return_data <- NULL
   replicates <- list()

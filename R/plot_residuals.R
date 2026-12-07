@@ -111,7 +111,8 @@ plot_residuals <- function(model_result, f = 0.4, line_color = NULL, smooth_colo
 
 
   if (!is.null(resid_cap)) .acl_scalar(resid_cap, "resid_cap", 0, TRUE)
-  if (length(f) != 1L || !is.finite(f) || f <= 0 || f > 1) stop("f must be in (0, 1].")
+  if (!is.numeric(f) || length(f) != 1L || !is.null(dim(f)) || !is.finite(f) || f <= 0 || f > 1)
+    stop("f, the span of the loess trend, must be one finite number above 0 and at most 1.", call. = FALSE)
   # Trends are fitted to the residuals as they are; resid_cap changes only
   # the points and lines drawn (residual_drawn).
   trend_layers <- function(runs) {

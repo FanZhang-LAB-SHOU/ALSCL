@@ -91,7 +91,7 @@ test_that("simulation seed collisions are rejected before files or RNG changes",
   seed <- .Random.seed
   for (ids in list(c(0, 0), c(1, 1), c(0, 1, 0))) {
     expect_error(sim_data(biology, p, iter_range = ids, output_dir = directory),
-                 "distinct.*integer seeds")
+                 "distinct nonnegative integer replicate IDs")
     expect_error(sim_model(ids, output_dir = directory), "distinct nonnegative integer")
   }
   expect_false(dir.exists(directory))

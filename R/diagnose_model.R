@@ -74,7 +74,7 @@
 #' @export
 diagnose_model <- function(data.CatL, model_result) {
   .acl_check_survey_first(data.CatL, "diagnose_model")
-  if (!is.list(model_result)) stop("Model output should be a list.")
+  if (!is.list(model_result)) stop("model_result must be a fitted ACL or ALSCL result.", call. = FALSE)
   metrics <- diagnostic_metrics(data.CatL, model_result)
   code <- model_result$convergence_code
   if (is.null(code)) code <- model_result$opt$convergence

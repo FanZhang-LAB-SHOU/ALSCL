@@ -56,10 +56,10 @@ test_that("F and comparison intervals reject missing, recycled and invalid error
     }
     m <- original; m$est_std <- m$est_std[-rows[seq.int(1L, length(rows), by = 2L)], , drop = FALSE]
     expect_error(plot_fishing_mortality(m, type = case$type, se = TRUE),
-                 "unavailable or incomplete|one FL estimate")
+                 "unavailable or incomplete")
     m <- original; m$est_std <- NULL
     expect_error(plot_fishing_mortality(m, type = case$type, se = TRUE),
-                 "unavailable or incomplete|one FL estimate")
+                 "unavailable or incomplete")
     m <- original; m$est_std[rows[1L], "Estimate"] <- Inf
     expect_error(plot_fishing_mortality(m, type = case$type, se = TRUE), "finite")
   }
