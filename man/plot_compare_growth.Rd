@@ -87,7 +87,9 @@ global point_size.}
 \item{nls_start}{Starting values for the reference curve. Supply a named
 list or numeric vector with one finite number for each of \code{Linf}, \code{k}
 and \code{t0}, in any order. The default (\code{NULL}) starts \code{Linf} at 1.1 times
-the largest observed length in \code{ref_data}, \code{k} at 0.3 and \code{t0} at zero.}
+the largest observed length in \code{ref_data}, \code{k} at 0.3 and \code{t0} at zero.
+If this fit fails, the function uses the observed ages and lengths to
+choose new starting values and retries once. Supplied values are used as given.}
 
 \item{...}{The deprecated argument name linewidth, accepted with a warning.}
 

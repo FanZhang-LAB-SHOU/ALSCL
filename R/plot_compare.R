@@ -693,6 +693,35 @@ plot_compare_residuals <- function(model1, model2, data.CatL,
   lapply(nls_start[parameters], as.numeric)
 }
 
+# At a given k the curve is linear in length at the youngest age and
+# the remaining growth from that age to Linf. Use all measured fish.
+.acl_vb_retry_start <- function(ref_data) {
+  age <- as.double(ref_data$Age)
+  length_scale <- max(abs(ref_data$Length))
+  span <- diff(range(age))
+  if (!is.finite(span) || span <= 0 || length_scale == 0) return(NULL)
+  x <- (age - min(age)) / span
+  y <- ref_data$Length / length_scale
+  fraction <- function(log_rate) -expm1(-exp(log_rate) * x)
+  linear_fit <- function(z) stats::lm.fit(cbind(1, z), y)
+  rss <- function(z) sum(linear_fit(z)$residuals^2)
+  # Below the lower rate the curve is nearly linear. At the upper rate,
+  # all ages above the youngest have reached the asymptote to roundoff.
+  upper <- log(-log(.Machine$double.eps)) - log(min(x[x > 0]))
+  limits <- c(log(sqrt(.Machine$double.eps)), min(upper, log(.Machine$double.xmax)))
+  best <- stats::optimize(function(rate) rss(fraction(rate)), limits)
+  # A straight line or a jump to a plateau cannot identify a finite k.
+  if (best$objective >= min(rss(x), rss(as.numeric(x > 0)))) return(NULL)
+  coefs <- linear_fit(fraction(best$minimum))$coefficients
+  asymptote <- sum(coefs)
+  remaining <- coefs[[2L]]
+  if (!is.finite(asymptote) || !is.finite(remaining) || asymptote <= 0 || remaining <= 0) return(NULL)
+  k <- exp(best$minimum) / span
+  start <- list(Linf = asymptote * length_scale, k = k,
+                t0 = min(age) + log(remaining / asymptote) / k)
+  if (k > 0 && all(is.finite(unlist(start)))) start else NULL
+}
+
 .acl_fit_growth_reference <- function(ref_data, nls_start) {
   n_ages <- length(unique(ref_data$Age))
   if (n_ages < 3L) {
@@ -705,7 +734,8 @@ plot_compare_residuals <- function(model1, model2, data.CatL,
 
   # Default starting values, in the order Linf, k, t0 of the columns of the
   # gradient of .acl_vb_with_gradient().
-  if (is.null(nls_start)) {
+  default_start <- is.null(nls_start)
+  if (default_start) {
     nls_start <- list(
       Linf = max(ref_data$Length) * 1.1,
       k    = 0.3,
@@ -720,18 +750,22 @@ plot_compare_residuals <- function(model1, model2, data.CatL,
   three_readings <- nrow(ref_data) == 3L
   control <- if (three_readings) list(maxiter = 200, abs.tol = 0) else
     stats::nls.control(maxiter = 200, scaleOffset = sqrt(.Machine$double.eps) * max(abs(ref_data$Length)))
-  tryCatch(
+  fit <- function(start) tryCatch(
     stats::nls(Length ~ .acl_vb_with_gradient(Age, Linf, k, t0),
-               data = ref_data, start = nls_start, control = control,
+               data = ref_data, start = start, control = control,
                algorithm = if (three_readings) "port" else "default"),
-    error = function(e) {
-      warning("nls() could not fit the von Bertalanffy curve to ref_data (",
-              sub("[.[:space:]]+$", "", conditionMessage(e)), "), so the figure has no reference curve. ",
-              "Check the Age and Length values in ref_data, or try other starting values with nls_start.",
-              call. = FALSE)
-      NULL
-    }
-  )
+    error = identity)
+  result <- fit(nls_start)
+  if (default_start && inherits(result, "error")) {
+    retry <- .acl_vb_retry_start(ref_data)
+    if (!is.null(retry)) result <- fit(retry)
+  }
+  if (!inherits(result, "error")) return(result)
+  warning("nls() could not fit the von Bertalanffy curve to ref_data (",
+          sub("[.[:space:]]+$", "", conditionMessage(result)), "), so the figure has no reference curve. ",
+          "Check the Age and Length values in ref_data, or try other starting values with nls_start.",
+          call. = FALSE)
+  NULL
 }
 
 #' Compare mean length at age and the length distribution at age of two fits
@@ -786,6 +820,8 @@ plot_compare_residuals <- function(model1, model2, data.CatL,
 #'   list or numeric vector with one finite number for each of `Linf`, `k`
 #'   and `t0`, in any order. The default (`NULL`) starts `Linf` at 1.1 times
 #'   the largest observed length in `ref_data`, `k` at 0.3 and `t0` at zero.
+#'   If this fit fails, the function uses the observed ages and lengths to
+#'   choose new starting values and retries once. Supplied values are used as given.
 #' @param ... The deprecated argument name linewidth, accepted with a warning.
 #' @param observed NULL or a data frame of observed mean length at age from
 #'   age readings, drawn as points in the left panel. Required columns: `age`
