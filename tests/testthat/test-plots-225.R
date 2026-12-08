@@ -23,10 +23,10 @@ test_that("length biomass and SSB intervals use available SEs and actual coordin
       line_color = "navy", se_color = "orange", se_alpha = .3)
     expected <- as.numeric(model$report[[type]])
     errors <- (seq_len(9L) / 10) / if (type == "BL") 1 else 2
-    expect_named(plain$data, c("LengthGroup", "Year", "Count"))
+    expect_named(plain$data, c("LengthGroup", "Year", "Count", "extrapolated"))
     expect_equal(plain$data$Count, expected)
     expect_length(plain$plot$layers, 1L)
-    expect_named(out$data, c("LengthGroup", "Year", "estimate", "lower", "upper"))
+    expect_named(out$data, c("LengthGroup", "Year", "estimate", "lower", "upper", "extrapolated"))
     expect_equal(out$data$Year, rep(model$year, each = 3L))
     expect_equal(as.character(out$data$LengthGroup), rep(paste("Length bin", c(10, 20, 30)), 3L))
     expect_equal(out$data$estimate, expected, ignore_attr = TRUE)
@@ -74,7 +74,9 @@ test_that("population plots explain missing quantities and unavailable uncertain
   changed <- model; changed$year <- changed$year[-1L]
   expect_error(plot_biomass(changed, type = "BL"), "group-by-time matrix")
   changed <- model; changed$len_label <- changed$len_label[-1L]
-  expect_error(plot_SSB(changed, type = "SBL"), "every length group uniquely")
+  expect_error(plot_SSB(changed, type = "SBL"),
+    paste("model_result$len_label must give each of the 3 length bins its own label;",
+          "use the len_label that run_acl() or run_alscl() stored in the fit."), fixed = TRUE)
 })
 
 test_that("real ACL and ALSCL outputs follow the documented plot support matrix", {
@@ -96,7 +98,10 @@ test_that("real ACL and ALSCL outputs follow the documented plot support matrix"
         expect_s3_class(ggplot2::ggplot_build(out$plot), "ggplot_built")
         # Bars of a total carry error bars over a white underlay.
         bars <- type %in% c("CN") && isTRUE(acl_theme("bars"))
-        expect_length(out$plot$layers, if (se) (if (bars) 3L else 2L) else 1L)
+        # The predicted catch of the last time step is a layer of its own, and
+        # a catch line marks it with open points in one more layer (2.5.4).
+        catch <- type %in% c("CN", "CNA", "CNL")
+        expect_length(out$plot$layers, (if (se) (if (bars) 3L else 2L) else 1L) + catch + (catch && !bars))
         if (se) {
           errors <- fit$est_std[rownames(fit$est_std) == type, "Std. Error"]
           # Lognormal interval: log(upper / lower) = 3.92 SE / estimate.

@@ -20,16 +20,16 @@ readings <- data.frame(age = 1:15,
   mean_length = as.numeric(tapply(ref$Mid, ref$Age, mean)),
   sd_length = as.numeric(tapply(ref$Mid, ref$Age, sd)))
 # Draw this figure
-plot_VB(b, observed = readings, parameter_curve = TRUE, text_size = 3.5)
+plot_VB(b, observed = readings, parameter_curve = TRUE)
 ```
 
 [![Mean length at age](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/VB.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/VB.png?raw=true)
 
-For an ALSCL fit, `plot_VB()` shows mean length at age calculated from the fitted numbers by length bin and age class and averaged over the time steps (solid line; the values of `length_at_age()`). In ALSCL, `Linf` and `k` set the growth increment at length, and `Linf`, `k` and `t0` set the mean length of recruits, so they are not the parameters of a von Bertalanffy curve of mean length at age ([Model principles](model-theory.html#paper-differences)). The default figure, `plot_VB(b)`, shows the solid line only and has no annotation of `Linf` and `k`. `parameter_curve = TRUE` adds the curve computed from `Linf`, `k` and `t0` as a dashed grey line, named "Curve from the growth parameters" in the legend and in the annotation that gives `Linf` and `k`; with the original structure this curve gives the mean length at age in the first time step and the mean length of recruits in every time step. `observed` adds mean length at age from age readings as points ("Age readings"), here with error bars of one standard deviation on each side. For an ACL fit, `plot_VB(a)` shows the von Bertalanffy curve, which is the mean length at age of that model, with the annotation of `Linf` and `k`.
+For an ALSCL fit, `plot_VB()` shows mean length at age calculated from the fitted numbers at length and age and averaged over the time steps (solid line; the values of `length_at_age()`). In ALSCL, `Linf` and `k` set the growth increment at length, and `Linf`, `k` and `t0` set the mean length of recruits, so they are not the parameters of a von Bertalanffy curve of mean length at age ([Model principles](model-theory.html#paper-differences)). The default figure, `plot_VB(b)`, shows the solid line only and has no annotation of `Linf` and `k`. `parameter_curve = TRUE` adds the curve computed from `Linf`, `k` and `t0` as a dashed grey line, named "Curve from the growth parameters" in the legend and in the annotation that gives `Linf` and `k`; with the original structure this curve gives the mean length at age in the first time step and the mean length of recruits in every time step. `observed` adds mean length at age from age readings as points ("Age readings"), here with error bars of one standard deviation on each side. For an ACL fit, `plot_VB(a)` shows the von Bertalanffy curve, which is the mean length at age of that model, with the annotation of `Linf` and `k`.
 
 Each length bin is represented by its midpoint. The last length bin of this example holds all fish above 49 cm and has the midpoint 50 cm, so the mean length of the older age classes levels off at 50 cm, below the dashed curve. For a comparison with age readings, assign the lengths of the aged fish to the length bins of the model, as the code above does, so that both means are calculated in the same way. Use `basis = "survey"` to compare with age readings of fish caught in the survey; the numbers at length are then multiplied by the survey catchability at length. `years` selects the time steps of the mean.
 
-`se = TRUE` draws the 95% interval of the curve computed from `Linf`, `k` and `t0`, which is the curve of the figure for an ACL fit and the dashed curve for an ALSCL fit. All three parameters are fixed in this example, so the interval has zero width. The model reports no standard error for mean length at age from the fitted numbers, and `se = TRUE` without the dashed curve gives a warning and the estimate only. If the parameter covariance is unavailable, the function warns and draws the estimate alone, keeping the labels, text sizes, breaks and theme you passed.
+`se = TRUE` draws the 95% interval of the curve computed from `Linf`, `k` and `t0`, which is the curve of the figure for an ACL fit and the dashed curve for an ALSCL fit. All three parameters are fixed in this example, so the curve has no interval, and `se = TRUE` gives a warning and draws the figure without an interval. The model reports no standard error for mean length at age from the fitted numbers, so `se = TRUE` without the dashed curve also gives a warning and no interval. If the growth covariance is unavailable or unusable, the function also warns and draws no interval, keeping the labels, text sizes, breaks and theme you passed.
 
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_VB)
 
@@ -37,12 +37,12 @@ Each length bin is represented by its midpoint. The last length bin of this exam
 
 ```r
 # Draw this figure
-plot_length_at_age(b, ages = c(2, 5, 8, 11), line_size = 0.6)
+plot_length_at_age(b, ages = c(2, 5, 8, 11))
 ```
 
 [![Mean length at age by time step](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/length_at_age.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/length_at_age.png?raw=true)
 
-Each panel shows the mean length of one age class in each time step, from `length_at_age()`. In the first time step of an ALSCL fit with the original structure, every age class has the length distribution given by `Linf`, `k` and `t0`. In later time steps the lengths follow from the growth increments and from mortality at length, so the mean length changes during the first years and then varies with recruitment and fishing. An ACL fit uses one age-length key and gives horizontal lines. `observed` takes mean length at age by time step from age readings (columns `year`, `age` and `mean_length`, optionally `sd_length`) and draws it as points in the panel of its age class; use `basis = "survey"` for readings of fish caught in the survey. `ages` and `years` select age classes and time steps, and `facet_by = "none"` draws all age classes in one panel.
+Each panel shows the mean length of one age class in each time step, from `length_at_age()`. In the first time step of an ALSCL fit with the original structure, every age class has the length distribution given by `Linf`, `k` and `t0`. In later time steps the lengths follow from the growth increments and from mortality at length, so the mean length changes during the first years and then varies with recruitment and fishing. An ACL fit uses one age-length probability matrix and gives horizontal lines. When each panel has its own vertical axis, as with the default `facet_scales = "free"` or with `"free_y"`, the axis of such a panel spans the value plus or minus 5% and has one label, at the value; with `facet_scales = "fixed"` or `"free_x"`, the panels share one vertical axis, labelled as usual. `observed` takes mean length at age by time step from age readings (columns `year`, `age` and `mean_length`, optionally `sd_length`) and draws it as points in the panel of its age class; use `basis = "survey"` for readings of fish caught in the survey. `ages` and `years` select age classes and time steps, and `facet_by = "none"` draws all age classes in one panel.
 
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_length_at_age)
 
@@ -59,7 +59,7 @@ Each column of the static `pla` matrix gives length-bin probabilities for one ag
 
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_pla)
 
-A panel or model group containing only one estimate is shown as a point. With `se = TRUE`, an error bar shows the 95% interval (lognormal by default; see the `interval` argument) because a one-point ribbon has no visible width. This applies to population and fishing-mortality plots and to each model separately in `plot_compare_ts()`. Point size follows `point_size`; a single-model point takes the color of the line of its plot and its error bar the color of the interval. Grid lines follow the `grid` setting of `acl_theme_set()`.
+A panel or model group containing only one estimate is shown as a point. With `se = TRUE`, an error bar shows the 95% interval (lognormal by default; see the `interval` argument) because a one-point ribbon has no visible width. This applies to population and fishing-mortality plots and to each model separately in `plot_compare_ts()`. Point size follows the global `point_size` setting of `acl_theme_set()` (default 2.5); in `plot_compare_ts()` it follows the global `compare_point_size` setting, or `point_size` when that is `NULL`. A single-model point takes the color of the line of its plot and its error bar the color of the interval. Grid lines follow the `grid` setting of `acl_theme_set()`.
 
 ## ACL fishing mortality over time by age class
 
@@ -67,13 +67,12 @@ A panel or model group containing only one estimate is shown as a point. With `s
 
 ```r
 # Draw this figure
-plot_fishing_mortality(a, type = "year",
-  se = TRUE, line_size = 0.6)
+plot_fishing_mortality(a, type = "year", se = TRUE)
 ```
 
 [![ACL fishing mortality over time by age class](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ACL_year.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ACL_year.png?raw=true)
 
-Each panel shows the estimated instantaneous fishing mortality rate (`F`) for one ACL age class, with its approximate 95% interval. F is expressed per model time step. The time step is one year here and one quarter in a quarterly fit.
+Each panel shows the estimated instantaneous fishing mortality rate (`F`) for one ACL age class, with its approximate 95% interval. F is expressed per model time step. The time step is one year here and one quarter in a quarterly fit. Each line ends in an open point at the last time step, 2019, because no survey observation informs F in that time step; in these narrow panels the dashed segment into it is too short to show its dashes.
 
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_fishing_mortality)
 
@@ -81,13 +80,12 @@ Each panel shows the estimated instantaneous fishing mortality rate (`F`) for on
 
 ```r
 # Draw this figure
-plot_fishing_mortality(a, type = "age",
-  se = TRUE, line_size = 0.6)
+plot_fishing_mortality(a, type = "age", se = TRUE)
 ```
 
 [![ACL fishing mortality at age by time step](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ACL_age.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ACL_age.png?raw=true)
 
-Each panel shows the same ACL estimates for one time step, with the fitted ages on the horizontal axis (the plus group is marked "15+") and approximate 95% intervals. In most years of this example the profiles are nearly flat, which indicates similar estimated fishing mortality across ages; from 2007 to 2010 the estimates are higher at the younger ages.
+Each panel shows the same ACL estimates for one time step, with the fitted ages on the horizontal axis (the plus group is marked "15+") and approximate 95% intervals. In most years of this example the profiles are nearly flat, which indicates similar estimated fishing mortality across ages; from 2007 to 2010 the estimates are higher at the younger ages. The line of the 2019 panel is dashed, because F in the last time step is a prediction that no survey observation informs.
 
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_fishing_mortality)
 
@@ -95,13 +93,12 @@ Each panel shows the same ACL estimates for one time step, with the fitted ages 
 
 ```r
 # Draw this figure
-plot_fishing_mortality(b, type = "year",
-  se = TRUE, line_size = 0.6)
+plot_fishing_mortality(b, type = "year", se = TRUE)
 ```
 
 [![ALSCL fishing mortality over time by length bin](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ALSCL_year.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ALSCL_year.png?raw=true)
 
-Each panel shows how fishing mortality at length (`FL`) changes over time for one length bin, with an approximate 95% interval. The estimated peak around 2008 is most pronounced at intermediate lengths.
+Each panel shows how fishing mortality at length (`FL`) changes over time for one length bin, with an approximate 95% interval. The estimated peak around 2008 is most pronounced at intermediate lengths. Each line ends in an open point at the last time step, 2019, because no survey observation informs F in that time step; in these narrow panels the dashed segment into it is too short to show its dashes.
 
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_fishing_mortality)
 
@@ -109,13 +106,12 @@ Each panel shows how fishing mortality at length (`FL`) changes over time for on
 
 ```r
 # Draw this figure
-plot_fishing_mortality(b, type = "age",
-  se = TRUE, line_size = 0.6)
+plot_fishing_mortality(b, type = "age", se = TRUE)
 ```
 
 [![ALSCL fishing mortality at age by time step](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ALSCL_age.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ALSCL_age.png?raw=true)
 
-For each age class, ALSCL sums the numbers surviving across length bins and divides by the number present at the start of the step. Fishing mortality at age is `FA = -log(survival proportion) - M`. Each panel shows the estimates and approximate 95% intervals for one time step. The figure is drawn with `se = TRUE`, so it shows the cells that have standard errors, namely the ages before the plus group (ages 1 to 14) and the time steps before the last (2000 to 2018). These are the cells of `report$FA`, and `report$ZA` holds the matching total mortality at age. Without intervals (`se = FALSE`) the function also draws the plus group ("15+") and the last time step, which it computes from the reported numbers at length and age (`report$NLA`) and total mortality at length (`report$ZL`) with the same formula. F in the last time step is predicted by the F process; no observation informs it. `extract_estimates(b, "FA")` returns F at age for every age and time step; its standard errors are `NA` for the plus group and the last time step.
+For each age class, ALSCL sums the numbers surviving across length bins and divides by the number present at the start of the step. Fishing mortality at age is `FA = -log(survival proportion) - M`. Each panel shows the estimates and approximate 95% intervals for one time step. The figure is drawn with `se = TRUE`, so it shows the cells that have standard errors, namely the ages before the plus group (ages 1 to 14) and the time steps before the last (2000 to 2018). These are the cells of `report$FA`, and `report$ZA` holds the matching total mortality at age. Without intervals (`se = FALSE`) the function also draws the plus group ("15+") and the last time step, which it computes from the reported numbers at length and age (`report$NLA`) and total mortality at length (`report$ZL`) with the same formula. F in the last time step is predicted by the F process; no observation informs it, so without intervals its panel is drawn dashed. `extract_estimates(b, "FA")` returns F at age for every age and time step; its standard errors are `NA` for the plus group and the last time step.
 
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_fishing_mortality)
 
@@ -123,13 +119,12 @@ For each age class, ALSCL sums the numbers surviving across length bins and divi
 
 ```r
 # Draw this figure
-plot_fishing_mortality(b, type = "length",
-  se = TRUE, line_size = 0.6)
+plot_fishing_mortality(b, type = "length", se = TRUE)
 ```
 
 [![ALSCL fishing mortality at length by time step](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ALSCL_length.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ALSCL_length.png?raw=true)
 
-Each panel shows fishing mortality at length for one time step, with an approximate 95% interval. Length-bin midpoints (`len_mid`) are plotted at their actual spacing. In this example, estimated fishing mortality is higher at intermediate lengths, around 20 to 35 cm.
+Each panel shows fishing mortality at length for one time step, with an approximate 95% interval. Length-bin midpoints (`len_mid`) are plotted at their actual spacing. In this example, estimated fishing mortality is higher at intermediate lengths, around 20 to 35 cm. The line of the 2019 panel is dashed, because F in the last time step is a prediction that no survey observation informs.
 
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_fishing_mortality)
 
@@ -137,9 +132,9 @@ Each panel shows fishing mortality at length for one time step, with an approxim
 
 ```r
 # Draw this figure
-(plot_natural_mortality(b, line_size = 0.8, title = "Natural mortality rate") +
+(plot_natural_mortality(b, title = "Natural mortality rate") +
    expand_limits(y = 0)) |
-  plot_survey_catchability(b, line_size = 0.8, point_size = 1.5,
+  plot_survey_catchability(b, point_size = 1.5,
     title = "Survey catchability at length")
 ```
 
@@ -153,12 +148,12 @@ Both panels show inputs that you supplied, not estimates. `plot_natural_mortalit
 
 ```r
 # Draw this figure
-plot_residuals(b, facet_by = "length", line_size = 0.6)
+plot_residuals(b, facet_by = "length")
 ```
 
 [![Log residuals by length bin](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/residuals_length.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/residuals_length.png?raw=true)
 
-Log residuals, the observed minus the fitted log survey index, one panel per length bin with time on the horizontal axis. The dark blue line joins the residuals, the grey line is zero and the dashed teal curve is a smoother. Use it to find bins the model misfits (zero and missing observations have no residual); residuals of one sign over many years, as in bins 16 (positive) and 20 (negative) here, mean a systematic misfit, and a trend at the end of the series, as in bin 50, points to a change the model misses.
+Log residuals, the observed minus the fitted log survey index, one panel per length bin with time on the horizontal axis. The dark blue line joins the residuals, the grey line is zero and the dashed teal curve is a smoother. Use it to find bins the model misfits (zero and missing observations have no residual); residuals of one sign over many years, as in the 16 cm bin (positive) and the 20 cm bin (negative) here, mean a systematic misfit, and a trend at the end of the series, as in the 50 cm bin, points to a change the model misses.
 
 Within each facet, a missing or excluded observation breaks the residual line and its trend. A single observed value is drawn as a point. Each consecutive run of 2-5 observations has a linear trend, and a run of 6 or more uses loess.
 
@@ -168,7 +163,7 @@ Within each facet, a missing or excluded observation breaks the residual line an
 
 ```r
 # Draw this figure
-plot_residuals(b, facet_by = "year", line_size = 0.6)
+plot_residuals(b, facet_by = "year")
 ```
 
 [![Log residuals by time step](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/residuals_year.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/residuals_year.png?raw=true)
@@ -181,8 +176,7 @@ The same residuals arranged by length, with one panel per time step, length on t
 
 ```r
 # Draw this figure
-plot_deviance(b, type = "R", log = TRUE, se = TRUE,
-  point_size = 1.2, line_size = 0.5)
+plot_deviance(b, type = "R", log = TRUE, se = TRUE, point_size = 1.2)
 ```
 
 [![Log recruitment deviations](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_R_TRUE.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_R_TRUE.png?raw=true)
@@ -195,8 +189,7 @@ The points are estimated log recruitment deviations and the bars are approximate
 
 ```r
 # Draw this figure
-plot_deviance(b, type = "R", log = FALSE, se = TRUE,
-  point_size = 1.2, line_size = 0.5)
+plot_deviance(b, type = "R", log = FALSE, se = TRUE, point_size = 1.2)
 ```
 
 [![Recruitment relative to the process median](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_R_FALSE.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_R_FALSE.png?raw=true)
@@ -209,8 +202,7 @@ With `log = FALSE`, each point is recruitment divided by the process median. A r
 
 ```r
 # Draw this figure
-plot_deviance(b, type = "F", log = TRUE, se = TRUE,
-  point_size = 1.2, line_size = 0.5)
+plot_deviance(b, type = "F", log = TRUE, se = TRUE, point_size = 1.2)
 ```
 
 [![Log fishing mortality deviations](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_F_TRUE.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_F_TRUE.png?raw=true)
@@ -223,8 +215,7 @@ Points and approximate 95% intervals show log fishing mortality deviations over 
 
 ```r
 # Draw this figure
-plot_deviance(b, type = "F", log = FALSE, se = TRUE,
-  point_size = 1.2, line_size = 0.5)
+plot_deviance(b, type = "F", log = FALSE, se = TRUE, point_size = 1.2)
 ```
 
 [![Fishing mortality relative to the process median](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_F_FALSE.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_F_FALSE.png?raw=true)
@@ -252,7 +243,7 @@ Both ridge panels retain the full model length range, even when the shortest or 
 
 ## Missing boundary length bins
 
-This synthetic illustration has no observations in the two smallest or two largest length bins, and no observations in the first time step. Both panels still span 10-90 length units and keep all four time positions. The observed composition uses the remaining bins; the fitted composition uses all bins, so their normalizing totals differ. Blank areas are not zero observations.
+This synthetic illustration has no observations in the two smallest and the two largest length bins, and no observations in the first time step. Both panels still span 10-90 length units and keep all four time positions. The observed composition uses the remaining bins; the fitted composition uses all bins, so their normalizing totals differ. Blank areas are not zero observations.
 
 ```r
 # Synthetic display example with missing boundary length bins.

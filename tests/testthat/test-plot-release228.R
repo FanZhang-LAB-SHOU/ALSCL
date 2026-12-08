@@ -76,7 +76,9 @@ test_that("survey plotting validates alignment and finite transformed prediction
     expect_s3_class(plot_CatL(changed, facet_by = type), "ggplot")
   }
   changed <- fit; changed$len_label <- c("same", "same")
-  expect_error(plot_CatL(changed), "Length labels")
+  expect_error(plot_CatL(changed),
+    paste("model_result$len_label must give each of the 2 length bins its own label;",
+          "use the len_label that run_acl() or run_alscl() stored in the fit."), fixed = TRUE)
   changed <- fit; changed$len_mid <- c(20, 10)
   expect_error(plot_CatL(changed, facet_by = "year"), "Length midpoints")
 })
@@ -91,6 +93,8 @@ test_that("residual caps cannot reverse or erase the diagnostic", {
     reference <- plot_residuals(fit, facet_by = type, return_data = TRUE)$data
     expect_message(result <- plot_residuals(fit, facet_by = type, resid_cap = .5,
       return_data = TRUE), "4 residual")
-    expect_equal(result$data$residual, pmax(-.5, pmin(.5, reference$residual)))
+    # The cap changes only the values drawn (2.5.4).
+    expect_equal(result$data$residual_drawn, pmax(-.5, pmin(.5, reference$residual)))
+    expect_equal(result$data$residual, reference$residual)
   }
 })

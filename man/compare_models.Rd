@@ -31,7 +31,10 @@ from the model type.}
 \value{
 Prints a comparison report and returns, invisibly, a list with:
 \describe{
-\item{summary}{Data frame with convergence, objective, AIC, BIC, number of parameters.}
+\item{summary}{Data frame of text with convergence, objective, AIC, BIC,
+number of parameters and the maximum absolute gradient, which is
+written as 5.606 x 10^-9 when it is small; fit_diagnostics holds the
+gradient as a number.}
 \item{growth}{Data frame with one block of rows per model: Model,
 Parameter (Linf, k, t0, cv_len, cv_grow for ALSCL, and sigma_index, the
 standard deviation of the observation error of the log survey index),
@@ -47,9 +50,13 @@ at length multiplied by survey catchability at length) when the survey
 catchability of both fits is available and "population" otherwise.
 NULL when neither fit holds the quantities needed (see
 \code{\link[=length_at_age]{length_at_age()}}).}
-\item{fit_metrics}{Data frame with the fit statistics of
-\code{\link[=diagnostic_metrics]{diagnostic_metrics()}} (MSE, RMSE, R-squared, MAPE and the others) for
-each model.}
+\item{fit_metrics}{Data frame with seven fit statistics for each model,
+at full precision (the printed table is rounded to four significant
+digits): MSE, RMSE, MAE, R2 (Rsquared of \code{\link[=diagnostic_metrics]{diagnostic_metrics()}}), MAPE
+and SMAPE, computed as in \code{\link[=diagnostic_metrics]{diagnostic_metrics()}}, and SD_log_resid, the
+sample standard deviation of the log residuals (observed minus fitted
+log index) about their mean. SD_log_resid is not the estimated
+standard deviation of the observation error (sigma_index).}
 \item{correlation}{Data frame with Pearson correlations and Ratio_Mean,
 the ratio of means (model2/model1), for common population quantities.
 Catch in numbers and catch in weight are compared as relative catch
@@ -59,9 +66,12 @@ and Ratio_Mean NA (see Details).}
 \item{fit_diagnostics}{Numerical status of each fit, including the raw code,
 gradient, Hessian and natural-scale boundaries.}
 \item{comparison}{Whether the two fits were shown to use the same data
-(data_verified) and both passed the numerical checks (eligible);
-preferred is NULL when no preference is given. issues lists data that
-could not be checked and fits that failed the numerical checks.
+(data_verified), and whether both passed the numerical checks and use
+the same maps of the process deviations, natural mortality rate and
+survey catchability (eligible); preferred is NULL when no preference
+is given. issues lists data that could not be checked, fits that failed
+the numerical checks and which of these settings differ between the
+fits.
 delta_aic is the Akaike information criterion
 (AIC) of model2 minus that of model1, aic_threshold is the smallest
 absolute difference for which a preference is given (2), and reason
@@ -73,7 +83,8 @@ Compares two fits of the same survey data, for example ACL and ALSCL or
 two settings of one model, by their numerical checks, parameter
 estimates, fit statistics, the correlations of their time series and
 their AIC. It states which fit AIC prefers when both pass the numerical
-checks, and prints a comparison report.
+checks and use the same maps of the process deviations, natural mortality
+rate and survey catchability, and prints a comparison report.
 }
 \details{
 Both fits must use the same positive observations, missing-data mask,
@@ -86,7 +97,25 @@ When both fits are eligible, preferred names the model with the lower AIC
 only if the two AIC values differ by at least 2. With a smaller difference
 preferred is NULL, issues is empty and comparison$reason records that the
 AIC difference is below 2; such a difference does not establish that the
-models are equivalent. A failure record from a batch function, such as an
+models are equivalent.
+
+No preference is given either when the two fits differ in assumptions
+that the objective cannot compare, which the recipes of the fits record:
+the maps of the process deviations (dev_log_R, dev_log_F, dev_log_N0),
+the natural mortality rate (M), survey catchability at length (survey_q,
+or sel_L50 and sel_L95) and survey_q_age. The objective keeps the density
+of the complete arrays of process deviations whatever the map, and the
+survey index does not inform M or survey catchability (see "Natural
+mortality and survey catchability" in \code{\link[=run_acl]{run_acl()}}). AIC and BIC are still
+reported, eligible is FALSE, reason says why no preference is given and
+issues names the difference. Two fits in which a process standard
+deviation or correlation is fixed in one and estimated in the other are
+compared by AIC, because the deviations are random effects, integrated
+out of the objective by the Laplace approximation, and the fits are
+nested models on the same marginal likelihood. A fit without a stored
+recipe gives no preference, because these assumptions cannot be read.
+
+A failure record from a batch function, such as an
 element of fit_scenarios()$fits that holds an error, is rejected with its
 fit error.
 Growth is compared through mean length at age, not through Linf, k and

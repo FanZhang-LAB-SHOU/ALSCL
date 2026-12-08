@@ -49,7 +49,7 @@
 #'
 #' # All plots return ggplot objects, so ggplot2 layers can be added
 #' plot_compare_ts(result1, result2) +
-#'   ggplot2::theme(legend.position = "top") +
+#'   ggplot2::theme(legend.position = "top", legend.direction = "horizontal") +
 #'   ggplot2::labs(title = "My Title")
 #'
 #' # Reset to defaults
@@ -228,21 +228,81 @@ NULL
                    line_size = 1.5, compare_line_size = 1.2),
               .acl_palette_roles("npg")))
 
-# Continuous values use a light-to-dark gradient.
-.acl_fill_continuous <- function(palette = NULL, name = ggplot2::waiver()) {
+# The options of the viridis palettes of ggplot2::scale_fill_viridis_c(): the
+# names and their letters "A" to "H".
+.acl_viridis_options <- c("magma", "inferno", "plasma", "viridis", "cividis", "rocket", "mako", "turbo",
+                          LETTERS[1:8])
+
+# Continuous values use a light-to-dark gradient. A colour bar below or
+# above the plot (`horizontal = TRUE`) is .acl_bar_length inches long and
+# has the breaks of .acl_bar_breaks(), so that its labels do not touch.
+# `palette` is NULL (the low_col and high_col settings), a palette name (a
+# gradient to its primary color) or a viridis option, in any letter case; a
+# unique abbreviation of a name is accepted, as in acl_palette(), and any
+# other value is an error that lists the accepted values.
+.acl_fill_continuous <- function(palette = NULL, name = ggplot2::waiver(), horizontal = FALSE) {
+  bar <- .acl_colour_bar(horizontal)
+  breaks <- bar$breaks
+  guide <- bar$guide
   if (is.null(palette)) return(ggplot2::scale_fill_gradient(
-    low = acl_theme("low_col"), high = acl_theme("high_col"), name = name))
-  palette <- .acl_former_default(palette, "palette")
-  palette <- .acl_canonical(palette, .acl_palette_names)
-  if (length(palette) == 1L && palette %in% .acl_palette_names) {
+    low = acl_theme("low_col"), high = acl_theme("high_col"), name = name, breaks = breaks, guide = guide))
+  palette <- .acl_match_choice(.acl_former_default(palette, "palette"),
+                               c(.acl_palette_names, .acl_viridis_options), "palette", partial = TRUE)
+  if (palette %in% .acl_palette_names) {
     roles <- .acl_palette_roles(palette)
-    return(ggplot2::scale_fill_gradient(low = roles$low_col, high = roles$high_col, name = name))
+    return(ggplot2::scale_fill_gradient(low = roles$low_col, high = roles$high_col, name = name,
+                                        breaks = breaks, guide = guide))
   }
-  # The options of the viridis palettes, in any letter case; other values
-  # are left to ggplot2.
-  palette <- .acl_canonical(palette, c("magma", "inferno", "plasma", "viridis", "cividis", "rocket",
-                                       "mako", "turbo", LETTERS[1:8]))
-  ggplot2::scale_fill_viridis_c(option = palette, name = name)
+  ggplot2::scale_fill_viridis_c(option = palette, name = name, breaks = breaks, guide = guide)
+}
+
+# Length in inches of a horizontal colour bar of .acl_fill_continuous().
+.acl_bar_length <- 2.5
+
+# Breaks and guide of a colour bar: for a bar below or above the plot
+# (`horizontal = TRUE`) the breaks of .acl_bar_breaks() for labels of the
+# text size `size` and a bar .acl_bar_length inches long; a key width in the
+# theme of the guide is the length of the whole bar (the key width of the
+# plot theme would be taken five times). Other bars keep the breaks and the
+# guide of ggplot2.
+.acl_colour_bar <- function(horizontal, size = acl_theme("legend_text_size") %||% 10) {
+  if (!isTRUE(horizontal)) return(list(breaks = ggplot2::waiver(), guide = "colourbar"))
+  list(breaks = .acl_bar_breaks(.acl_bar_length, size),
+       guide = ggplot2::guide_colourbar(
+         theme = ggplot2::theme(legend.key.width = grid::unit(.acl_bar_length, "in"))))
+}
+
+# Breaks of a colour bar `length` inches long, inside its limits: the
+# extended breaks of the scales package for five breaks (the default of
+# ggplot2), every second one of them when they are more than five, or the
+# extended breaks for four, three or two breaks when the labels would
+# touch. A character of a label is taken as 0.6 of the text size, with one
+# character between two labels. When no two labels fit, the break nearest
+# the middle of the limits is the only one.
+.acl_bar_breaks <- function(length, size = acl_theme("legend_text_size") %||% 10) {
+  force(length); force(size)
+  function(limits) {
+    width <- diff(range(limits))
+    if (!is.finite(width) || width <= 0) return(scales::breaks_extended(5)(limits))
+    seen <- numeric()
+    for (n in 5:2) {
+      breaks <- scales::breaks_extended(n)(limits)
+      breaks <- breaks[is.finite(breaks) & breaks >= min(limits) & breaks <= max(limits)]
+      if (length(breaks) > 5L) {
+        # Every second break, those at multiples of twice the step when
+        # there are two or more of them.
+        step <- 2 * min(diff(breaks))
+        half <- breaks[abs(breaks / step - round(breaks / step)) < 1e-6]
+        breaks <- if (length(half) >= 2L) half else breaks[c(TRUE, FALSE)]
+      }
+      seen <- c(seen, breaks)
+      if (length(breaks) < 2L) next
+      chars <- max(nchar(format(breaks, trim = TRUE, scientific = FALSE)))
+      if (min(diff(breaks)) / width * length >= (chars + 1) * 0.6 * size / 72) return(breaks)
+    }
+    if (!length(seen)) return(scales::breaks_extended(5)(limits))
+    seen[which.min(abs(seen - mean(range(limits))))]
+  }
 }
 
 .acl_defaults <- list(
@@ -528,10 +588,17 @@ acl_theme <- function(what = NULL) {
 #'   Numeric. Sizes in pt of the axis titles, the axis tick labels, the
 #'   facet labels and the legend text.
 #' @param x_breaks Numeric vector or NULL. Breaks of the x axis. One setting
-#'   serves time, age and length axes, and a plot uses it only when at least
-#'   one break lies within the range of its x axis, so calendar-year breaks
-#'   do not blank age or length axes. Pass NULL explicitly to restore
-#'   automatic breaks; leaving the argument out keeps the current setting.
+#'   serves time, age and length axes, so a plot uses it only on an axis of
+#'   the kind its values fit: a time axis when at least one break lies
+#'   within the range of the axis, an age or length axis when the breaks
+#'   within its range span at least half of it. plot_pla() is the exception:
+#'   it uses the setting whenever all values of the setting are positions of age
+#'   classes. Calendar-year breaks therefore do not blank age or length axes,
+#'   and age breaks such as 1, 3, 5 do not label a length axis from 5 to 49.
+#'   The setting is never used on an axis of values, such as the SSB axis of
+#'   plot_SSB_Rec(). Breaks given in a plot call are used as given. Pass NULL
+#'   explicitly to restore automatic breaks; leaving the argument out keeps
+#'   the current setting.
 #' @param x_expand Numeric vector of length 2. Expansion of the x axis.
 #' @param line_color Character. Default line color of single-model plots.
 #' @param line_size Numeric. Line width of single-model plots: 1 under the
@@ -542,7 +609,10 @@ acl_theme <- function(what = NULL) {
 #'   here is used as given. The same holds for compare_line_size.
 #' @param point_size Numeric. Point size of all plots (default 2.5). Plot
 #'   arguments set to NULL take this value unless compare_point_size is set
-#'   for comparison plots; sizes given in a plot call take priority.
+#'   for comparison plots; sizes given in a plot call take priority. While
+#'   it keeps the default value, plot_deviance() draws its points, like its
+#'   lines, at two thirds of it in facets of 5 to 12 panels and at half of it
+#'   in facets of more panels; another value set here is used as given.
 #' @param se_color Character. Default color of confidence intervals. NA draws
 #'   intervals without a color, as \code{se_color = NA} does in a plot call.
 #' @param se_alpha Numeric. Transparency of interval ribbons (0.3 under the
@@ -568,8 +638,10 @@ acl_theme <- function(what = NULL) {
 #' @param compare_se_alpha Numeric. Transparency of interval ribbons in
 #'   comparison plots (0.25 under the default style, 0.15 under "classic").
 #' @param compare_legend_pos Character. Legend position of comparison plots:
-#'   "bottom" (default), "top", "left", "right", "none" or "inside" (inside
-#'   the panel).
+#'   "bottom" (default), "top", "left", "right", "none" or "inside" (in the
+#'   panel area, at its center unless theme(legend.position.inside = ) gives
+#'   another place; plot_compare_residuals() and plot_compare_metrics(),
+#'   whose panels share one legend, place it as for "bottom").
 #'   Letter case does not matter.
 #' @param compare_facet_ncol Integer or NULL. Number of columns of panels of
 #'   comparison plots. NULL (default) chooses it from the number of panels,
@@ -585,7 +657,8 @@ acl_theme <- function(what = NULL) {
 #'   (stock_color, F_color, recruitment_color and catch_color) are not
 #'   changed by a palette, so after \code{palette = "npg"} under the default
 #'   style stock size is still drawn in "#047c6c".
-#'   Letter case does not matter.
+#'   A unique abbreviation is accepted, such as "lan" for "lancet"; any
+#'   other value is an error. Letter case does not matter.
 #' @param point_color,observed_color,smooth_color,hline_color Character or NULL.
 #'   Default point, observation, smoother and reference-line colors.
 #' @param low_col,high_col Character or NULL. Colors at the low and high ends
@@ -615,10 +688,13 @@ acl_theme <- function(what = NULL) {
 #'   "plain" ("classic"), "italic" or "bold.italic".
 #'   Letter case does not matter.
 #' @param title_color Character or NULL. Color of plot titles: "black" (both
-#'   styles), any color name or code, or \code{"quantity"}, which gives the
-#'   title the color of the quantity that the plot shows (stock size, fishing
-#'   mortality, recruitment or catch), darkened where needed to a contrast
-#'   ratio of at least 4.5 to 1 with white, and black to other plots.
+#'   styles), any color name or code, or \code{"quantity"}. \code{"quantity"}
+#'   gives the title of a plot of stock size, fishing mortality, recruitment
+#'   or catch the default color of its line or bars: the global color of that
+#'   quantity, or line_color when that color is NULL (as under "classic"),
+#'   darkened where needed to a contrast ratio of at least 4.5 to 1 with
+#'   white. A line_color given in a plot call does not change the title.
+#'   Titles of other plots stay black.
 #'   Letter case does not matter.
 #' @param show_title Logical or NULL. Draw the default titles of the plots
 #'   (TRUE, the default of both styles). FALSE removes them from every plot;
@@ -947,19 +1023,26 @@ acl_theme_reset <- function() {
 #'   setting.
 #' @param quantity Character or NULL. With \code{title_color = "quantity"}, the
 #'   title takes the color of this quantity: "stock" (stock size), "F"
-#'   (fishing mortality), "recruitment" or "catch". NULL gives a black title.
+#'   (fishing mortality), "recruitment" or "catch", or line_color when the
+#'   color of the quantity is NULL (as under "classic"). NULL gives a black
+#'   title.
 #'   Letter case does not matter, so \code{"f"} gives the same as \code{"F"}.
 #' @param x_angle Numeric or NULL. Angle in degrees of the x tick labels,
-#'   from -90 to 90; slanted labels end at their tick mark. NULL uses the
-#'   global x_angle setting and leaves the labels of the base theme when that
-#'   is NULL too.
+#'   from -90 to 90; slanted labels end at their tick mark for positive
+#'   angles and start at it for negative angles, and vertical labels (90 or
+#'   -90) are centered on it. NULL uses the global x_angle setting and leaves
+#'   the labels of the base theme when that is NULL too.
 #' @return A list of ggplot2 theme layers, to be added to a ggplot with \code{+}.
 #' @family acl_theme
 #' @export
 #' @examples
+#' # The first and the last year are labelled and the y axis starts at zero,
+#' # as in the package plots.
 #' d <- data.frame(year = 2001:2010, value = c(3, 5, 4, 6, 8, 7, 9, 8, 10, 11))
 #' ggplot2::ggplot(d, ggplot2::aes(year, value)) +
 #'   ggplot2::geom_line(color = acl_palette(role = "primary")) +
+#'   ggplot2::scale_x_continuous(breaks = c(2001, 2004, 2007, 2010)) +
+#'   ggplot2::expand_limits(y = 0) +
 #'   ggplot2::labs(title = "My series") +
 #'   theme_acl()
 theme_acl <- function(font_family = NULL, title_size = NULL, axis_title_size = NULL,
@@ -991,8 +1074,9 @@ theme_acl <- function(font_family = NULL, title_size = NULL, axis_title_size = N
 #'   interpolated between its colors.
 #' @param palette Character or NULL. "default", "npg", "aaas", "nejm",
 #'   "lancet" or "jama"; NULL uses the palette set with
-#'   \code{\link{acl_theme_set}()}.
-#'   Letter case does not matter.
+#'   \code{\link{acl_theme_set}()}. A unique abbreviation is accepted, such
+#'   as "lan" for "lancet"; any other value is an error. Letter case does
+#'   not matter.
 #' @param role Character vector or NULL. Names of color roles: "stock",
 #'   "F", "recruitment", "catch" (stock size, fishing mortality,
 #'   recruitment and catch), "primary" (lines
@@ -1253,13 +1337,15 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
                  plot.title.position = position)
 }
 
-# Title color: the theme color of the quantity family under "quantity"
-# (black for other plots), or the color given. NULL means black, which the
-# base themes already use.
+# Title color: under "quantity" the theme color of the quantity family, or
+# line_color when that is NULL (as under the classic style), the color that
+# the line or bars of the plot take (.acl_quantity_colors()); black for
+# plots of no quantity family. Otherwise the color given. NULL means black,
+# which the base themes already use.
 .acl_title_color <- function(quantity = NULL) {
   setting <- acl_theme("title_color") %||% "black"
   colour <- if (identical(setting, "quantity"))
-    (if (!is.null(quantity)) acl_theme(paste0(quantity, "_color"))) else setting
+    (if (!is.null(quantity)) acl_theme(paste0(quantity, "_color")) %||% acl_theme("line_color")) else setting
   if (is.null(colour) || identical(colour, "black")) return(NULL)
   # A quantity color is darkened as far as needed to read on white.
   if (identical(setting, "quantity")) .acl_readable_color(colour) else colour
@@ -1418,28 +1504,38 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
 #' Build x-axis scale with breaks and expand
 #'
 #' Explicit breaks from the plot call are always used. The global x_breaks
-#' setting is used only when at least one of its values lies within the range
-#' of \code{values}, the x coordinates of the plot; one global setting cannot
-#' fit time, age and length axes at once. Otherwise the breaks are
-#' \code{auto_breaks}, or pretty breaks when that is NULL, or the breaks of
-#' a time axis when \code{time = TRUE}.
+#' setting is used only on an axis of the kind its values fit (see
+#' \code{.acl_global_breaks()}): one global setting cannot fit time, age and
+#' length axes at once, and it never labels an axis of values. Otherwise the
+#' breaks are \code{auto_breaks}, or pretty breaks when that is NULL, or the
+#' breaks of a time axis when \code{time = TRUE}.
 #' @param x_breaks Breaks given in the plot call, or NULL.
 #' @param n_breaks Target number of automatic breaks.
 #' @param values Numeric x coordinates of the plot, or NULL when unknown.
-#' @param auto_breaks Numeric vector of automatic breaks, or NULL.
+#' @param auto_breaks Numeric vector or function of automatic breaks, or
+#'   NULL. The breaks of \code{.acl_age_breaks()} also give the axis
+#'   unlabelled minor tick marks at the fitted ages.
 #' @param labels Labels or labelling function passed to the scale.
 #' @param check_overlap Logical. Omit automatic tick labels that would
 #'   overprint in narrow facets.
 #' @param time Logical. The axis is a time axis in years: labels at whole
 #'   years by the rule of \code{.acl_time_axis()}, the first and the last
 #'   year always among them, and unlabelled minor tick marks between them.
+#'   A series of time steps shorter than a year that spans less than two
+#'   years is labelled at time steps instead, the first and the last among
+#'   them, with the labels of \code{.acl_time_labels()} ("2000.08",
+#'   "2000 Q2") unless \code{labels} is given.
 #'   \code{.acl_tidy_axes()} adapts both to the layout.
+#' @param axis Kind of axis for the global x_breaks setting: "time", "age",
+#'   "length" or "value". The default is "time" for a time axis and "value"
+#'   otherwise.
 #' @keywords internal
 .acl_scale_x <- function(x_breaks = NULL, n_breaks = 10, values = NULL,
                          auto_breaks = NULL, labels = ggplot2::waiver(),
-                         check_overlap = FALSE, time = FALSE) {
+                         check_overlap = FALSE, time = FALSE,
+                         axis = if (time) "time" else "value") {
   brks <- if (!is.null(x_breaks)) x_breaks else
-    .acl_global_breaks(values)
+    .acl_global_breaks(values, axis)
   expd <- acl_theme("x_expand")
   if (is.null(expd)) expd <- c(0.01, 0.01)
   automatic <- is.null(brks)
@@ -1452,9 +1548,17 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
     brks <- .acl_time_breaks(axis$step, info, axis$gap)
     minor <- .acl_time_minor(axis$minor, info$range)
     guide <- ggplot2::guide_axis(minor.ticks = TRUE)
+    # A short series of sub-annual time steps is labelled at time steps.
+    if (axis$at_steps && inherits(labels, "waiver")) labels <- .acl_time_step_labels(info$step)
   } else if (automatic) {
     brks <- if (is.null(auto_breaks)) .acl_whole_breaks(n_breaks) else auto_breaks
     if (check_overlap) guide <- ggplot2::guide_axis(check.overlap = TRUE)
+    # An age axis (.acl_age_breaks()) has unlabelled minor ticks.
+    age <- .acl_breaks_attr(brks, "acl_age")
+    if (!is.null(age)) {
+      minor <- .acl_age_minor(age$ages, age$minor)
+      guide <- ggplot2::guide_axis(minor.ticks = TRUE, check.overlap = check_overlap)
+    }
   }
   scale <- ggplot2::scale_x_continuous(
     breaks = brks, minor_breaks = minor, labels = labels,
@@ -1490,6 +1594,55 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
   spacing <- diff(sort(unique(times)))
   spacing <- spacing[spacing > 1e-8]
   if (!length(spacing)) 1 else min(1, min(spacing))
+}
+
+# TRUE for a time axis labelled at time steps instead of year starts: a
+# series with time steps shorter than a year (`series_step`) that spans
+# less than two years (`range`), whose year starts would give one or two
+# labels.
+.acl_step_axis <- function(range, series_step) {
+  span <- diff(range)
+  length(span) == 1L && is.finite(span) && span > 0 && is.finite(series_step) &&
+    series_step < 1 - 1e-8 && span < 2 - 1e-8
+}
+
+# Label steps in years of a time axis labelled at time steps of
+# `series_step` years: one time step, and the multiples of 2 to 24 time
+# steps that divide a year or are whole years, so that the labels fall on
+# the same time steps in every year (every 2nd, 3rd, 4th or 6th month,
+# every half year). The last step, at least two years, labels only the
+# first and the last time step.
+.acl_step_label_steps <- function(series_step) {
+  strides <- c(1, 2, 3, 4, 5, 6, 8, 10, 12, 24)
+  steps <- strides * series_step
+  aligned <- abs(1 / steps - round(1 / steps)) < 1e-6 | abs(steps - round(steps)) < 1e-6
+  unique(c(steps[strides == 1 | aligned], ceiling(2 / series_step - 1e-8) * series_step))
+}
+
+# Origin of the labels of a time axis labelled at time steps: the start of
+# the year of the first time step `first` when the time steps of
+# `series_step` years fall on it, otherwise the time step of the series
+# nearest to it. Label positions are counted from this origin, within two
+# years of the axis, so that the rounding of a time step of 1/12 year does
+# not add up over the 24000 time steps since the year 0.
+.acl_time_origin <- function(first, series_step) {
+  year <- floor(first + 1e-8)
+  offset <- first - year
+  shift <- offset - round(offset / series_step) * series_step
+  year + if (abs(shift) < 1e-8) 0 else shift
+}
+
+# Tick labels of a time axis labelled at time steps of `series_step` years:
+# the labels of .acl_time_labels() without "Year" ("2000 Q2" for quarterly
+# steps, "2000.08" for monthly ones).
+.acl_time_step_labels <- function(series_step) {
+  force(series_step)
+  function(x) {
+    out <- rep(NA_character_, length(x))
+    ok <- is.finite(x)
+    if (any(ok)) out[ok] <- .acl_time_labels(x[ok], step = series_step, prefix = FALSE)
+    out
+  }
 }
 
 # Years between labels when the axis spans the figure: every year up to 12
@@ -1528,19 +1681,37 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
 # inches) and for multi-panel figures at the reference width. In
 # multi-panel figures the labels are slanted when horizontal labels would
 # lose such a multiple and slanted ones would keep it.
+#
+# A series with time steps shorter than a year that spans less than two
+# years (.acl_step_axis()) is labelled at time steps instead: the first and
+# the last time step and every time step at a multiple of the label step
+# (.acl_step_label_steps()), with the labels of .acl_time_step_labels()
+# ("2000.08", "2000 Q2") and their width in characters (`nchar` of the
+# result). Minor ticks then mark the time steps.
 .acl_time_axis <- function(range, series_step = 1, cols = 1, width = .acl_reference_width,
                            angle = acl_theme("x_angle"), size = acl_theme("axis_text_size"),
                            nchar = 4L) {
   size <- size %||% 10
   span <- diff(range)
-  years <- floor(range[2L] + 1e-8) - ceiling(range[1L] - 1e-8) + 1
-  base <- .acl_time_label_step(max(1, years))
-  steps <- .acl_label_steps[.acl_label_steps >= base]
+  at_steps <- .acl_step_axis(range, series_step)
+  if (at_steps) {
+    steps <- .acl_step_label_steps(series_step)
+    base <- steps[1L]
+    grid <- range[1L] + seq.int(0L, round(span / series_step)) * series_step
+    nchar <- max(base::nchar(.acl_time_labels(grid, step = series_step, prefix = FALSE)))
+  } else {
+    years <- floor(range[2L] + 1e-8) - ceiling(range[1L] - 1e-8) + 1
+    base <- .acl_time_label_step(max(1, years))
+    steps <- .acl_label_steps[.acl_label_steps >= base]
+  }
   if (!is.finite(span) || span <= 0)
     return(list(step = base, minor = series_step, angle = if (is.null(angle) || cols <= 1) 0 else angle,
-                gap = NULL))
+                gap = NULL, at_steps = FALSE, nchar = nchar))
   expansion <- acl_theme("x_expand") %||% c(0.01, 0.01)
-  per_year <- .acl_panel_width(cols, width) / (span * (1 + sum(expansion)))
+  # Labels of time steps, longer than years, are spaced for the width of a
+  # single panel at the size that acl_figure_size() recommends for it.
+  per_year <- .acl_panel_width(cols, if (at_steps && cols <= 1) min(width, .acl_single_width) else width) /
+    (span * (1 + sum(expansion)))
   char <- 0.6 * size / 72
   # Distance in inches between the centres of two labels that do not touch.
   room <- function(a) if (a == 0) (nchar + 1) * char else 1.2 * size / 72 / sin(abs(a) * pi / 180)
@@ -1568,16 +1739,19 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
   saved <- .acl_panel_width(cols, if (cols <= 1) min(width, .acl_single_width) else width) /
     (span * (1 + sum(expansion)))
   gap <- function(a) min(step, room(a) / saved)
-  if (is.null(angle) && cols > 1 && chosen == 0 &&
-      length(.acl_time_positions(range, step, gap(45))) > length(.acl_time_positions(range, step, gap(0))))
+  positions <- function(a) .acl_time_positions(range, step, gap(a), unit = if (at_steps) series_step,
+                                               origin = if (at_steps) .acl_time_origin(range[1L], series_step) else 0)
+  if (is.null(angle) && cols > 1 && chosen == 0 && length(positions(45)) > length(positions(0)))
     chosen <- 45
   # Minor ticks at the time steps, or at whole years, or at a fifth or a half
   # of the label step, whichever is the first to leave 0.03 inch between them.
-  candidates <- unique(c(if (series_step < 1) series_step, 1, step / 5, step / 2, step))
+  # An axis labelled at time steps has minor ticks at the time steps only.
+  candidates <- if (at_steps) c(series_step, step) else
+    unique(c(if (series_step < 1) series_step, 1, step / 5, step / 2, step))
   candidates <- candidates[candidates <= step & abs(step / candidates - round(step / candidates)) < 1e-8]
   minor <- candidates[which(per_year * candidates >= 0.03)[1L]]
   if (is.na(minor)) minor <- step
-  list(step = step, minor = minor, angle = chosen, gap = gap(chosen))
+  list(step = step, minor = minor, angle = chosen, gap = gap(chosen), at_steps = at_steps, nchar = nchar)
 }
 
 # Label positions of a time axis that shows the years `range` (from the
@@ -1588,12 +1762,23 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
 # multiple of the step closer than `gap` years to the first or the last
 # label is left out; the first and the last label never are. A range within
 # one year that holds no year start is labelled at its first time step.
-.acl_time_positions <- function(range, step, gap = step / 2) {
+#
+# An axis labelled at time steps (.acl_step_axis()) gives `unit`, the time
+# step of the series in years, and `origin`, a time step of the series near
+# the axis (.acl_time_origin()): the first and the last label are then the
+# first and the last time step within `range`, and the labels between them
+# are the time steps at a multiple of `step` from the origin.
+.acl_time_positions <- function(range, step, gap = step / 2, unit = NULL, origin = 0) {
   lower <- min(range); upper <- max(range)
-  first <- ceiling(lower - 1e-8); last <- floor(upper + 1e-8)
+  if (is.null(unit)) {
+    first <- ceiling(lower - 1e-8); last <- floor(upper + 1e-8)
+  } else {
+    first <- origin + ceiling((lower - origin) / unit - 1e-8) * unit
+    last <- origin + floor((upper - origin) / unit + 1e-8) * unit
+  }
   if (last < first) return(lower)
-  from <- ceiling(lower / step - 1e-8) * step
-  to <- floor(upper / step + 1e-8) * step
+  from <- ceiling((lower - origin) / step - 1e-8) * step + origin
+  to <- floor((upper - origin) / step + 1e-8) * step + origin
   regular <- if (to >= from) seq(from, to, by = step) else numeric()
   near <- function(end) abs(regular - end) > 1e-8 & abs(regular - end) < gap - 1e-8
   regular <- regular[!near(first) & !near(last)]
@@ -1606,9 +1791,13 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
 # choose the step again for the layout of the figure. ggplot2 passes the
 # scale of the panel as `self`, whose range is the range of the data in
 # that panel when the facets have free x scales; without it the limits are
-# those of the panel, within the series.
+# those of the panel, within the series. A series that .acl_step_axis()
+# labels at time steps is labelled at the time steps of the series.
 .acl_time_breaks <- function(step, info = NULL, gap = NULL) {
   force(step); force(gap)
+  at_steps <- !is.null(info$range) && .acl_step_axis(info$range, info$step)
+  unit <- if (at_steps) info$step
+  origin <- if (at_steps) .acl_time_origin(info$range[1L], info$step) else 0
   structure(function(limits, self = NULL) {
     if (length(limits) != 2L || !all(is.finite(limits))) return(numeric())
     shown <- range(limits)
@@ -1620,7 +1809,7 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
       # A panel that shows none of the series (no data at all) has no labels.
       if (shown[1L] > shown[2L] + 1e-8) return(numeric())
     }
-    .acl_time_positions(shown, step, gap %||% (step / 2))
+    .acl_time_positions(shown, step, gap %||% (step / 2), unit = unit, origin = origin)
   }, acl_time = info, acl_step = step)
 }
 
@@ -1632,15 +1821,17 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
   if (is.numeric(limits) && length(limits) == 2L && all(is.finite(limits))) sort(limits) else NULL
 }
 
-# Minor breaks of a time axis: every `minor` years, plus the first and the
-# last time step of the series, so that both ends are marked.
+# Minor breaks of a time axis: every `minor` years within the time range of
+# the series, `range`, plus its first and last time step, so that both ends
+# are marked and no tick marks a year outside the data, however far the
+# expansion of the axis reaches.
 .acl_time_minor <- function(minor, range) {
   force(minor); force(range)
   function(limits) {
     if (length(limits) != 2L || !all(is.finite(limits)) ||
         max(limits) < range[1L] - 1e-8 || min(limits) > range[2L] + 1e-8) return(numeric())
-    from <- ceiling(min(limits) / minor - 1e-8) * minor
-    to <- floor(max(limits) / minor + 1e-8) * minor
+    from <- ceiling(max(min(limits), range[1L]) / minor - 1e-8) * minor
+    to <- floor(min(max(limits), range[2L]) / minor + 1e-8) * minor
     ticks <- if (to >= from) seq(from, to, by = minor) else numeric()
     ends <- range[range >= min(limits) - 1e-8 & range <= max(limits) + 1e-8]
     sort(unique(round(c(ticks, ends), 8)))
@@ -1648,11 +1839,59 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
 }
 
 # Theme layer of tick labels at `angle` degrees: slanted labels end at their
-# tick mark (right and top aligned).
+# tick mark for positive angles (right and top aligned) and start at it for
+# negative angles (left and top aligned), so that they run down to the left
+# or to the right of the tick. Vertical labels, at 90 and -90 degrees, are
+# centered on their tick. .acl_label_reach() gives the room that the labels
+# need at the right.
 .acl_x_angle_theme <- function(angle) {
   if (is.null(angle)) return(NULL)
   ggplot2::theme(axis.text.x = if (angle == 0) ggplot2::element_text(angle = 0, hjust = 0.5, vjust = 1) else
-    ggplot2::element_text(angle = angle, hjust = 1, vjust = 1))
+    ggplot2::element_text(angle = angle, hjust = if (angle > 0) 1 else 0,
+                          vjust = if (abs(angle) == 90) 0.5 else 1))
+}
+
+# Distance in points that a tick label of `nchar` characters at `angle`
+# degrees (.acl_x_angle_theme()) reaches to the right of its tick mark, at
+# the text size `size`: half its width when it is horizontal and centered on
+# the tick; half a line when it is vertical (90 or -90 degrees) and centered
+# on the tick; none at another positive angle, where it ends at the tick
+# (the height of the text, at most one line, reaches beyond it, which the
+# expansion of the axis and the plot margin hold); and the width of the
+# slanted label at another negative angle, where it starts at the tick. A
+# character is taken as 0.6 of the text size and a line of text as the text
+# size.
+.acl_label_reach <- function(nchar, angle, size) {
+  char <- 0.6 * size
+  if (angle == 0) return(nchar / 2 * char)
+  if (abs(angle) == 90) return(0.5 * size)
+  if (angle > 0) return(0)
+  nchar * char * cos(abs(angle) * pi / 180)
+}
+
+# Distance in points that a tick label of `nchar` characters at `angle`
+# degrees (.acl_x_angle_theme()) reaches to the left of its tick mark, at
+# the text size `size`, the counterpart of .acl_label_reach(): half its
+# width when it is horizontal; half a line when it is vertical; the width of
+# the slanted label at another positive angle, where it ends at the tick;
+# and the slanted height of one line at another negative angle, where it
+# starts at the tick.
+.acl_label_left <- function(nchar, angle, size) {
+  char <- 0.6 * size
+  if (angle == 0) return(nchar / 2 * char)
+  if (abs(angle) == 90) return(0.5 * size)
+  if (angle > 0) return(nchar * char * cos(angle * pi / 180))
+  size * sin(abs(angle) * pi / 180)
+}
+
+# A grid unit in points (1/72.27 inch, the unit of ggplot2 text sizes): one
+# value for each value of an absolute unit (points, big points, inches,
+# centimeters, millimeters), NA for other units, such as lines or "null".
+.acl_points <- function(x) {
+  if (!inherits(x, "unit") || !length(x)) return(NA_real_)
+  per <- c(points = 1, bigpts = 72.27 / 72, inches = 72.27, cm = 72.27 / 2.54, mm = 72.27 / 25.4)
+  value <- tryCatch(as.numeric(x), error = function(e) rep(NA_real_, length(x)))
+  value * unname(per[grid::unitType(x)])
 }
 
 # Pretty breaks that are whole numbers when the axis spans four units or
@@ -1676,18 +1915,26 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
   }, acl_n_breaks = n)
 }
 
-# The global x_breaks setting, or NULL when none of its values lies on an
-# axis with these coordinates.
-.acl_global_breaks <- function(values = NULL) {
+# The global x_breaks setting for an axis of kind `axis`, or NULL when it
+# does not suit that axis. One setting serves time, age and length axes, so
+# it is used only on an axis of the kind its values fit: on a time axis when
+# at least one break lies on it; on an age or length axis when the breaks
+# that lie on it span at least half of its range, so that age breaks such as
+# 1, 3, 5 do not label a length axis from 5 to 49; never on an axis of
+# values such as the SSB axis of plot_SSB_Rec(). `values` are the x
+# coordinates of the plot.
+.acl_global_breaks <- function(values = NULL, axis = "time") {
   breaks <- acl_theme("x_breaks")
-  if (is.null(breaks) || is.null(values)) return(breaks)
+  if (is.null(breaks) || identical(axis, "value")) return(NULL)
+  if (is.null(values)) return(breaks)
   values <- suppressWarnings(as.numeric(values))
   values <- values[is.finite(values)]
   if (!length(values) || !is.numeric(breaks)) return(breaks)
   limits <- range(values)
   tolerance <- 1e-8 * max(1, abs(limits))
-  if (any(breaks >= limits[1L] - tolerance & breaks <= limits[2L] + tolerance, na.rm = TRUE))
-    breaks else NULL
+  inside <- breaks[is.finite(breaks) & breaks >= limits[1L] - tolerance & breaks <= limits[2L] + tolerance]
+  if (identical(axis, "time")) return(if (length(inside)) breaks else NULL)
+  if (length(inside) >= 2L && diff(range(inside)) >= 0.5 * diff(limits) - tolerance) breaks else NULL
 }
 
 # Number of automatic axis breaks that fit one panel of a facet_wrap() layout
@@ -1702,19 +1949,21 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
 
 
 # Default number of columns for `n` facet panels: panels clearly wider than
-# tall at a figure width of about 10 inches (at most 6 columns), as few empty
-# cells as possible and no last row with a single panel where a better grid
-# exists. 4 panels give 2 x 2, 15 give 5 x 3, 20 give 5 x 4 and 23 give
-# 6 x 4. A facet_ncol or facet_nrow given in the call wins. `chars` is the
-# number of characters of the longest facet label: when the labels would
-# wrap onto two lines in that layout (.acl_strip_wraps()), the layout takes
-# the most columns that keep them on one line, avoiding a last row with a
-# single panel where it can, so that 23 panels labelled "Length bin 122.5"
-# give 5 x 5.
+# tall at a figure width of about 10 inches (at most 6 columns up to 36
+# panels), never more rows than columns, as few empty cells as possible and
+# no last row with a single panel where a better grid exists. 4 panels give
+# 2 x 2, 15 give 5 x 3, 20 give 5 x 4, 21 give 6 x 4, 23 give 6 x 4 and 33
+# give 6 x 6; more than 36 panels need more than 6 columns. A facet_ncol or
+# facet_nrow given in the call wins. `chars` is the number of characters of
+# the longest facet label: when the labels would wrap onto two lines in that
+# layout (.acl_strip_wraps()), the layout takes the most columns that keep
+# them on one line, avoiding a last row with a single panel where it can,
+# so that 23 panels labelled "Length bin 122.5" give 5 x 5.
 .acl_facet_columns <- function(n, chars = 0L) {
   n <- max(1L, as.integer(n))
   if (n <= 3L) return(n)
-  options <- 2:min(6L, n)
+  options <- 2:max(6L, ceiling(sqrt(n)))
+  options <- options[options <= n & ceiling(n / options) <= options]
   cost <- vapply(options, function(cols) {
     rows <- ceiling(n / cols)
     (cols * rows - n) + 3 * (rows > 1L && n %% cols == 1L) + 2 * abs(log(cols / rows / 1.4))
@@ -1763,6 +2012,20 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
   if (length(labels)) max(nchar(labels), na.rm = TRUE) else 0L
 }
 
+# Position of the legend in the panel whose legend a patchwork collects
+# (plot_layout(guides = "collect")). The panel lays out the keys: in a column
+# for a legend that the figure places at the left or the right, in a row
+# for a legend below or above the panels.
+.acl_collected_legend_position <- function(legend_pos)
+  if (isTRUE(legend_pos %in% c("left", "right"))) legend_pos else "bottom"
+
+# Position of a legend that the panels of a multi-panel figure share
+# (patchwork, plot_layout(guides = "collect")). patchwork places such a
+# legend only beside the panels, so "inside" gives the position of "bottom";
+# the other positions are kept.
+.acl_shared_legend_position <- function(legend_pos)
+  if (identical(legend_pos, "inside")) "bottom" else legend_pos
+
 # Apply the same typography to a patchwork's outer title and panel titles.
 .acl_annotation_theme <- function(legend_pos, font_family = NULL, title_size = NULL,
                                   title_hjust = NULL) {
@@ -1792,7 +2055,8 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
 #' @param line_size Per-call override.
 #' @param point_size Per-call override.
 #' @param se_alpha Per-call override.
-#' @param legend_pos Per-call override.
+#' @param legend_pos Per-call override, checked as compare_legend_pos of
+#'   acl_theme_set() is.
 #' @param facet_ncol Per-call override.
 #' @param facet_scales Per-call override.
 #' @param m1 Model 1 name.
@@ -1835,6 +2099,10 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
     # Otherwise use positionally: first = model1, second = model2
     stats::setNames(val[1:2], c(m1, m2))
   }
+  # A legend position given in the call takes the values of the setting
+  # compare_legend_pos, in any letter case; any other value is an error.
+  if (!is.null(legend_pos))
+    legend_pos <- .acl_match_choice(legend_pos, .acl_legend_positions, "legend_pos")
 
   list(
     colors     = resolve_pair(colors,    "compare_colors",    .acl_defaults$compare_colors),
@@ -1871,31 +2139,68 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
 
 
 # Labels for time steps: "Year 2000" for annual labels, "2000 Q2" for
-# quarterly labels, otherwise the time label itself. Quarter labels require a
-# quarterly time step: `step` when the caller knows it (the fitted
-# growth_step), otherwise the spacing of the labels. Semiannual or annual
-# series recorded at .25 or .75 keep their decimal labels. `prefix = FALSE`
-# drops "Year" for axes whose title already names the unit. Whole-number
-# times are years unless `step` is quarterly: then they are first quarters,
-# so a quarterly retrospective that ends in a first quarter reads "2004 Q1".
+# quarterly labels, otherwise decimal years with the same number of
+# decimals (.acl_decimal_times()), such as "2000.08" for monthly steps.
+# Quarter labels require a quarterly time step: `step` when the caller knows
+# it (the fitted growth_step), otherwise the spacing of the labels.
+# Semiannual or annual series recorded at .25 or .75 keep their decimal
+# labels. `prefix = FALSE` drops "Year" for axes whose title already names
+# the unit. Whole-number times are years unless `step` is shorter than a
+# year: then they are the first time step of a year, so a quarterly
+# retrospective that ends in a first quarter reads "2004 Q1" and a monthly
+# one "2004.00".
 .acl_time_labels <- function(times, step = NULL, prefix = TRUE) {
   times <- as.numeric(times)
-  quarterly_step <- is.numeric(step) && length(step) == 1L && is.finite(step) &&
-    abs(step - 0.25) < 1e-6
-  if (!quarterly_step && all(abs(times - round(times)) < 1e-8)) {
+  known <- is.numeric(step) && length(step) == 1L && is.finite(step) && step > 0
+  if (!(known && step < 1 - 1e-6) && all(abs(times - round(times)) < 1e-8)) {
     years <- format(round(times), trim = TRUE)
     return(if (prefix) paste("Year", years) else years)
   }
   quarters <- (times - floor(times + 1e-8)) / 0.25
   on_grid <- all(abs(quarters - round(quarters)) < 1e-6)
-  if (!is.numeric(step) || length(step) != 1L || !is.finite(step)) {
+  if (!known) {
     spacing <- diff(sort(unique(times)))
     step <- if (length(spacing)) min(spacing) else NA_real_
   }
   quarterly <- is.finite(step) && abs(step - 0.25) < 1e-6
   if (on_grid && quarterly)
     return(sprintf("%d Q%d", as.integer(floor(times + 1e-8)), as.integer(round(quarters)) + 1L))
-  as.character(times)
+  .acl_decimal_times(times, step)
+}
+
+# Decimal labels of time steps, with the same number of decimals, at most
+# three, for every time step of the series that runs from the first of
+# `times` in steps of `step` years over at least a year: the fewest
+# decimals that write every time step exactly ("2000.0", "2000.5" for
+# half-yearly steps; "2000.25", "2000.75" for steps recorded at .25 and
+# .75), or, when no three decimals do (monthly steps), the fewest that keep
+# the labels apart ("2000.08", "2000.17"). Without a step the series is
+# `times`. Time steps that three decimals cannot keep apart keep their full
+# value.
+.acl_decimal_times <- function(times, step = NA_real_) {
+  series <- times[is.finite(times)]
+  if (!length(series)) return(as.character(times))
+  if (is.finite(step) && step > 0) {
+    steps <- min(2000L, ceiling(max(1, diff(range(series))) / step - 1e-8))
+    series <- c(series, min(series) + seq.int(0L, steps) * step)
+  }
+  series <- .acl_distinct_times(series)
+  text <- function(x, d) formatC(x, format = "f", digits = d)
+  exact <- Filter(function(d) all(abs(series - round(series, d)) < 1e-8 * pmax(1, abs(series))), 1:3)
+  apart <- Filter(function(d) !anyDuplicated(text(series, d)), 1:3)
+  digits <- c(exact, apart)
+  if (!length(digits)) return(as.character(times))
+  out <- text(times, digits[1L])
+  out[!is.finite(times)] <- as.character(times[!is.finite(times)])
+  out
+}
+
+# Sorted values of `x` without the values within 1e-6 of the previous one:
+# a time step or an age computed twice (an axis break rounded to 8 decimals
+# and the same time step from the series) counts once.
+.acl_distinct_times <- function(x) {
+  x <- sort(x[is.finite(x)])
+  x[c(TRUE, diff(x) > 1e-6)]
 }
 
 # Factor of time-step labels in time order, for facet_wrap().
@@ -1916,28 +2221,149 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
 }
 
 # Labels for age classes: "Age 1", ..., "Age 15+". The last age class of both
-# models accumulates older fish, so it is marked as a plus group. Fits
+# models accumulates older fish, so it is marked as a plus group. Ages are
+# written as in .acl_age_text(), so monthly ages read "Age 0.08". Fits
 # without age metadata keep the position labels "Age bin 1", ...
 .acl_age_labels <- function(model_result, n, plus_group = TRUE, prefix = "Age") {
   age <- .acl_fitted_ages(model_result, n, plus_group)
   if (is.null(age)) return(paste("Age bin", seq_len(n)))
-  labels <- as.character(age)
+  labels <- .acl_age_text(age)
   if (plus_group) labels[n] <- paste0(labels[n], "+")
   if (nzchar(prefix)) paste(prefix, labels) else labels
 }
 
-# Automatic breaks on a numeric age axis: at most n_breaks fitted ages,
-# evenly spaced and always including the oldest age class, which carries
-# the plus-group mark.
-.acl_age_breaks <- function(age, n_breaks = 8) {
-  step <- max(1L, ceiling(length(age) / n_breaks))
-  rev(rev(age)[seq.int(1L, length(age), by = step)])
+# Number of decimals of the text of ages that three decimals do not write
+# exactly, such as monthly ages: the fewest, at most three, that keep the
+# ages `series` apart (2 for monthly ages). NA when at most three decimals
+# write every age of the series exactly (whole, half and quarter years),
+# or when three decimals cannot keep the ages apart.
+.acl_age_digits <- function(series) {
+  series <- .acl_distinct_times(series)
+  if (!length(series) || all(abs(series - round(series, 3)) < 1e-8)) return(NA_integer_)
+  for (d in 1:3) if (!anyDuplicated(formatC(series, format = "f", digits = d))) return(d)
+  NA_integer_
 }
 
-# Tick labels for a numeric age axis, marking the plus-group age.
-.acl_age_axis_labels <- function(plus_age = NULL) {
+# Text of the ages `x` of an age series `series`: the ages themselves when
+# at most three decimals write them exactly ("1", "0.25", "0.5"), otherwise
+# every age with the decimals of .acl_age_digits() ("0.08", "0.17", "1.00").
+.acl_age_text <- function(x, series = x) {
+  digits <- .acl_age_digits(series)
+  if (is.na(digits)) return(as.character(x))
+  formatC(x, format = "f", digits = digits)
+}
+
+# Text of tick labels of an age axis of the ages `series`: a tick at an age
+# that at most three decimals write exactly keeps that text ("1", "2.5"),
+# and other ticks take the decimals of .acl_age_digits() ("0.08").
+.acl_age_tick_text <- function(x, series = x) {
+  text <- as.character(x)
+  inexact <- is.finite(x) & abs(x - round(x, 3)) >= 1e-8
+  if (any(inexact)) {
+    digits <- .acl_age_digits(series)
+    if (!is.na(digits)) text[inexact] <- formatC(x[inexact], format = "f", digits = digits)
+  }
+  text
+}
+
+# Age axes follow the rule of the time axes (.acl_time_axis()). The first
+# and the last fitted age are always labelled; the last carries the
+# plus-group mark of .acl_age_axis_labels(). Labels between them sit on the
+# multiples of a step of .acl_label_steps, no smaller than the step that a
+# time axis takes for as many years (.acl_time_label_step()), and the first
+# at which their horizontal labels do not touch in a panel of a figure with
+# `cols` columns. Minor tick marks, without labels, mark every fitted age,
+# or the multiples of a fraction of the step when fitted ages are less than
+# 0.03 inch apart. Returns the step, `char` (the width of one character of
+# the tick labels in ages, at the width that acl_figure_size() recommends)
+# and `minor` (NULL for minor ticks at the fitted ages).
+.acl_age_axis <- function(ages, cols = 1, width = .acl_reference_width,
+                          size = acl_theme("axis_text_size")) {
+  size <- size %||% 10
+  span <- diff(range(ages))
+  spacing <- .acl_series_step(ages)
+  whole <- floor(max(ages) + 1e-8) - ceiling(min(ages) - 1e-8) + 1
+  base <- .acl_time_label_step(max(1, whole))
+  if (!is.finite(span) || span <= 0) return(list(step = base, char = 0, minor = NULL))
+  steps <- .acl_label_steps[.acl_label_steps >= base]
+  expansion <- acl_theme("x_expand") %||% c(0.01, 0.01)
+  char <- 0.6 * size / 72
+  per_age <- .acl_panel_width(cols, width) / (span * (1 + sum(expansion)))
+  # Two labels of the widest age, with one character between them.
+  hit <- which(per_age * steps >= (max(.acl_age_chars(ages)) + 1) * char)
+  step <- if (length(hit)) steps[hit[1L]] else steps[length(steps)]
+  saved <- .acl_panel_width(cols, if (cols <= 1) min(width, .acl_single_width) else width) /
+    (span * (1 + sum(expansion)))
+  minor <- NULL
+  if (per_age * spacing < 0.03) {
+    candidates <- unique(c(1, step / 5, step / 2, step))
+    candidates <- candidates[candidates <= step & abs(step / candidates - round(step / candidates)) < 1e-8]
+    minor <- candidates[which(per_age * candidates >= 0.03)[1L]]
+    if (is.na(minor)) minor <- step
+  }
+  list(step = step, char = char / saved, minor = minor)
+}
+
+# Number of characters of the tick label of each age `x` of an axis of the
+# ages `series` (.acl_age_tick_text()), without the plus-group mark.
+.acl_age_chars <- function(x, series = x) nchar(.acl_age_tick_text(round(x, 8), series))
+
+# Label positions of an age axis that shows the fitted ages `ages`: the
+# first and the last age, and the multiples of `step` between them whose
+# label leaves at least one character, of width `char` ages, to the label
+# of either end. The label of the last age is one character longer for the
+# plus-group mark.
+.acl_age_label_positions <- function(ages, step, char = 0) {
+  first <- min(ages); last <- max(ages)
+  if (last - first < 1e-8) return(first)
+  from <- ceiling(first / step - 1e-8) * step
+  to <- floor(last / step + 1e-8) * step
+  regular <- if (to >= from) seq(from, to, by = step) else numeric()
+  inner <- .acl_age_chars(regular, ages)
+  room_first <- ((.acl_age_chars(first, ages) + inner) / 2 + 1) * char
+  room_last <- ((.acl_age_chars(last, ages) + 1 + inner) / 2 + 1) * char
+  regular <- regular[abs(regular - first) >= pmax(room_first, 1e-8) - 1e-8 &
+                     abs(regular - last) >= pmax(room_last, 1e-8) - 1e-8]
+  sort(unique(round(c(first, regular, last), 8)))
+}
+
+# Automatic breaks of a numeric age axis by the rule of .acl_age_axis(), for
+# a panel of a figure with `cols` columns; .acl_tidy_axes() chooses them
+# again for the layout of the figure. The breaks of a panel are those of
+# the fitted ages within its limits.
+.acl_age_breaks <- function(age, cols = 1) {
+  ages <- sort(unique(round(as.numeric(age[is.finite(age)]), 8)))
+  axis <- .acl_age_axis(ages, cols)
+  structure(function(limits) {
+    if (length(limits) != 2L || !all(is.finite(limits))) return(numeric())
+    shown <- ages[ages >= min(limits) - 1e-8 & ages <= max(limits) + 1e-8]
+    if (!length(shown)) return(numeric())
+    .acl_age_label_positions(shown, axis$step, axis$char)
+  }, acl_age = list(ages = ages, minor = axis$minor))
+}
+
+# Minor breaks of an age axis: the fitted ages, or every `minor` years
+# with the first and the last fitted age.
+.acl_age_minor <- function(ages, minor = NULL) {
+  if (is.null(minor)) return(ages)
+  force(ages); force(minor)
+  function(limits) {
+    if (length(limits) != 2L || !all(is.finite(limits))) return(numeric())
+    from <- ceiling(min(limits) / minor - 1e-8) * minor
+    to <- floor(max(limits) / minor + 1e-8) * minor
+    ticks <- if (to >= from) seq(from, to, by = minor) else numeric()
+    ticks <- ticks[ticks >= min(ages) - 1e-8 & ticks <= max(ages) + 1e-8]
+    sort(unique(round(c(ticks, range(ages)), 8)))
+  }
+}
+
+# Tick labels for a numeric age axis of the fitted ages `ages`
+# (.acl_age_tick_text(), "0.08" for the first monthly age), marking the
+# plus-group age.
+.acl_age_axis_labels <- function(plus_age = NULL, ages = NULL) {
+  force(plus_age); force(ages)
   function(breaks) {
-    labels <- as.character(breaks)
+    labels <- .acl_age_tick_text(breaks, if (is.null(ages)) breaks else ages)
     if (!is.null(plus_age)) {
       plus <- !is.na(breaks) & abs(breaks - plus_age) < 1e-8
       labels[plus] <- paste0(labels[plus], "+")
@@ -2270,8 +2696,12 @@ acl_get_theme <- function() {
     ix <- find("x")
   }
   angle_layer <- edge_layer <- NULL
-  # Labels at an angle end at their tick mark and need no room at the right.
+  # Slanted labels at a positive angle end at their tick mark and need no
+  # room at the right; horizontal and vertical labels, which are centered on
+  # their tick mark, and labels at a negative angle, which start at it, get
+  # the room of .acl_label_reach().
   own_room <- FALSE
+  end_angle <- 0
   if (length(ix)) {
     breaks <- scales$scales[[ix[1L]]]$breaks
     time_info <- .acl_breaks_attr(breaks, "acl_time")
@@ -2285,11 +2715,18 @@ acl_get_theme <- function() {
       s$guide <- ggplot2::guide_axis(minor.ticks = TRUE, check.overlap = cols > 1L)
       scales$scales[[ix[1L]]] <- s
       if (axis$angle != 0) angle_layer <- .acl_x_angle_theme(axis$angle)
-      edge_layer <- .acl_time_edge_theme(p, axis$angle, dims[["cols"]])
+      edge_layer <- .acl_time_edge_theme(p, axis$angle, dims[["cols"]], nchar = axis$nchar)
+    } else if (!is.null(age_info <- .acl_breaks_attr(breaks, "acl_age"))) {
+      # An age axis: label step and minor ticks for this layout.
+      s <- scales$scales[[ix[1L]]]$clone()
+      s$breaks <- .acl_age_breaks(age_info$ages, cols)
+      s$minor_breaks <- .acl_age_minor(age_info$ages, .acl_breaks_attr(s$breaks, "acl_age")$minor)
+      scales$scales[[ix[1L]]] <- s
     } else if (isTRUE(scales$scales[[ix[1L]]]$acl_time_axis) && !is.null(acl_theme("x_angle"))) {
       # Breaks given for a time axis keep the angle of the theme key x_angle.
       angle_layer <- .acl_x_angle_theme(acl_theme("x_angle"))
-      own_room <- acl_theme("x_angle") != 0
+      end_angle <- acl_theme("x_angle")
+      own_room <- end_angle > 0 && end_angle < 90
     } else if (cols > 1L) {
       # Other automatic x breaks of a facet: as many 3-character labels as
       # the width of a panel holds with a gap of one character.
@@ -2312,8 +2749,8 @@ acl_get_theme <- function() {
     # time axes with breaks given in the call or the theme); the room of the
     # automatic time axes comes from .acl_time_axis().
     if (!own_room) {
-      chars <- .acl_end_label_chars(p, scales$scales[[ix[1L]]], cols)
-      if (chars > 0L) edge_layer <- .acl_time_edge_theme(p, 0, 1L, nchar = chars)
+      chars <- .acl_end_label_chars(p, scales$scales[[ix[1L]]], cols, end_angle)
+      if (chars > 0L) edge_layer <- .acl_time_edge_theme(p, end_angle, 1L, nchar = chars)
     }
   }
   p$scales <- scales
@@ -2323,20 +2760,137 @@ acl_get_theme <- function() {
   p <- .acl_wrap_strips(p, cols)
   p <- .acl_line_weights(p, dims[["panels"]])
   p <- .acl_reference_first(p)
+  p <- .acl_empty_cell_room(p, dims)
   if (legend_hole) p <- .acl_legend_in_hole(p, dims)
   p
+}
+
+# Room for the x axis that ggplot2 draws below a panel above an empty cell
+# of a facet_wrap() layout whose panels share the x axis (fixed or free_y
+# scales). The axis hangs over the empty cell, outside the height of its
+# row, and a tick label near the left end of the panel can reach past the
+# left edge of the panel (.acl_label_left()), across the y axis of the panel
+# and the space between the columns, into the column before it. When the
+# last row holds a panel in that column, the label would cross its border
+# and its data, so the space before the column of the axis (panel.spacing.x,
+# one value for each space between two columns) is widened to hold the reach
+# of the labels beyond the y axis, with half a character to spare. The
+# labels and the positions of their ticks are those of the built plot, with
+# a character of an x label taken as 0.6 of the text size and the panel as
+# wide as at the width for which the layouts are chosen (.acl_panel_width()).
+# The y axis of a column is taken as wide as its longest label, its tick and
+# its margin, with a character of a y label taken as 0.5 of the text size, a
+# little less than the width of a digit, so that the y axis is not taken as
+# wider than it is drawn. `dims` is the layout of .acl_facet_dims(). Other
+# layouts are returned unchanged without being built, and figures whose
+# labels fit are returned unchanged.
+.acl_empty_cell_room <- function(p, dims = .acl_facet_dims(p)) {
+  facet <- p$facet
+  if (!inherits(facet, "FacetWrap")) return(p)
+  params <- facet$params
+  if (isTRUE(params$free$x) || isTRUE(params$draw_axes$x) ||
+      dims[["rows"]] < 2L || dims[["panels"]] >= dims[["rows"]] * dims[["cols"]]) return(p)
+  built <- tryCatch(suppressWarnings(suppressMessages(ggplot2::ggplot_build(p))), error = function(e) NULL)
+  layout <- built$layout$layout
+  if (!is.data.frame(layout) || !nrow(layout)) return(p)
+  rows <- max(layout$ROW)
+  cols <- max(layout$COL)
+  occupied <- matrix(FALSE, rows, cols)
+  occupied[cbind(layout$ROW, layout$COL)] <- TRUE
+  # Panels above an empty cell with a panel at the lower left.
+  above <- which(layout$ROW < rows & layout$COL > 1L)
+  above <- above[!occupied[cbind(layout$ROW[above] + 1L, layout$COL[above])] &
+                   occupied[cbind(layout$ROW[above] + 1L, layout$COL[above] - 1L)]]
+  if (!length(above)) return(p)
+  theme <- tryCatch(ggplot2::complete_theme(p$theme), error = function(e) NULL)
+  element <- function(name) tryCatch(ggplot2::calc_element(name, theme), error = function(e) NULL)
+  x_text <- element("axis.text.x.bottom")
+  if (!inherits(x_text, "element_text")) return(p)
+  y_text <- element("axis.text.y.left")
+  number <- function(x, default) if (is.numeric(x) && length(x) && is.finite(x[1L])) x[1L] else default
+  x_size <- number(x_text$size, acl_theme("axis_text_size") %||% 10)
+  angle <- number(x_text$angle, 0)
+  spacing <- .acl_points(element("panel.spacing.x"))
+  if (!length(spacing) || anyNA(spacing)) return(p)
+  spacing <- rep_len(spacing, cols - 1L)
+  panel <- .acl_panel_width(cols) * 72.27
+  # Width in points of the y axis of a column of panels.
+  y_axis <- function(col) {
+    drawn <- isTRUE(params$free$y) || isTRUE(params$draw_axes$y)
+    if (!drawn || !inherits(y_text, "element_text")) return(0)
+    chars <- unlist(lapply(which(layout$COL == col), function(i) {
+      labels <- .acl_view_ticks(built$layout$panel_params[[i]]$y)$labels
+      vapply(labels, .acl_label_chars, numeric(1))
+    }))
+    if (!length(chars)) return(0)
+    tick <- number(.acl_points(element("axis.ticks.length.y.left")), 0)
+    margin <- .acl_points(y_text$margin)
+    max(chars) * 0.5 * number(y_text$size, x_size) + max(0, tick) +
+      number(if (length(margin) == 4L) margin[2L], 0)
+  }
+  changed <- FALSE
+  for (i in above) {
+    ticks <- .acl_view_ticks(built$layout$panel_params[[i]]$x)
+    if (!length(ticks$labels)) next
+    # Reach of each label beyond the left edge of the panel: its reach to
+    # the left of its tick less the distance of the tick from that edge (none
+    # where the position is not known).
+    reach <- vapply(ticks$labels, function(x) .acl_label_left(.acl_label_chars(x), angle, x_size), numeric(1)) -
+      ifelse(is.finite(ticks$at), pmax(0, ticks$at), 0) * panel
+    needed <- max(reach) + 0.3 * x_size - y_axis(layout$COL[i])
+    gap <- layout$COL[i] - 1L
+    if (needed > spacing[gap] + 1e-6) {
+      spacing[gap] <- needed
+      changed <- TRUE
+    }
+  }
+  if (changed) p + ggplot2::theme(panel.spacing.x = grid::unit(spacing, "pt")) else p
+}
+
+# Tick labels of an axis of a built panel (a view scale of
+# ggplot_build()$layout$panel_params), from left to right or bottom to top:
+# `labels`, the labels of the breaks within the range of the axis, and `at`,
+# the positions of their ticks as shares of the length of the axis, from 0 at
+# its left or bottom end to 1 at the other end (NA where the view scale does
+# not give them).
+.acl_view_ticks <- function(view) {
+  none <- list(labels = list(), at = numeric(0))
+  breaks <- tryCatch(view$get_breaks(), error = function(e) NULL)
+  labels <- tryCatch(view$get_labels(breaks), error = function(e) NULL)
+  if (!length(breaks) || length(labels) != length(breaks)) return(none)
+  keep <- !is.na(breaks)
+  if (is.numeric(breaks)) {
+    range <- tryCatch(view$continuous_range, error = function(e) NULL)
+    if (is.numeric(range) && length(range) == 2L && all(is.finite(range)))
+      keep <- keep & breaks >= min(range) - 1e-9 * diff(range) & breaks <= max(range) + 1e-9 * diff(range)
+  }
+  at <- tryCatch(suppressWarnings(as.numeric(view$rescale(view$map(breaks)))), error = function(e) NULL)
+  if (length(at) != length(breaks)) at <- rep(NA_real_, length(breaks))
+  labels <- if (is.expression(labels)) as.list(labels)[keep] else as.list(labels[keep])
+  at <- at[keep]
+  position <- if (is.numeric(breaks)) breaks[keep] else seq_along(labels)
+  ordered <- order(position)
+  labels <- labels[ordered]
+  at <- at[ordered]
+  empty <- vapply(labels, function(x)
+    is.null(x) || (is.atomic(x) && (length(x) != 1L || is.na(x))), logical(1))
+  list(labels = labels[!empty], at = at[!empty])
 }
 
 # Room for the first and the last label of a time axis, which sit at the
 # ends of the panels (.acl_time_positions()), in points, with the width
 # estimate of .acl_time_axis() at the size of the tick labels of the plot. A
-# horizontal label of `nchar` characters is centred on its tick, so the last
-# one reaches half a label beyond the last panel: the right plot margin is
+# horizontal label of `nchar` characters is centered on its tick, so the last
+# one reaches half a label beyond the last panel, a vertical label (90 or
+# -90 degrees) is centered on its tick and reaches half a line beyond it, and
+# a label at another negative angle starts at its tick and reaches its
+# slanted width beyond it (.acl_label_reach()): the right plot margin is
 # widened to hold it. The same room is given to the last label of any other
 # x axis that ends at the right end of the panels, such as "15+" on an age
-# axis (.acl_end_label_chars()). Slanted labels end at their tick mark. In
-# facet_wrap() and facet_grid() layouts the last label of a column and the
-# first label of the next column are neighbours. Without a y axis between
+# axis (.acl_end_label_chars()). Labels at another positive angle end at
+# their tick mark and need no such room. In facet_wrap() and facet_grid() layouts the
+# last label of a column and the first label of the next column are
+# neighbours, parallel when they are slanted. Without a y axis between
 # the panels (fixed or free_x scales of facet_wrap(), and facet_grid(),
 # whose rows share one y axis at the left) the panels are spaced by the room
 # of two neighbouring labels; a y axis between them holds at least about
@@ -2348,11 +2902,11 @@ acl_get_theme <- function() {
     acl_theme("axis_text_size") %||% 10
   char <- 0.6 * size
   elements <- list()
-  if (angle == 0) {
+  if (angle <= 0 || angle == 90) {
     margin <- tryCatch(ggplot2::calc_element("plot.margin", theme), error = function(e) NULL)
     if (inherits(margin, "unit") && length(margin) == 4L && all(grid::unitType(margin) == "points")) {
       values <- as.numeric(margin)
-      needed <- nchar / 2 * char + 1
+      needed <- .acl_label_reach(nchar, angle, size) + 1
       if (values[2L] < needed) elements$plot.margin <- ggplot2::margin(values[1L], needed, values[3L], values[4L])
     }
   }
@@ -2372,8 +2926,9 @@ acl_get_theme <- function() {
 # the plus group of an age axis or the last length on a length axis; 0
 # otherwise. The breaks and labels are those of the scale for the range of
 # the x values in the plot, with its expansion, and the panels are as wide
-# as at the size that acl_figure_size() recommends.
-.acl_end_label_chars <- function(p, s, cols = 1L) {
+# as at the size that acl_figure_size() recommends. The labels are at
+# `angle` degrees (.acl_label_reach()).
+.acl_end_label_chars <- function(p, s, cols = 1L, angle = 0) {
   if (s$is_discrete() || !identical(.acl_scale_transformation(s), "identity")) return(0L)
   values <- .acl_aes_numbers(p, c("x", "xmin", "xmax", "xend"))
   if (!length(values)) return(0L)
@@ -2398,7 +2953,7 @@ acl_get_theme <- function() {
   size <- acl_theme("axis_text_size") %||% 10
   width <- .acl_panel_width(cols, if (cols > 1L) .acl_reference_width else .acl_single_width)
   room <- (ends[2L] - breaks[last]) / diff(ends) * width
-  if (room >= chars / 2 * 0.6 * size / 72) 0L else as.integer(chars)
+  if (room >= .acl_label_reach(chars, angle, size) / 72) 0L else as.integer(chars)
 }
 
 # Finite numbers that the aesthetics `aes` (such as "x" and "xmax") take in
@@ -2424,14 +2979,20 @@ acl_get_theme <- function() {
 
 # Room for whole points at the ends of a continuous x axis. When the plot
 # draws points and its x scale keeps the expansion of the default x_expand
-# setting, or the default expansion of ggplot2 (5%), the axis is widened on
-# each side to about 3% of its range at least, or to the radius of the points
-# in a narrow panel, so that points at the first and last x value are not
-# cut by the panel border. Bars and error bars need no more room: the scale
-# already holds their half width. An x_expand set by the user, and an
-# expansion that a plot sets itself, are kept. On the y axis (`axis = "y"`)
-# only the default expansion of ggplot2 is widened, for points at the top
-# and bottom of short facet panels; `rows` is the number of panel rows.
+# setting, or the default expansion of ggplot2 (5%), the axis is widened to
+# about 3% of its range at least, or to the radius of the points in a narrow
+# panel, so that points at the first and last x value are not cut by the
+# panel border. Only a side where a point lies at that end of the x range of
+# the data, or within that room of it, is widened; the other side keeps its
+# expansion, so that the open points of predicted time steps, which sit at
+# the last time steps, leave no empty room before the first one. The x range
+# is that of all layers except blank ones (expand_limits()), so that a single
+# point keeps its room on both sides. Bars and error bars need no more room:
+# the scale already holds their half width. An x_expand set by the user, and
+# an expansion that a plot sets itself, are kept. On the y axis
+# (`axis = "y"`) only the default expansion of ggplot2 is widened, on both
+# sides, for points at the top and bottom of short facet panels; `rows` is
+# the number of panel rows.
 .acl_point_room <- function(p, s, cols = 1L, axis = "x", rows = 1L) {
   default <- .acl_defaults$x_expand
   if (s$is_discrete()) return(s)
@@ -2451,8 +3012,28 @@ acl_get_theme <- function() {
     if (rows > 1L) 1.1 else 3
   mult <- max(0.03, radius / width)
   if (mult <= current) return(s)
+  sides <- c(TRUE, TRUE)
+  if (axis == "x") {
+    drawn <- p
+    drawn$layers <- Filter(function(layer) !inherits(layer$geom, "GeomBlank"), p$layers)
+    values <- .acl_aes_numbers(drawn, c("x", "xmin", "xmax", "xend"))
+    # The x values of the points, layer by layer.
+    at <- unlist(lapply(points, function(layer) {
+      data <- if (is.data.frame(layer$data) && nrow(layer$data)) layer$data else p$data
+      mapping <- layer$mapping$x %||% (if (isTRUE(layer$inherit.aes)) p$mapping$x)
+      .acl_aes_numbers(list(mapping = list(x = mapping), data = data, layers = list()), "x")
+    }))
+    if (length(values) && length(at)) {
+      ends <- range(values)
+      reach <- mult * diff(ends)
+      if (reach > 0) sides <- c(any(at <= ends[1L] + reach), any(at >= ends[2L] - reach))
+    }
+    if (!any(sides)) return(s)
+  }
+  expand <- if (inherits(s$expand, "waiver")) ggplot2::expansion(mult = current) else s$expand
+  expand[c(1L, 3L)[sides]] <- mult
   s <- s$clone()
-  s$expand <- ggplot2::expansion(mult = mult)
+  s$expand <- expand
   s
 }
 
@@ -2509,7 +3090,8 @@ acl_get_theme <- function() {
 # value, marked as automatic while it is the value of the active style (1 and
 # 0.9 under "default", 1.5 and 1.2 under "classic"), so that
 # .acl_line_weights() can thin it in dense facets. `key` is "line_size" or
-# "compare_line_size".
+# "compare_line_size"; with "point_size" the same holds for the size of
+# points (2.5 under both styles).
 .acl_auto_size <- function(key = "line_size", fallback = .acl_defaults[[key]]) {
   value <- acl_theme(key) %||% fallback
   preset <- .acl_style_presets[[acl_theme("style") %||% "default"]][[key]] %||% .acl_defaults[[key]]
@@ -2519,15 +3101,21 @@ acl_get_theme <- function() {
 # Data lines of dense facets: lines whose width comes from the theme default
 # are drawn at full width up to 4 panels, at two thirds for 5 to 12 panels
 # and at half beyond. Widths given in the call or set in the theme are kept.
+# Point sizes marked as automatic (.acl_auto_size("point_size")) are reduced
+# in the same way, so that the points do not hide the lines of small panels.
 .acl_line_factor <- function(panels) if (panels <= 4L) 1 else if (panels <= 12L) 2 / 3 else 1 / 2
 .acl_line_weights <- function(p, panels = 1L) {
   factor <- .acl_line_factor(panels)
   for (i in seq_along(p$layers)) {
     layer <- p$layers[[i]]
-    width <- layer$aes_params$linewidth
-    if (is.null(width) || is.null(attributes(width))) next
     params <- layer$aes_params
-    params$linewidth <- as.numeric(width) * if (isTRUE(attr(width, "acl_auto"))) factor else 1
+    width <- params$linewidth
+    size <- params$size
+    auto_size <- isTRUE(attr(size, "acl_auto"))
+    if ((is.null(width) || is.null(attributes(width))) && !auto_size) next
+    if (!is.null(width) && !is.null(attributes(width)))
+      params$linewidth <- as.numeric(width) * if (isTRUE(attr(width, "acl_auto"))) factor else 1
+    if (auto_size) params$size <- as.numeric(size) * factor
     p$layers[[i]] <- do.call(ggplot2::ggproto, list(NULL, layer, aes_params = params))
   }
   p
@@ -2649,8 +3237,138 @@ acl_get_theme <- function() {
     collapse = "\n")
 }
 
-# A bottom legend of many keys in rows of at most `per_row` keys.
-.acl_legend_rows <- function(n, per_row = 6L) ggplot2::guide_legend(nrow = max(1L, ceiling(n / per_row)), byrow = TRUE)
+# A legend of many keys: in rows of at most `per_row` keys below or above
+# the panels, and in a column at the left or the right (a column of at most
+# 20 keys, as in ggplot2). `position` is the position of the legend, by
+# default that of a legend of series (.acl_series_legend_position()).
+# `order` is the place of the legend among the legends of the plot, as in
+# ggplot2::guide_legend(): 0 leaves it to ggplot2.
+.acl_legend_rows <- function(n, per_row = 6L, position = .acl_series_legend_position(), order = 0L) {
+  if (isTRUE(position %in% c("left", "right")))
+    return(ggplot2::guide_legend(ncol = max(1L, ceiling(n / 20)), order = order))
+  ggplot2::guide_legend(nrow = max(1L, ceiling(n / per_row)), byrow = TRUE, order = order)
+}
+
+# The dash pattern of a line type as grid draws it: the lengths of its
+# dashes and gaps, in line widths (one line width is 1/96 inch times the
+# line width in points, which is the ggplot2 line width times .pt). The
+# line type is a name ("dashed" is "44": dashes and gaps of four line
+# widths), a number from 0 to 6 (2 is "dashed") or a string of hex digits.
+# NULL for a solid or blank line and for a value that is not a line type.
+.acl_dash_pattern <- function(linetype) {
+  codes <- c(blank = "", solid = "", dashed = "44", dotted = "13", dotdash = "1343",
+             longdash = "73", twodash = "2262")
+  if (length(linetype) != 1L || is.na(linetype)) return(NULL)
+  if (is.numeric(linetype)) {
+    if (linetype != round(linetype) || linetype < 0 || linetype > 6) return(NULL)
+    linetype <- names(codes)[linetype + 1L]
+  }
+  linetype <- as.character(linetype)
+  code <- if (linetype %in% names(codes)) codes[[linetype]] else linetype
+  if (!grepl("^[1-9A-Fa-f]+$", code) || nchar(code) %% 2L) return(NULL)
+  strtoi(strsplit(code, "", fixed = TRUE)[[1L]], 16L)
+}
+
+# Width in inches of legend keys whose lines, of the line types `linetypes`
+# and the ggplot2 line widths `linewidths` (one per line type or one for
+# all), each start with a dash, run through at least one whole period of
+# their dash pattern and end at the end of a dash: "dashed" shows a dash, a
+# gap and a dash, and "dotdash" a dot, a gap, a dash, a gap and a dot. With
+# `point`, a point at the center of the key hides the middle of the line,
+# and the lines run through at least two periods ("dashed" shows a dash and
+# a gap on each side of the point). Of the lengths that end at the end of a
+# dash, and inside a dash of every other line type of the legend, the one
+# closest to the line of the ggplot2 default key of 1.2 lines (17.28 pt)
+# is taken. ggplot2 draws the line of a key over the middle 80 percent of
+# its width, so every line ends where the solid line ends and the labels
+# are at the same distance from all of them. NULL when no line type has a
+# dash pattern.
+.acl_dash_key_width <- function(linetypes, linewidths, point = FALSE) {
+  linewidths <- rep_len(as.numeric(linewidths), length(linetypes))
+  patterns <- list()
+  for (i in seq_along(linetypes)) {
+    pattern <- .acl_dash_pattern(linetypes[[i]])
+    if (is.null(pattern) || !is.finite(linewidths[i]) || linewidths[i] <= 0) next
+    patterns[[length(patterns) + 1L]] <- pattern * linewidths[i] * ggplot2::.pt / 96
+  }
+  if (!length(patterns)) return(NULL)
+  dashes <- function(x) seq(1L, length(x), by = 2L)
+  # TRUE when a line of length `total` ends inside a dash of x or at its end.
+  ends_in_dash <- function(x, total) {
+    period <- sum(x)
+    position <- total - period * floor(total / period)
+    tolerance <- 1e-6 * period
+    any(position > c(0, cumsum(x))[dashes(x)] + tolerance &
+          position <= cumsum(x)[dashes(x)] + tolerance)
+  }
+  periods <- if (isTRUE(point)) 2L else 1L
+  shortest <- max(vapply(patterns, function(x) periods * sum(x) + x[1L], numeric(1)))
+  default <- 0.8 * 17.28 / 72
+  longest <- 3 * max(shortest, default)
+  # The ends of the dashes of every pattern between the shortest and the
+  # longest length.
+  ends <- unlist(lapply(patterns, function(x) {
+    k <- seq.int(0L, ceiling(longest / sum(x)))
+    as.vector(outer(cumsum(x)[dashes(x)], k * sum(x), "+"))
+  }))
+  ends <- sort(unique(ends[ends >= shortest - 1e-9 & ends <= longest]))
+  ends <- ends[vapply(ends, function(total)
+    all(vapply(patterns, ends_in_dash, logical(1), total = total)), logical(1))]
+  if (!length(ends)) return(shortest / 0.8)
+  ends[which.min(abs(ends - default))] / 0.8
+}
+
+# Legend keys wide enough for dashed lines (.acl_dash_key_width()): the key
+# width of the line types `linetypes` drawn in the legends of the
+# aesthetics `guides` (all aesthetics of a merged legend, such as "colour"
+# and "linetype" of the comparison plots). `linewidths` are the ggplot2
+# widths of the key lines, one per line type or one for all; NULL takes the
+# widths that the legend sets with override.aes or else the width of the
+# first line layer that maps one of `guides` and draws a legend. The width
+# is set in the theme of the plot (legend.key.width), not in the guides, so
+# that it applies to every legend of the plot, a later
+# theme(legend.key.width = ) of the user changes it and a later guides() of
+# the user keeps it, as in ggplot2; the guides keep their settings, such as
+# override.aes and their number of rows. Apply this after .acl_tidy_axes(),
+# which can make the lines of dense facets thinner. The plot is returned
+# unchanged when no line type has a dash pattern or none of `guides` is
+# drawn as a legend.
+.acl_dashed_key <- function(p, linetypes = "dashed", linewidths = NULL, guides = "linetype",
+                            point = FALSE) {
+  guides <- vapply(guides, function(x) if (x == "color") "colour" else x, character(1), USE.NAMES = FALSE)
+  current <- lapply(stats::setNames(guides, guides), function(aesthetic) {
+    guide <- p$guides$guides[[aesthetic]]
+    if (is.null(guide)) {
+      scale <- p$scales$get_scales(aesthetic)
+      guide <- if (is.null(scale)) NULL else if (inherits(scale$guide, "waiver")) "legend" else scale$guide
+    }
+    guide
+  })
+  if (is.null(linewidths)) {
+    for (guide in current) {
+      if (!inherits(guide, "GuideLegend")) next
+      linewidths <- guide$params$override.aes$linewidth
+      if (!is.null(linewidths)) break
+    }
+  }
+  if (is.null(linewidths)) {
+    for (layer in p$layers) {
+      mapping <- c(names(layer$mapping), if (!isFALSE(layer$inherit.aes)) names(p$mapping))
+      if (!inherits(layer$geom, "GeomPath") || isFALSE(layer$show.legend) ||
+          !any(mapping %in% c(guides, if ("colour" %in% guides) "color"))) next
+      value <- layer$aes_params$linewidth
+      linewidths <- if (is.numeric(value) && length(value) == 1L && is.finite(value) && value > 0)
+        as.numeric(value) else 0.5
+      break
+    }
+  }
+  width <- .acl_dash_key_width(linetypes, linewidths %||% 0.5, point)
+  if (is.null(width)) return(p)
+  legend <- vapply(current, function(guide) identical(guide, "legend") || inherits(guide, "GuideLegend"),
+                   logical(1))
+  if (!any(legend)) return(p)
+  p + ggplot2::theme(legend.key.width = grid::unit(width, "in"))
+}
 
 
 # ---------------------------------------------------------------------------
@@ -2669,7 +3387,9 @@ acl_get_theme <- function() {
 #' height per row of panels. Plots of one quantity against another, such as
 #' \code{plot_SSB_Rec()} and quantile-quantile plots, get a near-square
 #' shape, and heat maps a shape whose cells are neither very flat nor very
-#' tall.
+#' tall. A legend at the left or the right of the panels widens the figure
+#' by its own width, so that the panels are as wide as with a legend below
+#' them.
 #'
 #' @param plot A ggplot or patchwork object, such as the result of a plot
 #'   function of the package.
@@ -2705,8 +3425,11 @@ acl_figure_size <- function(plot, width = NULL) {
   # The range of 3 to 14 inches applies to the sizes chosen here; a width
   # given by the caller is used as given.
   bounded <- function(x) min(14, max(3, x))
-  width <- width %||% bounded(.acl_figure_width(plot))
-  height <- bounded(.acl_figure_height(plot, width))
+  # Legends at the left or the right take their width from the figure, not
+  # from the panels.
+  drawn <- .acl_drawn(plot)
+  width <- width %||% bounded(.acl_figure_width(plot) + .acl_side_legend_width(drawn$gt))
+  height <- bounded(.acl_figure_height(plot, width, drawn = drawn))
   c(width = round(width, 2), height = round(height, 2))
 }
 
@@ -2728,7 +3451,15 @@ acl_figure_size <- function(plot, width = NULL) {
 #'   \code{"cm"}, \code{"mm"} or \code{"px"} (pixels at \code{dpi}).
 #'   Letter case does not matter.
 #' @param ... Further arguments of \code{ggplot2::ggsave()}, such as
-#'   \code{device} or \code{bg} (default \code{"white"}).
+#'   \code{device}, \code{path} or \code{bg} (default \code{"white"}).
+#' @details The function checks that the file was written and stops with an
+#'   error when it was not. In an R session that does not use UTF-8, such as
+#'   one started with \code{LC_ALL=C}, the PNG, JPEG and TIFF devices of the
+#'   ragg package, which \code{ggplot2::ggsave()} uses when ragg is
+#'   installed, cannot open a path with non-ASCII characters, such as accented
+#'   letters or Chinese characters, and write no file. Start R with a UTF-8
+#'   locale, save to a path of ASCII characters, or pass a device of
+#'   grDevices, for example \code{device = grDevices::png} for a PNG file.
 #' @return The file name, invisibly.
 #' @family acl_theme
 #' @export
@@ -2766,8 +3497,32 @@ acl_save_plot <- function(plot, filename, width = NULL, height = NULL, dpi = 300
     height <- height %||% size[["height"]]
   }
   if (is.null(args$bg)) args$bg <- "white"
+  # The file that ggsave() writes: `filename` in the folder `path` when that
+  # is given.
+  target <- if (is.null(args[["path"]])) filename else file.path(args[["path"]], filename)
+  # A path that R cannot translate to the encoding of the session gives a
+  # warning here and an error in ggsave(); the error is enough.
+  before <- suppressWarnings(file.info(target, extra_cols = FALSE))
+  start <- Sys.time()
   do.call(ggplot2::ggsave, c(list(filename = filename, plot = plot, width = width, height = height,
                                   units = "in", dpi = dpi), args))
+  # A device that cannot open the file may write nothing and give no error,
+  # as the ragg devices do with a path of non-ASCII characters in a session
+  # that does not use UTF-8: the file is then missing, or an earlier file is
+  # left as it was. A file name with "%" is a pattern that the device fills
+  # in with the page number, and is not checked.
+  after <- suppressWarnings(file.info(target, extra_cols = FALSE))
+  unchanged <- !is.na(before$size) && !is.na(after$size) && before$size == after$size &&
+    before$mtime == after$mtime && after$mtime < start - 1
+  if (!grepl("%", basename(target), fixed = TRUE) && (is.na(after$size) || unchanged))
+    stop("The figure was not written to ", target, ".",
+         if (!isTRUE(l10n_info()[["UTF-8"]]) && grepl("[^ -~]", target, useBytes = TRUE))
+           paste0(" The R session does not use UTF-8 and the path has non-ASCII characters, which the",
+                  " ragg devices that ggplot2::ggsave() uses for PNG, JPEG and TIFF files cannot open;",
+                  " start R with a UTF-8 locale (for example LC_ALL=en_US.UTF-8), save to a path of",
+                  " ASCII characters, or pass a device of grDevices, for example",
+                  " device = grDevices::png for a PNG file."),
+         call. = FALSE)
   invisible(filename)
 }
 
@@ -2795,7 +3550,8 @@ acl_save_plot <- function(plot, filename, width = NULL, height = NULL, dpi = 300
 }
 
 # Default width: 10 inches for figures with two or more columns of panels,
-# 6.5 for square plots and 8 otherwise.
+# 6.5 for square plots and 8 otherwise. acl_figure_size() adds the width of
+# legends at the left or the right (.acl_side_legend_width()).
 .acl_figure_width <- function(p) {
   if (inherits(p, "patchwork")) {
     parts <- .acl_patches(p)
@@ -2810,16 +3566,64 @@ acl_save_plot <- function(plot, filename, width = NULL, height = NULL, dpi = 300
   if (.acl_facet_dims(.acl_default_columns(p))[["cols"]] >= 2L) .acl_reference_width else .acl_single_width
 }
 
+# A plot built and laid out, for the measures of its size: the result of
+# ggplot_build() (`built`) and the gtable (`gt`) of a ggplot, and the gtable
+# of a patchwork (NULL when patchwork cannot lay it out). NULL for a plot
+# without layers.
+.acl_drawn <- function(p) {
+  if (inherits(p, "patchwork"))
+    return(list(gt = tryCatch(patchwork::patchworkGrob(p), error = function(e) NULL)))
+  if (inherits(p, "plot_filler") || inherits(p, "guide_area") || !length(p$layers)) return(NULL)
+  built <- ggplot2::ggplot_build(p)
+  list(built = built, gt = ggplot2::ggplot_gtable(built))
+}
+
+# Width in inches of the legends at the left and the right of the panels of
+# the gtable `gt` of a ggplot or a patchwork, with the space between each of
+# them and the panels; 0 without such legends. ggplot2 names these legends
+# "guide-box-left" and "guide-box-right" (with a number in a patchwork that
+# keeps the legends of its plots); the legend that a patchwork collects is
+# "guide-box", at the left or the right of all panels when it is not above
+# or below them. Each column of the layout counts once, so that the legends
+# of plots in one column of a patchwork add their width only once. With
+# `collected = TRUE` only the legend that a patchwork collects counts.
+.acl_side_legend_width <- function(gt, collected = FALSE) {
+  if (!inherits(gt, "gtable")) return(0)
+  layout <- gt$layout
+  panels <- grepl("^panel", layout$name)
+  if (!any(panels)) return(0)
+  widths <- grid::convertWidth(gt$widths, "in", valueOnly = TRUE)
+  first <- min(layout$l[panels])
+  last <- max(layout$r[panels])
+  columns <- integer()
+  for (i in which(grepl("^guide-box", layout$name))) {
+    if (inherits(gt$grobs[[i]], "zeroGrob")) next
+    name <- layout$name[i]
+    if (collected && name != "guide-box") next
+    side <- if (startsWith(name, "guide-box-right")) "right" else if (startsWith(name, "guide-box-left")) "left" else
+      if (name == "guide-box" && layout$l[i] > last) "right" else if (name == "guide-box" && layout$r[i] < first) "left" else ""
+    # The space between a legend and the panels is the column next to it.
+    if (side == "right") columns <- c(columns, (layout$l[i] - 1L):layout$r[i])
+    if (side == "left") columns <- c(columns, layout$l[i]:(layout$r[i] + 1L))
+  }
+  columns <- unique(columns[columns >= 1L & columns <= length(widths)])
+  sum(widths[columns])
+}
+
 # Height in inches of a plot drawn `width` inches wide: the fixed heights of
 # its title, axes, strips and legend, measured on the gtable, plus panels of
 # a height chosen from their width and kind. `cell` marks a plot that is one
-# cell of a multi-panel figure, whose panels may be shorter.
-.acl_figure_height <- function(p, width, cell = FALSE) {
-  if (inherits(p, "patchwork")) return(.acl_patchwork_height(p, width))
+# cell of a multi-panel figure, whose panels may be shorter. `drawn` is the
+# plot built by .acl_drawn(), when it already is; the columns of a patchwork
+# then share the width that a legend it collects at the left or the right
+# leaves them.
+.acl_figure_height <- function(p, width, cell = FALSE, drawn = NULL) {
+  if (inherits(p, "patchwork"))
+    return(.acl_patchwork_height(p, width - .acl_side_legend_width(drawn$gt, collected = TRUE)))
   if (!inherits(p, "ggplot") || inherits(p, "plot_filler") || inherits(p, "guide_area") ||
       !length(p$layers)) return(0)
-  built <- ggplot2::ggplot_build(p)
-  gt <- ggplot2::ggplot_gtable(built)
+  built <- drawn$built %||% ggplot2::ggplot_build(p)
+  gt <- drawn$gt %||% ggplot2::ggplot_gtable(built)
   measure <- function(u, convert) {
     null <- grid::unitType(u) == "null"
     list(null = as.numeric(u[null]), fixed = sum(convert(u[!null], "in", valueOnly = TRUE)))

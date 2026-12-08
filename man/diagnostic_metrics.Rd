@@ -13,7 +13,9 @@ labels followed by time columns.}
 \item{model_result}{A fit from \code{run_acl} or \code{run_alscl}.}
 }
 \value{
-A data frame with Metric and Value. Undefined metrics are NA.
+A data frame with Metric and Value, with the rows MSE, MAE, MAD,
+MASE, RMSE, Rsquared, MAPE, SMAPE, Explained Variance Score, Max Error,
+AIC and BIC (\code{\link[=diagnose_model]{diagnose_model()}} defines each). Undefined metrics are NA.
 }
 \description{
 Returns, as a table, statistics of the fit to the survey index at length
@@ -22,6 +24,28 @@ the others that \code{\link[=diagnose_model]{diagnose_model()}} lists) and the A
 Use them to compare fits to the same survey data.
 }
 \details{
+The statistics compare the observed survey index with the
+fitted index on the original scale, \code{exp(report$Elog_index)},
+which is the median of the lognormal observation distribution, not its
+mean. The model is fitted on the log scale, so the largest observations
+weigh most in these statistics, and they can rank two fits differently
+from the likelihood.
+
+AIC is \code{2 * k + 2 * objective} and BIC is
+\code{k * log(n) + 2 * objective}, where the objective is the negative
+log likelihood of the fit with the random effects integrated out by the
+Laplace approximation, k is the number of free scalar parameters
+(process standard deviations and correlations included) and n is the
+number of positive observations. AIC and BIC cannot compare fits that
+differ in the maps of the process deviations (dev_log_R, dev_log_F,
+dev_log_N0), in the natural mortality rate (M), in survey catchability
+at length (survey_q, or sel_L50 and sel_L95) or in survey_q_age;
+\code{\link[=compare_models]{compare_models()}} gives no preference between such fits. Fits that
+differ only in which process standard deviations and correlations are
+fixed, and at what values, can be compared, because the process
+deviations are random effects integrated out of the objective by the
+Laplace approximation.
+
 Only finite positive observations are included. MASE divides MAE by
 the pooled absolute one-step differences within each length-bin time series;
 pairs containing missing or zero observations are excluded. MAD is the mean

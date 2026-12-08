@@ -43,8 +43,9 @@ length bins; NULL inherits the global point_size setting.}
 \item{facet_ncol}{Integer or NULL. Number of columns of panels of M by age
 class and time step. NULL chooses it from the number of panels.}
 
-\item{facet_scales}{Character. Facet scales: "fixed", "free_x", "free_y" or
-"free" (default). Letter case does not matter.}
+\item{facet_scales}{Character. Facet scales of the panels of M by age class
+and time step: "fixed", "free_x", "free_y" or "free" (default). Letter
+case does not matter.}
 
 \item{return_data}{Logical. TRUE returns the plotted data with the plot.
 Default FALSE.}
@@ -79,8 +80,10 @@ the global setting (default 10).}
 the global setting (default 10).}
 
 \item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks, for example \code{seq(2000, 2020, by = 5)} on a time axis.
-NULL inherits the global x_breaks setting when at least one of its values
-lies on this axis; otherwise the breaks are chosen automatically.}
+NULL inherits the global x_breaks setting on an axis of the kind its
+values fit: a time axis when at least one of them lies on the axis, an
+age or length axis when those on the axis span at least half of it
+(see \code{\link[=acl_theme_set]{acl_theme_set()}}); otherwise the breaks are chosen automatically.}
 
 \item{base_theme}{Character or NULL. Base ggplot2 theme name, for example
 "theme_bw"; NULL uses the global setting. Letter case does not matter.}

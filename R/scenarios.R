@@ -103,6 +103,37 @@
   out
 }
 
+# fit_scenarios() fits every scenario with ncores = 1 (one worker per
+# scenario; nested workers would multiply the processes) and output = FALSE
+# (all fits would write to the same folder). Warn once for the settings of
+# the common overrides and of the scenarios that differ from these values,
+# naming where each was given. A named NULL is the default and is not
+# reported. The formal argument ncores of fit_scenarios() takes any ncores
+# of the call, so the common overrides can only hold output.
+.acl_scenario_unused_warning <- function(overrides, scenarios, model) {
+  same <- list(ncores = function(value) is.numeric(value) && length(value) == 1L && isTRUE(value == 1),
+               output = function(value) isFALSE(value))
+  unused <- function(settings) names(same)[vapply(names(same), function(name)
+    name %in% names(settings) && !is.null(settings[[name]]) && !same[[name]](settings[[name]]),
+    logical(1))]
+  found <- c(list(unused(overrides)), lapply(scenarios, unused))
+  where <- c("the common overrides", paste0("scenario \"", names(scenarios), "\""))
+  given <- lengths(found) > 0L
+  if (!any(given)) return(invisible(FALSE))
+  settings <- unlist(found)
+  parts <- paste(vapply(found[given], paste, character(1), collapse = " and "), "in", where[given])
+  fun <- if (model == "acl") "run_acl()" else "run_alscl()"
+  warning("fit_scenarios() fits every scenario with ncores = 1 and output = FALSE, so ",
+          if (length(settings) == 1L) "this setting is" else "these settings are", " not used: ",
+          paste(parts, collapse = "; "), ".",
+          if ("ncores" %in% settings)
+            " The ncores argument of fit_scenarios() sets the number of workers, each fitting one scenario.",
+          if ("output" %in% settings)
+            paste0(" To save the tables and plots of one scenario, fit it with ", fun, " and output = TRUE."),
+          call. = FALSE)
+  invisible(TRUE)
+}
+
 #' Fit sensitivity scenarios on a common set of observations
 #'
 #' Fits one model several times to the same input bundle, each time with
@@ -125,20 +156,28 @@
 #'   is weighted by abundance, and F stays a rate per time step, also for
 #'   quarterly data.
 #'   Letter case does not matter.
-#' @param ... Common overrides of the fitting arguments, applied before scenarios.
+#' @param ... Common overrides of the fitting arguments, applied before
+#'   scenarios. output = TRUE is not used; see Details.
 #' @return A list with the named fits, without their TMB objects (including
 #'   error records of class "alscl_fit_error"), the resolved settings,
 #'   status, the elapsed time of the batch, estimates, model, F_summary (the
 #'   group summary of F used in estimates) and workers (the number of
 #'   workers used). The estimates table keeps the scenarios that failed the
 #'   numerical checks, with their status.
-#' @details Each scenario is fitted by one worker. When scenarios run on
-#'   parallel workers (ncores greater than 1), each worker computes standard
-#'   errors on one core. With ncores = 1 the standard errors use the session
-#'   setting of alscl_speed(); the results are identical. Each
+#' @details Each scenario is fitted by one worker, with the fitting
+#'   arguments ncores = 1, so that the starts of the scenario run one after
+#'   the other, and output = FALSE, so that no tables or plots are saved. An
+#'   ncores or output setting of a scenario, or an output setting of the
+#'   common overrides, that differs from these values is not used and gives
+#'   a warning; to save the output of one scenario, fit it with run_acl() or
+#'   run_alscl() and output = TRUE. When scenarios run on parallel workers
+#'   (the argument ncores of fit_scenarios() greater than 1), each worker
+#'   computes standard errors on one core. With ncores = 1 the standard
+#'   errors use the session setting of alscl_speed(); the results are
+#'   identical. Each
 #'   scenario runs the nstarts of the bundle or of the call; when neither sets
 #'   it, one start is used, the rule of hindcast_model() and retro_model().
-#'   Warnings are recorded in status.
+#'   Warnings of the fits are recorded in status.
 #'   The fits do not keep the TMB object of the session, also when they run
 #'   one after the other; use refit_model() when the TMB object is needed.
 #' @examples
@@ -163,15 +202,22 @@ fit_scenarios <- function(x, scenarios, model = c("acl", "alscl"), ncores = 1,
   # start, as in hindcast_model() and retro_model(); explicit nstarts is kept.
   overrides <- .acl_input_list(list(...), "Fitting overrides")
   overrides[c("ncores", "output")] <- list(1L, FALSE)
-  common <- .acl_resolved_args(x, model, overrides)
+  common <- .acl_resolved_args(x, model, overrides, caller = "fit_scenarios")
+  # The time labels are checked before any fit, with the message of the fits,
+  # as in retro_model(): every scenario keeps the common tables, so no
+  # scenario can repair them. Other errors of the tables are recorded for
+  # each scenario.
+  if (length(dim(common$data.CatL)) == 2L)
+    .acl_time_label_values(colnames(common$data.CatL)[-1L], ncol(common$data.CatL) - 1L)
   settings <- lapply(scenarios, function(changes) {
     if (any(c("data.CatL", "data.wgt", "data.mat") %in% names(changes)))
       stop("Scenarios must retain the common data tables.", call. = FALSE)
-    args <- .acl_resolved_args(common, model, changes)
+    args <- .acl_resolved_args(common, model, changes, caller = "fit_scenarios")
     args$ncores <- 1L
     args$output <- FALSE
     args
   })
+  .acl_scenario_unused_warning(list(...), scenarios, model)
   # A parameters list of the common overrides or of a scenario replaces the
   # stored list: one note for the call, for the first such list.
   stored <- .acl_stored_parameters(x, model)

@@ -62,11 +62,15 @@ lengths, ages and time steps. A matrix with one row per age class
 (\code{nage} rows) and one column per time step, or one column that is used
 for every time step, gives M by age and time step. An object with two
 dimensions is read as M by age, so M by age that is constant over time
-is \code{matrix(M_at_age, ncol = 1)}. A numeric vector without dimensions, with
-one value per length bin, gives M by length, the same for all ages and
-time steps; \code{\link[=lorenzen_M]{lorenzen_M()}} computes such a vector. Any other object is
-rejected with the expected dimensions. See "Natural mortality" in
-Details.}
+is \code{matrix(M_at_age, ncol = 1)}. A matrix with one column per time step
+may have numeric column names; each must equal the time step of its
+column to within one hundredth of a time step, so names written as the
+time labels of \code{data.CatL} (for example 2000.083) and as the time steps
+that the fit stores in \code{year} (2000.08333333333) are both accepted. A
+numeric vector without dimensions, with one value per length bin, gives
+M by length, the same for all ages and time steps; \code{\link[=lorenzen_M]{lorenzen_M()}}
+computes such a vector. Any other object is rejected with the expected
+dimensions. See "Natural mortality" in Details.}
 
 \item{sel_L50, sel_L95}{Lengths at 50 and 95 percent survey catchability,
 which define a logistic survey catchability curve with a maximum of 1.
@@ -74,9 +78,13 @@ Leave both as NULL when \code{survey_q} is supplied.}
 
 \item{growth_step}{Time between consecutive ages in years, for example
 0.25 for quarterly time steps. NULL uses rec.age when it is below one,
-and one otherwise. Numeric time-column labels must have this spacing.
-Keep time steps without survey data as columns of NA in \code{data.CatL},
-with weights and maturity given for every time step.}
+and one otherwise. The time-column labels must lie on the regular grid
+that starts at the first label and has this spacing. A label within one
+hundredth of a time step of the grid is accepted and read as the grid
+value, so monthly labels (growth_step = 1/12) need three or more
+decimals, for example 2000.083; the fit stores the grid values in
+\code{year}. Keep time steps without survey data as columns of NA in
+\code{data.CatL}, with weights and maturity given for every time step.}
 
 \item{parameters}{Named list of starting values of the scalar parameters,
 on the optimizer scale, for example \code{list(log_Linf = log(65))}.
@@ -117,14 +125,23 @@ start.}
 the starts at the same time; at most \code{nstarts} are used. One start runs
 in one worker.}
 
-\item{silent}{Logical. TRUE suppresses the progress messages of the fit.}
+\item{silent}{Logical. TRUE suppresses the progress messages of the fit.
+It does not suppress the output of the C++ compiler, which appears the
+first time a model template is compiled in a cache folder (by default a
+folder in the temporary directory of the R session;
+\code{options(ALSCL.tmb.cache = )} sets a persistent one), so once for each
+model and cache folder.}
 
 \item{zero_action}{\code{"missing"} (default) treats zero observations as
 missing; \code{"error"} stops at them. NA is always missing, and negative or
 infinite values are an error. Letter case does not matter.}
 
 \item{control}{A named list of \code{nlminb()} control settings, for example
-\code{list(iter.max = 3000)}.}
+\code{list(iter.max = 3000)}. The package changes two defaults of
+\code{nlminb()}: \code{iter.max = 2000} and \code{eval.max = 10000} (150 and 200 in
+\code{nlminb()}). The other settings keep the \code{nlminb()} defaults, and a NULL
+entry, for example \code{list(eval.max = NULL)}, restores the \code{nlminb()}
+default of that setting.}
 
 \item{nstarts}{Positive integer. Number of independent starts; the default
 is \code{ncores}, so set it when you compare worker counts at equal work.
@@ -141,8 +158,13 @@ and the other default fixes still apply. With quarterly time steps the
 shared F is one value per quarter. Letter case does not matter.}
 
 \item{polish}{Logical. TRUE (default) finishes the selected fit with up to
-five Newton steps, each kept only when the Hessian is positive definite
-and the maximum gradient decreases; FALSE skips them. The Details of
+five Newton steps, and up to five more when the maximum absolute
+gradient is still 0.001 or more because a step could not be accepted or
+the five were used. A step is kept only when the Hessian is positive
+definite, the parameters stay within their bounds, the maximum absolute
+gradient decreases and the objective does not rise by more than
+1 x 10^-8, or, in the further five steps, by more than its working
+precision. FALSE skips them. The Details of
 \code{\link[=run_acl]{run_acl()}} list all conditions under "Starts, bounds and refinement".}
 
 \item{structure}{Optional model structures, the name of a set or a named
@@ -170,10 +192,13 @@ used in place of the logistic curve of \code{sel_L50} and \code{sel_L95}. A
 numeric vector has one positive value per length bin; a matrix with one
 row per length bin and one column per time step gives catchability by
 length and time step, for example after a change of survey gear, and a
-matrix with one column is read as the vector. \code{\link[=survey_catchability]{survey_catchability()}}
-computes logistic and dome-shaped curves. Supplying \code{survey_q} together
-with \code{sel_L50} or \code{sel_L95} is an error; when an input bundle or a stored
-fit holds these two, add \verb{sel_L50 = NULL, sel_L95 = NULL} to the call.}
+matrix with one column is read as the vector. A matrix by time step may
+have numeric column names; each must equal the time step of its column
+to within one hundredth of a time step, as for \code{M}.
+\code{\link[=survey_catchability]{survey_catchability()}} computes logistic and dome-shaped curves.
+Supplying \code{survey_q} together with \code{sel_L50} or \code{sel_L95} is an error;
+when an input bundle or a stored fit holds these two, add
+\verb{sel_L50 = NULL, sel_L95 = NULL} to the call.}
 
 \item{survey_q_age}{Optional survey catchability multiplier by age, a
 fixed input with one positive value per age class; NULL (default) is 1
@@ -190,17 +215,18 @@ A list of class alscl_fit with the elements that \code{\link[=run_acl]{run_acl()
 describes, together with \code{growth_check}, which reports whether growth
 stops below Linf under the midpoint growth transition (stalled, the
 length and the probability of staying in that length bin per time
-step), and \code{t0_lower}.
+step). \code{t0_lower} holds the lower limit of t0 used by the fit; fits of
+\code{\link[=run_acl]{run_acl()}} hold it too, with the value 0.
 }
 \description{
 Fits the age- and length-structured statistical catch-at-length (ALSCL)
 model of Zhang and Cadigan (2022) to a survey index at length. ALSCL
-follows the numbers by length, age and time step. Mortality at length
-determines survival, and a growth transition matrix moves the survivors
-between length bins. The fit holds the estimates, their standard errors
-and the numerical checks, and the other functions of the package take it
-as input. \code{\link[=run_acl]{run_acl()}} fits the age-structured model; its help describes
-the settings that both functions share.
+follows the numbers at length and age in each time step. Mortality at
+length determines survival, and a growth transition matrix moves the
+survivors between length bins. The fit holds the estimates, their
+standard errors and the numerical checks, and the other functions of the
+package take it as input. \code{\link[=run_acl]{run_acl()}} fits the age-structured model; its
+help describes the settings that both functions share.
 }
 \details{
 M and F are rates per time step, and vbk is a rate per year. ALSCL
@@ -212,7 +238,10 @@ the Details of \code{\link[=run_acl]{run_acl()}}; the sections below give what d
 
 By default ALSCL fixes log_sigma_log_F and log_t0, which leaves 13
 scalar parameters to estimate; release one with
-\code{map = list(log_sigma_log_F = NULL)}.
+\code{map = list(log_sigma_log_F = NULL)}. A map given in the call replaces
+the stored map as a whole, so for an input bundle that stores a map,
+release the parameter in a copy of that map:
+\verb{cfg <- x$fit_config$alscl; cfg$map["log_sigma_log_F"] <- list(NULL); run_alscl(x, map = cfg$map)}.
 }
 
 \subsection{Starts, bounds and refinement}{
@@ -221,7 +250,12 @@ Unless supplied, the start of Linf is 1.1 times the largest length-bin
 midpoint and its bounds are 0.7 and 2 times that midpoint. Supply
 \code{parameters.L$log_Linf} when the bins extend well beyond the largest
 fish, because a Linf below 0.7 times the largest midpoint is otherwise
-excluded. The other rules are those of \code{\link[=run_acl]{run_acl()}}.
+excluded. The default starts of mean_log_R and log_init_Z, and the upper
+bound of log_init_Z for a large M, are also taken from the data, as the
+Details of \code{\link[=run_acl]{run_acl()}} describe, and not from \code{\link[=create_parameters]{create_parameters()}}. A
+start or bound given in \code{parameters}, \code{parameters.L} or \code{parameters.U}
+replaces the value taken from the data. The other rules are those of
+\code{\link[=run_acl]{run_acl()}}.
 }
 
 \subsection{Numerical checks}{

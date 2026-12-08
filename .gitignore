@@ -20,3 +20,6 @@ website/assets/katex/
 .venv-docs/
 tests/testthat/_problems/
 tests/testthat/testthat-problems.rds
+# Also written by run_simulation_examples(out = "docs/data/cases") of scripts/simulation_workflow.R; not committed
+docs/data/cases/quick/
+docs/data/cases/*/sim_rep*

@@ -2,8 +2,9 @@
 # Rscript scripts/plot_speed_benchmark.R [results_dir] [figures_dir]
 # timing:    elapsed time per fit, original code against the speed settings
 #            (docs/results/speed/runs.csv and summary.csv).
-# agreement: every reported estimate and standard error of one fit, original
-#            code against the speed settings (agreement_YTF_ALSCL.csv).
+# agreement: the reported estimates and standard errors of one fit that are
+#            positive (log scales), original code against the speed
+#            settings (agreement_YTF_ALSCL.csv).
 # The figures use the package style (theme_acl(), acl_palette()); loading the
 # checkout does not fit anything.
 suppressPackageStartupMessages(library(ggplot2))
@@ -40,7 +41,9 @@ case_names <- c(tuna = 'Tuna\n(20 quarters)', flatfish = 'Flatfish\n(20 years)',
                 YTF = 'YTF_example\n(20 years)')
 
 # Elapsed time per fit: each run (small dots) and the median (large symbol,
-# labeled with the time and the speed-up relative to the original code).
+# labeled with the time and the speed-up relative to the original code). Each
+# label starts at the same distance to the right of the slowest run or the
+# median, whichever is further right.
 r <- runs[runs$config %in% names(settings), ]
 m <- summary[summary$config %in% names(settings), ]
 for (nm in c('r', 'm')) {
@@ -58,8 +61,8 @@ p <- ggplot(m, aes(median_seconds, case, group = config)) +
   geom_point(data = r, aes(elapsed, case, colour = config), position = dodge,
              size = .9, alpha = .5, show.legend = FALSE) +
   geom_point(aes(fill = config, shape = config), position = dodge, size = 3, colour = 'white', stroke = .6) +
-  geom_text(aes(x = pmax(slowest, median_seconds), label = label), position = dodge,
-            hjust = -.15, size = 2.9) +
+  geom_text(aes(x = pmax(slowest, median_seconds), label = paste0('   ', label)), position = dodge,
+            hjust = 0, size = 2.9) +
   facet_wrap(~model, scales = 'free_x') +
   scale_colour_manual(values = cols, guide = 'none') +
   scale_fill_manual(values = cols, labels = settings, name = NULL) +
@@ -89,7 +92,9 @@ if (file.exists(agreement)) {
       data.frame(panel = panels[[k]], config = cfg, original = x, new = x + diff, diff = diff)
     }))
   }))
-  d <- d[is.finite(d$original) & d$original > 0, ]
+  # Log scales: only positive values can be drawn.
+  positive <- function(v) is.finite(v) & v > 0
+  d <- d[positive(d$original), ]
   d$panel <- factor(d$panel, levels = panels)
   d$config <- factor(d$config, levels = c('cppad_par', 'tmbad_par'))
   # A small number with a power of ten and a raised exponent, as on the log
@@ -125,9 +130,12 @@ if (file.exists(agreement)) {
     labs(x = 'Value with the original code', y = 'Value with the speed setting',
          title = 'Results before and after the speed settings',
          subtitle = 'ALSCL fitted to YTF_example',
-         caption = sprintf(paste('Each point is one reported value of the fit, %s values of fixed effects, random effects',
-                                 'and derived quantities (positive values, log scales).\nPoints on the gray line are equal; %s'),
+         caption = sprintf(paste('Each point is one reported value of the fit (fixed effects, random effects and derived quantities).',
+                                 'Of the %s values,\nthe %s positive estimates and the %s positive standard errors are drawn, on log scales.',
+                                 'Points on the gray line are equal;\n%s'),
                            format(nrow(a), big.mark = ','),
+                           format(sum(positive(a$original_estimate)), big.mark = ','),
+                           format(sum(positive(a$original_std_error)), big.mark = ','),
                            if (exact_default) 'the default settings reproduce the original code exactly.'
                            else 'the panel names give the largest relative difference of each setting.')) +
     theme_acl() + theme(aspect.ratio = 1) +

@@ -34,11 +34,15 @@
        ok = if (is.logical(ok) && length(ok) == 1L) ok else NA)
 }
 
-# Error message when no start gave a finite objective. When TMB and Matrix do
-# not match, it names the mismatch and how to remove it.
+# Error message when no start gave a finite objective. It gives the number of
+# the muffled nlminb() warnings "NA/NaN function evaluation" (see
+# .acl_optimize()). When TMB and Matrix do not match, it names the mismatch
+# and how to remove it.
 .acl_starts_failed_message <- function(starts, abi = .acl_tmb_matrix_abi()) {
   msg <- paste0("All optimization starts failed: ",
                 paste(vapply(starts, `[[`, character(1), "message"), collapse = "; "))
+  nan_note <- .acl_nan_note(.acl_nan_total(starts), stored = FALSE)
+  if (!is.null(nan_note)) msg <- paste0(msg, if (endsWith(msg, ".")) " " else ". ", nan_note)
   if (is.list(abi) && isFALSE(abi$ok))
     msg <- paste0(msg, "\nTMB was built with Matrix ABI version ", abi$built,
                   ", but the installed Matrix package has ABI version ", abi$current,
@@ -81,6 +85,35 @@
        ". Check that the folder set by options(ALSCL.tmb.cache = ) is writable.", call. = FALSE)
 }
 
+# Version of an installed package as its DESCRIPTION writes it, for example
+# "0.5.0.1-1" for RcppEigen, where packageVersion() prints 0.5.0.1.1. The
+# version of a loaded namespace is read first. NULL when it cannot be read.
+.acl_installed_version <- function(package)
+  tryCatch(suppressWarnings(utils::packageDescription(package)$Version),
+           error = function(e) NULL)
+
+# Message for a failed TMB::compile() when TMB is older than 1.9.25 and
+# RcppEigen is 0.5.0 or later. RcppEigen 0.5.0.1-1 moved from Eigen 3.4.0 to
+# Eigen 5.0.1. TMB 1.9.21 and older stop in their own header density.hpp with
+# it, and TMB finished its support of Eigen 5 in 1.9.25. tmb and rcppeigen are
+# the versions as the packages write them; they are compared as package
+# versions, as utils::packageVersion() returns them. NULL for other versions
+# and for versions that cannot be read, so that the error is left as it is.
+.acl_eigen5_message <- function(tmb, rcppeigen) {
+  version <- function(x) {
+    if (!is.character(x) || length(x) != 1L || is.na(x)) return(NULL)
+    x <- package_version(x, strict = FALSE)
+    if (is.na(x)) NULL else x
+  }
+  tmb_version <- version(tmb); eigen_version <- version(rcppeigen)
+  if (is.null(tmb_version) || is.null(eigen_version) ||
+      tmb_version >= "1.9.25" || eigen_version < "0.5.0") return(NULL)
+  paste0("TMB ", tmb, " could not compile the model templates with RcppEigen ", rcppeigen,
+         ", which uses Eigen 5. Update TMB to 1.9.25 or later. Where that is not possible ",
+         "(Windows with R 4.1 to 4.2.2), install RcppEigen 0.3.4.0.2 with ",
+         "remotes::install_version(\"RcppEigen\", \"0.3.4.0.2\"). Then restart R and fit again.")
+}
+
 # Compile a model template in a temporary folder next to its cache folder.
 .acl_build <- function(src, header, root, dll, framework) {
   cache <- file.path(root, dll)
@@ -95,7 +128,18 @@
   # Let make see a plain filename, avoiding Windows backslashes and spaces in paths.
   # Leave the build folder before it is removed or renamed.
   previous_dir <- setwd(build); on.exit(setwd(previous_dir), add = TRUE, after = FALSE)
-  TMB::compile(cpp, flags = "-O2", openmp = FALSE, framework = framework)
+  # With TMB older than 1.9.25 and RcppEigen 0.5.0 or later, the compiler
+  # errors do not name the cause. The error then keeps the first line of the
+  # error of TMB::compile() and adds the message of .acl_eigen5_message().
+  # Any other error passes unchanged.
+  withCallingHandlers(
+    TMB::compile(cpp, flags = "-O2", openmp = FALSE, framework = framework),
+    error = function(e) {
+      eigen5 <- .acl_eigen5_message(.acl_installed_version("TMB"), .acl_installed_version("RcppEigen"))
+      if (!is.null(eigen5))
+        stop("TMB::compile() stopped: ", sub("\n.*$", "", conditionMessage(e)), "\n", eigen5,
+             call. = FALSE)
+    })
   setwd(previous_dir)
   if (!file.exists(TMB::dynlib(file.path(build, dll))))
     stop("Compiling the model template ", cpp, " produced no library.", call. = FALSE)
@@ -107,10 +151,12 @@
 # one. Returns the paths of the template and the library and the DLL name.
 .acl_compile <- function(model, framework = .acl_framework()) {
   # Binary TMB installations do not necessarily install their LinkingTo headers.
-  if (!requireNamespace("RcppEigen", quietly = TRUE)) stop("Install RcppEigen to compile model templates.")
+  if (!requireNamespace("RcppEigen", quietly = TRUE))
+    stop("Install RcppEigen to compile model templates.", call. = FALSE)
   src <- system.file("extdata", paste0(model, ".cpp"), package = "ALSCL")
   header <- system.file("extdata", "model_math.hpp", package = "ALSCL")
-  if (!nzchar(src) || !nzchar(header)) stop("Model sources are missing; reinstall the ALSCL package.")
+  if (!nzchar(src) || !nzchar(header))
+    stop("Model sources are missing; reinstall the ALSCL package.", call. = FALSE)
   dll <- paste0(model, "_", .acl_compile_key(src, header, framework))
   root <- getOption("ALSCL.tmb.cache", file.path(tempdir(), "ALSCL-tmb"))
   dir.create(root, recursive = TRUE, showWarnings = FALSE)

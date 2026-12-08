@@ -35,7 +35,8 @@ and excluded zeros remain zero. If FALSE, all cells receive positive draws.}
 \item{allow_failed_fit}{Logical. FALSE (default) rejects a fit that failed
 the numerical checks, and TRUE accepts it with a warning. A fit that
 does not record the checks is accepted, with the status recorded as
-unknown.}
+unknown, unless its gradient, Hessian or bound status shows a failure,
+as in \code{\link[=project_model]{project_model()}}.}
 }
 \value{
 A list with simulations and metadata. Each simulations element has

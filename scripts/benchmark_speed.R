@@ -2,6 +2,10 @@
 #
 # Every fit runs in a fresh R process. Results are compared with the original
 # code: estimates, objective, standard errors (every row of est_std) and SSB.
+# Both source trees fit the same configuration: every fit takes YTF_example
+# from data/YTF_example.rda of this checkout, and the current code runs with
+# polish = FALSE, because ALSCL 2.0.0 has no optimizer refinement. The timings
+# of the current code therefore leave out that step.
 #
 # Usage, from the repository root (needs pkgload):
 #   git archive 4dc1fc3 | (mkdir -p /tmp/alscl-original && tar -x -C /tmp/alscl-original)
@@ -9,7 +13,14 @@
 # The original source is the version before the speed changes (ALSCL 2.0.0,
 # commit 4dc1fc3). On macOS, set LC_ALL=en_US.UTF-8 if the path is not ASCII.
 # Writes environment.txt, runs.csv, summary.csv and agreement_YTF_ALSCL.csv to
-# output_dir; scripts/plot_speed_benchmark.R draws the figures from these files.
+# output_dir (default output/speed-repeat; repeats defaults to 2), and
+# scripts/plot_speed_benchmark.R draws the figures from these files.
+# docs/results/speed holds the records that docs/SPEED.md reports. Its
+# runs.csv, summary.csv and environment.txt come from the version of this
+# script in commit 7bf2c5a with 3 repeats (the CPU line of environment.txt
+# was added in commit 77f0a44), and agreement_YTF_ALSCL.csv was added in
+# commit 13957cc. A run writes there only when that folder is given as
+# output_dir, and then replaces the records.
 args <- commandArgs(trailingOnly = TRUE)
 
 # ---- One fit, in a child process --------------------------------------------
@@ -24,10 +35,13 @@ if (length(args) && args[1] == "--child") {
                    tmbad_seq = list(sd_cores = 1, framework = "TMBad"),
                    tmbad_par = list(sd_cores = "auto", framework = "TMBad"))[[config]]
   if (!is.null(settings)) do.call(alscl_speed, settings)
-  # Fit arguments for each case. YTF_example uses its bundled conditional
-  # configuration; flatfish and tuna follow scripts/case_studies.R.
+  # Fit arguments for each case. YTF_example uses the conditional
+  # configuration bundled with this checkout, also in the original source
+  # tree; flatfish and tuna follow scripts/case_studies.R.
   if (case == "YTF") {
-    x <- YTF_example
+    e <- new.env()
+    load(file.path(repo, "data", "YTF_example.rda"), envir = e)
+    x <- e$YTF_example
     fit_args <- c(x[c("data.CatL", "data.wgt", "data.mat")], x$fit_args,
                   x$fit_config[[tolower(model)]])
   } else {
@@ -53,6 +67,8 @@ if (length(args) && args[1] == "--child") {
                      growth_step = pa$growth_step, parameters = p, map = m)
   }
   fit_args <- c(fit_args, list(train_times = 2, nstarts = 1, ncores = 1, silent = TRUE))
+  # ALSCL 2.0.0 has no optimizer refinement; the current code skips it too.
+  if (config != "original") fit_args <- c(fit_args, list(polish = FALSE))
   invisible(utils::capture.output(ALSCL:::.acl_compile(model)))  # compile outside the timing
   if (out == "-") quit(save = "no")  # warm-up: compile only
   fun <- if (model == "ACL") run_acl else run_alscl
@@ -73,7 +89,7 @@ if (length(args) && args[1] == "--child") {
 source("scripts/plot_helpers.R")  # write_decimal_csv()
 original <- normalizePath(args[1], mustWork = TRUE)
 repo <- normalizePath(".", mustWork = TRUE)
-out <- if (length(args) > 1) args[2] else "docs/results/speed"
+out <- if (length(args) > 1) args[2] else "output/speed-repeat"
 repeats <- if (length(args) > 2) as.integer(args[3]) else 2L
 stopifnot(file.exists(file.path(repo, "R", "speed.R")), repeats >= 1L)
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
@@ -114,6 +130,7 @@ writeLines(c(paste("UTC:", format(Sys.time(), tz = "UTC", usetz = TRUE)),
   paste("Logical CPUs:", parallel::detectCores()),
   paste("Physical CPUs:", parallel::detectCores(logical = FALSE)),
   paste("Repeats:", repeats), "Each fit: train_times = 2, nstarts = 1, in a fresh R process;",
+  "the current code without optimizer refinement (polish = FALSE), which ALSCL 2.0.0 does not have;",
   "compilation excluded; timing covers run_acl()/run_alscl() including standard errors.",
   "Other user processes may share this computer."), file.path(out, "environment.txt"))
 

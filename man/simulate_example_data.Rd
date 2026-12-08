@@ -90,7 +90,7 @@ written in decimal form, without scientific notation. Default FALSE.}
 does not exist. Default ".", the working directory.}
 }
 \value{
-A list with components:
+A list, returned invisibly, with components:
 \describe{
 \item{data.CatL}{The survey index table, a data frame with the
 length-bin labels followed by annual time columns.}
@@ -111,8 +111,9 @@ Biological inputs must be finite scalars, Linf and vbk must be
 positive, t0 must be below recruitment age 1, and variation parameters and
 the weight coefficient must be nonnegative. Invalid inputs and nonfinite
 simulated values are rejected before any CSV files are created or replaced.
-The age-length key uses the same open-tail probabilities as ACL, but the
-recruitment process differs from that of the fitted models.
+The age-length probability matrix of the simulation uses the same
+open-tail probabilities as ACL, but the recruitment process differs from
+that of the fitted models.
 The simulated population differs from the default fitting assumptions in
 three ways: t0 is -0.1 (the ACL default map fixes t0 at 1/60), the initial
 numbers at age have no deviations, and fishing mortality follows a smooth

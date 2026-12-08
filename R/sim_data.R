@@ -10,7 +10,7 @@
 #' The age-based operating model projects the numbers at age forward and
 #' converts them to numbers at length with the probability of length given
 #' age (pla); F depends on age. The length-based operating model projects
-#' the numbers by length and age, \code{nla[length, age]}, with the growth
+#' the numbers at length and age, \code{nla[length, age]}, with the growth
 #' transition matrix Gij; F depends on length, and the time steps can be
 #' quarters.
 #'
@@ -99,7 +99,7 @@ sim_data <- function(bio_vars, params, sim_year = NULL,
   if (!is.numeric(iter_range) || !length(iter_range) || any(!is.finite(iter_range)) ||
       any(iter_range < 0 | iter_range > .Machine$integer.max | iter_range != floor(iter_range)) ||
       anyDuplicated(iter_range))
-    stop("iter_range must contain distinct finite nonnegative integer seeds.")
+    stop("iter_range must contain distinct nonnegative integer replicate IDs.", call. = FALSE)
   # Determine model type from bio_vars (set by sim_cal).
   model_type <- if (!is.null(bio_vars$model_type)) bio_vars$model_type else "age_based"
   .acl_simulation_biology(bio_vars, params, model_type)
@@ -112,7 +112,7 @@ sim_data <- function(bio_vars, params, sim_year = NULL,
   if (is.null(return_iter)) return_iter <- max(iter_range)
   if (length(return_iter) != 1L || !is.numeric(return_iter) ||
       !is.finite(return_iter) || !(return_iter %in% iter_range))
-    stop("return_iter must identify one seed in iter_range.")
+    stop("return_iter must be NULL or one of the replicate IDs in iter_range.", call. = FALSE)
   dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
   # Each replicate sets its own seed; leave the caller's random-number stream
   # and generator settings as they were.
@@ -229,11 +229,6 @@ sim_data <- function(bio_vars, params, sim_year = NULL,
   obs_start <- grid$burn_steps + 1L
   obs_end   <- sim_year
   nyear_obs <- length(grid$years)
-
-  # Determine return iteration
-  if (is.null(return_iter)) return_iter <- max(iter_range)
-  if (!(return_iter %in% iter_range))
-    stop("return_iter = ", return_iter, " is not in iter_range")
 
   return_data <- NULL
   replicates <- list()
@@ -439,11 +434,6 @@ sim_data <- function(bio_vars, params, sim_year = NULL,
   obs_start <- grid$burn_steps + 1L
   obs_end   <- nstep
   nstep_obs <- length(grid$years)
-
-  # Determine return iteration
-  if (is.null(return_iter)) return_iter <- max(iter_range)
-  if (!(return_iter %in% iter_range))
-    stop("return_iter = ", return_iter, " is not in iter_range")
 
   return_data <- NULL
   replicates <- list()
@@ -816,7 +806,9 @@ sim_data <- function(bio_vars, params, sim_year = NULL,
 }
 
 # Validate simulator timing centrally so both operating models use the same grid.
-.acl_simulation_grid <- function(params, sim_year, model_type) {
+# `years_name` names the duration in messages: the argument sim_year of
+# sim_data(), or nyear for initialize_params().
+.acl_simulation_grid <- function(params, sim_year, model_type, years_name = "sim_year") {
   step <- params$growth_step
   if (is.null(step)) step <- if (model_type == "length_based") 0.25 else 1
   step <- .acl_scalar(step, "growth_step", 0, TRUE)
@@ -828,7 +820,7 @@ sim_data <- function(bio_vars, params, sim_year = NULL,
   if (is.null(burn)) burn <- if (model_type == "length_based") 95 else 80
   burn <- .acl_scalar(burn, "burn_in", 0)
   if (burn >= sim_year)
-    stop("burn_in must be smaller than sim_year.", call. = FALSE)
+    stop("burn_in must be smaller than ", years_name, ".", call. = FALSE)
   burn_steps <- burn / step
   if (abs(burn_steps - round(burn_steps)) > 1e-8)
     stop("burn_in must be an exact multiple of growth_step.", call. = FALSE)

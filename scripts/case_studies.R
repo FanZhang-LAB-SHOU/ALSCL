@@ -25,12 +25,20 @@ case_fit_bundle <- function(inputs,pa) {
       alscl=list(parameters=pB,map=mB)))
 }
 
+# 年龄轴刻度：首末年龄加上 pretty() 在两者之间的刻度 / Age axis breaks: the
+# first and the last age and the breaks of pretty() between them, without a
+# break closer than half a step to either end (1, 5, 10, 15 for ages 1-15;
+# 0.25, 1, 2, 3, 4, 5 for ages 0.25-5).
+age_breaks <- function(ages) {
+  ends <- range(ages)
+  regular <- pretty(ends,n=4); step <- diff(regular[1:2])
+  sort(unique(c(ends,regular[regular>ends[1]+step/2&regular<ends[2]-step/2])))
+}
+
 run_case_studies <- function(out='docs') {
   # Committed figures and tables must come from the code of this checkout.
-  if (grepl('^(\\./)?docs(/|$)', out)) {
-    source('scripts/checkout_guard.R', local = TRUE)
-    require_checkout_alscl()
-  }
+  source('scripts/checkout_guard.R', local = TRUE)
+  if (writes_to_docs(out)) require_checkout_alscl()
   cache <- Sys.getenv('ALSCL_MANUAL_CACHE')
   if(nzchar(cache)) options(ALSCL.tmb.cache=cache)
   old <- acl_theme(); on.exit(do.call(acl_theme_set,old),add=TRUE)
@@ -78,10 +86,14 @@ run_case_studies <- function(out='docs') {
       data.frame(Year=truth$Year,Quantity=truth$Quantity,Value=truth$Truth,Model='Simulated value'))
     series$Quantity <- factor(quantity_names[series$Quantity],levels=quantity_names)
     series$Model <- factor(series$Model,levels=c('ACL','ALSCL','Simulated value'))
+    # The y breaks of the page case-simulate-survey.md, which draws the flatfish
+    # figure with exported functions only. tidy_time_axis() keeps breaks given
+    # here; without them it would apply the internal facet rule of the package.
     save_plot(paste0(sp,'_truth'),tidy_time_axis(ggplot(series,aes(Year,Value,colour=Model,linetype=Model))+
       geom_line()+expand_limits(y=0)+
       scale_colour_manual(values=c(cols,'Simulated value'='black'))+
       scale_linetype_manual(values=c(ACL='solid',ALSCL='solid','Simulated value'='dashed'))+
+      scale_y_continuous(breaks=scales::breaks_extended(n=5))+
       facet_wrap(~Quantity,scales='free_y',ncol=1)+
       labs(x='Year',y='Estimate',colour=NULL,linetype=NULL,
         title=paste('Estimated and simulated population of the',case_name[[sp]]))+theme_acl(),years))
@@ -89,6 +101,8 @@ run_case_studies <- function(out='docs') {
     prob <- rbind(data.frame(Length=pa$len_mid,Value=mat_func(pa$mat_L50,pa$mat_L95,pa$len_mid),Type='Proportion mature'),
       data.frame(Length=pa$len_mid,Value=bio$q_surv,Type='Survey catchability'))
     save_plot(paste0(sp,'_biology'),(ggplot(growth,aes(Age,Length))+geom_line(color=acl_palette(role='primary'))+
+        # 标出第一个和最后一个年龄 / Label the first and the last age.
+        scale_x_continuous(breaks=age_breaks(growth$Age),labels=as.character)+
         expand_limits(y=0)+labs(x='Age (years)',y='Length (cm)',
           title=paste('Growth, maturity and survey catchability of the',case_name[[sp]]))+theme_acl())|
       (ggplot(prob,aes(Length,Value,color=Type))+geom_line()+

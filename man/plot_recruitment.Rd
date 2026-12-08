@@ -32,7 +32,8 @@ plot_recruitment(
 }
 \arguments{
 \item{model_result}{A list from \code{run_acl} or \code{run_alscl}, or
-any list whose report element holds the recruitment Rec.}
+any list whose report element holds the recruitment Rec and whose year
+element holds the time steps.}
 
 \item{line_size}{Numeric or NULL. NULL inherits the global line_size setting
 (1 under the default style, 1.5 under classic). While that setting keeps
@@ -141,6 +142,12 @@ The point uses the global point_size setting and the estimate's line color.
 
 With the global y_zero setting (TRUE under the default style) the
 y axis starts at zero.
+
+Every time step after the last one with a survey observation is a
+prediction (see \code{\link[=extract_estimates]{extract_estimates()}}): the plot draws these time steps
+as a dashed line with an open point at each of them, or as light bars
+with a dashed outline, a caption says so, and the data returned with
+return_data = TRUE mark them in the column extrapolated.
 }
 \examples{
 \donttest{

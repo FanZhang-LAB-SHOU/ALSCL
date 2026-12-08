@@ -1,14 +1,13 @@
 # 模型比较
 
-本页用图比较同一调查数据的两次拟合，包括种群序列、捕捞死亡率、残差、生长、调查拟合、拟合统计量和调查可捕性。你需要[理解第一次拟合](first-model.html)中的输入列表 `x` 和拟合结果 `a`、`b`。下面的代码块加载部分小节要用的 ggplot2 和 patchwork，并把调查表命名为 `dat`。
+本页用图比较同一调查数据的两次拟合，包括种群序列、捕捞死亡率、残差、生长、调查拟合、拟合统计量和调查可捕性。你需要[理解第一次拟合](first-model.html)中的输入列表 `x` 和拟合结果 `a`、`b`。下面的代码块加载最后一节要用的 ggplot2，并把调查表命名为 `dat`。
 
 ```r
 library(ggplot2)
-library(patchwork)
 dat <- x$data.CatL
 ```
 
-面板或模型组只有一个估计值时显示为点。设置 `se = TRUE` 后，以误差线显示 95% 区间（默认为对数正态区间，见 `interval` 参数），因为只有一个点的带状区间没有可见宽度。该规则适用于种群与捕捞死亡率图，也分别适用于 `plot_compare_ts()` 中的每个模型。点大小继承 `point_size`；单模型图的点取该图线条的颜色，误差线取区间的颜色。网格线由 `acl_theme_set()` 的 `grid` 设置决定。
+面板或模型组只有一个估计值时显示为点。设置 `se = TRUE` 后，以误差线显示 95% 区间（默认为对数正态区间，见 `interval` 参数），因为只有一个点的带状区间没有可见宽度。该规则适用于种群与捕捞死亡率图，也分别适用于 `plot_compare_ts()` 中的每个模型。点的大小取 `acl_theme_set()` 的全局 `point_size` 设置（默认 2.5）；`plot_compare_ts()` 中取全局 `compare_point_size` 设置，该设置为 `NULL` 时取 `point_size`。单模型图的点取该图线条的颜色，误差线取区间的颜色。网格线由 `acl_theme_set()` 的 `grid` 设置决定。
 
 ## 种群时间序列比较
 
@@ -19,20 +18,20 @@ plot_compare_ts(a, b, se = TRUE)
 
 [![种群时间序列比较](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_ts.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_ts.png?raw=true)
 
-两组拟合的产卵生物量、补充量、总生物量、总丰度和渔获尾数时间序列，每个量一个面板，纵轴各自取值。ACL 为深蓝实线，ALSCL 为橙色虚线（`compare_colors`、`compare_linetypes`），`se = TRUE` 时加上各自的 95% 区间。用它看两个模型在哪里分歧；本例总生物量和产卵生物量在 2014 年后分开，自由纵轴使振幅只能在面板内比较，不能跨面板比较。
+两次拟合的产卵生物量、补充量、总生物量、总丰度和渔获尾数时间序列，每个量一个面板，纵轴各自取值。ACL 为深蓝实线，ALSCL 为橙色虚线（`compare_colors`、`compare_linetypes`），`se = TRUE` 时加上各自的 95% 区间。渔获尾数面板中，最后一个时间步（2019 年）是没有调查观测提供信息的预测值，所以通向它的一段画成点线，该时间步的点为空心，图注说明了这一点。用它看两个模型在哪里分歧。本例 ACL 和 ALSCL 的总生物量和产卵生物量序列在 2014 年后分开，2015 年起 ALSCL 的产卵生物量比 ACL 低 11% 到 16%；2000 年和 2010-2011 年 ALSCL 的产卵生物量则比 ACL 高 12% 到 16%。自由纵轴使振幅只能在面板内比较，不能跨面板比较。
 
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_compare_ts)
 
-## 死亡率矩阵比较
+## 捕捞死亡率矩阵比较
 
 ```r
 # 绘制本图
 plot_compare_F(a, b)
 ```
 
-[![死亡率矩阵比较](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F.png?raw=true)
+[![捕捞死亡率矩阵比较](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F.png?raw=true)
 
-两组拟合各一张捕捞死亡率热图，横轴为时间，纵轴为各自的组（ACL 为年龄组，ALSCL 为体长组），共用一个捕捞死亡率色标。用它看每个模型中捕捞在何时、哪些组最重；两图的行是不同维度，所以比较深色列的时间（本例 2007 至 2010 年）而不是逐格比较，F 汇总图可比较各模型的组间最大值或均值，解读时须区分年龄组和体长组的定义。ACL 热图按拟合使用的年龄标示各行，季度数据可显示小数年龄；最大的年龄组是末组（plus group），用加号标出（“Age 15+”）。拟合缺少年龄坐标时，行标签为“Age bin 1”、“Age bin 2”等。要在相同年龄上汇总两个拟合，使用 `plot_compare_F_ts(basis = "age")`。
+两次拟合各一张捕捞死亡率热图，横轴为时间，纵轴为各自的组（ACL 为年龄组，ALSCL 为体长组），共用一个捕捞死亡率色标。用它看每个模型中捕捞在何时、哪些组最重；两图的行是不同维度，所以比较深色列的时间（本例 2007 至 2010 年）而不是逐格比较，F 汇总图可比较各模型的组间最大值或均值，解读时须区分年龄组和体长组的定义。ACL 热图按拟合使用的年龄标示各行，季度数据可显示小数年龄；最大的年龄组是末组，用加号标出（“Age 15+”）。拟合缺少年龄坐标时，行标签为“Age bin 1”、“Age bin 2”等。要在相同年龄上汇总两次拟合，使用 `plot_compare_F_ts(basis = "age")`。
 
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_compare_F)
 
@@ -45,7 +44,7 @@ plot_compare_residuals(a, b, dat)
 
 [![残差联合诊断](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_residuals.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_residuals.png?raw=true)
 
-四个面板显示两组拟合的样本内对数残差：以直方图表示的对数残差分布、正态分位数-分位数图、各时间步的平均对数残差及两侧各一个标准差的误差线，以及以箱线图表示的各体长组对数残差绝对值。ACL 为深蓝，ALSCL 为橙色。直方图较宽表示离散程度较大；分位数-分位数图中看点的弯曲和不对称，它们提示偏斜或重尾，不要看斜率，因为这些残差以拟合的过程偏差为条件，即使模型设定正确，标准化条件残差的标准差也只有约 0.91 到 0.96。对数残差绝对值较大的体长组拟合较差，例如本例 ALSCL 的 16 组和 50 组。误差线表示残差的离散程度，不是均值的置信区间。
+四个面板显示两次拟合的样本内对数残差：以直方图表示的对数残差分布、正态分位数-分位数图、各时间步的平均对数残差及两侧各一个标准差的误差线，以及以箱线图表示的各体长组对数残差绝对值。ACL 为深蓝，ALSCL 为橙色。直方图较宽表示离散程度较大；分位数-分位数图中看点的弯曲和不对称，它们提示偏斜或重尾，不要看斜率，因为这些残差以拟合的过程偏差为条件。从 ACL 和 ALSCL 对 `YTF_example` 的拟合模拟数据并重新拟合 48 次，其中 47 次通过数值检查，这 47 次的标准化条件残差的标准差都小于 1（0.94 到 0.98；[residual-sd-refits.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/residual-sd-refits.csv)）。对数残差绝对值较大的体长组拟合较差，例如本例 ALSCL 的 16 cm 组和 50 cm 组。误差线表示残差的离散程度，不是均值的置信区间。
 
 某个时间步全部缺测会断开平均残差线，孤立的有观测时间步仍显示为点。只有该时间步至少有两个观测体长组时才绘制误差线；仅有一个观测时仍保留残差点。
 
@@ -55,32 +54,29 @@ plot_compare_residuals(a, b, dat)
 
 ## 两模型的年龄别平均体长
 
-参考数据与排版辅助函数
+第一个代码块模拟参考曲线所用的年龄鉴定资料，第二个代码块绘制本图。
 
 ```r
 # 模拟的年龄鉴定资料，并非论文实测
 set.seed(42)
 ref <- data.frame(Age = rep(1:15, each = 5))
 ref$Length <- VB_func(60, .2, 1/60, ref$Age) + rnorm(nrow(ref), 0, 2)
-growth_display <- function(p) {
-  p[[2]] <- p[[2]] + scale_x_continuous(breaks=c(1,5,10,15))
-  p
-}
 ```
 
 ```r
 # 绘制本图
-growth_display(plot_compare_growth(a, b, age_range = c(1, 15), ref_data = ref, ref_name = "Simulated age readings",
-    nls_start = list(Linf = 60, k = 0.2, t0 = 1/60)))
+plot_compare_growth(a, b, age_range = c(1, 15), ref_data = ref,
+  ref_name = "Simulated age readings",
+  nls_start = list(Linf = 60, k = 0.2, t0 = 1/60))
 ```
 
 [![两模型的年龄别平均体长](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_growth.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_growth.png?raw=true)
 
-左图是两次拟合按同一口径计算、并取各时间步均值的各年龄平均体长（ACL 深蓝实线，来自年龄体长概率矩阵；ALSCL 橙色虚线，来自拟合的体长组、年龄组尾数），另有 `nls()` 对 `ref_data` 拟合的深灰色点线参照曲线及该数据的灰点。副标题给出口径和时间步，以及参照曲线的 `Linf` 和 `k`。右图是两次拟合按同一口径的给定年龄的体长分布热图，横轴为拟合年龄，纵轴为体长组中点；ALSCL 的热图是拟合尾数中各年龄组在各体长组的比例。两图都把最大的年龄组（末组）标为 15+。左图不画由两次拟合的生长参数计算的曲线。在 ACL 中，`Linf`、`k` 和 `t0` 是各年龄平均体长曲线的参数；在 ALSCL 中，它们决定体长别生长增量和补充个体的平均体长，所以两个模型的参数含义不同。`compare_models(a, b, dat)$length_at_age` 以表格给出同样的数值。两次拟合的线在 50 cm 附近持平，因为最后一个体长组包含 49 cm 以上的全部个体，并用其中点代表。参照数据的体长没有归入体长组，所以参照曲线继续上升。
+左图是两次拟合按同一口径计算、并取各时间步均值的各年龄平均体长（ACL 深蓝实线，来自年龄-体长概率矩阵；ALSCL 橙色虚线，来自拟合的体长和年龄别尾数），另有 `nls()` 对 `ref_data` 拟合的深灰色点划线参考曲线及该数据的灰点。副标题给出口径和时间步，以及参考曲线的 `Linf` 和 `k`。右图是两次拟合按同一口径的给定年龄的体长分布热图，横轴为拟合年龄，纵轴为体长组中点；ALSCL 的热图是拟合尾数中各年龄组在各体长组的比例。两图都把最大的年龄组（末组）标为 15+。左图不画由两次拟合的生长参数计算的曲线。在 ACL 中，`Linf`、`k` 和 `t0` 是各年龄平均体长曲线的参数；在 ALSCL 中，它们决定体长别生长增量和补充个体的平均体长，所以两个模型的参数含义不同。本图采用默认的 `basis = "population"`。`compare_models(a, b, dat)$length_at_age` 以表格给出各年龄平均体长，但按调查口径计算（`Basis` 列），即体长别尾数先乘以体长别调查可捕性，所以表中的数值就是 `plot_compare_growth(a, b, basis = "survey")` 所画的数值。两次拟合的线在 50 cm 附近持平，因为最后一个体长组包含 49 cm 以上的全部个体，并用其中点代表。参考数据的体长没有归入体长组，所以参考曲线继续上升。
 
 `observed` 把年龄鉴定得到的各年龄平均体长加画为点，可带标准差或区间，例如 `plot_compare_growth(a, b, observed = readings, basis = "survey")`，其中 `readings` 见[生长、死亡与残差图](growth-mortality.html)。与调查中采集的鉴定资料比较时用 `basis = "survey"`。省略 `age_range` 时画两次拟合的全部年龄组；显式范围须为两个有限且递增的年龄，选取其中的年龄组。`years` 选择求均值的时间步。
 
-可选参考曲线仅在不早于其自身拟合 `t0` 的年龄绘制。若其生长参数无效，或没有剩余的正年龄跨度，会警告说明省略参考曲线的原因；两次拟合的线和观测点仍保留。
+拟合参考曲线至少需要三个不同年龄的完整年龄和体长观测对。曲线从拟合的 `t0` 和 `age_range` 下限两者中较大的值开始绘制，止于 `age_range` 的上限。默认上下限取自两次模型拟合的全部年龄组。如果默认初值导致拟合失败，函数会根据观测年龄和体长重新选择初值，再拟合一次参考曲线。如果曲线仍然拟合失败，请核对 `ref_data` 中 `Age` 和 `Length` 的单位是否与模型拟合所用单位一致。要更换初值，可参照示例，通过 `nls_start` 传入命名列表或命名数值向量。如果上限小于或等于拟合的 `t0`，可扩大 `age_range` 以包含更大的年龄。省略参考曲线时，图中仍可显示模型估计和观测点。
 
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_compare_growth)
 
@@ -108,9 +104,9 @@ plot_compare_metrics(a, b, dat)
 
 [![拟合指标比较](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_metrics.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_metrics.png?raw=true)
 
-柱图显示 `diagnostic_metrics()` 的样本内拟合统计量，即调查指数的均方根误差和平均绝对误差、R 平方、平均绝对百分比误差、赤池信息准则和贝叶斯信息准则、负对数似然以及估计参数的个数。ACL 为深蓝，ALSCL 为橙色。按各统计量的定义解读。误差较低、R 平方较高表示对这些观测的拟合较近；AIC 和 BIC 还惩罚参数数量。信息准则只应在同一观测、相容似然的拟合之间比较。本例 ACL 的数值较好；一个模拟数据集不能证明普遍优势，也不能确定差异原因。
+柱图显示 `diagnostic_metrics()` 的样本内拟合统计量，即调查指数的均方根误差和平均绝对误差、R 平方、平均绝对百分比误差、赤池信息准则和贝叶斯信息准则、负对数似然以及估计参数的个数。ACL 为深蓝，ALSCL 为橙色。按各统计量的定义解读。误差较低、R 平方较高表示拟合值与这些观测更接近；AIC 和 BIC 还惩罚参数数量。信息准则只应在同一观测、相容似然的拟合之间比较。本例 ACL 的数值较好；一个模拟数据集不能证明普遍优势，也不能确定差异原因。
 
-柱图与 `diagnostic_metrics()` 使用同一计算。只纳入有限的正观测，观测单元处的非有限预测或维度不一致会报错，常数观测的 R 平方等无定义指标显示为 `NA`。先运行 `compare_models()` 核对两组拟合是否可比。
+柱图与 `diagnostic_metrics()` 使用同一计算。只纳入有限的正观测，观测单元处的非有限预测或维度不一致会报错，常数观测的 R 平方等无定义指标显示为 `NA`。先运行 `compare_models()` 核对两次拟合是否可比。
 
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_compare_metrics)
 
@@ -123,7 +119,7 @@ plot_compare_selectivity(a, b)
 
 [![固定调查可捕性](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_selectivity.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_selectivity.png?raw=true)
 
-各拟合输入的体长别调查可捕性 `q`（`sel_L50` 和 `sel_L95`，或 `survey_q`），ACL 为深蓝实线加点，ALSCL 为橙色虚线加点。用它确认每组拟合用的可捕性曲线；本例两条曲线重合，因为输入相同；这些值是固定输入而不是估计的选择性，两组拟合若不同，只说明输入不同。`survey_q` 按体长和时间步给出时，每条不同的曲线各画一条线，并在图注中说明。按年龄的调查可捕性系数（`survey_q_age`）不显示。
+各拟合输入的体长别调查可捕性 `q`（`sel_L50` 和 `sel_L95`，或 `survey_q`），ACL 为深蓝实线加点，ALSCL 为橙色虚线加点。用它确认每次拟合用的可捕性曲线；本例两条曲线重合，因为输入相同；这些值是固定输入而不是估计的选择性，两次拟合若不同，只说明输入不同。`survey_q` 按体长和时间步给出时，每条不同的曲线各画一条线，并在图注中说明。年龄别调查可捕性乘数（`survey_q_age`）不显示。
 
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_compare_selectivity)
 
@@ -137,7 +133,7 @@ plot_compare_F_ts(a, b, method = "apical",
 
 [![每个时间步的最大捕捞死亡率](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F_apical.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F_apical.png?raw=true)
 
-每个时间步内，ACL 取各年龄组捕捞死亡率的最大值，ALSCL 取各体长组的最大值，即 apical F。图中每个点对应该模型在该时间步估计 F 最高的组。即使针对同一种群，年龄组最大值与体长组最大值也未必相同，因为年龄别 F 汇总了各体长的存活；这时应读两条线的时间变化，不要比较水平。`basis = "age"` 对两个拟合都汇总年龄别 F，只用两者共有的拟合年龄和时间步。ALSCL 的年龄别 F 覆盖每个年龄（包括末组）和每个时间步。末组和最后一个时间步的值不在拟合报告中，由函数按同一公式从报告的体长和年龄别尾数（`report$NLA`）和体长别总死亡率（`report$ZL`）算出。不含体长和年龄别尾数的结果（例如手工构造的列表）没有末组一行，也没有最后一个时间步的值，这时比较不含 ACL 的末组和最后一个时间步。F 是每个时间步的瞬时率，所以两个拟合的时间步长必须相同，不同时函数会停止。季度拟合得到每季度的瞬时率，纵轴标签注明捕捞死亡率的时间基准。[BAM 模型中的 apical F，式（14b）](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11)。
+每个时间步内，ACL 取各年龄组捕捞死亡率的最大值，ALSCL 取各体长组的最大值（`method = "apical"`）。图中每个点对应该模型在该时间步估计 F 最高的组。最后一个时间步（2019 年）的 F 是没有调查观测提供信息的预测值，所以通向它的一段画成点线，该时间步的点为空心，图注说明了这一点。即使针对同一种群，年龄组最大值与体长组最大值也未必相同，因为年龄别 F 汇总了各体长的存活；这时应读两条线的时间变化，不要比较水平。`basis = "age"` 对两次拟合都汇总年龄别 F，只用两者共有的拟合年龄和时间步。ALSCL 的年龄别 F 覆盖每个年龄（包括末组）和每个时间步。末组和最后一个时间步的值不在拟合报告中，由函数按同一公式从报告的体长和年龄别尾数（`report$NLA`）和体长别总死亡率（`report$ZL`）算出。不含体长和年龄别尾数的结果（例如手工构造的列表）没有末组一行，也没有最后一个时间步的值，这时比较不含 ACL 的末组和最后一个时间步。F 是每个时间步的瞬时率，所以两次拟合的时间步长必须相同，不同时函数会停止。季度拟合得到每季度的瞬时率，纵轴标签注明捕捞死亡率的时间基准。[BAM 模型中的 apical F，式（14b）](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11)。
 
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_compare_F_ts)
 
@@ -151,7 +147,7 @@ plot_compare_F_ts(a, b, method = "mean",
 
 [![每个时间步的平均捕捞死亡率](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F_mean.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F_mean.png?raw=true)
 
-两组拟合的平均捕捞死亡率，即每个时间步各组 `F` 的非加权平均，样式同上。当关心整个选择模式而不是其峰值时用它；平均值取决于模型有多少低 F 的组（本例 15 个年龄组对 23 个体长组），所以看时间模式（两者都在 2008 年达峰）而不是水平高低。
+两次拟合的平均捕捞死亡率，即每个时间步各组 `F` 的非加权平均，样式同上，最后一个时间步的预测值也与上图一样画成点线和空心点。当关心 F 在各组间的整体分布而不是其峰值时用它；平均值取决于模型有多少低 F 的组（本例 15 个年龄组对 23 个体长组），所以看时间模式（两者都在 2008 年达峰）而不是水平高低。
 
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_compare_F_ts)
 
@@ -180,6 +176,8 @@ series$Quantity <- factor(quantity_names[series$Quantity], levels = quantity_nam
 series$Model <- factor(series$Model, levels = c("ACL", "ALSCL", "Simulated value"))
 ggplot(series, aes(Year, Value, color = Model, linetype = Model)) + geom_line() +
   expand_limits(y = 0) +
+  # 与软件包的图一样，标出第一年和最后一年
+  scale_x_continuous(breaks = c(seq(2000, 2016, by = 2), 2019)) +
   scale_color_manual(values = c(setNames(acl_theme("compare_colors"), c("ACL", "ALSCL")),
                                 "Simulated value" = "black")) +
   scale_linetype_manual(values = c(ACL = "solid", ALSCL = "solid",
@@ -191,5 +189,5 @@ ggplot(series, aes(Year, Value, color = Model, linetype = Model)) + geom_line() 
 
 [![模拟真值与条件估计](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/truth.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/truth.png?raw=true)
 
-生成模拟的总生物量、产卵生物量和补充量（“Simulated value”，黑色虚线）与 ACL（深蓝）、ALSCL（橙色）拟合的对照，每个量一个面板，按此顺序排列。第一个代码块由 `x$truth` 和两份报告构造 `truth` 与 `estimates`。本例 ACL 紧贴模拟值，ALSCL 的总生物量和产卵生物量在 2013 年后低于模拟值。这是年龄结构操作模型的一次模拟及给定设置下的拟合。要评估表现如何随模型结构变化，需要在不同生成假设下开展重复模拟。
+生成模拟的总生物量、产卵生物量和补充量（“Simulated value”，黑色虚线）与 ACL（深蓝）、ALSCL（橙色）拟合的对照，每个量一个面板，按此顺序排列。第一个代码块由 `x$truth` 和两份报告构造 `truth` 与 `estimates`。本例 ACL 紧贴模拟值，ALSCL 的总生物量和产卵生物量在 2013 年后低于模拟值。这是年龄型操作模型的一次模拟及给定设置下的拟合。要评估表现如何随模型结构变化，需要在不同生成假设下开展重复模拟。
 

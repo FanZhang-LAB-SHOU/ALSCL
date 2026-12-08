@@ -48,8 +48,11 @@ utils::globalVariables(c("relative", "Series"))
 #'   series over those time steps.
 #'
 #'   No observation informs the fishing mortality rate in the last time
-#'   step, so the model catch in that time step is a prediction;
-#'   `return_data = TRUE` marks it in the column `extrapolated`.
+#'   step, so the model catch in that time step is a prediction, as it is in
+#'   every time step from the last one with a survey observation on. The
+#'   plot draws the line through these time steps dashed, with an open point
+#'   at each of them, and says so in a caption, and `return_data = TRUE`
+#'   marks them in the column `extrapolated`.
 #'
 #'   For an ACL result with neither a live TMB object nor a stored recipe,
 #'   catch in weight is unavailable and `type = "weight"` is an error.
@@ -151,6 +154,9 @@ plot_relative_catch <- function(fit, observed = NULL, type = c("number", "weight
                     quantity = "catch")
   if (!is.null(reported)) p <- p + .acl_series_theme()
   p <- .acl_show_singletons(p, point_size = point_size)
+  p <- .acl_mark_predicted(p, "Year", mark_points = "top")
   p <- .acl_tidy_axes(p)
+  # A key long enough for the line type of the model line.
+  if (!is.null(reported)) p <- .acl_dashed_key(p, line_type, guides = "colour")
   if (return_data) list(plot = p, data = data, observed = reported[c("Year", "relative")]) else p
 }

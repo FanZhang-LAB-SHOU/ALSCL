@@ -25,11 +25,26 @@
 #'   Standardized conditional residuals do not have unit standard deviation
 #'   when the model is correct. The fitted random effects absorb part of the
 #'   observation error, so the residuals are smaller than the observation
-#'   errors. In simulation tests with the package examples, where data were
-#'   simulated from a fitted model and the same model was refitted, their
-#'   standard deviation was 0.91 to 0.96. A standard deviation close to one
-#'   is therefore not evidence of a good fit, and a value below one is not
+#'   errors. In 48 refits to data simulated from fits of ACL and ALSCL to
+#'   `YTF_example`, 47 passed the numerical checks, and in each of these 47
+#'   the standard deviation of the standardized conditional residuals was
+#'   below one (0.94 to 0.98). A standard deviation close to one is
+#'   therefore not evidence of a good fit, and a value below one is not
 #'   evidence of overestimated observation error.
+#'   [self_test()] simulated six data sets with each of the two simulation
+#'   processes of [simulate_fit()] from each of four fits to the yellowtail
+#'   flounder example ([YTF_example]), with the settings of the examples of
+#'   the package, and refitted the model to each data set, starting at the
+#'   estimates of the source fit. The four source fits were ACL and ALSCL
+#'   fitted to all 20 time steps, ACL fitted to the last 10 time steps, and
+#'   ALSCL with one fishing mortality rate per time step, shared by all
+#'   length bins (`F_structure = "year"`), fitted to the same 10 time steps.
+#'   The script
+#'   \url{https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/residual_sd_refits.R}
+#'   runs these refits, and
+#'   \url{https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/residual-sd-refits.csv}
+#'   records, for each refit, whether it passed the numerical checks and the
+#'   standard deviation of its standardized residuals.
 #' @examples
 #' \donttest{
 #' fit <- run_acl(YTF_example, silent = TRUE)
@@ -40,7 +55,7 @@ residuals.alscl_fit <- function(object, type = c("log", "standardized"), ...) {
   if (length(list(...))) stop("Unused residual arguments.", call. = FALSE)
   type <- .acl_match_choice(type, partial = TRUE)
   if (!is.list(object)) stop("object must be an assessment fit.", call. = FALSE)
-  obs_log <- .acl_observed_log(object)
+  obs_log <- .acl_observed_log(object, "object")
   expected <- object$report$Elog_index
   if (!is.numeric(expected) || !is.matrix(expected) ||
       !identical(dim(expected), dim(obs_log)))
@@ -126,8 +141,9 @@ residuals.alscl_fit <- function(object, type = c("log", "standardized"), ...) {
 #'   reference. This reference is not the distribution of the residuals under
 #'   a correct model, because the fitted random effects absorb part of the
 #'   observation error, so the points of a correctly specified model have a
-#'   slope below
-#'   one (0.91 to 0.96 in simulation tests with the package examples) and lie
+#'   slope a little below one, close to the standard deviation of the
+#'   residuals (0.94 to 0.98 in the 47 refits described in
+#'   [residuals.alscl_fit()] that passed the numerical checks), and lie
 #'   inside the line at both tails. Read curvature and asymmetry of the
 #'   points, not their distance from the line, as signs of skewness or heavy
 #'   tails. No simulation envelope is drawn.
@@ -141,6 +157,13 @@ residuals.alscl_fit <- function(object, type = c("log", "standardized"), ...) {
 #' @export
 check_fit <- function(fit, max_lag = 5) {
   max_lag <- .acl_positive_integer(max_lag, "max_lag")
+  # The helpers that residuals.alscl_fit() calls name their argument
+  # model_result, so `fit` is checked here first: a failed fit, the result of
+  # a workflow function and a fit without its observations.
+  if (!is.list(fit)) stop("fit must be an assessment fit.", call. = FALSE)
+  .acl_stop_if_failed(fit, "fit")
+  if (is.null(fit$observations) && is.null(fit$obj$env$.data$logN_at_len))
+    stop("Observed data are unavailable; retain fit$observations when saving a fit.", call. = FALSE)
   residual <- residuals.alscl_fit(fit, type = "standardized")
   step <- .acl_check_time_step(fit)
   coordinates <- .acl_check_coordinates(fit, length(fit$len_mid), length(fit$year))
@@ -165,10 +188,13 @@ check_fit <- function(fit, max_lag = 5) {
   heat$length_label <- factor(heat$length_label, levels = coordinates$labels)
   lag_data <- correlations
   lag_data$length_label <- factor(lag_data$length_label, levels = coordinates$labels)
-  # Panels named "Length bin 6" and so on, as in the other plots.
+  # Panels named "Length bin 6" and so on, as in the other plots, and the
+  # open-ended first and last bins of interval labels marked "<7" and ">49".
   bins <- stats::setNames(.acl_fix_len_labels(coordinates$labels), coordinates$labels)
+  edges <- stats::setNames(trimws(.acl_fix_len_labels(coordinates$labels, prefix = "")), coordinates$labels)
   heatmap <- ggplot2::ggplot(heat, ggplot2::aes(x = year, y = length_label, fill = residual)) +
     ggplot2::geom_tile(width = step * .95) +
+    ggplot2::scale_y_discrete(labels = edges) +
     ggplot2::scale_fill_gradient2(low = acl_theme("line_color"), mid = "white",
       high = acl_theme("observed_color"), midpoint = 0, na.value = "grey92") +
     ggplot2::labs(x = .acl_lab("x", "year"), y = .acl_lab("y", "length"), fill = "Standardized\nlog residual",

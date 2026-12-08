@@ -36,7 +36,8 @@ plot_retro(
 \item{retro_result}{A list returned by \code{\link[=retro_model]{retro_model()}}, \code{\link[=retro_acl]{retro_acl()}} or
 \code{\link[=retro_alscl]{retro_alscl()}}.}
 
-\item{rho_digits}{Integer. Decimal places of Mohn's rho (default 4).}
+\item{rho_digits}{Integer from 0 to 10. Decimal places of Mohn's rho
+(default 4).}
 
 \item{rho_position}{Character. Corner of the panel that holds the rho
 text: "top_right" (default), "top_left", "bottom_right" or "bottom_left".
@@ -92,8 +93,9 @@ for left, 0.5 for centered and 1 for right; NULL uses the global setting.}
 "nejm", "lancet", "jama"). NULL inherits the global palette. The colors
 of the palette are interpolated when there are more fits than colors.
 With NULL under the default global palette, the full fit is orange and
-the earlier fits are greys, darkest for the first peel.
-Letter case does not matter.}
+the earlier fits are greys, darkest for the first peel. A unique
+abbreviation is accepted, such as "lan" for "lancet"; any other value is
+an error. Letter case does not matter.}
 
 \item{colors}{Character vector or NULL. Colors of the fits, ordered by
 descending terminal time step or named by the numeric terminal time
@@ -121,8 +123,9 @@ fit returned estimates. A fit that failed the numerical checks is drawn
 with a dashed line, and a "Numerical checks" legend is added. A
 requested fit without estimates, for example after a fit error, stays in
 the legend and is marked "(no estimates)". The subtitle names both kinds
-of fit, and each panel states how many requested peels are valid when
-Mohn's rho is withheld.
+of fit. A panel whose Mohn's rho is withheld reads "Mohn's rho not
+available", and the caption states how many requested peels are valid
+and refers to the fit diagnostics.
 
 Each panel leaves room for the rho text above the lines (below them for
 the bottom positions). With colors and palette NULL under the default

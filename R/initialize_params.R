@@ -54,7 +54,8 @@
 #' @param std_SN Numeric. Standard deviation of the survey observation error
 #'   on the log scale (default 0.2).
 #' @param q_surv_L50 Numeric. Length at 50 percent survey catchability (default 15).
-#' @param q_surv_L95 Numeric. Length at 95 percent survey catchability (default 20).
+#' @param q_surv_L95 Numeric. Length at 95 percent survey catchability (default 20);
+#'   must be greater than q_surv_L50.
 #' @param R_init Numeric. Initial recruitment (default 500).
 #' @param F_mean Numeric. Median fishing mortality rate per time step
 #'   (default 0.3). The simulator multiplies this value by exponentiated
@@ -338,6 +339,7 @@ initialize_params <- function(nyear      = NULL,
   if (!is.null(F_sd))       sp$F_sd       <- F_sd
   if (!is.null(R_ar))       sp$R_ar       <- R_ar
 
+  .acl_scalar(sp$rec.age, "rec.age", 0, TRUE)
   if (is.null(species) && is.null(growth_step) && !is.null(rec.age) && rec.age < 1) sp$growth_step <- rec.age
   if (!is.null(growth_step)) sp$growth_step <- growth_step
   if (!is.null(burn_in)) sp$burn_in <- burn_in
@@ -348,10 +350,13 @@ initialize_params <- function(nyear      = NULL,
   sp$nage <- .acl_positive_integer(sp$nage, "nage", 2L)
   sp$nyear <- .acl_positive_integer(sp$nyear, "nyear", 2L)
   .acl_scalar(sp$growth_step, "growth_step", 0, TRUE)
-  .acl_scalar(sp$rec.age, "rec.age", 0, TRUE)
   .acl_single_M(sp$M, "initialize_params()")
   .acl_scalar(sp$M, "M", 0)
-  if (sp$t0 >= sp$rec.age) stop("t0 must be below rec.age.")
+  .acl_scalar(sp$t0, "t0")
+  if (sp$t0 >= sp$rec.age)
+    stop("t0 must be below the recruitment age rec.age; t0 is ", .acl_sentence_number(sp$t0, 4L),
+         " and rec.age is ", .acl_sentence_number(sp$rec.age, 4L), ".", call. = FALSE)
+  .acl_survey_catchability_lengths(sp)
   bins <- .acl_simulation_bins(sp$len_mid, sp$len_border, normalize_outer = TRUE)
 
   # Ensure model_type & growth_step exist (for backward compat / custom usage)
@@ -369,7 +374,7 @@ initialize_params <- function(nyear      = NULL,
 
   # Generate age and year vectors. years retains the full-duration vector;
   # observation_years is the post-burn-in grid returned by sim_data().
-  grid <- .acl_simulation_grid(sp, sp$nyear, sp$model_type)
+  grid <- .acl_simulation_grid(sp, sp$nyear, sp$model_type, years_name = "nyear")
   sp$observation_years <- grid$years
   sp$ages <- sp$rec.age + seq.int(0L, sp$nage-1L) * sp$growth_step
   sp$years <- grid$first.year - grid$burn_in + seq.int(0L, grid$nstep-1L) * sp$growth_step

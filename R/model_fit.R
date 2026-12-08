@@ -87,9 +87,23 @@
 .acl_optimize <- function(obj, start, lower, upper, train_times, control) {
   history <- vector("list", train_times)
   best <- NULL; selected <- NA_integer_
+  # nlminb() warns "NA/NaN function evaluation" each time the objective is NA
+  # or NaN at a point that it tries, and then tries a shorter step. Only this
+  # warning is muffled. Its count over the passes is returned as
+  # nan_evaluations, and .acl_fit() reports the total of all starts for a fit
+  # that fails the numerical checks. The pass records stay as nlminb()
+  # returned them.
+  nan_warning <- unique(c("NA/NaN function evaluation",
+    gettext("NA/NaN function evaluation", domain = "stats"),
+    gettext("NA/NaN function evaluation", domain = "R-stats")))
+  nan_count <- 0L
   for (i in seq_len(train_times)) {
-    candidate <- tryCatch(stats::nlminb(start, obj$fn, obj$gr,
+    candidate <- tryCatch(withCallingHandlers(stats::nlminb(start, obj$fn, obj$gr,
       lower = lower, upper = upper, control = control),
+      warning = function(w) if (conditionMessage(w) %in% nan_warning) {
+        nan_count <<- nan_count + 1L
+        invokeRestart("muffleWarning")
+      }),
       error = function(e) list(par = start, objective = Inf,
         convergence = 1L, message = conditionMessage(e)))
     history[[i]] <- candidate
@@ -118,7 +132,27 @@
   if (is.null(best)) best <- history[[1L]]
   best$optimizer_history <- history
   best$selected_pass <- selected
+  best$nan_evaluations <- nan_count
   best
+}
+
+# The sentence on the muffled nlminb() warnings in the message on a fit that
+# fails the numerical checks, and (stored = FALSE) in the error when every
+# start fails; NULL without such warnings.
+.acl_nan_note <- function(count, stored = TRUE) {
+  if (!is.numeric(count) || length(count) != 1L || !is.finite(count) || count < 1) return(NULL)
+  paste0("The objective function was NA or NaN at ", count, if (count == 1) " point" else " points",
+         " tried by nlminb(); ", if (count == 1) "its warning" else "its warnings",
+         " \"NA/NaN function evaluation\" ", if (count == 1) "is" else "are", " not shown",
+         if (stored) ", and the fit stores the number in nan_evaluations." else ".")
+}
+
+# Number of muffled nlminb() warnings over the start records of a fit.
+.acl_nan_total <- function(starts) {
+  sum(vapply(starts, function(s) {
+    count <- if (is.list(s)) s[["nan_evaluations"]]
+    if (is.numeric(count) && length(count) == 1L && is.finite(count)) as.integer(count) else 0L
+  }, integer(1)))
 }
 
 # Return a TMB object to the state of a newly built one, so that a start run
@@ -394,7 +428,11 @@
   muffle_nan <- function(w) if (grepl("NaNs produced", conditionMessage(w), fixed = TRUE))
     invokeRestart("muffleWarning")
   sdresult <- tryCatch(withCallingHandlers(.acl_sdreport(obj, opt$par), warning = muffle_nan),
-    error = function(e) {warning("Standard errors unavailable: ", conditionMessage(e)); NULL})
+    error = function(e) {
+      warning("Standard errors could not be calculated (", sub("[.[:space:]]+$", "", conditionMessage(e)),
+              "), so the fit has none and fails the numerical checks; see summary(fit).", call. = FALSE)
+      NULL
+    })
   # Numerical Hessian evaluations can leave the live TMB object at a perturbed
   # parameter, including after a failed standard-error calculation. Restore the
   # fitted joint mode before returning it for downstream report/evaluation use.
@@ -411,6 +449,8 @@
   if (!is.null(covariance)) dimnames(covariance) <- list(names(opt$par), names(opt$par))
   distances <- c(opt$par - bounds$lower, bounds$upper - opt$par)
   mgc <- max(abs(gradient))
+  # Muffled nlminb() warnings "NA/NaN function evaluation" of all starts.
+  nan_evaluations <- .acl_nan_total(starts)
   result <- list(obj = obj, opt = opt, report = report, est_std = est_std,
     vcov = covariance, pdHess = if (is.null(sdresult)) NA else isTRUE(sdresult$pdHess),
     sd_info = sd_info, gradient = gradient, max_abs_gradient = mgc, final_outer_mgc = mgc,
@@ -424,6 +464,7 @@
     starts = starts, start_diagnostics = start_diagnostics,
     nstarts = nstarts, workers = workers, observations = prepared$observations,
     F_structure = F_structure, optimizer_history = raw_opt$optimizer_history,
+    nan_evaluations = nan_evaluations,
     raw_opt = raw_opt, refinement = refined[setdiff(names(refined), "par")],
     structure = setup$structure, t0_lower = setup$t0_lower, start_summary = .acl_start_summary(starts),
     start_spread = start_spread, clamped_starts = setup$clamped_starts,
@@ -434,10 +475,20 @@
     result$diagnostics$issues <- c(result$diagnostics$issues, sprintf(
       "starts converged to different optima (objective range %.3g over %d converged starts; the lowest is reported)",
       result$start_summary$objective_range, result$start_summary$converged))
-  if (!silent && length(result$diagnostics$issues))
-    message("Fit diagnostics: ", paste(result$diagnostics$issues, collapse = "; "),
-            if (length(result$diagnostics$advice))
-              paste0(". ", paste(result$diagnostics$advice, collapse = " ")))
+  if (!silent && length(result$diagnostics$issues)) {
+    text <- paste(result$diagnostics$issues, collapse = "; ")
+    if (length(result$diagnostics$advice))
+      text <- paste0(text, ". ", paste(result$diagnostics$advice, collapse = " "))
+    # The muffled optimizer warnings are reported only for a fit that fails
+    # the numerical checks.
+    nan_note <- if (!isTRUE(result$diagnostics$numerical_ok)) .acl_nan_note(nan_evaluations)
+    if (!is.null(nan_note)) text <- paste0(text, if (endsWith(text, ".")) " " else ". ", nan_note)
+    message("Fit diagnostics: ", text)
+  }
+  # Notes do not change the verdict, for example the code of nlminb() of a
+  # fit that passes the numerical checks after the refinement.
+  if (!silent && length(result$diagnostics$notes))
+    message("Fit note: ", paste(result$diagnostics$notes, collapse = " "))
   if (!silent && nrow(result$diagnostics$plausibility))
     message("Plausibility notes: ", paste(result$diagnostics$plausibility$note, collapse = " "))
   result$growth_check <- .acl_growth_check(result)
@@ -486,9 +537,11 @@
                 catch = function() plot_catch(result), CatL = function() plot_CatL(result),
                 fishing_mortality = function() plot_fishing_mortality(result),
                 residuals = function() plot_residuals(result), VB = function() plot_VB(result))
-  for (nm in names(plots)) tryCatch({
-    acl_save_plot(plots[[nm]](), file.path("output/figures/result", paste0("plot_", nm, ".png")))
-  }, error = function(e) warning("Could not save ", nm, ": ", conditionMessage(e)))
+  for (nm in names(plots)) {
+    file <- file.path("output/figures/result", paste0("plot_", nm, ".png"))
+    tryCatch(acl_save_plot(plots[[nm]](), file), error = function(e)
+      warning("Could not save the figure ", file, ": ", conditionMessage(e), call. = FALSE))
+  }
   printed <- utils::capture.output(table <- diagnose_model(data.CatL, result))
   if (!isTRUE(silent) && length(printed)) cat(printed, sep = "\n")
   utils::write.csv(table, "output/tables/diagnostics.csv", row.names = FALSE)

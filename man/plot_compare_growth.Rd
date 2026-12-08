@@ -54,7 +54,10 @@ compare_line_size setting.}
 
 \item{ref_data}{Optional data.frame with columns \code{Age} and \code{Length}
 containing observed age-length measurements, for example from otolith
-readings. A von Bertalanffy curve is fitted to them with \code{nls()} and
+readings. Give numeric ages and lengths in the units of the fits.
+Rows missing either measurement are omitted. The reference curve needs
+complete pairs at three or more distinct ages. A von Bertalanffy curve
+is fitted to the complete pairs with \code{nls()} and
 drawn as a reference, with the measurements as points. The reference curve is
 drawn only at ages at or above its fitted t0, within the plotted ages. A
 fit with invalid growth parameters or no positive age span in that range
@@ -81,8 +84,12 @@ global point_size.}
 \item{point_alpha}{Numeric. Transparency of the raw data points of
 \code{ref_data}. Default 0.4.}
 
-\item{nls_start}{Named list or NULL. Starting values for nls(); NULL
-(default) sets them from the range of the data.}
+\item{nls_start}{Starting values for the reference curve. Supply a named
+list or numeric vector with one finite number for each of \code{Linf}, \code{k}
+and \code{t0}, in any order. The default (\code{NULL}) starts \code{Linf} at 1.1 times
+the largest observed length in \code{ref_data}, \code{k} at 0.3 and \code{t0} at zero.
+If this fit fails, the function uses the observed ages and lengths to
+choose new starting values and retries once. Supplied values are used as given.}
 
 \item{...}{The deprecated argument name linewidth, accepted with a warning.}
 
@@ -119,9 +126,9 @@ A patchwork object (a ggplot object that combines the two panels).
 \description{
 Compares the growth of two fits in two panels. The left panel shows mean
 length at age of each model, calculated on the same basis for both
-(\code{\link[=length_at_age]{length_at_age()}}) and averaged over the time steps. For an ACL
-fit the values come from its age-length key, and for an ALSCL fit from the
-fitted numbers by length bin and age class. Observed mean length at age
+(\code{\link[=length_at_age]{length_at_age()}}) and averaged over the time steps. For an ACL fit the
+values come from its age-length probability matrix, and for an ALSCL fit
+from the fitted numbers at length and age. Observed mean length at age
 from age readings can be added as points (\code{observed}), and a von
 Bertalanffy curve fitted to observed age-length pairs with \code{nls()}
 can be added as a reference (\code{ref_data}). The right panel shows heat maps
@@ -136,15 +143,16 @@ length of recruits, so the parameters of the two models have different
 meanings and are not compared (see \code{\link[=length_at_age]{length_at_age()}}).
 
 Both panels need the ages, the length-bin midpoints and the time
-steps of each fit, and an ALSCL fit needs its numbers by length, age and
-time step. Results without them give an error. The heatmap cells sit at
-the ages in \code{model$age} and at the length-bin midpoints in
-\code{model$len_mid}. For an ACL fit on the population basis, the
-heatmap is its age-length key (\code{report$pla}). For an ALSCL fit it is
-the proportion of each age class in each length bin from the fitted
-numbers, averaged over the time steps; \code{report$pla} of an ALSCL fit
-is the length distribution of recruits (and, with the original structure,
-of every age class in the first time step) and is shown by \code{\link[=plot_pla]{plot_pla()}}.
+steps of each fit, and an ALSCL fit needs its numbers at length and age
+in each time step. Results without them give an error. The heatmap
+cells sit at the ages in \code{model$age} and at the length-bin
+midpoints in \code{model$len_mid}. For an ACL fit on the population
+basis, the heatmap is its age-length probability matrix
+(\code{report$pla}). For an ALSCL fit it is the proportion of each age
+class in each length bin from the fitted numbers, averaged over the time
+steps; \code{report$pla} of an ALSCL fit is the length distribution of
+recruits (and, with the original structure, of every age class in the
+first time step) and is shown by \code{\link[=plot_pla]{plot_pla()}}.
 The subtitle of the left panel states the basis and the time steps.
 
 \code{title} is the title of the whole figure. The titles of the

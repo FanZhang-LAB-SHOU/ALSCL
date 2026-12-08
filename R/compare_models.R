@@ -6,7 +6,8 @@ utils::globalVariables(c("Model", "Metric", "lower", "upper"))
 #' two settings of one model, by their numerical checks, parameter
 #' estimates, fit statistics, the correlations of their time series and
 #' their AIC. It states which fit AIC prefers when both pass the numerical
-#' checks, and prints a comparison report.
+#' checks and use the same maps of the process deviations, natural mortality
+#' rate and survey catchability, and prints a comparison report.
 #'
 #' @param model1 A fit from \code{run_acl} or \code{run_alscl}, the
 #'   reference model.
@@ -21,7 +22,10 @@ utils::globalVariables(c("Model", "Metric", "lower", "upper"))
 #'
 #' @return Prints a comparison report and returns, invisibly, a list with:
 #' \describe{
-#'   \item{summary}{Data frame with convergence, objective, AIC, BIC, number of parameters.}
+#'   \item{summary}{Data frame of text with convergence, objective, AIC, BIC,
+#'     number of parameters and the maximum absolute gradient, which is
+#'     written as 5.606 x 10^-9 when it is small; fit_diagnostics holds the
+#'     gradient as a number.}
 #'   \item{growth}{Data frame with one block of rows per model: Model,
 #'     Parameter (Linf, k, t0, cv_len, cv_grow for ALSCL, and sigma_index, the
 #'     standard deviation of the observation error of the log survey index),
@@ -37,9 +41,13 @@ utils::globalVariables(c("Model", "Metric", "lower", "upper"))
 #'     catchability of both fits is available and "population" otherwise.
 #'     NULL when neither fit holds the quantities needed (see
 #'     [length_at_age()]).}
-#'   \item{fit_metrics}{Data frame with the fit statistics of
-#'     [diagnostic_metrics()] (MSE, RMSE, R-squared, MAPE and the others) for
-#'     each model.}
+#'   \item{fit_metrics}{Data frame with seven fit statistics for each model,
+#'     at full precision (the printed table is rounded to four significant
+#'     digits): MSE, RMSE, MAE, R2 (Rsquared of [diagnostic_metrics()]), MAPE
+#'     and SMAPE, computed as in [diagnostic_metrics()], and SD_log_resid, the
+#'     sample standard deviation of the log residuals (observed minus fitted
+#'     log index) about their mean. SD_log_resid is not the estimated
+#'     standard deviation of the observation error (sigma_index).}
 #'   \item{correlation}{Data frame with Pearson correlations and Ratio_Mean,
 #'     the ratio of means (model2/model1), for common population quantities.
 #'     Catch in numbers and catch in weight are compared as relative catch
@@ -49,9 +57,12 @@ utils::globalVariables(c("Model", "Metric", "lower", "upper"))
 #'   \item{fit_diagnostics}{Numerical status of each fit, including the raw code,
 #'     gradient, Hessian and natural-scale boundaries.}
 #'   \item{comparison}{Whether the two fits were shown to use the same data
-#'     (data_verified) and both passed the numerical checks (eligible);
-#'     preferred is NULL when no preference is given. issues lists data that
-#'     could not be checked and fits that failed the numerical checks.
+#'     (data_verified), and whether both passed the numerical checks and use
+#'     the same maps of the process deviations, natural mortality rate and
+#'     survey catchability (eligible); preferred is NULL when no preference
+#'     is given. issues lists data that could not be checked, fits that failed
+#'     the numerical checks and which of these settings differ between the
+#'     fits.
 #'     delta_aic is the Akaike information criterion
 #'     (AIC) of model2 minus that of model1, aic_threshold is the smallest
 #'     absolute difference for which a preference is given (2), and reason
@@ -67,7 +78,25 @@ utils::globalVariables(c("Model", "Metric", "lower", "upper"))
 #'   only if the two AIC values differ by at least 2. With a smaller difference
 #'   preferred is NULL, issues is empty and comparison$reason records that the
 #'   AIC difference is below 2; such a difference does not establish that the
-#'   models are equivalent. A failure record from a batch function, such as an
+#'   models are equivalent.
+#'
+#'   No preference is given either when the two fits differ in assumptions
+#'   that the objective cannot compare, which the recipes of the fits record:
+#'   the maps of the process deviations (dev_log_R, dev_log_F, dev_log_N0),
+#'   the natural mortality rate (M), survey catchability at length (survey_q,
+#'   or sel_L50 and sel_L95) and survey_q_age. The objective keeps the density
+#'   of the complete arrays of process deviations whatever the map, and the
+#'   survey index does not inform M or survey catchability (see "Natural
+#'   mortality and survey catchability" in [run_acl()]). AIC and BIC are still
+#'   reported, eligible is FALSE, reason says why no preference is given and
+#'   issues names the difference. Two fits in which a process standard
+#'   deviation or correlation is fixed in one and estimated in the other are
+#'   compared by AIC, because the deviations are random effects, integrated
+#'   out of the objective by the Laplace approximation, and the fits are
+#'   nested models on the same marginal likelihood. A fit without a stored
+#'   recipe gives no preference, because these assumptions cannot be read.
+#'
+#'   A failure record from a batch function, such as an
 #'   element of fit_scenarios()$fits that holds an error, is rejected with its
 #'   fit error.
 #'   Growth is compared through mean length at age, not through Linf, k and
@@ -132,13 +161,19 @@ compare_models <- function(model1, model2, data.CatL,
   data_check <- .acl_comparison_data(list(model1, model2), data.CatL)
   fit_diagnostics <- rbind(.acl_fit_status(model1), .acl_fit_status(model2))
   fit_diagnostics <- cbind(Model = c(model1_name, model2_name), fit_diagnostics)
-  eligible <- data_check$verified && all(fit_diagnostics$numerical_ok)
+  # Fits that differ in assumptions the objective cannot compare get no
+  # preference: the maps of the process deviations, M and survey catchability.
+  assumptions <- .acl_compare_assumptions(model1, model2, c(model1_name, model2_name))
+  eligible <- data_check$verified && all(fit_diagnostics$numerical_ok) && assumptions$comparable
   reasons <- data_check$issues
   if (any(!fit_diagnostics$numerical_ok))
     reasons <- c(reasons, paste("numerical checks failed:",
       paste(fit_diagnostics$Model[!fit_diagnostics$numerical_ok], collapse = ", ")))
+  reasons <- c(reasons, assumptions$issues)
   if (!eligible) warning("Automatic model preference withheld: ",
-    paste(reasons, collapse = "; "), ". Inspect fit_diagnostics and raw statistics.", call. = FALSE)
+    paste(reasons, collapse = "; "), ".",
+    if (!data_check$verified || !all(fit_diagnostics$numerical_ok))
+      " Inspect fit_diagnostics and raw statistics.", call. = FALSE)
 
   # ===== 1. Convergence & model summary =====
   n_obs <- data_check$n_obs
@@ -156,18 +191,28 @@ compare_models <- function(model1, model2, data.CatL,
     is.finite(value) && value > 0
   # The optimizer code and its message in one cell, such as "code 0,
   # relative convergence"; the number that nlminb appends to its message is
-  # left out, because it is not an error code.
+  # left out, because it is not an error code. The message is looked up as
+  # in .acl_optimizer_code_text(): `[[` matches names exactly, while `$`
+  # would take convergence_code for a fit without converge.
   convergence <- function(status, model) {
-    message <- as.character(model$converge)[1L]
-    message <- if (length(message) && !is.na(message)) sub("\\s*\\([0-9]+\\)\\s*$", "", message)
-    paste0("code ", format(status$convergence_code), if (length(message) && nzchar(message)) paste0(", ", message))
+    message <- model[["converge"]] %||% model[["opt"]][["message"]]
+    message <- if (is.character(message) && length(message) == 1L && !is.na(message))
+      trimws(sub("\\s*\\([0-9]+\\)\\s*$", "", message)) else ""
+    paste0("code ", format(status$convergence_code), if (nzchar(message)) paste0(", ", message))
   }
+  # The gradient as in the sentences of the package (5.606 x 10^-9).
   gradient <- function(model) {
     value <- .acl_max_gradient(model)
-    if (length(value) == 1L && is.finite(value)) .acl_signif_text(value) else NA_character_
+    if (length(value) == 1L && is.finite(value)) .acl_sentence_number(value, 4L) else NA_character_
   }
   elapsed_ratio <- if (valid_elapsed(model1$elapsed) && valid_elapsed(model2$elapsed))
     round(model2$elapsed / model1$elapsed, 4) else NA_real_
+  # The row "Model Type" holds the model of each fit (ACL or ALSCL), not the
+  # labels, which head the columns.
+  model_type <- function(m) {
+    type <- detect_type(m, NA_character_)
+    if (is.character(type) && length(type) == 1L) toupper(type) else NA_character_
+  }
 
   summary_df <- data.frame(
     Metric = c("Model Type", "Convergence", "Boundary Hit",
@@ -175,7 +220,7 @@ compare_models <- function(model1, model2, data.CatL,
                "AIC", "BIC", "Delta AIC", "Delta BIC",
                "Max |Gradient|", "Run Time Ratio"),
     Model1 = as.character(c(
-      model1_name,
+      model_type(model1),
       convergence(fit_diagnostics[1L, ], model1),
       as.character(model1$bound_hit)[1],
       round(obj1[1], 2),
@@ -189,7 +234,7 @@ compare_models <- function(model1, model2, data.CatL,
       if (valid_elapsed(model1$elapsed)) "1.0 (ref)" else NA_character_
     )),
     Model2 = as.character(c(
-      model2_name,
+      model_type(model2),
       convergence(fit_diagnostics[2L, ], model2),
       as.character(model2$bound_hit)[1],
       round(obj2[1], 2),
@@ -225,10 +270,11 @@ compare_models <- function(model1, model2, data.CatL,
   fit1 <- calc_fit(model1, data.CatL)
   fit2 <- calc_fit(model2, data.CatL)
 
+  # Full precision in the returned table; the printed table is rounded.
   fit_df <- data.frame(
     Metric = names(fit1),
-    Model1 = round(fit1, 4),
-    Model2 = round(fit2, 4),
+    Model1 = unname(fit1),
+    Model2 = unname(fit2),
     stringsAsFactors = FALSE
   )
   colnames(fit_df) <- c("Metric", model1_name, model2_name)
@@ -284,7 +330,8 @@ compare_models <- function(model1, model2, data.CatL,
 
   cat("\n--- Mean length at age ---\n")
   if (is.null(length_df)) {
-    cat("Not available: the fits do not hold numbers by length and age or an age-length key.\n")
+    cat("Not available: the fits do not hold numbers at length and age or an",
+        "age-length probability matrix.\n")
   } else {
     print(data.frame(Age = length_df$Age, round(length_df[c(model1_name, model2_name)], 2),
                      check.names = FALSE), row.names = FALSE)
@@ -295,7 +342,11 @@ compare_models <- function(model1, model2, data.CatL,
   }
 
   cat("\n--- Goodness-of-Fit ---\n")
-  print(fit_df, row.names = FALSE)
+  shown <- fit_df
+  shown[-1L] <- lapply(fit_df[-1L], .acl_signif_text, digits = 4L)
+  print(shown, row.names = FALSE, right = TRUE)
+  .acl_cat_wrapped(paste("SD_log_resid: sample standard deviation of the log residuals (observed minus",
+                         "fitted log index) about their mean."), exdent = 0L)
 
   cat("\n--- Time-Series Agreement ---\n")
   print(corr_df, row.names = FALSE)
@@ -307,9 +358,9 @@ compare_models <- function(model1, model2, data.CatL,
   for (i in seq_len(nrow(fit_diagnostics))) {
     status <- fit_diagnostics[i, ]
     .acl_cat_wrapped(paste0(status$Model, ": ", .acl_checks_text(status), "; optimizer code ",
-      format(status$convergence_code), ", maximum absolute gradient ", .acl_signif_text(status$max_abs_gradient),
-      ", positive-definite Hessian ", format(status$pdHess), ", parameter at an optimizer bound ",
-      format(status$bound_hit), "."))
+      format(status$convergence_code), ", maximum absolute gradient ",
+      .acl_sentence_number(status$max_abs_gradient, 4L), ", positive-definite Hessian ", format(status$pdHess),
+      ", parameter at an optimizer bound ", format(status$bound_hit), "."))
   }
   # Report raw information criteria even when a fit is unsuitable for inference,
   # but never present an automatic winner for unverified or failed fits.
@@ -317,11 +368,14 @@ compare_models <- function(model1, model2, data.CatL,
   aic_threshold <- 2
   preferred <- NULL
   reason <- NA_character_
+  checks_failed <- !data_check$verified || !all(fit_diagnostics$numerical_ok)
   if (!eligible || !is.finite(delta_aic)) {
-    reason <- if (!eligible)
-      "data not verified or a fit failed the numerical checks; see issues" else
+    reason <- if (!eligible) paste0(paste(c(
+      if (checks_failed) "data not verified or a fit failed the numerical checks",
+      if (!assumptions$comparable) assumptions$reason), collapse = ", and "), "; see issues") else
       "AIC difference unavailable"
-    verdict <- "automatic preference withheld; inspect diagnostics"
+    verdict <- if (checks_failed || assumptions$comparable) "automatic preference withheld; inspect diagnostics" else
+      paste0("no preference: ", assumptions$verdict, "; see comparison$issues")
   } else if (abs(delta_aic) < aic_threshold) {
     reason <- sprintf("absolute AIC difference below %g", aic_threshold)
     verdict <- "little separation in AIC; this does not establish model equivalence"
@@ -348,6 +402,120 @@ compare_models <- function(model1, model2, data.CatL,
     model1_name = model1_name,
     model2_name = model2_name
   ))
+}
+
+# Assumptions in which two fits must agree for their objectives (and AIC) to
+# be compared:
+#  - the maps of the process deviations (dev_log_R, dev_log_F, dev_log_N0).
+#    The objective keeps the density of the complete array of deviations
+#    whatever the map, so with a map it is not the likelihood of a model with
+#    fewer deviations (run_acl() warns about such maps);
+#  - the natural mortality rate M, survey catchability at length (survey_q,
+#    or the logistic curve of sel_L50 and sel_L95) and survey_q_age, which
+#    the survey index cannot check (see run_acl(), "Natural mortality and
+#    survey catchability"), so the objective is not a basis for choosing them.
+# Each is read from the recipe of the fit. The standard deviations and
+# correlations of the processes are not checked. The deviations are random
+# effects integrated out of the objective, so a fit with one of these fixed
+# and a fit with it estimated are nested models on the same marginal
+# likelihood, which AIC compares. Returns `comparable`, `issues` (sentences
+# for comparison$issues), and `reason` and `verdict` (phrases for
+# comparison$reason and the printed verdict).
+.acl_compare_assumptions <- function(model1, model2, names) {
+  found <- lapply(list(model1, model2), function(fit)
+    tryCatch(.acl_fit_assumptions(fit), error = function(e) NULL))
+  unknown <- vapply(found, is.null, logical(1))
+  if (any(unknown)) {
+    issues <- paste0("the settings of ", .acl_word_list(names[unknown]),
+      " could not be read from a stored recipe, so whether both fits make the same assumptions ",
+      "(the maps of the process deviations, M and survey catchability) is unknown")
+    return(list(comparable = FALSE, issues = issues,
+                reason = "the assumptions of the fits could not be checked",
+                verdict = paste("the assumptions of", .acl_word_list(names[unknown]),
+                                "could not be read from a stored recipe")))
+  }
+  a <- found[[1L]]; b <- found[[2L]]
+  issues <- character(); differ <- character()
+  same_values <- function(x, y) is.numeric(x) && is.numeric(y) && length(x) == length(y) &&
+    identical(dim(x), dim(y)) && isTRUE(all.equal(as.numeric(x), as.numeric(y), tolerance = 1e-10))
+  maps <- character()
+  for (name in names(.acl_process_keys))
+    if (!identical(a$maps[[name]], b$maps[[name]]))
+      maps <- c(maps, .acl_process_label(name, a$maps[[name]], b$maps[[name]]))
+  if (length(maps)) {
+    issues <- c(issues, paste0("the fits differ in ", .acl_word_list(maps),
+      ". The objective keeps the density of the complete arrays of process deviations whatever the map, ",
+      "so the objectives (and AIC) are not comparable"))
+    differ <- c(differ, "the maps of the process deviations")
+  }
+  constant <- function(x) x$form == "constant"
+  M_same <- if (constant(a$M) || constant(b$M)) constant(a$M) && constant(b$M) &&
+    isTRUE(all.equal(a$M$value, b$M$value, tolerance = 1e-10)) else
+    identical(a$M$form, b$M$form) && same_values(a$M$value, b$M$value)
+  if (!M_same) {
+    issues <- c(issues, paste("the fits use different natural mortality rates (M), and the survey index does",
+      "not inform the split of total mortality into fishing and natural mortality, so the objective is not a",
+      "basis for choosing M"))
+    differ <- c(differ, "M")
+  }
+  if (!same_values(a$survey_q, b$survey_q)) {
+    issues <- c(issues, paste("the fits use different survey catchability at length (survey_q, or sel_L50",
+      "and sel_L95), which the objective is not a basis for choosing"))
+    differ <- c(differ, "survey catchability at length")
+  }
+  ones <- function(q) all(abs(q - 1) <= 1e-12)
+  if (!(ones(a$survey_q_age) && ones(b$survey_q_age)) && !same_values(a$survey_q_age, b$survey_q_age)) {
+    issues <- c(issues, paste("the fits use different survey catchability multipliers by age",
+      "(survey_q_age), which the objective is not a basis for choosing"))
+    differ <- c(differ, "survey_q_age")
+  }
+  list(comparable = !length(issues), issues = issues,
+       reason = "the fits differ in assumptions that the objective cannot compare",
+       verdict = paste0("the fits differ in ", .acl_word_list(differ), ", which AIC cannot compare"))
+}
+
+# The arrays of process deviations, the same in both models, and what they are.
+.acl_process_keys <- c(dev_log_R = "recruitment deviations", dev_log_F = "F deviations",
+                       dev_log_N0 = "initial deviations")
+
+# One difference in words, for example "the map of the recruitment
+# deviations (dev_log_R: free and restricted by the map)". x and y are the
+# map patterns of the two fits (NULL for free deviations).
+.acl_process_label <- function(name, x, y) {
+  setting <- function(pattern) if (is.null(pattern)) "free" else "restricted by the map"
+  detail <- if (!is.null(x) && !is.null(y)) "different maps" else paste(setting(x), "and", setting(y))
+  paste0("the map of the ", .acl_process_keys[[name]], " (", name, ": ", detail, ")")
+}
+
+# The assumptions of one fit that compare_models() checks, read from its
+# recipe. NULL without a recipe. `maps` holds for each array of
+# .acl_process_keys NULL when the map leaves its deviations free, and
+# otherwise the pattern of the map: for each deviation the number of its
+# free value in order of first appearance, NA when it is fixed. M, survey_q
+# (length bins by time steps) and survey_q_age (one value per age class) are
+# the values the fit used.
+.acl_fit_assumptions <- function(fit) {
+  recipe <- fit$recipe
+  if (!is.list(recipe) || !is.list(recipe$args) || !length(fit$year) || !length(fit$age)) return(NULL)
+  args <- recipe$args
+  map <- if (is.list(args[["map"]])) args[["map"]] else list()
+  maps <- lapply(names(.acl_process_keys), function(name) {
+    codes <- if (is.null(map[[name]])) integer() else as.integer(map[[name]])
+    if (!anyNA(codes) && !anyDuplicated(codes)) return(NULL)
+    match(codes, unique(codes[!is.na(codes)]))
+  })
+  names(maps) <- names(.acl_process_keys)
+  info <- list(ages = fit$age, years = fit$year)
+  M <- .acl_fit_natural_mortality(fit, info)
+  value <- as.numeric(M$M)
+  M <- if (length(value) && all(is.finite(value)) && diff(range(value)) <= 1e-12 * max(1, abs(value)))
+    list(form = "constant", value = value[1L]) else list(form = M$form, value = M$M)
+  q <- .acl_plot_catchability(fit)
+  curve <- attr(q, "curve")
+  q <- if (is.null(curve)) matrix(as.numeric(q), length(q), length(fit$year)) else unname(q[, curve, drop = FALSE])
+  q_age <- args[["survey_q_age"]]
+  q_age <- if (is.null(q_age)) rep(1, length(fit$age)) else as.numeric(q_age)
+  list(maps = maps, M = M, survey_q = q, survey_q_age = q_age)
 }
 
 # The growth table of compare_models() has had one block of rows per model

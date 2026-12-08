@@ -80,6 +80,13 @@ fits are not converted to annual rates. The y-axis label gives the time
 basis of the rate, and the caption states the groups that each summary
 covers.
 }
+\details{
+No survey observation informs F in the last time step, nor in
+any time step from the last one with a survey observation on, so F in
+these time steps is a prediction (see \code{\link[=extract_estimates]{extract_estimates()}}). They are
+drawn as dotted lines with open points, because the two models already
+differ by line type, and a caption says so.
+}
 \examples{
 \donttest{
 # Fit both models to the last ten years of the example data. The shorter

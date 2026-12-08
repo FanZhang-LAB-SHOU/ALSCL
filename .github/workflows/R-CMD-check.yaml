@@ -47,6 +47,10 @@ jobs:
           # readxl 1.4.5 supports R >= 3.6 and keeps the Excel tests active.
           # ggplot2 imports S7 without a version, and S7 1.0.0 needs R 4.2, so
           # these jobs install S7 0.2.2, the last version for R 4.1.
+          # DESCRIPTION gives no version for RcppEigen, and TMB 1.9.17 cannot
+          # compile the templates with RcppEigen 0.5.0 or later (Eigen 5), so
+          # the job with the oldest versions installs RcppEigen 0.3.4.0.2, the
+          # last version with Eigen 3.
           - os: ubuntu-latest
             r: '4.1'
             deptypes: '"hard"'
@@ -55,7 +59,7 @@ jobs:
             r: '4.1.0'
             deps: minimum
             deptypes: '"hard"'
-            extra: 'any::rcmdcheck, any::testthat, any::withr, any::pkgload, any::jsonlite, readxl@1.4.5, S7@0.2.2, TMB=?source'
+            extra: 'any::rcmdcheck, any::testthat, any::withr, any::pkgload, any::jsonlite, readxl@1.4.5, S7@0.2.2, RcppEigen@0.3.4.0.2, TMB=?source'
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes

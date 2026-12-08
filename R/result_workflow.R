@@ -115,7 +115,7 @@
 
 .acl_recipe <- function(fit) {
   .acl_stop_if_failed(fit)
-  r <- fit$recipe
+  r <- fit[["recipe"]]
   if (!is.list(r) || !identical(r$schema_version, 1L) ||
       length(r$model) != 1L || !r$model %in% c("acl", "alscl") || !is.list(r$args))
     stop("A complete fit recipe is required. Refit with the current package or supply x when saving an older result.", call. = FALSE)
@@ -287,7 +287,7 @@ extract_parameters <- function(fit, scale = c("natural", "internal"), conf_level
     stop("fit must contain finite, uniquely named fixed-effect estimates in opt$par.", call. = FALSE)
   values <- par; status <- rep("estimated", length(par)); names(status) <- names(par)
   problem <- NULL
-  if (!is.null(fit$recipe)) {
+  if (!is.null(fit[["recipe"]])) {
     recipe <- .acl_recipe(fit)
     inspection <- .acl_recipe_inspection(recipe)
     if (inherits(inspection, "error")) {
@@ -518,11 +518,15 @@ extract_estimates <- function(fit, quantities = c("SSB", "Rec", "B", "N", "CN", 
 #'   not changed by printing.
 #' @details The verdict of the numerical checks is computed once and is the
 #'   same in the diagnostics row and in the parameter table. For a fit
-#'   without stored diagnostics it is computed from the stored optimizer code,
-#'   gradient, Hessian status and boundary status. A saved fit whose inputs do
-#'   not pass the current input checks is still summarized; the parameter
-#'   table then contains the estimated parameters only, and notes gives the
-#'   reason.
+#'   without stored diagnostics it is computed from the stored estimates,
+#'   gradient, Hessian status, covariance matrix and boundary status. The
+#'   verdict does not use the optimizer code: for a fit that passes the
+#'   numerical checks with a nonzero code, notes gives the code and the
+#'   message of `nlminb()` and says why the fit passes, as
+#'   `diagnostics$notes` of the fit does. A saved fit whose inputs do not
+#'   pass the current input checks is still summarized; the parameter table
+#'   then contains the estimated parameters only, and notes gives the
+#'   reason. print shows the notes below the table of the numerical checks.
 #'   For an ALSCL fit in which growth stops below Linf under the midpoint
 #'   growth transition, growth_check holds the message described in the
 #'   Details of [run_alscl()].
@@ -560,9 +564,23 @@ summary.alscl_fit <- function(object, ...) {
   # The time step, for printing; kept as an attribute so that the elements
   # of the summary stay those of earlier versions.
   attr(out, "time_step") <- object$growth_step
+  # A fit that passes the numerical checks with a nonzero optimizer code has
+  # a note that gives the code and says why it does not change the verdict
+  # (.acl_fit_diagnostics()). A fit stored without diagnostics gets the same
+  # note from the checks computed by .acl_fit_status().
+  notes <- if (is.list(object$diagnostics)) object$diagnostics$notes else
+    if (isTRUE(diagnostics$numerical_ok)) {
+      normalized <- object
+      normalized$convergence_code <- diagnostics$convergence_code
+      normalized$max_abs_gradient <- diagnostics$max_abs_gradient
+      .acl_optimizer_code_text(normalized, TRUE)
+    }
+  if (!is.character(notes)) notes <- character()
+  notes <- notes[!is.na(notes) & nzchar(notes)]
   if (!is.null(problem))
-    out$notes <- paste0("Fixed parameters are not listed: the stored inputs do not pass the current input checks (",
-                        problem, ").")
+    notes <- c(notes, paste0("Fixed parameters are not listed: the stored inputs do not pass the current input ",
+                             "checks (", problem, ")."))
+  if (length(notes)) out$notes <- notes
   if (isTRUE(object$growth_check$stalled)) out$growth_check <- object$growth_check$message
   # Non-default forms of natural mortality and survey catchability, if any.
   inputs <- .acl_input_forms(object)
@@ -587,13 +605,18 @@ print.summary.alscl_fit <- function(x, digits = NULL, ...) {
   cat("F structure: ", .acl_F_structure_text(x$F_structure, x$model), "\n", sep = "")
   status <- x$diagnostics
   .acl_cat_wrapped(paste0("Numerical checks: ", .acl_checks_text(status, issues = FALSE)))
+  # The gradient in the form of the optimizer note and of diagnose_model()
+  # (2.967 x 10^-11), not in E notation.
   .acl_cat_table(data.frame(Check = c("Optimizer convergence code", "Maximum absolute gradient",
                                       "Positive-definite Hessian", "Parameter at an optimizer bound",
                                       "Parameter at a natural-scale boundary"),
-    Value = c(format(status$convergence_code), .acl_signif_text(status$max_abs_gradient, digits),
+    Value = c(format(status$convergence_code), .acl_sentence_number(status$max_abs_gradient, digits),
               format(status$pdHess), format(status$bound_hit), format(status$natural_boundary))))
   issues <- if (length(status$issues) && nzchar(status$issues)) strsplit(status$issues, "; ", fixed = TRUE)[[1L]]
   if (length(issues)) .acl_cat_list("Issues", issues)
+  # The notes follow the checks: the optimizer code of a fit that passes them
+  # with a nonzero code, and why the fixed parameters below are not listed.
+  if (length(x$notes)) .acl_cat_wrapped(paste0("Note: ", paste(x$notes, collapse = " ")))
   if (length(x$inputs)) .acl_cat_wrapped(paste0("Fixed inputs: ", paste(x$inputs, collapse = "; ")), before = "\n")
   parameters <- x$parameters
   # An inactive parameter (the correlation across groups under a shared F)
@@ -614,7 +637,6 @@ print.summary.alscl_fit <- function(x, digits = NULL, ...) {
       Value = .acl_signif_text(fixed$estimate, digits), `Name in code` = fixed$parameter, check.names = FALSE),
       wrap = 1L, right = 2L)
   }
-  if (length(x$notes)) .acl_cat_wrapped(paste0("Note: ", paste(x$notes, collapse = " ")), before = "\n")
   if (length(x$growth_check)) .acl_cat_wrapped(paste0("Growth check: ", x$growth_check), before = "\n")
   if (length(x$advice)) .acl_cat_list("Advice", x$advice, before = "\n")
   if (length(x$plausibility)) .acl_cat_list("Plausibility notes", x$plausibility, before = "\n")
@@ -657,14 +679,17 @@ print.alscl_fit <- function(x, ...) {
 
 # "Time steps 2000 to 2019 (annual), 20 time steps" from the time steps of a
 # fit (or their first and last value), the time step in years and the number
-# of time steps (left out when NULL).
+# of time steps (left out when NULL). The first and the last time step are
+# written as in the plots (.acl_time_labels()), "2000.00 to 2000.92" for
+# monthly steps.
 .acl_time_steps_text <- function(times, step = NULL, count = NULL) {
   times <- suppressWarnings(as.numeric(times))
   times <- times[is.finite(times)]
   if (!length(times)) return("Time steps not recorded")
   if (!is.numeric(step) || length(step) != 1L || !is.finite(step) || step <= 0)
     step <- if (length(times) > 1L) min(diff(sort(unique(times)))) else NA_real_
-  ends <- .acl_time_labels(range(times), step = step, prefix = FALSE)
+  labels <- .acl_time_labels(times, step = step, prefix = FALSE)
+  ends <- labels[c(which.min(times), which.max(times))]
   kind <- if (!is.finite(step)) NULL else if (abs(step - 1) < 1e-8) "annual" else
     if (abs(step - 0.5) < 1e-8) "half-yearly" else if (abs(step - 0.25) < 1e-8) "quarterly" else
       if (abs(step - 1 / 12) < 1e-6) "monthly" else paste("every", format(step), "years")
@@ -836,7 +861,7 @@ fitted.alscl_fit <- function(object, ...) {
 #' @export
 nobs.alscl_fit <- function(object, ...) {
   if (length(list(...))) stop("Unused arguments to nobs().", call. = FALSE)
-  as.integer(sum(is.finite(.acl_observed_log(object))))
+  as.integer(sum(is.finite(.acl_observed_log(object, "object"))))
 }
 
 #' @rdname fitted.alscl_fit
@@ -883,7 +908,7 @@ summary.alscl_fit_error <- function(object, ...) {
 }
 
 .acl_error_text <- function(object) {
-  value <- object$error
+  value <- object[["error"]]
   if (is.character(value) && length(value) == 1L && !is.na(value) && nzchar(value)) value else
     "no error message was recorded"
 }
@@ -938,7 +963,7 @@ logLik.alscl_fit_error <- function(object, ...)
   if (is.null(fit$observations)) {
     supplied <- prepared$observations
     positive <- is.finite(supplied) & supplied > 0
-    fitted_log <- tryCatch(.acl_observed_log(fit), error = function(e) NULL)
+    fitted_log <- tryCatch(.acl_observed_log(fit, "fit"), error = function(e) NULL)
     if (!is.null(fitted_log)) {
       used <- is.finite(fitted_log)
       if (!identical(dim(fitted_log), dim(supplied)) || !identical(unname(used), unname(positive)) ||
@@ -973,6 +998,9 @@ logLik.alscl_fit_error <- function(object, ...)
 #' plotted without refitting, and refitted with [refit_model()].
 #'
 #' @param fit A fitted result, including a saved fit read with [read_assessment()].
+#'   The results of [retro_model()], [hindcast_model()], [compare_models()],
+#'   [sim_model()] and other functions that hold several fits, or none, are
+#'   not one fit and stop with a message; save them with `saveRDS()`.
 #' @param file Destination RDS file. Its parent directory must exist.
 #' @param x Optional complete input bundle, for a fit without a recipe.
 #' @param overwrite Logical. Replace an existing file; default FALSE.
@@ -1012,15 +1040,21 @@ logLik.alscl_fit_error <- function(object, ...)
 #' }
 #' @export
 save_assessment <- function(fit, file, x = NULL, overwrite = FALSE) {
+  # Results of retro_model(), hindcast_model() and other workflow functions
+  # hold several fits or none, so saveRDS() saves them, not this function.
+  kind <- .acl_result_kind(fit)
+  if (!is.null(kind))
+    stop("fit is ", kind, ", not one fit. save_assessment() saves one fit with its refit recipe; ",
+         "save this result with saveRDS() and read it with readRDS().", call. = FALSE)
   if (!is.character(file) || length(file) != 1L || is.na(file) || !nzchar(file) || !dir.exists(dirname(file)))
     stop("file must be a path with an existing parent directory.", call. = FALSE)
   if (!is.logical(overwrite) || length(overwrite) != 1L || is.na(overwrite)) stop("overwrite must be TRUE or FALSE.", call. = FALSE)
   if (dir.exists(file) || (file.exists(file) && !overwrite)) stop("Archive already exists; use overwrite = TRUE for a file.", call. = FALSE)
   if (!is.null(x)) {
-    if (!is.null(fit$recipe)) stop("x is only accepted for older fits without a recipe.", call. = FALSE)
+    if (!is.null(fit[["recipe"]])) stop("x is only accepted for older fits without a recipe.", call. = FALSE)
     model <- tolower(fit$model_type)
     if (!model %in% c("acl", "alscl")) stop("An explicit ACL or ALSCL model_type is required.", call. = FALSE)
-    args <- .acl_resolved_args(x, model)
+    args <- .acl_resolved_args(x, model, caller = "save_assessment")
     unknown <- .acl_validate_survey_fit(fit, .acl_survey_data(args$data.CatL))
     filled <- .acl_legacy_metadata(fit, args)
     fit <- .acl_attach_recipe(filled$fit, model, args)

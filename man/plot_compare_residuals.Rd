@@ -48,9 +48,12 @@ compare_line_size setting.}
 NULL inherits the comparison point-size override, if set, or the global
 point_size setting.}
 
-\item{legend_pos}{Character or NULL. Legend position; NULL uses the global
-compare_legend_pos setting (default "bottom").
-Letter case does not matter.}
+\item{legend_pos}{Character or NULL. Position of the legend that the four
+panels share: "bottom", "top", "left", "right" or "none", in any letter
+case. "inside", which compare_legend_pos of acl_theme_set() also takes,
+places the legend below the panels, as "bottom" does, because a legend
+that several panels share cannot be placed inside one of them. NULL
+takes compare_legend_pos of acl_theme_set() (default "bottom").}
 
 \item{bins}{Integer. Histogram bins. Default 35.}
 

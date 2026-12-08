@@ -102,7 +102,7 @@ alscl_speed_info <- function() {
     item = c("sd_cores setting", "cores for standard errors", "standard errors computed by",
              "refinement Hessian", "reason", "framework", "cross-version numerical identity", "TMB version"),
     value = c(format(setting), cores, method, refinement, .acl_sd_reason(cores, backend), framework,
-              "not guaranteed across package versions (the optimizer finishing step can change estimates at numerical precision)",
+              "not guaranteed across package versions (the optimizer refinement can change estimates at numerical precision)",
               paste0(utils::packageVersion("TMB"),
                      if (.acl_tmb_supported()) " (checked)" else " (not checked: sequential standard errors)")))
   class(info) <- c("alscl_speed_info", class(info))
@@ -302,13 +302,24 @@ print.alscl_speed_info <- function(x, ...) {
 # or a worker killed by the system becomes an error of class
 # "acl_parallel_error" instead of a silently missing element.
 .acl_mclapply <- function(X, FUN, ncores, ...) {
-  out <- tryCatch(parallel::mclapply(X, FUN, ..., mc.cores = ncores, mc.preschedule = TRUE),
-                  error = function(e) stop(.acl_parallel_error(conditionMessage(e))))
+  out <- tryCatch(withCallingHandlers(
+    parallel::mclapply(X, FUN, ..., mc.cores = ncores, mc.preschedule = TRUE),
+    warning = function(w) {
+      # With prescheduled jobs and no affinity list, mclapply's own warnings
+      # summarize missing or failed results. Report the worker's reason below.
+      if (identical(conditionCall(w)[[1L]], quote(parallel::mclapply)))
+        invokeRestart("muffleWarning")
+    }), error = function(e) stop(.acl_parallel_error(conditionMessage(e))))
   bad <- vapply(out, function(z) is.null(z) || inherits(z, "try-error"), logical(1))
   if (any(bad)) {
     z <- out[bad][[1]]
-    stop(.acl_parallel_error(if (inherits(z, "try-error")) conditionMessage(attr(z, "condition"))
-                             else "a worker returned no result"))
+    reason <- "a worker returned no result"
+    if (inherits(z, "try-error")) {
+      # A fatal error in the fork wrapper has text but no condition attribute.
+      err <- attr(z, "condition", exact = TRUE)
+      reason <- if (inherits(err, "condition")) conditionMessage(err) else as.character(z)
+    }
+    stop(.acl_parallel_error(reason))
   }
   out
 }
@@ -480,7 +491,7 @@ print.alscl_speed_info <- function(x, ...) {
       loaded <- as.character(utils::packageVersion(package))
       if (!identical(loaded, versions[[package]]))
         stop("a socket worker loaded ", package, " ", loaded, " but the main process uses ",
-             versions[[package]])
+             versions[[package]], call. = FALSE)
     }
     if (!dll %in% names(getLoadedDLLs())) dyn.load(path)
     obj <- TMB::MakeADFun(data, parameters, random = random, DLL = dll, silent = TRUE)
@@ -509,7 +520,7 @@ print.alscl_speed_info <- function(x, ...) {
                                   s$r, s$par, s$Vtheta, s$hessian.random, one)
     # The workers' ADREPORT values must be those of this session.
     if (!all(vapply(phis, identical, logical(1), s$phi)))
-      stop("socket workers computed different ADREPORT values")
+      stop("the socket workers' reported values differ from those in the main process", call. = FALSE)
     chunks <- split(rest, cut(seq_along(rest), workers, labels = FALSE))
     out[rest] <- unlist(parallel::clusterApply(cl, chunks, task), recursive = FALSE)
   }, error = function(e) stop(.acl_parallel_error(conditionMessage(e))))
@@ -642,7 +653,7 @@ print.alscl_speed_info <- function(x, ...) {
                 else if (blocked) .acl_delta_blocked(obj, par, ans$cov.fixed, fork_cores)
                 else .acl_delta_sd(obj, par, ans$cov.fixed, ncores, backend)
     if (!same || !identical(unname(delta_sd$value), unname(ans$value)))
-      stop(.acl_parallel_error("state differs from sdreport()"))
+      stop(.acl_parallel_error("the parameter or reported values differ from those in TMB::sdreport()"))
     ans$sd <- delta_sd$sd
     if (blocked) {
       blocked_used <<- "blocked"

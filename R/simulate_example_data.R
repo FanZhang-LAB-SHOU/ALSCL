@@ -49,7 +49,7 @@
 #' @param output_dir Character. Directory of the CSV files, created when it
 #'   does not exist. Default ".", the working directory.
 #'
-#' @return A list with components:
+#' @return A list, returned invisibly, with components:
 #'   \describe{
 #'     \item{data.CatL}{The survey index table, a data frame with the
 #'       length-bin labels followed by annual time columns.}
@@ -63,8 +63,9 @@
 #'   positive, t0 must be below recruitment age 1, and variation parameters and
 #'   the weight coefficient must be nonnegative. Invalid inputs and nonfinite
 #'   simulated values are rejected before any CSV files are created or replaced.
-#'   The age-length key uses the same open-tail probabilities as ACL, but the
-#'   recruitment process differs from that of the fitted models.
+#'   The age-length probability matrix of the simulation uses the same
+#'   open-tail probabilities as ACL, but the recruitment process differs from
+#'   that of the fitted models.
 #'   The simulated population differs from the default fitting assumptions in
 #'   three ways: t0 is -0.1 (the ACL default map fixes t0 at 1/60), the initial
 #'   numbers at age have no deviations, and fishing mortality follows a smooth
@@ -138,9 +139,10 @@ simulate_example_data <- function(years      = 2000:2025,
                                   save_csv   = FALSE,
                                   output_dir = ".") {
 
-  if (!is.numeric(years) || length(years) < 2L || any(!is.finite(years)) ||
+  if (!is.numeric(years) || !is.null(dim(years)) || length(years) < 2L || any(!is.finite(years)) ||
       any(abs(diff(years) - 1) > 1e-8))
-    stop("Provide at least two consecutive annual observation years; use sim_data() for subannual simulations.")
+    stop("years must be two or more consecutive years in increasing order, such as 2000:2025. For time ",
+         "steps shorter than a year, use sim_data().", call. = FALSE)
   nage <- .acl_positive_integer(nage, "nage", 2L)
   .acl_scalar(cv_catch, "cv_catch", 0)
   .acl_scalar(mean_F, "mean_F", 0)
@@ -166,12 +168,12 @@ simulate_example_data <- function(years      = 2000:2025,
                    is.na(output_dir) || !nzchar(output_dir)))
     stop("output_dir must be one nonempty path.", call. = FALSE)
   if (!is.null(seed)) seed <- .acl_positive_integer(seed, "seed", 0L)
-  if (t0 >= 1) stop("t0 must be below the recruitment age of 1.")
+  if (t0 >= 1) stop("t0 must be below the recruitment age of 1.", call. = FALSE)
   nY  <- length(years)
   bin_breaks <- sort(unique(bin_breaks))
   nL  <- length(bin_breaks) - 1
 
-  if (nL < 2) stop("Need at least 3 bin_breaks to define 2+ bins.")
+  if (nL < 2) stop("bin_breaks must contain at least three distinct finite boundaries.", call. = FALSE)
 
   ages <- 1:nage
 

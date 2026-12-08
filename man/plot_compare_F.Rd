@@ -26,9 +26,12 @@ takes them from the model types.}
 the global low_col and high_col settings (white to dark blue under the
 default style). A palette name ("default", "npg", "aaas", "nejm",
 "lancet" or "jama") gives a gradient to the primary color of that
-palette, and any other name is taken as a viridis option, such as
-"magma".
-Letter case does not matter.}
+palette; a viridis option ("magma", "inferno", "plasma", "viridis",
+"cividis", "rocket", "mako" or "turbo", or a letter from "A" to "H", in
+this order) gives that viridis scale. A unique abbreviation is
+accepted, such as "lan" for "lancet"; a single letter from "A" to "H" is
+a viridis option, so "d" is "D", not "default". Any other value is an
+error. Letter case does not matter.}
 
 \item{title}{Character, FALSE or NULL. NULL (default) draws the default
 title, FALSE (or NA or "") draws no title, and a character string is

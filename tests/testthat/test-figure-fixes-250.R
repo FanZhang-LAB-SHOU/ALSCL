@@ -38,12 +38,16 @@ test_that("error bars on bars have a white underlay and caps a third of the bar 
       expect_false(identical(over$colour, "white"))
       expect_gt(under$linewidth, over$linewidth)
       built <- fix_build(p)
-      col <- built$data[[layer_index(p, "GeomCol")]]
+      # The catch of the last time step is a predicted bar of its own (2.5.4).
+      col <- do.call(rbind, lapply(layer_index(p, "GeomCol"), function(i) built$data[[i]][c("x", "xmin", "xmax")]))
+      col <- col[order(col$x), , drop = FALSE]
       cap <- built$data[[bars[2L]]]
+      cap <- cap[order(cap$x), , drop = FALSE]
       ratio <- (cap$xmax - cap$xmin) / (col$xmax - col$xmin)
       expect_equal(ratio, rep(1 / 3, length(years)), tolerance = 1e-8, info = paste(years, collapse = " "))
       # The cap of the underlay is not wider than the dark cap.
       white <- built$data[[bars[1L]]]
+      white <- white[order(white$x), , drop = FALSE]
       expect_equal(white$xmax - white$xmin, cap$xmax - cap$xmin)
     }
   }

@@ -56,10 +56,10 @@ test_that("F and comparison intervals reject missing, recycled and invalid error
     }
     m <- original; m$est_std <- m$est_std[-rows[seq.int(1L, length(rows), by = 2L)], , drop = FALSE]
     expect_error(plot_fishing_mortality(m, type = case$type, se = TRUE),
-                 "unavailable or incomplete|one FL estimate")
+                 "unavailable or incomplete")
     m <- original; m$est_std <- NULL
     expect_error(plot_fishing_mortality(m, type = case$type, se = TRUE),
-                 "unavailable or incomplete|one FL estimate")
+                 "unavailable or incomplete")
     m <- original; m$est_std[rows[1L], "Estimate"] <- Inf
     expect_error(plot_fishing_mortality(m, type = case$type, se = TRUE), "finite")
   }
@@ -203,8 +203,10 @@ test_that("default time-series comparison works for both real models with uncert
       out <- plot_compare_ts(models[[1L]], models[[2L]], se = se, return_data = TRUE)
       expect_identical(levels(out$data$Quantity), labels)
       expect_equal(nrow(out$data), 5L * (length(models[[1L]]$year) + length(models[[2L]]$year)))
-      expect_length(out$plot$layers, if (se) 2L else 1L)
-      if (se) expect_equal(nrow(out$plot$layers[[2L]]$data), nrow(out$data))
+      # Predicted catch adds a dotted line and open points (2.5.4).
+      expect_length(out$plot$layers, if (se) 4L else 3L)
+      ribbon <- which(vapply(out$plot$layers, function(l) inherits(l$geom, "GeomRibbon"), logical(1)))
+      if (se) expect_equal(nrow(out$plot$layers[[ribbon]]$data), nrow(out$data))
       expect_s3_class(ggplot2::ggplot_build(out$plot), "ggplot_built")
     }
   }

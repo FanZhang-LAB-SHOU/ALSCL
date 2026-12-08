@@ -5,10 +5,8 @@ library(ALSCL)
 # 默认输出在已被 Git 忽略的 output/ 下 / The default output folder is under the ignored output/.
 run_simulation_examples <- function(out=file.path("output","simulation_examples"),fit_batch=FALSE) {
   # 写入 docs/ 的已提交数据必须来自当前检出的代码 / Committed data under docs/ must come from this checkout.
-  if (grepl("^(\\./)?docs(/|$)", out)) {
-    source("scripts/checkout_guard.R", local = TRUE)
-    require_checkout_alscl()
-  }
+  source("scripts/checkout_guard.R", local = TRUE)
+  if (writes_to_docs(out)) require_checkout_alscl()
   dir.create(out,recursive=TRUE,showWarnings=FALSE)
   # 表中数字写成小数，不用科学记数法 / The tables give numbers in decimals, not in scientific notation.
   old <- options(scipen=100); on.exit(options(old),add=TRUE)

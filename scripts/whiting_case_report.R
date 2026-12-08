@@ -13,7 +13,8 @@ source("scripts/plot_helpers.R")
 
 report_whiting_case <- function(dir = whiting_case_dir(), out = "docs") {
   # Committed figures and tables must come from the code of this checkout.
-  if (grepl("^(\\./)?docs(/|$)", out)) require_checkout_alscl()
+  source("scripts/checkout_guard.R", local = TRUE)
+  if (writes_to_docs(out)) require_checkout_alscl()
   inputs <- whiting_case_inputs()
   x <- inputs$x
   years <- x$provenance$years
@@ -178,7 +179,7 @@ report_whiting_case <- function(dir = whiting_case_dir(), out = "docs") {
          subtitle = "Points show the mean and one standard deviation of the age readings, lines the fitted models") + plain)
 
   # ---- index at age and apparent total mortality -------------------------------
-  # The index at age that a fit implies: numbers by length and age times survey
+  # The index at age that a fit implies: numbers at length and age times survey
   # catchability at length, summed over length.
   q_logistic <- survey_catchability(mid, "logistic", L50 = x$fit_args$sel_L50, L95 = x$fit_args$sel_L95)
   q_used <- list(alscl = q_logistic, alscl_M = q_logistic, alscl_q = inputs$q_dome)
@@ -288,7 +289,9 @@ report_whiting_case <- function(dir = whiting_case_dir(), out = "docs") {
     labs(x = "Year", y = NULL, colour = NULL) + plain, years))
 
   # ---- sensitivity fits -----------------------------------------------------------
-  M_mean <- rowMeans(inputs$M_ices)
+  # Mean over the years of the ICES table (1983-2022), as in the text; the
+  # fit repeats the values of 2022 in 2023-2026.
+  M_mean <- rowMeans(inputs$M_ices[, as.character(1983:2022)])
   in_cols <- stats::setNames(acl_theme("compare_colors"), c("Main fit", "Sensitivity fit"))
   q_curves <- rbind(data.frame(Length = mid, Value = q_logistic, Input = "Main fit"),
                     data.frame(Length = mid, Value = inputs$q_dome, Input = "Sensitivity fit"))

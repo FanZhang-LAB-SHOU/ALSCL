@@ -9,5 +9,5 @@
 "BIC","-639.62","-26.53"
 "Delta AIC","0 (ref)","613.09"
 "Delta BIC","0 (ref)","613.09"
-"Max |Gradient|","4.358e-10","4.592e-11"
-"Run Time Ratio","1.0 (ref)","5.7577"
+"Max |Gradient|","4.358 x 10^-10","4.592 x 10^-11"
+"Run Time Ratio","1.0 (ref)","12.8963"

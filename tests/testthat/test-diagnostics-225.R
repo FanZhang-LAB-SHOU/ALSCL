@@ -11,7 +11,12 @@ diagnostic_fixture_225 <- function() {
     bound_hit = FALSE, gradient = 1e-8,
     diagnostics = list(numerical_ok = TRUE, natural_boundary = FALSE,
       covariance_condition = 1, high_correlations = data.frame(), issues = character()),
-    refinement = list(status = "not needed"))
+    refinement = list(status = "not needed"),
+    # compare_models() reads M, survey catchability and the maps from the
+    # recipe; fits without one get no preference (2.5.4).
+    age = 1:3, len_mid = c(10, 20),
+    recipe = list(schema_version = 1L, model = "acl",
+                  args = list(M = 0.2, sel_L50 = 12, sel_L95 = 18, map = NULL, parameters = NULL)))
   list(data = data, fit = fit)
 }
 
@@ -62,8 +67,8 @@ test_that("shared diagnostic arithmetic preserves metrics and excludes masked ce
             MAPE = "MAPE", SMAPE = "SMAPE")
   for (key in names(keys)) {
     expected <- measured$Value[measured$Metric == keys[[key]]]
-    expect_equal(compared$fit_metrics$A[compared$fit_metrics$Metric == key],
-                 round(expected, 4))
+    # Full precision since 2.5.4; only the printed table is rounded.
+    expect_identical(compared$fit_metrics$A[compared$fit_metrics$Metric == key], expected)
   }
 })
 
@@ -92,8 +97,7 @@ test_that("finite log residuals survive response-scale underflow", {
   f$fit$report$Elog_index[,] <- -1000 + seq_len(6)
   capture.output(compared <- compare_models(f$fit, f$fit, f$data, "A", "B"))
   expected <- stats::sd(log(f$fit$observations) - f$fit$report$Elog_index)
-  expect_equal(compared$fit_metrics$A[compared$fit_metrics$Metric == "SD_log_resid"],
-               round(expected, 4))
+  expect_equal(compared$fit_metrics$A[compared$fit_metrics$Metric == "SD_log_resid"], expected)
   expect_true(all(is.finite(compared$fit_metrics$A)))
 })
 

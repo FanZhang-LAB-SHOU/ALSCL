@@ -2,7 +2,12 @@
 # Rscript -e 'pkgload::load_all(); source("scripts/assessment_workflow.R"); run_assessment_guide()'
 # An explicitly supplied fits list may reuse fresh fits made with this source.
 # ncores is the number of worker processes of the scenarios and the profile.
+# When out is under docs/, scripts/checkout_guard.R stops the run unless the
+# loaded ALSCL has the code of this checkout.
 run_assessment_guide <- function(out = "docs", fits = NULL, ncores = 2) {
+  # Committed figures and tables must come from the code of this checkout.
+  source("scripts/checkout_guard.R", local = TRUE)
+  if (writes_to_docs(out)) require_checkout_alscl()
   source("scripts/plot_helpers.R", local = TRUE)
   x <- ALSCL::YTF_example
   if (is.null(fits)) fits <- list(acl = ALSCL::run_acl(x, silent = TRUE),

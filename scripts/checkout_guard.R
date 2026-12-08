@@ -8,6 +8,7 @@
 #   source("scripts/checkout_guard.R")
 #   use_checkout_alscl()       # attach the checkout (pkgload), or check the installation
 #   require_checkout_alscl()   # check the namespace that is already loaded
+#   writes_to_docs(out)        # TRUE when the output folder out lies in docs/
 #
 # Run from the repository root.
 
@@ -73,7 +74,8 @@ alscl_checkout_differences <- function(root = ".") {
 # Stop unless the loaded ALSCL namespace has the code of this checkout.
 require_checkout_alscl <- function(root = ".") {
   if (!"ALSCL" %in% loadedNamespaces())
-    stop("ALSCL is not loaded; call use_checkout_alscl() first.", call. = FALSE)
+    stop("ALSCL is not loaded. Load this checkout with pkgload::load_all(), or source ",
+         "scripts/checkout_guard.R and call use_checkout_alscl().", call. = FALSE)
   differences <- alscl_checkout_differences(root)
   if (length(differences))
     stop("The loaded ALSCL package (", getNamespaceInfo("ALSCL", "path"),
@@ -81,6 +83,20 @@ require_checkout_alscl <- function(root = ".") {
          "\nInstall the checkout (R CMD INSTALL .) or load it with pkgload::load_all() ",
          "before regenerating committed figures or tables.", call. = FALSE)
   invisible(TRUE)
+}
+
+# TRUE when the output folder `out` is the docs folder of the checkout at
+# `root` or lies in it, whether `out` is given as a relative path ("docs",
+# "./docs/figures") or an absolute one, and whether it exists yet: a new
+# folder is placed by the nearest folder above it that exists.
+writes_to_docs <- function(out, root = ".") {
+  if (grepl("^(\\./)?docs(/|$)", out)) return(TRUE)
+  docs <- normalizePath(file.path(root, "docs"), winslash = "/", mustWork = FALSE)
+  p <- path.expand(out)
+  # The nearest folder that exists.
+  while (!file.exists(p) && !identical(dirname(p), p)) p <- dirname(p)
+  p <- normalizePath(p, winslash = "/", mustWork = FALSE)
+  identical(p, docs) || startsWith(p, paste0(docs, "/"))
 }
 
 # Attach ALSCL with the code of this checkout. When no ALSCL namespace is loaded

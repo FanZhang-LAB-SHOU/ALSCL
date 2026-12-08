@@ -1,8 +1,8 @@
-> Age-structured and age- and length-structured statistical catch-at-length models for fisheries stock assessment
+> Age-structured and age- and length-structured statistical catch-at-length models for stock assessment from survey length data
 
 **ALSCL** is an R package for fitting population models to fishery-independent survey length data using [Template Model Builder (TMB)](https://github.com/kaskr/adcomp). It provides the age-structured catch-at-length model (**ACL**) and the age- and length-structured statistical catch-at-length model (**ALSCL**), together with simulation, diagnostics, model comparison and plotting tools.
 
-The model framework is based on [Zhang & Cadigan (2022)](https://doi.org/10.1111/faf.12673). Choose a starting point below; the Contents lists all basic guides, and Articles contains worked cases.
+The model framework is based on [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673). Choose a starting point below; the Contents lists all basic guides, and Articles contains worked cases.
 
 <div class="reading-paths">
 <p>Where would you like to start?</p>
@@ -35,18 +35,18 @@ library(ALSCL)
 
 Fitting compiles the bundled TMB models, so an R-compatible C++ toolchain is required. See [installation and compilation](articles/getting-started.html) for platform-specific guidance.
 
-The website describes ALSCL 2.5.3; see [News](news/index.html) for the changes in each release.
+The website describes ALSCL 2.5.4; see [News](news/index.html) for the changes in each release.
 
 <h2 id="models">Two model structures</h2>
 
 | | ACL | ALSCL |
 |---|---|---|
-| Population state | Numbers by age and time | Numbers by length, age and time |
-| Length and growth representation | Age-length probability matrix | Age-length probability matrix for recruitment and initialization; growth transition matrix for survivors |
-| Fishing mortality | Estimated by age | Estimated by length; age-specific F is derived |
+| Population state | Numbers at age in each time step | Numbers at length and age in each time step |
+| Length and growth | Age-length probability matrix | Probability matrix for recruits and initial numbers; growth transition matrix for survivors |
+| Fishing mortality | Estimated by age | Estimated by length; F at age is derived |
 | Fitting function | `run_acl()` | `run_alscl()` |
 
-Both models use three aligned input tables: survey numbers-at-length, mean individual weight-at-length, and maturity-at-length. Natural mortality and survey catchability settings are supplied. Their assumptions affect the scale and interpretation of the estimates; see [Model principles](articles/model-theory.html).
+Both models read the same three tables: the survey index table (survey numbers at length), the weight table (mean weight at length) and the maturity table (proportion mature at length). Each table has one row per length bin and one column per time step (years, or shorter steps such as quarters or months). Natural mortality and survey catchability are supplied as fixed inputs. These assumptions affect the scale and interpretation of the estimates; see [Model principles](articles/model-theory.html).
 
 <h2 id="basic-use">Basic use</h2>
 
@@ -56,7 +56,7 @@ The bundled `YTF_example` contains survey data simulated using the biological pa
 data("YTF_example")
 x <- YTF_example
 a <- run_acl(x, silent = TRUE)    # age-structured model; the first call compiles it
-b <- run_alscl(x, silent = TRUE)  # age- and length-structured model; about two minutes
+b <- run_alscl(x, silent = TRUE)  # age- and length-structured model; 1 to 2 minutes
 diagnose_model(x$data.CatL, a)    # check first; expect Numerical checks: TRUE
 diagnose_model(x$data.CatL, b)
 plot_compare_ts(a, b, se = TRUE)
@@ -77,7 +77,7 @@ comparison <- compare_models(a, b, x$data.CatL)
 comparison$summary
 ```
 
-Read the numerical checks first (convergence code, gradient, Hessian, bounds, parameters at their limit), then the residual patterns, then the sensitivity to the fixed inputs such as natural mortality and survey catchability. [Judge whether a fit can be used](articles/diagnostics.html) walks through these checks and [Model comparisons](articles/model-comparison.html) shows the comparison figures.
+Read the convergence code and the numerical checks first (gradient, Hessian, bounds, parameters at their limit), then the residual patterns, then the sensitivity to the fixed inputs such as natural mortality and survey catchability. [Judge whether a fit can be used](articles/diagnostics.html) walks through these checks and [Model comparisons](articles/model-comparison.html) shows the comparison figures.
 
 <h2 id="learn-more">Basic functions</h2>
 
@@ -89,12 +89,14 @@ Use the [GitHub issue tracker](https://github.com/FanZhang-LAB-SHOU/ALSCL/issues
 
 <h2 id="citation">Citation</h2>
 
-Zhang, F. & Cadigan, N. G. (2022). An age- and length-structured statistical catch-at-length model for hard-to-age fisheries stocks. *Fish and Fisheries*, **23**(5), 1121-1135. [doi:10.1111/faf.12673](https://doi.org/10.1111/faf.12673).
+Cite the model paper and the package. `citation("ALSCL")` prints both references. When reporting analyses, also record the ALSCL version, code revision, data source and fitted assumptions.
+
+Zhang, F. and Cadigan, N. G. (2022). An age- and length-structured statistical catch-at-length model for hard-to-age fisheries stocks. *Fish and Fisheries*, 23(5), 1121-1135. [doi:10.1111/faf.12673](https://doi.org/10.1111/faf.12673)
+
+Lin, H., Zhang, F. and Dong, S. (2026). *ALSCL: Age- and Length-Structured Statistical Catch-at-Length Models*. R package version {{VERSION}}. [https://github.com/FanZhang-LAB-SHOU/ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL)
 
 <h3 id="krill-paper">Related application: Antarctic krill</h3>
 
-Dong, S., Zhang, F. & Zhu, G. (2025). Length-dependent growth and mortality within each cohort cannot be ignored in stock assessment: a case study of Antarctic krill *Euphausia superba*. *Marine Ecology Progress Series*, **769**, 1-22. [doi:10.3354/meps14923](https://doi.org/10.3354/meps14923).
+Dong, S., Zhang, F. and Zhu, G. (2025). Length-dependent growth and mortality within each cohort cannot be ignored in stock assessment: a case study of Antarctic krill *Euphausia superba*. *Marine Ecology Progress Series*, 769, 1-22. [doi:10.3354/meps14923](https://doi.org/10.3354/meps14923)
 
 This study applies ACL and ALSCL to Antarctic krill to examine how length-dependent growth and mortality within cohorts affect assessment results.
-
-`citation("ALSCL")` prints the model paper and the reference of the package. When reporting analyses, also record the ALSCL version, code revision, data source and fitted assumptions.

@@ -49,9 +49,11 @@
 #'   \code{"PRGn"}, \code{"RdBu"}, \code{"BrBG"}, \code{"rainbow"},
 #'   \code{"terrain"}, \code{"heat"}, \code{"topo"}. All names are matched
 #'   without regard to case, so \code{"Default"} and \code{"rdbu"} work too.
-#'   A character vector of colors, for example
+#'   A character vector of two or more colors, for example
 #'   \code{c("#0D1B2A", "#2E86AB", "#72EFDD")}, is interpolated to the
-#'   number of years.
+#'   number of years. Names are not abbreviated: any other single value,
+#'   such as \code{"lan"} or one color, gives a message and the viridis
+#'   palette.
 #'
 #' @param title Character, FALSE or NULL. NULL (default) draws the default
 #'   title, FALSE (or NA or "") draws no title, and a character string is
@@ -74,8 +76,9 @@
 #' @param legend_text_size Numeric or NULL. Legend text size in pt; NULL uses
 #'   the global setting (default 10).
 #' @param x_breaks Numeric vector or NULL. Custom breaks of the length axis, for example \code{seq(10, 50, by = 10)}.
-#'   NULL inherits the global x_breaks setting when at least one of its values
-#'   lies on this axis; otherwise the breaks are chosen automatically.
+#'   NULL inherits the global x_breaks setting when its values on this length
+#'   axis span at least half of it (see [acl_theme_set()]); otherwise the
+#'   breaks are chosen automatically.
 #' @param base_theme Character or NULL. Base ggplot2 theme name, for example
 #'   "theme_bw"; NULL uses the global setting. Letter case does not matter.
 #' @param title_hjust Numeric or NULL. Horizontal alignment of the title, 0
@@ -125,7 +128,7 @@ plot_ridges <- function(model_result, ridges_alpha = 0.8,
     stop("Predicted log abundance must contain finite values.", call. = FALSE)
   if (length(len_mid) != nrow(Elog_index) || length(year) != ncol(Elog_index))
     stop("Length and time metadata must match the abundance matrix dimensions.", call. = FALSE)
-  # 两侧按输入时间顺序使用同一渐变 / Share ordered time colors across panels.
+  # Share ordered time colors across panels.
   # Axis labels: whole years, or quarters for quarterly fits.
   year_levels <- .acl_time_labels(year, step = model_result[["growth_step"]], prefix = FALSE)
   if (anyDuplicated(year_levels)) year_levels <- as.character(year)
@@ -203,7 +206,7 @@ plot_ridges <- function(model_result, ridges_alpha = 0.8,
     ggplot2::coord_cartesian(ylim = y_limits) +
     fill_scale +
     ggplot2::labs(x = if (!is.null(xlab)) xlab else .acl_lab("x", "length"), y = if (!is.null(ylab)) ylab else .acl_lab("y", "year"), title = .acl_wrap_text(.acl_title_text(.acl_title("CatL_obs_length")), 34)) +
-    .acl_scale_x(x_breaks, n_breaks = 8, values = len_mid) +
+    .acl_scale_x(x_breaks, n_breaks = 8, values = len_mid, axis = "length") +
     .acl_base_theme(font_family, title_size, axis_title_size, axis_text_size, strip_text_size, legend_text_size, base_theme = base_theme, title_hjust = title_hjust) +
     .acl_panel_title_theme(title_size)
 
@@ -214,7 +217,7 @@ plot_ridges <- function(model_result, ridges_alpha = 0.8,
     ggplot2::coord_cartesian(ylim = y_limits) +
     fill_scale +
     ggplot2::labs(x = if (!is.null(xlab)) xlab else .acl_lab("x", "length"), y = if (!is.null(ylab)) ylab else .acl_lab("y", "year"), title = .acl_wrap_text(.acl_title_text(.acl_title("CatL_est_length")), 34)) +
-    .acl_scale_x(x_breaks, n_breaks = 8, values = len_mid) +
+    .acl_scale_x(x_breaks, n_breaks = 8, values = len_mid, axis = "length") +
     .acl_base_theme(font_family, title_size, axis_title_size, axis_text_size, strip_text_size, legend_text_size, base_theme = base_theme, title_hjust = title_hjust) +
     .acl_panel_title_theme(title_size)
 

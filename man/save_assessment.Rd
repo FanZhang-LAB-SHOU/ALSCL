@@ -7,7 +7,10 @@
 save_assessment(fit, file, x = NULL, overwrite = FALSE)
 }
 \arguments{
-\item{fit}{A fitted result, including a saved fit read with \code{\link[=read_assessment]{read_assessment()}}.}
+\item{fit}{A fitted result, including a saved fit read with \code{\link[=read_assessment]{read_assessment()}}.
+The results of \code{\link[=retro_model]{retro_model()}}, \code{\link[=hindcast_model]{hindcast_model()}}, \code{\link[=compare_models]{compare_models()}},
+\code{\link[=sim_model]{sim_model()}} and other functions that hold several fits, or none, are
+not one fit and stop with a message; save them with \code{saveRDS()}.}
 
 \item{file}{Destination RDS file. Its parent directory must exist.}
 

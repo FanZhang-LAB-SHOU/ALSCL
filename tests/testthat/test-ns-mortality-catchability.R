@@ -55,10 +55,10 @@ test_that("a single M prepares the same input as before", {
     setup <- ALSCL:::.acl_model_setup(model, default)
     expect_false(any(c("M_AY", "M_LAY", "q_age") %in% names(setup$data)))
   }
-  expect_error(ns_prepare(M = -1), "M must be finite and >= 0")
-  expect_error(ns_prepare(M = NA_real_), "M must be finite and >= 0")
-  expect_error(ns_prepare(M = "a"), "M must be finite and >= 0")
-  expect_error(ns_prepare(M = NULL), "M must be finite and >= 0")
+  expect_error(ns_prepare(M = -1), "M must be one finite number at least 0.", fixed = TRUE)
+  expect_error(ns_prepare(M = NA_real_), "M must be one finite number at least 0.", fixed = TRUE)
+  expect_error(ns_prepare(M = "a"), "M must be one finite number at least 0.", fixed = TRUE)
+  expect_error(ns_prepare(M = NULL), "M must be one finite number at least 0.", fixed = TRUE)
 })
 
 test_that("M by age and time step and M by length are told apart by their dimensions", {

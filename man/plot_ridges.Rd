@@ -51,9 +51,11 @@ other global palette, including that of the "classic" style. The names "npg", "a
 \code{"PRGn"}, \code{"RdBu"}, \code{"BrBG"}, \code{"rainbow"},
 \code{"terrain"}, \code{"heat"}, \code{"topo"}. All names are matched
 without regard to case, so \code{"Default"} and \code{"rdbu"} work too.
-A character vector of colors, for example
+A character vector of two or more colors, for example
 \code{c("#0D1B2A", "#2E86AB", "#72EFDD")}, is interpolated to the
-number of years.}
+number of years. Names are not abbreviated: any other single value,
+such as \code{"lan"} or one color, gives a message and the viridis
+palette.}
 
 \item{title}{Character, FALSE or NULL. NULL (default) draws the default
 title, FALSE (or NA or "") draws no title, and a character string is
@@ -85,8 +87,9 @@ the global setting (default 10).}
 the global setting (default 10).}
 
 \item{x_breaks}{Numeric vector or NULL. Custom breaks of the length axis, for example \code{seq(10, 50, by = 10)}.
-NULL inherits the global x_breaks setting when at least one of its values
-lies on this axis; otherwise the breaks are chosen automatically.}
+NULL inherits the global x_breaks setting when its values on this length
+axis span at least half of it (see \code{\link[=acl_theme_set]{acl_theme_set()}}); otherwise the
+breaks are chosen automatically.}
 
 \item{base_theme}{Character or NULL. Base ggplot2 theme name, for example
 "theme_bw"; NULL uses the global setting. Letter case does not matter.}

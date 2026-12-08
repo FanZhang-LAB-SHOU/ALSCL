@@ -14,46 +14,100 @@
 
 ALSCL is an R package for stock assessment from fishery-independent survey data at length. It fits two population models written in [TMB](https://github.com/kaskr/adcomp): the age-structured catch-at-length model **ACL** and the age- and length-structured statistical catch-at-length model **ALSCL** of [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673). Neither model needs age data, so both suit stocks whose ages are unavailable or unreliable, such as Antarctic krill.
 
-Around the two models the package provides data preparation and checks, multistart fitting on parallel workers, diagnostics, model comparison, retrospective analysis, sensitivity scenarios, likelihood profiles, projections, fitted-model simulation, hindcast validation, portable assessment archives and 27 plotting functions.
-
-**Latest release: 2.5.3** · [What changed](NEWS.md) · [Website](https://fanzhang-lab-shou.github.io/ALSCL/) · [Wiki](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [Function reference](docs/FUNCTION_REFERENCE.md) · [Plot gallery](docs/PLOT_GALLERY.md)
+**Latest release: 2.5.4** · [What changed](NEWS.md) · [Website](https://fanzhang-lab-shou.github.io/ALSCL/) · [Wiki](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [Function reference](docs/FUNCTION_REFERENCE.md) · [Plot gallery](docs/PLOT_GALLERY.md)
 
 ## What you can do
 
-- **Prepare and check the data.** Read the three survey tables from Excel or CSV with `read_survey_excel()` or `read_survey_csv()`, combine them with the biological settings into one input bundle with `prepare_alscl_data()`, and confirm with `check_alscl_data()` and `inspect_parameters()` that the bundle can be fitted and which parameters will be estimated. Annual and quarterly time steps are supported.
-- **Fit two model structures to the same tables.** `run_acl()` tracks numbers at age and converts them to numbers at length with an age-length probability matrix. `run_alscl()` tracks numbers by length and age, with length-specific mortality and a growth transition matrix. Both can run independent optimizer starts on parallel workers (`nstarts`, `ncores`) and finish the best start with checked Newton steps (`polish`).
-- **Judge the fit.** `diagnose_model()` reports the convergence code, the gradient, the Hessian and parameters at their bounds. `check_fit()` adds residual heat maps, lag correlations and normal quantile-quantile plots. `compare_models()` compares two fits of the same data by AIC, BIC and fit statistics.
-- **Test the assessment.** Retrospective peels with Mohn's rho (`retro_model()`), sensitivity scenarios (`fit_scenarios()`), likelihood profiles (`profile_model()`), deterministic projections (`project_model()`), simulation from the fitted model (`simulate_fit()`), self-tests that refit the model to data simulated from it (`self_test()`) and hindcast validation on withheld time steps (`hindcast_model()`).
-- **Keep and share the results.** `save_assessment()` stores a fit with its complete recipe, `read_assessment()` and `refit_model()` bring it back and refit it, and `extract_estimates()` returns the estimates with their standard errors.
-- **Plot everything with one argument set.** The 27 plotting functions share their argument names and one theme, `acl_theme_set()`. The default style gives each quantity its own color and draws total recruitment and total catch as bars. `acl_theme_set(style = "classic")` brings back the colors and line forms of version 2.4.5, and six color palettes are available. `theme_acl()` and `acl_palette()` give your own ggplots the same look, and `acl_save_plot()` saves a figure at a size computed from its layout. The [gallery](docs/PLOT_GALLERY.md) shows all 48 figures with their code.
+- Read the survey tables with `read_survey_excel()` or `read_survey_csv()`, build the input bundle with `prepare_alscl_data()`, check it with `check_alscl_data()` and list the parameters to be estimated with `inspect_parameters()`.
+- Fit ACL with `run_acl()` and ALSCL with `run_alscl()`, from several optimizer starts on parallel workers if you choose (`nstarts`, `ncores`).
+- Judge and compare fits with `diagnose_model()`, `check_fit()` and `compare_models()`.
+- Test the assessment with retrospective analysis and Mohn's rho (`retro_model()`), sensitivity scenarios (`fit_scenarios()`), likelihood profiles (`profile_model()`), projections (`project_model()`), fitted-model simulation (`simulate_fit()`), self-tests (`self_test()`) and hindcast validation (`hindcast_model()`).
+- Save a fit with its settings and refit it later (`save_assessment()`, `read_assessment()`, `refit_model()`), and extract the estimates with their standard errors (`extract_estimates()`).
+- Draw the results with 27 plotting functions that share their argument names and one theme (`acl_theme_set()`). The [gallery](docs/PLOT_GALLERY.md) shows all 48 figures with their code.
+
+## Two models, one input format
+
+| | ACL | ALSCL |
+|---|---|---|
+| Population state | Numbers at age in each time step | Numbers at length and age in each time step |
+| Length and growth | Age-length probability matrix | Probability matrix for recruits and initial numbers; growth transition matrix for survivors |
+| Fishing mortality | Estimated by age | Estimated by length; F at age is derived |
+| Fitting function | `run_acl()` | `run_alscl()` |
+
+Both models read three tables with the same layout: the survey index table `data.CatL` (survey numbers at length, or an index of them such as numbers per tow), the weight table `data.wgt` (mean weight at length) and the maturity table `data.mat` (proportion mature at length). The rows are length bins, and there is one column per time step (years, or shorter steps such as quarters or months), as in the first rows of the bundled example (`YTF_example$data.CatL[1:3, 1:4]`):
+
+```text
+  LengthBin       2000       2001       2002
+1         6 0.05136105 0.05195001 0.05024584
+2         8 0.62793494 0.54556356 0.71844051
+3        10 4.35942573 3.44653552 4.68790196
+```
+
+`prepare_alscl_data()` adds the settings of the stock and the survey, given as the list `fit_args`, to the three tables and returns the input bundle that both fitting functions read. The settings to supply in `fit_args` are the age of the youngest age class `rec.age`, the number of age classes `nage`, the natural mortality rate `M`, survey catchability at length (`sel_L50` and `sel_L95`, the lengths at 50% and 95% of its maximum, or values by length bin in `survey_q`) and, for time steps other than one year, the step length in years `growth_step`. The [example workbook](docs/data/ALSCL_Data_Entry_Example.xlsx) shows the layout.
+
+The code below reads three CSV files from the folder `my_survey`, builds the input bundle and checks it. The values in `fit_args` are those of `YTF_example`; replace them with the values of your stock.
+
+```r
+tables <- read_survey_csv("my_survey")   # folder with data.CatL.csv, data.wgt.csv and data.mat.csv
+x <- prepare_alscl_data(tables, fit_args = list(rec.age = 1, nage = 15, M = 0.2,
+                                               sel_L50 = 15, sel_L95 = 20))
+check_alscl_data(x)            # checks the bundle for run_acl()
+check_alscl_data(x, "alscl")   # and for run_alscl()
+```
+
+## Assumptions and choice of model
+
+The models use the survey index alone and need neither age readings nor catch data. Natural mortality and survey catchability are fixed inputs. The default logistic catchability curve has a maximum of 1, so abundance, biomass and recruitment are on the scale of the survey index and are absolute only when the index is an absolute abundance estimate. The level of fishing mortality holds only for the supplied natural mortality and survey catchability.
+
+ACL gives all fish of one age the same mortality. ALSCL lets mortality depend on length within an age and moves survivors between length bins with a growth transition matrix. Fit both and compare them with `compare_models()` (see the quick start below). A lower AIC supports a model on these data, but whether its structure suits the stock is a biological decision ([Do ACL and ALSCL give different answers?](https://fanzhang-lab-shou.github.io/ALSCL/articles/case-compare-assessments.html)).
 
 ## Installation
 
 ```r
 install.packages("remotes")
-remotes::install_github("FanZhang-LAB-SHOU/ALSCL")          # development version (main)
-remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.3")   # a specific release
+remotes::install_github("FanZhang-LAB-SHOU/ALSCL")  # latest release (main)
+# or a specific release:
+# remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.4")
 ```
 
-ALSCL needs R 4.1 or later, TMB 1.9.17 or later and a C++ compiler that matches R: Rtools on Windows, the Xcode Command Line Tools on macOS, and a C++ compiler and make on Linux. The first fit of each model in an R session compiles it; `options(ALSCL.tmb.cache = "~/ALSCL-cache")` keeps the compiled code between sessions. [Install ALSCL and run a first fit](https://fanzhang-lab-shou.github.io/ALSCL/articles/getting-started.html) explains each step, including what to answer when R offers to install packages from source on R 4.3 and older.
+ALSCL is installed from GitHub, not from CRAN. It needs R 4.1 or later, TMB 1.9.17 or later and a C++ compiler that matches R: Rtools on Windows, the Xcode Command Line Tools on macOS, and a C++ compiler and make on Linux. With RcppEigen 0.5.0 or later, TMB must be 1.9.25 or later. [Install ALSCL and run a first fit](https://fanzhang-lab-shou.github.io/ALSCL/articles/getting-started.html) explains each step, including what to answer when R offers to install packages from source on R 4.3 and older, and the extra steps on R 4.1 and 4.2. The package check runs on Linux, macOS and Windows with the current R release, on Windows with the previous release, and on Linux with R 4.1, with the current and with the oldest allowed versions of the dependencies.
 
 ## Quick start
 
 ```r
 library(ALSCL)
-data("YTF_example")               # bundled synthetic example: three tables plus settings
-x <- YTF_example
-a <- run_acl(x, silent = TRUE)    # age-structured model; the first call compiles it
-b <- run_alscl(x, silent = TRUE)  # age- and length-structured model; about two minutes
-diagnose_model(x$data.CatL, a)    # should print Numerical checks: TRUE
-head(extract_estimates(a))        # estimates with standard errors
-plot_compare_ts(a, b, se = TRUE)
-save_assessment(a, "ytf_acl.rds")
+data("YTF_example")                # simulated example: three tables plus settings
+x <- YTF_example                   # the input bundle
+a <- run_acl(x, silent = TRUE)     # age-structured model ACL
+b <- run_alscl(x, silent = TRUE)   # age- and length-structured model ALSCL
+diagnose_model(x$data.CatL, a)     # should print Numerical checks: TRUE
+compare_models(a, b, x$data.CatL)  # AIC, fit statistics and agreement of the two fits
+head(extract_estimates(a))         # first estimates with their standard errors
+plot_compare_ts(a, b, se = TRUE)   # estimates of the two models
+save_assessment(a, file.path(tempdir(), "ytf_acl.rds"), overwrite = TRUE)
 ```
+
+The first `run_acl()` and `run_alscl()` calls of an R session compile the models and print the commands of the compiler. Compiling took about 15 s for each model on an Apple M2 Pro with R 4.6.0, and the fits of the example then took 7 s for ACL and 1 to 2 minutes for ALSCL. `options(ALSCL.tmb.cache = "~/ALSCL-cache")` keeps the compiled models between sessions. The last line saves the ACL fit with its settings in the temporary folder of the R session. To keep the file, give a folder of your own.
 
 ![Spawning stock biomass, recruitment, total biomass, total abundance and catch in numbers estimated by ACL and ALSCL](docs/figures/ytf/compare_ts.png)
 
-[Understand your first fit](https://fanzhang-lab-shou.github.io/ALSCL/articles/first-model.html) explains each line and what it prints. `YTF_example` is a synthetic data set with known simulation truth, made for teaching; it is not the empirical data set of the paper. To fit your own survey, start with [Prepare your survey data](https://fanzhang-lab-shou.github.io/ALSCL/articles/data-preparation.html).
+## Read the first fit
+
+`diagnose_model()` first prints the numerical checks:
+
+```text
+Optimizer convergence code: 0
+Maximum absolute gradient: 5.606 x 10^-9
+Positive-definite Hessian: TRUE
+Parameter boundary hit: FALSE
+Numerical checks: TRUE
+Natural-scale boundary: FALSE
+Refinement: gradient_tolerance
+Parameters at their limit in practice: 0
+Plausibility notes: 0
+```
+
+`Numerical checks: TRUE` means that the gradient, the Hessian, the covariance and the bounds passed their criteria and that no parameter is at its limit in practice. Read it before any estimate. A table follows with the errors between observed and fitted survey indices, AIC and BIC, which serve to compare fits of the same data; `compare_models()` says when two fits cannot be compared this way. By default, `extract_estimates()` returns spawning stock biomass `SSB`, recruitment `Rec`, total biomass `B`, abundance `N` and catch in numbers `CN` for each time step, and fishing mortality `F` for each time step and age class (ACL) or length bin (ALSCL), each with its standard error and 95% interval. The first row of `head(extract_estimates(a))` gives the SSB of 2000 as 62.4, with a standard error of 2.15 and an interval from 58.3 to 66.7. These intervals are conditional on the values that the example fixes, among them the growth parameters. [Understand your first fit](https://fanzhang-lab-shou.github.io/ALSCL/articles/first-model.html) explains each line and what to do when a check fails.
 
 <p align="center">
   <a href="docs/PLOT_GALLERY.md"><img src="docs/figures/ytf/CatL_length_TRUE.png" width="32%" alt="Observed and fitted survey indices over time, one panel per length bin"></a>
@@ -63,32 +117,19 @@ save_assessment(a, "ytf_acl.rds")
 
 Three of the figures in the [plot gallery](docs/PLOT_GALLERY.md) show the observed and fitted survey indices of each length bin, the log residuals of each time step and the observed and fitted length compositions.
 
-## Two models, one input format
+## Example data
 
-| | ACL | ALSCL |
-|---|---|---|
-| Population state | Numbers by age and time | Numbers by length, age and time |
-| Length and growth | Age-length probability matrix | Probability matrix for recruits and initial numbers; growth transition matrix for survivors |
-| Fishing mortality | Estimated by age | Estimated by length; F at age is derived |
-| Fitting function | `run_acl()` | `run_alscl()` |
-
-Both models read the same three tables, by year or by quarter: survey numbers at length, mean weight at length and maturity at length. Natural mortality and survey catchability are supplied as settings. Survey catchability has a fixed maximum of 1, so abundance, biomass and recruitment are on the scale of the survey index and are absolute only when the index is an absolute abundance estimate. The [example workbook](docs/data/ALSCL_Data_Entry_Example.xlsx) shows the layout.
+Four data sets come with the package, each with a help page. `YTF_example`, used above, is a simulated yellowtail flounder survey with the true values of the simulation, made for teaching and not the empirical data set of the paper. `whiting_example` is an observed survey index at length of North Sea whiting from 1983 to 2026, from the quarter 1 North Sea International Bottom Trawl Survey (NS-IBTS). The case [What can a fit to a real survey be used for?](https://fanzhang-lab-shou.github.io/ALSCL/articles/case-north-sea-whiting.html) fits both models to it. `YTF` holds the yellowtail flounder parameter values for simulations, and `example_data` holds three anonymous survey tables for practice in checking data.
 
 ## Documentation
 
-Where to start:
-
-1. [Install ALSCL and run a first fit](https://fanzhang-lab-shou.github.io/ALSCL/articles/getting-started.html), then [Understand your first fit](https://fanzhang-lab-shou.github.io/ALSCL/articles/first-model.html): install the package, fit the bundled example, check the fit and plot the estimates.
-2. [Prepare your survey data](https://fanzhang-lab-shou.github.io/ALSCL/articles/data-preparation.html): lay out the three tables, choose the biological settings and see which parameters will be estimated.
-3. [Can the fitted model reproduce observations and predict withheld time steps?](https://fanzhang-lab-shou.github.io/ALSCL/articles/case-model-validation.html): simulation and hindcast validation.
-
-Every page states its purpose, the code to run, what to expect and what to do when it fails.
+Start with [Install ALSCL and run a first fit](https://fanzhang-lab-shou.github.io/ALSCL/articles/getting-started.html), [Understand your first fit](https://fanzhang-lab-shou.github.io/ALSCL/articles/first-model.html) and [Prepare your survey data](https://fanzhang-lab-shou.github.io/ALSCL/articles/data-preparation.html). [Model principles](https://fanzhang-lab-shou.github.io/ALSCL/articles/model-theory.html) gives the equations of both models. `?run_acl` opens the help page of a function in R, and `help(package = "ALSCL")` lists all help pages.
 
 | Entry | Contents |
 |---|---|
 | **[Website](https://fanzhang-lab-shou.github.io/ALSCL/)** (English) · **[中文网站](https://fanzhang-lab-shou.github.io/ALSCL/zh/)** | Installation, first fit, data preparation, fitting settings, diagnostics, plots, simulation, reproducibility, seven worked cases and the reference of all 81 functions |
 | [Wiki](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [Single-page book](docs/BOOK.md) | The same content with Chinese and English side by side, 18 chapters |
-| [User guide](docs/USER_GUIDE.md) | From installation to retrospectives |
+| [User guide](docs/USER_GUIDE.md) | Bilingual manual from installation to retrospective analysis |
 | [Assessment workflows](docs/ASSESSMENT_WORKFLOWS.md) · [Model validation](docs/MODEL_VALIDATION.md) · [Worked cases](docs/CASES.md) | Result extraction and archives, sensitivity, profiles, projections, simulation, hindcast validation |
 | [Function reference](docs/FUNCTION_REFERENCE.md) · [Plot gallery](docs/PLOT_GALLERY.md) | Every argument and default; 48 figures with their code |
 | [Speed guide](docs/SPEED_GUIDE.md) | Standard errors on parallel workers and the TMBad option with `alscl_speed()` |
@@ -97,13 +138,19 @@ Every page states its purpose, the code to run, what to expect and what to do wh
 
 Report problems in the [issue tracker](https://github.com/FanZhang-LAB-SHOU/ALSCL/issues) with a small reproducible example, the package version, the input dimensions and the output of `sessionInfo()`. Common problems are covered in [Reproduce results and fix problems](https://fanzhang-lab-shou.github.io/ALSCL/articles/reproducibility.html).
 
+## Development and tests
+
+ALSCL is developed in this repository. Each release is prepared on its own branch, for example `release/2.5.4`, and merged into `main` through a pull request, so `main` holds the latest release. [tests/README.md](tests/README.md) says which test files cover which part of the package. `testthat::test_local()` runs them all when the working directory is a clone of the repository.
+
 ## Citation
 
 Cite the model paper and the package. `citation("ALSCL")` prints both references.
 
 Zhang, F. and Cadigan, N. G. (2022). An age- and length-structured statistical catch-at-length model for hard-to-age fisheries stocks. *Fish and Fisheries*, 23(5), 1121-1135. [doi:10.1111/faf.12673](https://doi.org/10.1111/faf.12673)
 
-Application to Antarctic krill, where length-dependent growth and mortality within cohorts change the assessment results:
+Lin, H., Zhang, F. and Dong, S. (2026). *ALSCL: Age- and Length-Structured Statistical Catch-at-Length Models*. R package version 2.5.4. [https://github.com/FanZhang-LAB-SHOU/ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL)
+
+Application to Antarctic krill, which examines how length-dependent growth and mortality within cohorts affect the assessment results:
 
 Dong, S., Zhang, F. and Zhu, G. (2025). Length-dependent growth and mortality within each cohort cannot be ignored in stock assessment: a case study of Antarctic krill *Euphausia superba*. *Marine Ecology Progress Series*, 769, 1-22. [doi:10.3354/meps14923](https://doi.org/10.3354/meps14923)
 
@@ -111,14 +158,21 @@ Dong, S., Zhang, F. and Zhu, G. (2025). Length-dependent growth and mortality wi
 <summary>BibTeX</summary>
 
 ```bibtex
-@article{zhang2022age,
-  title={An age-and length-structured statistical catch-at-length model for hard-to-age fisheries stocks},
+@Article{zhang2022age,
+  title={An age- and length-structured statistical catch-at-length model for hard-to-age fisheries stocks},
   author={Zhang, Fan and Cadigan, Noel G},
   journal={Fish and Fisheries}, volume={23}, number={5},
   pages={1121--1135}, year={2022}, doi={10.1111/faf.12673}
 }
 
-@article{dong2025length,
+@Manual{lin2026alscl,
+  title={{ALSCL}: Age- and Length-Structured Statistical Catch-at-Length Models},
+  author={Lin, Hongyu and Zhang, Fan and Dong, Sisong},
+  note={R package version 2.5.4}, year={2026},
+  url={https://github.com/FanZhang-LAB-SHOU/ALSCL}
+}
+
+@Article{dong2025length,
   title={Length-dependent growth and mortality within each cohort cannot be ignored in stock assessment: a case study of Antarctic krill Euphausia superba},
   author={Dong, Sisong and Zhang, Fan and Zhu, Guoping},
   journal={Marine Ecology Progress Series}, volume={769},
@@ -130,8 +184,8 @@ Dong, S., Zhang, F. and Zhu, G. (2025). Length-dependent growth and mortality wi
 
 ## Authors
 
-ALSCL is developed at the [Oceanic Fisheries Ecosystem Laboratory](https://github.com/FanZhang-LAB-SHOU), Shanghai Ocean University, by Hongyu Lin ([ORCID 0000-0001-6226-179X](https://orcid.org/0000-0001-6226-179X)), Fan Zhang ([ORCID 0000-0003-0214-1790](https://orcid.org/0000-0003-0214-1790)) and Sisong Dong. Record the package version (`packageVersion("ALSCL")`) and the Git commit with every analysis.
+ALSCL is developed at the [Oceanic Fisheries Ecosystem Laboratory](https://github.com/FanZhang-LAB-SHOU), Shanghai Ocean University, by Hongyu Lin ([ORCID 0000-0001-6226-179X](https://orcid.org/0000-0001-6226-179X)), who maintains the package, Fan Zhang ([ORCID 0000-0003-0214-1790](https://orcid.org/0000-0003-0214-1790)) and Sisong Dong. Record the package version (`packageVersion("ALSCL")`) and the Git commit with every analysis.
 
 ## License
 
-[GPL-3](LICENSE.md)
+ALSCL is distributed under the GPL-3. [LICENSE.md](LICENSE.md) points to the license text and keeps the MIT copyright and permission notice of code distributed earlier.

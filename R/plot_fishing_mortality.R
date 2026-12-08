@@ -14,7 +14,12 @@
 #' steps before the last, for which the model reports standard errors. Other
 #' plots of F, among them every plot of an ACL fit, show the same groups and
 #' time steps with and without intervals. F in the last time step is
-#' predicted by the F process and is not informed by observations.
+#' predicted by the F process and is not informed by observations; so is F
+#' in every time step from the last one with a survey observation on. The
+#' plot draws these time steps with dashed lines, with an open point at each
+#' of them when the x axis is time (\code{type = "year"}), and says so in a
+#' caption, and the data returned with return_data = TRUE mark them in the
+#' column extrapolated.
 #'
 #' @param model_result A list from \code{run_acl} or \code{run_alscl}.
 #' @param line_size Numeric or NULL. NULL inherits the global line_size setting
@@ -58,7 +63,9 @@
 #'   Default FALSE.
 #' @param x_breaks Numeric vector or NULL. Custom x-axis breaks, for example
 #'   \code{seq(2000, 2020, by = 5)} on a time axis. NULL inherits the global
-#'   x_breaks setting when at least one of its values lies on this axis;
+#'   x_breaks setting on an axis of the kind its values fit: a time axis
+#'   when at least one of them lies on the axis, an age or length axis when
+#'   those on the axis span at least half of it (see [acl_theme_set()]);
 #'   otherwise the breaks are chosen automatically. The expansion of the axis
 #'   follows the global x_expand setting.
 #' @param title Character, FALSE or NULL. NULL (default) draws the default
@@ -231,6 +238,8 @@ plot_fishing_mortality <- function(model_result, line_size = NULL, line_color = 
     bounds <- .acl_interval(ss[, "Estimate"], ss[, "Std. Error"], interval)
     list(estimate = ss[, "Estimate"], lower = bounds$lower, upper = bounds$upper)
   }
+  # F from the last time step with a survey observation on is predicted.
+  predicted <- function(times) .acl_predicted_F_times(model_result, times)
   ages <- NULL       # fitted ages on a numeric age axis
   plus_age <- NULL   # age of the plus group when the axis includes it
 
@@ -246,12 +255,15 @@ plot_fishing_mortality <- function(model_result, line_size = NULL, line_color = 
       if (is.null(len_label)) len_label <- paste0("L", seq_len(nrow(FL)))
       if (length(len_label) != nrow(FL) || anyNA(len_label) ||
           any(!nzchar(as.character(len_label))) || anyDuplicated(len_label))
-        stop("len_label must identify the rows of report$FL uniquely.")
+        stop("model_result$len_label must give each of the ", nrow(FL), " length bins its own label; ",
+             "use the len_label that run_acl() or run_alscl() stored in the fit.", call. = FALSE)
 
       if (type == "length") {
         len_mid <- model_result[["len_mid"]]
-        if (!is.numeric(len_mid) || length(len_mid) != nrow(FL) || any(!is.finite(len_mid))) {
-          stop("type = 'length' requires finite numeric len_mid values matching the rows of report$FL.")
+        if (!is.numeric(len_mid) || !is.null(dim(len_mid)) || length(len_mid) != nrow(FL) || any(!is.finite(len_mid))) {
+          stop("model_result$len_mid must give a finite midpoint for each of the ", nrow(FL), " length bins ",
+               "to draw F against length (type = \"length\"); use the len_mid that run_alscl() stored in ",
+               "the fit.", call. = FALSE)
         }
       }
 
@@ -266,11 +278,6 @@ plot_fishing_mortality <- function(model_result, line_size = NULL, line_color = 
         FL_long$Group <- GroupLabels[FL_long$Group]
         data_out <- FL_long
       } else {
-        est_std <- model_result[["est_std"]]
-        rows <- which(rownames(est_std) == "FL")
-        if (length(rows) != length(FL) || !all(c("Estimate", "Std. Error") %in% colnames(est_std))) {
-          stop("se = TRUE requires one FL estimate and standard error for every length-by-time cell in est_std.")
-        }
         ss_fl <- interval_table("FL", length(FL))
 
         ci <- data.frame(
@@ -284,6 +291,7 @@ plot_fishing_mortality <- function(model_result, line_size = NULL, line_color = 
         ci$Period <- .acl_period_factor(ci$Year, Year, time_step)
         data_out <- ci
       }
+      data_out$extrapolated <- predicted(data_out$Year)
       plot_data <- if (type == "year" && shared_rows(FL)) one_shared_panel(data_out, "Group") else data_out
       x_name <- if (type == "length") "Length" else "Year"
       p <- draw(plot_data, x_name, if (se) "estimate" else "F",
@@ -321,6 +329,7 @@ plot_fishing_mortality <- function(model_result, line_size = NULL, line_color = 
         data_out <- ci
       }
       if (!is.null(ages)) data_out$Age <- ages[data_out$AgeGroup]
+      data_out$extrapolated <- predicted(data_out$Year)
       if (fa_full && !is.null(ages)) plus_age <- ages[length(ages)]
       x_name <- if (is.null(ages)) "AgeGroup" else "Age"
       p <- draw(data_out, x_name, if (se) "estimate" else "F", ~Period)
@@ -355,6 +364,7 @@ plot_fishing_mortality <- function(model_result, line_size = NULL, line_color = 
         )
         data_out <- ci
       }
+      data_out$extrapolated <- predicted(data_out$Year)
       plot_data <- if (shared_rows(Fmat)) one_shared_panel(data_out, "AgeGroup") else data_out
       x_name <- "Year"
       p <- draw(plot_data, x_name, if (se) "estimate" else "F", ~AgeGroup)
@@ -384,6 +394,7 @@ plot_fishing_mortality <- function(model_result, line_size = NULL, line_color = 
         data_out <- ci
       }
       if (!is.null(ages)) data_out$Age <- ages[data_out$AgeGroup]
+      data_out$extrapolated <- predicted(data_out$Year)
       x_name <- if (is.null(ages)) "AgeGroup" else "Age"
       p <- draw(data_out, x_name, if (se) "estimate" else "F", ~Period)
     }
@@ -402,16 +413,18 @@ plot_fishing_mortality <- function(model_result, line_size = NULL, line_color = 
       y     = if (!is.null(ylab)) ylab else .acl_F_label(.acl_rate_basis(model_result))
     ) +
     .acl_scale_x(x_breaks, n_breaks = 5, values = p$data[[x_name]],
-      # One panel per time step: fewer age ticks as the columns get narrower.
-      auto_breaks = if (is.null(ages)) NULL else .acl_age_breaks(ages,
-        .acl_facet_n_breaks(nlevels(p$data$Period), facet_ncol, 5, budget = 20)),
-      labels = if (is.null(plus_age)) ggplot2::waiver() else .acl_age_axis_labels(plus_age),
-      check_overlap = !is.null(ages), time = x_name == "Year") +
+      # One panel per time step: .acl_tidy_axes() spaces the age labels for
+      # the width of the panels.
+      auto_breaks = if (is.null(ages)) NULL else .acl_age_breaks(ages),
+      labels = if (is.null(ages)) ggplot2::waiver() else .acl_age_axis_labels(plus_age, ages),
+      check_overlap = !is.null(ages), time = x_name == "Year",
+      axis = if (x_name == "Year") "time" else if (x_name == "Length") "length" else "age") +
     .acl_y_zero() + current_theme
 
   groups <- if (type == "year")
     if (is_alscl) "Group" else "AgeGroup" else "Period"
   p <- .acl_show_singletons(p, groups)
+  p <- .acl_mark_predicted(p, "Year", if (type == "year") groups else character(), mark_points = "top")
 
   p <- .acl_tidy_axes(p)
   if (return_data) {

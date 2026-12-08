@@ -52,7 +52,7 @@ length-based (tuna preset), as \code{bio_vars$model_type} from
 The age-based operating model projects the numbers at age forward and
 converts them to numbers at length with the probability of length given
 age (pla); F depends on age. The length-based operating model projects
-the numbers by length and age, \code{nla[length, age]}, with the growth
+the numbers at length and age, \code{nla[length, age]}, with the growth
 transition matrix Gij; F depends on length, and the time steps can be
 quarters.
 
