@@ -252,6 +252,12 @@ value for it, the value is derived once from the complete data (the log
 of the mean, over the time steps with a positive total, of the survey
 index summed over length bins, minus the log of the first value of
 \code{survey_q_age} when that is given) and used in every fit.
+In ACL, when the map fixes \code{log_Linf} without an explicit value, every
+peel uses the start of the full fit. This keeps Linf fixed even when
+removing time steps changes the length bin at which the cumulative
+survey index reaches 99 percent of its total (see \code{\link[=run_acl]{run_acl()}}). The
+default start of \code{log_init_Z} uses M in the first time step, which
+every peel keeps.
 
 Warnings raised while fitting are recorded in \code{fit_diagnostics$warnings}
 for the fit that raised them, also for fits on socket workers, and one

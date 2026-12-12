@@ -61,14 +61,15 @@ standard deviation of the observation error (sigma_index).}
 the ratio of means (model2/model1), for common population quantities.
 Catch in numbers and catch in weight are compared as relative catch
 (rows "CN (relative)" and "CB (relative)"), with the correlation only
-and Ratio_Mean NA (see Details).}
+and Ratio_Mean NA (see Details). The correlation is NA when either
+series is constant.}
 \item{model1_name,model2_name}{Labels used in the comparison.}
 \item{fit_diagnostics}{Numerical status of each fit, including the raw code,
 gradient, Hessian and natural-scale boundaries.}
 \item{comparison}{Whether the two fits were shown to use the same data
 (data_verified), and whether both passed the numerical checks and use
-the same maps of the process deviations, natural mortality rate and
-survey catchability (eligible); preferred is NULL when no preference
+comparable process densities, the same natural mortality rate and
+the same survey catchability (eligible); preferred is NULL when no preference
 is given. issues lists data that could not be checked, fits that failed
 the numerical checks and which of these settings differ between the
 fits.
@@ -83,8 +84,8 @@ Compares two fits of the same survey data, for example ACL and ALSCL or
 two settings of one model, by their numerical checks, parameter
 estimates, fit statistics, the correlations of their time series and
 their AIC. It states which fit AIC prefers when both pass the numerical
-checks and use the same maps of the process deviations, natural mortality
-rate and survey catchability, and prints a comparison report.
+checks and use comparable process densities, the same natural mortality
+rate and the same survey catchability, and prints a comparison report.
 }
 \details{
 Both fits must use the same positive observations, missing-data mask,
@@ -108,7 +109,15 @@ of the complete arrays of process deviations whatever the map, and the
 survey index does not inform M or survey catchability (see "Natural
 mortality and survey catchability" in \code{\link[=run_acl]{run_acl()}}). AIC and BIC are still
 reported, eligible is FALSE, reason says why no preference is given and
-issues names the difference. Two fits in which a process standard
+issues names the difference.
+
+If the same map fixes or ties deviations in both fits, the standard
+deviation and active correlations of that process must also agree.
+Otherwise the density of the full array can change AIC even when the
+fitted survey indices are identical. With \code{F_structure = "year"} the
+correlation between groups is inactive and is ignored.
+
+Two fits in which a process standard
 deviation or correlation is fixed in one and estimated in the other are
 compared by AIC, because the deviations are random effects, integrated
 out of the objective by the Laplace approximation, and the fits are

@@ -10,6 +10,17 @@
   defaults
 }
 
+# The log standard deviation and the active correlations of each process,
+# in the same order for both models. Used in fitting and model comparison.
+.acl_process_scales <- function(model, F_structure) {
+  sd_prefix <- if (model == "ACL") "log_std_log_" else "log_sigma_log_"
+  group <- if (model == "ACL") "logit_log_F_a" else "logit_log_F_l"
+  list(
+    dev_log_R = c(paste0(sd_prefix, "R"), "logit_log_R"),
+    dev_log_F = c(paste0(sd_prefix, "F"), "logit_log_F_y", if (F_structure != "year") group),
+    dev_log_N0 = paste0(sd_prefix, "N0"))
+}
+
 # The process densities in the templates are evaluated on the complete arrays
 # of deviations, whatever the map. When cells are tied to one value or fixed,
 # that density is no longer the density of the remaining free values: it keeps
@@ -19,12 +30,7 @@
 # With the standard deviation and correlations fixed the extra factors are
 # constants, and the map is allowed.
 .acl_check_random_map <- function(mapping, model, F_structure = "group_year") {
-  sd_prefix <- if (model == "ACL") "log_std_log_" else "log_sigma_log_"
-  group <- if (model == "ACL") "logit_log_F_a" else "logit_log_F_l"
-  scale_names <- list(
-    dev_log_R = c(paste0(sd_prefix, "R"), "logit_log_R"),
-    dev_log_F = c(paste0(sd_prefix, "F"), "logit_log_F_y", if (F_structure != "year") group),
-    dev_log_N0 = paste0(sd_prefix, "N0"))
+  scale_names <- .acl_process_scales(model, F_structure)
   fixed <- function(nm) !is.null(mapping[[nm]]) && all(is.na(mapping[[nm]]))
   restricted <- character()
   for (block in names(scale_names)) {

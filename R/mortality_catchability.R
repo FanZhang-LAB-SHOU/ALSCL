@@ -105,14 +105,15 @@
 # the time labels (2000.083) and as the time steps of a fit
 # (2000.08333333333) both match; without `step`, to a relative 1e-8. The
 # message prints the time step with 15 significant digits, a name that
-# matches. Names that are not numbers carry no time information.
+# matches. If any name gives a time, check every column. A matrix with
+# only descriptive names still uses column order.
 .acl_check_time_names <- function(x, time, name, step = NULL) {
   labels <- colnames(x)
   if (ncol(x) < 2L || is.null(labels) || is.null(time)) return(invisible(NULL))
   supplied <- suppressWarnings(as.numeric(sub("^X", "", labels)))
-  if (!all(is.finite(supplied))) return(invisible(NULL))
+  if (!any(is.finite(supplied))) return(invisible(NULL))
   tolerance <- if (is.null(step)) 1e-8 * pmax(1, abs(time)) else 0.01 * step
-  differs <- which(abs(supplied - time) > tolerance)
+  differs <- which(!is.finite(supplied) | abs(supplied - time) > tolerance)
   if (length(differs))
     stop("The column names of ", name, " do not match the time steps of data.CatL: column ", differs[1L],
          " is named ", labels[differs[1L]], " and the time step is ", format(time[differs[1L]], digits = 15),

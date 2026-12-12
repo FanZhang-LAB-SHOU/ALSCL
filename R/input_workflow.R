@@ -100,15 +100,46 @@
   invisible(TRUE)
 }
 
-# Rows below a table and columns to its right whose cells (and header) are
-# all empty, as a spreadsheet program writes to a CSV file when cells next to
-# the table carry formatting. read_survey_excel() does not import them.
-.acl_drop_empty_edges <- function(x) {
-  empty <- function(v) is.na(v) | !nzchar(trimws(as.character(v))) | trimws(as.character(v)) == "NA"
-  while (nrow(x) > 0L && all(empty(unlist(x[nrow(x), ], use.names = FALSE))))
-    x <- x[-nrow(x), , drop = FALSE]
-  while (ncol(x) > 0L && empty(names(x)[ncol(x)]) && all(empty(x[[ncol(x)]])))
-    x <- x[, -ncol(x), drop = FALSE]
+# Read the header as data. Otherwise read.csv() can silently use length
+# labels as row names when a record has one more field than the header.
+# count.fields() counts quoted commas correctly and reports a multiline
+# record's width on its last line only.
+.acl_read_csv_table <- function(path) {
+  widths <- utils::count.fields(path, sep = ",", quote = '"', comment.char = "",
+                                blank.lines.skip = FALSE)
+  widths <- widths[!is.na(widths)]
+  if (!length(widths) || widths[1L] == 0L)
+    stop(basename(path), " has no header row. Give the length label and one name per time step.",
+         call. = FALSE)
+  x <- utils::read.csv(path, header = FALSE, col.names = seq_len(max(widths)),
+                       row.names = NULL, colClasses = "character", na.strings = c("", "NA"),
+                       blank.lines.skip = FALSE)
+  if (nrow(x) != length(widths))
+    stop("Cannot read the rows of ", basename(path), ". Check the quotation marks and commas.",
+         call. = FALSE)
+
+  # Ignore formatting outside the table. Subset only once and assign the
+  # original header afterwards: [.data.frame would make duplicate names
+  # unique, hiding repeated time labels and inventing names for empty columns.
+  last <- vapply(x, function(v) {
+    filled <- which(!is.na(v) & !trimws(v) %in% c("", "NA"))
+    if (length(filled)) filled[length(filled)] else 0L
+  }, integer(1))
+  rows <- seq_len(max(1L, last))[-1L]
+  cols <- seq_len(max(1L, which(last > 0L)))
+  header <- unlist(x[1L, cols, drop = FALSE], use.names = FALSE)
+  # Only trailing blank fields beyond the table may be omitted. Within
+  # the table, filling a short row at the end can shift an observation to
+  # the wrong time step. Leave empty interior rows to the table checks.
+  short <- rows[widths[rows] < length(cols) & widths[rows] > 0L]
+  if (length(short)) {
+    i <- short[1L]
+    stop(basename(path), ": row ", i - 1L, " below the header has ", widths[i],
+         " fields. Expected ", length(cols), " including the length label. ",
+         "Keep the commas around a missing survey value or write NA.", call. = FALSE)
+  }
+  x <- x[rows, cols, drop = FALSE]
+  names(x) <- header
   rownames(x) <- NULL
   x
 }
@@ -150,8 +181,11 @@
 #' their row and column order. Rows below a table and columns to its right
 #' that are completely empty, header included, are dropped: a spreadsheet
 #' program writes them when cells next to the table carry formatting, and
-#' [read_survey_excel()] does not import them either. The biological
-#' settings are added afterwards with [prepare_alscl_data()].
+#' [read_survey_excel()] does not import them either. Keep one field per
+#' time step in each data row. For a missing middle observation, write
+#' `10,1,,3` or `10,1,NA,3` under `LengthBin,2001,2002,2003`. A short
+#' row such as `10,1,3` stops the import because the missing time step
+#' is ambiguous. Add biological settings with [prepare_alscl_data()].
 #' @param folder Directory containing the three CSV files.
 #' @return A named list containing numeric data.CatL, data.wgt and data.mat
 #'   tables. Missing time steps, weights and maturity values are not filled
@@ -185,8 +219,7 @@ read_survey_csv <- function(folder) {
     stop("Missing survey CSV files: ",
          paste(basename(files[!file.exists(files)]), collapse = ", "), call. = FALSE)
   .acl_check_csv_separator(files)
-  tables <- stats::setNames(lapply(files, function(path) .acl_drop_empty_edges(utils::read.csv(path,
-    check.names = FALSE, colClasses = "character", na.strings = c("", "NA")))), names)
+  tables <- stats::setNames(lapply(files, .acl_read_csv_table), names)
   .acl_input_tables(tables)
 }
 

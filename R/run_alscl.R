@@ -26,7 +26,9 @@
 #'   may have numeric column names; each must equal the time step of its
 #'   column to within one hundredth of a time step, so names written as the
 #'   time labels of `data.CatL` (for example 2000.083) and as the time steps
-#'   that the fit stores in `year` (2000.08333333333) are both accepted. A
+#'   that the fit stores in `year` (2000.08333333333) are both accepted.
+#'   If any column name gives a time, all must do so. With no names or
+#'   only descriptive names, check the order yourself. A
 #'   numeric vector without dimensions, with one value per length bin, gives
 #'   M by length, the same for all ages and time steps; [lorenzen_M()]
 #'   computes such a vector. Any other object is rejected with the expected

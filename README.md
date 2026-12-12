@@ -14,7 +14,7 @@
 
 ALSCL is an R package for stock assessment from fishery-independent survey data at length. It fits two population models written in [TMB](https://github.com/kaskr/adcomp): the age-structured catch-at-length model **ACL** and the age- and length-structured statistical catch-at-length model **ALSCL** of [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673). Neither model needs age data, so both suit stocks whose ages are unavailable or unreliable, such as Antarctic krill.
 
-**Latest release: 2.5.4** · [What changed](NEWS.md) · [Website](https://fanzhang-lab-shou.github.io/ALSCL/) · [Wiki](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [Function reference](docs/FUNCTION_REFERENCE.md) · [Plot gallery](docs/PLOT_GALLERY.md)
+**Package version 2.5.4** · [What changed](NEWS.md) · [Website](https://fanzhang-lab-shou.github.io/ALSCL/) · [Wiki](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [Function reference](docs/FUNCTION_REFERENCE.md) · [Plot gallery](docs/PLOT_GALLERY.md)
 
 ## What you can do
 
@@ -45,9 +45,10 @@ Both models read three tables with the same layout: the survey index table `data
 
 `prepare_alscl_data()` adds the settings of the stock and the survey, given as the list `fit_args`, to the three tables and returns the input bundle that both fitting functions read. The settings to supply in `fit_args` are the age of the youngest age class `rec.age`, the number of age classes `nage`, the natural mortality rate `M`, survey catchability at length (`sel_L50` and `sel_L95`, the lengths at 50% and 95% of its maximum, or values by length bin in `survey_q`) and, for time steps other than one year, the step length in years `growth_step`. The [example workbook](docs/data/ALSCL_Data_Entry_Example.xlsx) shows the layout.
 
-The code below reads three CSV files from the folder `my_survey`, builds the input bundle and checks it. The values in `fit_args` are those of `YTF_example`; replace them with the values of your stock.
+The code below reads three CSV files from the folder `my_survey`, builds the input bundle and checks it. The values in `fit_args` are those of `YTF_example`; replace them with the values of your stock. Keep a field for every time step. For a row with length bin 10 and survey values 1, missing and 3, write `10,1,NA,3`.
 
 ```r
+library(ALSCL)
 tables <- read_survey_csv("my_survey")   # folder with data.CatL.csv, data.wgt.csv and data.mat.csv
 x <- prepare_alscl_data(tables, fit_args = list(rec.age = 1, nage = 15, M = 0.2,
                                                sel_L50 = 15, sel_L95 = 20))
@@ -59,18 +60,20 @@ check_alscl_data(x, "alscl")   # and for run_alscl()
 
 The models use the survey index alone and need neither age readings nor catch data. Natural mortality and survey catchability are fixed inputs. The default logistic catchability curve has a maximum of 1, so abundance, biomass and recruitment are on the scale of the survey index and are absolute only when the index is an absolute abundance estimate. The level of fishing mortality holds only for the supplied natural mortality and survey catchability.
 
-ACL gives all fish of one age the same mortality. ALSCL lets mortality depend on length within an age and moves survivors between length bins with a growth transition matrix. Fit both and compare them with `compare_models()` (see the quick start below). A lower AIC supports a model on these data, but whether its structure suits the stock is a biological decision ([Do ACL and ALSCL give different answers?](https://fanzhang-lab-shou.github.io/ALSCL/articles/case-compare-assessments.html)).
+ACL gives all fish of one age the same mortality. ALSCL lets mortality depend on length within an age and moves survivors between length bins with a growth transition matrix. Fit both and compare them with `compare_models()` (see the quick start below). Interpret the AIC difference only when `cmp$comparison$eligible` is `TRUE`. Whether the structure suits the stock is a biological decision ([Do ACL and ALSCL give different answers?](https://fanzhang-lab-shou.github.io/ALSCL/articles/case-compare-assessments.html)).
 
 ## Installation
 
 ```r
 install.packages("remotes")
-remotes::install_github("FanZhang-LAB-SHOU/ALSCL")  # latest release (main)
-# or a specific release:
+remotes::install_github("FanZhang-LAB-SHOU/ALSCL")  # main branch
+# For a specific release, once its tag is available
 # remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.4")
 ```
 
-ALSCL is installed from GitHub, not from CRAN. It needs R 4.1 or later, TMB 1.9.17 or later and a C++ compiler that matches R: Rtools on Windows, the Xcode Command Line Tools on macOS, and a C++ compiler and make on Linux. With RcppEigen 0.5.0 or later, TMB must be 1.9.25 or later. [Install ALSCL and run a first fit](https://fanzhang-lab-shou.github.io/ALSCL/articles/getting-started.html) explains each step, including what to answer when R offers to install packages from source on R 4.3 and older, and the extra steps on R 4.1 and 4.2. The package check runs on Linux, macOS and Windows with the current R release, on Windows with the previous release, and on Linux with R 4.1, with the current and with the oldest allowed versions of the dependencies.
+The GitHub command installs `main`. A manual from a release branch can describe a newer build. If you have the matching source archive and the dependencies are installed, run `install.packages(file.choose(), repos = NULL, type = "source")` and select the `.tar.gz` file. Restart R, then check `packageVersion("ALSCL")`. Builds under review can share the same version number, so keep the archive with the analysis.
+
+ALSCL is distributed through GitHub. It needs R 4.1 or later, TMB 1.9.17 or later and a C++ compiler that matches R: Rtools on Windows, the Xcode Command Line Tools on macOS, and a C++ compiler and make on Linux. With RcppEigen 0.5.0 or later, TMB must be 1.9.25 or later. [Install ALSCL and run a first fit](https://fanzhang-lab-shou.github.io/ALSCL/articles/getting-started.html) explains each step, including what to answer when R offers to install packages from source on R 4.3 and older, and the extra steps on R 4.1 and 4.2. The package check runs on Linux, macOS and Windows with the current R release, on Windows with the previous release, and on Linux with R 4.1, with the current and with the oldest allowed versions of the dependencies.
 
 ## Quick start
 
@@ -81,7 +84,8 @@ x <- YTF_example                   # the input bundle
 a <- run_acl(x, silent = TRUE)     # age-structured model ACL
 b <- run_alscl(x, silent = TRUE)   # age- and length-structured model ALSCL
 diagnose_model(x$data.CatL, a)     # should print Numerical checks: TRUE
-compare_models(a, b, x$data.CatL)  # AIC, fit statistics and agreement of the two fits
+cmp <- compare_models(a, b, x$data.CatL)  # AIC, fit statistics and agreement of the two fits
+cmp$comparison
 head(extract_estimates(a))         # first estimates with their standard errors
 plot_compare_ts(a, b, se = TRUE)   # estimates of the two models
 save_assessment(a, file.path(tempdir(), "ytf_acl.rds"), overwrite = TRUE)
@@ -92,6 +96,8 @@ The first `run_acl()` and `run_alscl()` calls of an R session compile the models
 ![Spawning stock biomass, recruitment, total biomass, total abundance and catch in numbers estimated by ACL and ALSCL](docs/figures/ytf/compare_ts.png)
 
 ## Read the first fit
+
+Check `cmp$comparison$eligible` before using AIC. If it is `FALSE`, read `cmp$comparison$issues`. For example, if a map fixes recruitment deviations at zero, changing their standard deviation can change AIC even when the predicted survey index stays the same.
 
 `diagnose_model()` first prints the numerical checks:
 

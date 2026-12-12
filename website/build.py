@@ -233,7 +233,7 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
             a = soup.new_tag('a', href=rel(route, lang_route(lang, f'reference/{name}.html')))
             code.wrap(a)
     for pre in soup.select('pre'):
-        button = soup.new_tag('button', attrs={'type':'button','class':'copy','aria-label':ui['copy']+' R code'})
+        button = soup.new_tag('button', attrs={'type':'button','class':'copy','aria-label':('复制代码' if lang=='zh' else 'Copy code')})
         button.string = ui['copy']
         pre.insert_before(button)
     searchable = soup
@@ -242,7 +242,8 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
         searchable = BeautifulSoup(str(soup), 'html.parser')
         for node in searchable.select('.data-table-scroll'): node.decompose()
     plain = searchable.get_text(' ', strip=True)
-    SEARCH[lang].append({'title':title, 'url':route_base, 'type':ui['reference'] if kind=='reference' else (ui['articles'] if kind=='case' else ('Basic functions' if lang=='en' else '基本功能')), 'text':plain})
+    if route_base != '404.html':
+        SEARCH[lang].append({'title':title, 'url':route_base, 'type':ui['reference'] if kind=='reference' else (ui['articles'] if kind=='case' else ('Basic functions' if lang=='en' else '基本功能')), 'text':plain})
     nav = ''.join(link(route, lang_route(lang, p), ui[k], **({'aria_current':'page'} if route_base==p else {})) for k,p in
                   [('start','articles/getting-started.html'),('reference','reference/index.html')])
     category_links = ''
@@ -282,11 +283,24 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
     source_link = f'<a class="source-link" href="{REPO}/blob/main/{source}">{ui["source"]} ↗</a>' if source else ''
     description = description or plain[:180]
     canonical = BASE + route
+    # Pages serves the same 404 document at missing URLs of any depth. Resolve
+    # links against its real path. Keep direct previews outside the project prefix.
+    base_tag = ''
+    if route_base == '404.html':
+        prefix = urllib.parse.urlsplit(BASE).path
+        base_tag = f"""<base href="{prefix}{route}">
+<script>
+if (!location.pathname.startsWith("{prefix}")) {{
+  const base = document.querySelector("base");
+  if (location.pathname.endsWith("/{route}")) base.remove();
+  else base.href = "/{route}";
+}}
+</script>"""
     logo = f'<img class="package-logo" src="{rel(route,"assets/ALSCLlogo.png")}?v={LOGO_VERSION}" alt="ALSCL" width="140" height="140">' if kind=='home' else ''
     section_label = ui['reference'] if kind=='reference' else (ui['articles'] if kind=='case' else ('Basic functions' if lang=='en' else '基本功能'))
     breadcrumb = '' if kind=='home' else f'<div class="breadcrumb">{link(route,lang_route(lang,"index.html"),ui["home"])} <span>/</span> {section_label}</div>'
     document = f'''<!doctype html>
-<html lang="{'en' if lang=='en' else 'zh-Hans'}"><head><meta charset="utf-8">
+<html lang="{'en' if lang=='en' else 'zh-Hans'}"><head><meta charset="utf-8">{base_tag}
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>{html.escape(title)} • ALSCL</title>
 <meta name="description" content="{html.escape(description, quote=True)}"><meta name="theme-color" content="#f7f8fa">
 <link rel="canonical" href="{canonical}"><link rel="alternate" hreflang="en" href="{BASE+route_base}">
@@ -355,16 +369,46 @@ def load_reference():
     return reference
 
 def example_setup(name, lang):
-    if name in ['alscl_speed','alscl_speed_info','VB_func','mat_func','initialize_params','create_parameters','create_parameters_alscl','generate_map','acl_theme','acl_theme_set','acl_theme_reset','theme_acl','acl_palette','simulate_example_data','simulation_to_tables','lorenzen_M','survey_catchability']: return 'library(ALSCL)'
-    base = 'library(ALSCL)\nlibrary(ggplot2)\nlibrary(patchwork)\ndata("YTF_example")\nx <- YTF_example\ninputs <- x[c("data.CatL", "data.wgt", "data.mat")]\ndat <- x$data.CatL'
-    if name in ['prepare_alscl_data', 'read_survey_csv', 'read_survey_excel', 'check_alscl_data', 'inspect_parameters', 'fit_scenarios', 'profile_model', 'sim_model', 'sim_alscl', 'simulate_fit', 'hindcast_model', 'summarize_simulations']: return base
-    if name in ['sim_cal','sim_data','sim_acl']:
-        base += '\npa <- initialize_params(species = "flatfish")\nbio <- sim_cal(pa)'
-        if name == 'sim_acl': base += '\nsm <- sim_data(bio, pa, iter_range = 4:5, return_iter = 4,\n               output_dir = "simulation_examples/flatfish")'
-    elif name not in ('run_acl','run_alscl'):
-        base += '\na <- run_acl(x, silent = TRUE)\nb <- run_alscl(x, silent = TRUE)'
-        if name=='plot_retro': base += '\nra <- retro_acl(x, nyear = 3, silent = TRUE)\nrb <- retro_alscl(x, nyear = 3, silent = TRUE)'
-    return base
+    """Prepare only the objects the example reads, especially the expensive fits."""
+    setup = ['library(ALSCL)']
+    # These captions combine the two plots and call expand_limits().
+    if name in {'plot_natural_mortality', 'plot_survey_catchability'}:
+        setup.extend(['library(ggplot2)', 'library(patchwork)'])
+    both = name.startswith('plot_compare_') or name in {
+        'compare_models', 'extract_parameters', 'acl_save_plot'}
+    acl = both or name in {
+        'acl_figure_size', 'plot_self_test', 'read_assessment', 'refit_model',
+        'relative_catch', 'self_test', 'ssb_at_age'}
+    alscl = both or name in {
+        'check_fit', 'diagnose_model', 'diagnostic_metrics', 'extract_estimates',
+        'length_at_age', 'project_model', 'save_assessment'} or (
+        name.startswith('plot_') and name not in {'plot_self_test', 'plot_retro'})
+    bundle = acl or alscl or name in {
+        'run_acl', 'run_alscl', 'retro_acl', 'retro_alscl', 'retro_model', 'plot_retro', 'sim_acl'}
+    if bundle or name in {
+            'prepare_alscl_data', 'read_survey_csv', 'check_alscl_data', 'inspect_parameters',
+            'fit_scenarios', 'profile_model', 'sim_model', 'sim_alscl', 'simulate_fit',
+            'hindcast_model', 'summarize_simulations'}:
+        setup.append('data("YTF_example")')
+    if bundle:
+        setup.append('x <- YTF_example')
+    if name in {'compare_models', 'diagnose_model', 'diagnostic_metrics', 'plot_compare_CatL',
+                'plot_compare_metrics', 'plot_compare_residuals'}:
+        setup.append('dat <- x$data.CatL')
+    if acl:
+        setup.append('a <- run_acl(x, silent = TRUE)')
+    if alscl:
+        setup.append('b <- run_alscl(x, silent = TRUE)')
+    if name == 'plot_retro':
+        setup.append('rb <- retro_alscl(x, nyear = 3, silent = TRUE)')
+    if name in {'sim_cal', 'sim_data', 'sim_acl'}:
+        setup.append('pa <- initialize_params(species = "flatfish")')
+    if name in {'sim_data', 'sim_acl'}:
+        setup.append('bio <- sim_cal(pa)')
+    if name == 'sim_acl':
+        setup.append('sm <- sim_data(bio, pa, iter_range = 4:5, return_iter = 4,\n'
+                     '               output_dir = "simulation_examples/flatfish")')
+    return '\n'.join(setup)
 
 def reference_body(name, entry, lang, supplements):
     ui = UI[lang]; extra = supplements[name]
@@ -470,7 +514,11 @@ def build(out):
         render_page(out,'reference/index.html',lang,UI[lang]['functions'],reference_index,'NAMESPACE','reference')
         render_page(out,'news/index.html',lang,UI[lang]['news'],md((WEB/'content'/lang/'news.md').read_text(encoding='utf-8')),'website/content/'+lang+'/news.md')
         render_page(out,'404.html',lang,'Page not found' if lang=='en' else '页面未找到',md('[Return to the home page](index.html) or use the search in the navigation bar.' if lang=='en' else '[返回首页](index.html)，或使用导航栏中的搜索功能。'))
-        (out/lang_route(lang,'search.json')).write_text(json.dumps(SEARCH[lang],ensure_ascii=False), encoding='utf-8')
+        # Browsers normally disallow fetch() between file URLs. A local
+        # preview loads the same records as a classic script on first search.
+        payload = json.dumps(SEARCH[lang], ensure_ascii=False, separators=(',', ':'))
+        (out/lang_route(lang,'search.json')).write_text(payload, encoding='utf-8')
+        (out/lang_route(lang,'search.js')).write_text('window.alsclSearchIndex=' + payload + ';\n', encoding='utf-8')
     (out/'.nojekyll').touch()
     urls=[BASE+p.relative_to(out).as_posix() for p in sorted(out.rglob('*.html')) if p.name!='404.html']
     (out/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join('<url><loc>'+u+'</loc></url>' for u in urls)+'</urlset>', encoding='utf-8')

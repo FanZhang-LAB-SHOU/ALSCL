@@ -79,7 +79,11 @@ without a record of its inputs is accepted when its arrays match the
 current parameters.
 Process settings (including mortality, recruitment and observation error),
 simulation duration and output controls can change without recalculating
-biology. These checks run before creating files or drawing random numbers.
+biology. When editing \code{params}, set \code{observation_error} to
+\code{"independent"} (default) or \code{"shared_time"} and \code{random_numbers} to
+\code{"sequential"} (default) or \code{"by_process"}. Use one full name for each
+setting, in any letter case. These checks run before creating files or
+drawing random numbers.
 The initial numbers at age, in the first simulated year (before the
 burn-in), are recruitment times exp(-init_Z (a - 1)) times a lognormal
 deviation. With the default form the deviations accumulate over ages:

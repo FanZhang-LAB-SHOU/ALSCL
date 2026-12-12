@@ -77,13 +77,33 @@
   const results = document.getElementById('search-results');
   const status = document.getElementById('search-status');
   let indexPromise;
-  const index = () => indexPromise || (indexPromise = fetch(document.body.dataset.search)
-    .then(response => { if (!response.ok) throw new Error('Search unavailable'); return response.json(); })
+  const loadIndex = () => {
+    const url = new URL(document.body.dataset.search, document.baseURI);
+    if (url.protocol !== 'file:') {
+      return fetch(url).then(response => {
+        if (!response.ok) throw new Error('Search unavailable');
+        return response.json();
+      });
+    }
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = new URL('search.js', url).href;
+      script.onload = () => {
+        if (Array.isArray(window.alsclSearchIndex)) resolve(window.alsclSearchIndex);
+        else reject(new Error('Invalid search index'));
+        script.remove();
+      };
+      script.onerror = () => { script.remove(); reject(new Error('Search unavailable')); };
+      document.head.append(script);
+    });
+  };
+  const index = () => indexPromise || (indexPromise = loadIndex()
     .catch(error => { indexPromise = null; throw error; }));
   async function search() {
     const query = input.value.trim().toLowerCase();
     results.replaceChildren();
     if (!query) { status.textContent = zh ? '输入函数名、参数或主题。' : 'Enter a function, argument or topic.'; return; }
+    status.textContent = zh ? '正在搜索…' : 'Searching…';
     try {
       const data = await index();
       if (query !== input.value.trim().toLowerCase()) return;
@@ -93,10 +113,13 @@
         if (!words.every(word => title.includes(word) || text.includes(word))) return null;
         const score = (title === query || title === query + '()' ? 100 : 0) + words.reduce((n,w) => n + (title.includes(w) ? 15 : 1), 0);
         return { ...page, score };
-      }).filter(Boolean).sort((a,b) => b.score - a.score).slice(0,20);
-      status.textContent = ranked.length ? (zh ? `找到 ${ranked.length} 条相关结果` : `${ranked.length} relevant results`) : (zh ? '没有找到结果，请尝试其他关键词。' : 'No results. Try a function name or another topic.');
-      const base = new URL(document.body.dataset.root || './', window.location.href);
-      ranked.forEach(page => {
+      }).filter(Boolean).sort((a,b) => b.score - a.score);
+      const count = ranked.length;
+      if (count > 20) status.textContent = zh ? `共 ${count} 条结果，显示前 20 条` : `Showing the first 20 of ${count} results`;
+      else if (count > 0) status.textContent = zh ? `找到 ${count} 条相关结果` : (count === 1 ? '1 result' : `${count} results`);
+      else status.textContent = zh ? '没有找到结果，请尝试其他关键词。' : 'No results. Try a function name or another topic.';
+      const base = new URL(document.body.dataset.root || './', document.baseURI);
+      ranked.slice(0, 20).forEach(page => {
         const a = document.createElement('a'); a.href = new URL(page.url, base).href;
         const kind = document.createElement('small'); kind.textContent = page.type;
         const title = document.createElement('strong'); title.textContent = page.title;
@@ -105,7 +128,11 @@
         excerpt.textContent = (position ? '…' : '') + page.text.slice(position, position + 170) + '…';
         a.append(kind,title,excerpt); results.append(a);
       });
-    } catch { status.textContent = zh ? '搜索暂时无法载入，请使用函数参考或文章目录。' : 'Search could not load. Browse Reference or Articles instead.'; }
+    } catch {
+      if (query === input.value.trim().toLowerCase()) {
+        status.textContent = zh ? '搜索暂时无法载入，请使用函数参考或文章目录。' : 'Search could not load. Browse Reference or Articles instead.';
+      }
+    }
   }
   function openSearch() { dialog.showModal(); input.focus(); search(); }
   document.getElementById('search-open').addEventListener('click', openSearch);

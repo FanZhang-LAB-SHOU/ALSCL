@@ -66,6 +66,12 @@ for path,soup in pages.items():
                       if part.find_parent(['code','pre']) is None)
         if r'\n\n' in prose:
             errors.append(f'{name}: escaped paragraph break is visible in prose')
+    if path.name == '404.html':
+        # Pages can serve this document at any missing URL, including nested paths.
+        base = soup.select_one('base[href]')
+        canonical = soup.select_one('link[rel="canonical"]')
+        if not base or not canonical or base['href'] != urlsplit(canonical['href']).path:
+            errors.append(f'{name}: missing base path for nested 404 responses')
     if name in ('index.html','zh/index.html'):
         current=soup.select_one('.current-version')
         if current is None or current.get_text(strip=True)!=version:
@@ -142,6 +148,7 @@ for language in ['en','zh']:
 for path in sorted((ROOT/'docs').rglob('*.md'))+[ROOT/'README.md',ROOT/'README.zh-CN.md']:
     if data_table_lines(path.read_text(encoding='utf-8')):
         errors.append(f'{path.relative_to(ROOT).as_posix()}: unrendered data-table line; data tables belong in the article pairs under website/content')
+reference_examples = {}
 for language in ['','zh/']:
     for f in functions:
         path=SITE/(language+'reference/'+f['name']+'.html')
@@ -151,8 +158,23 @@ for language in ['','zh/']:
         if documented!=set(f['defaults'] or {}):errors.append(f'{path}: argument coverage mismatch')
         for section in ['usage','arguments','value','details','examples','see-also']:
             if not soup.find(id=section):errors.append(f'{path}: missing {section}')
-    search=json.loads((SITE/(language+'search.json')).read_text(encoding='utf-8'))
+        setup=soup.select_one('details.example-setup')
+        example=setup.find_next_sibling('div', class_='highlight') if setup else None
+        if not setup or not setup.pre or not example or not example.pre:
+            errors.append(f'{path}: missing example setup or example')
+        else:
+            reference_examples[path.relative_to(SITE).as_posix()] = {
+                'setup': setup.pre.get_text(), 'example': example.pre.get_text()}
+    payload = (SITE/language/'search.json').read_text(encoding='utf-8')
+    search = json.loads(payload)
+    if (SITE/language/'search.js').read_text(encoding='utf-8') != 'window.alsclSearchIndex=' + payload + ';\n':
+        errors.append(f'{language}search.js: local preview has a different search index')
+    expected = {page.relative_to(SITE/language).as_posix() for page in pages
+                if page.name != '404.html' and (page.relative_to(SITE).parts[0] == 'zh') == bool(language)}
+    if sorted(entry['url'] for entry in search) != sorted(expected):
+        errors.append(f'{language}search.json: expected exactly one entry per page')
     for entry in search:
+        if entry['url']=='404.html':errors.append(f'{language}search.json: error page in search results')
         if not (SITE/language/entry['url']).exists():errors.append('Invalid search entry '+entry['url'])
 
 # The reference index, the counts quoted in the manuals and the version strings.
@@ -189,8 +211,8 @@ n_chapters=len(list((ROOT/'docs/wiki').glob('[0-9][0-9]-*.md')))
 number_en=dict(enumerate('zero one two three four five six seven eight nine ten eleven twelve'.split()))
 number_zh=dict(enumerate('零一二三四五六七八九十'))|{11:'十一',12:'十二'}
 quoted=[('docs/FUNCTION_REFERENCE.md',reference,[f'对应 ALSCL {version}，覆盖 **{n_functions} 个公开函数**',f'All **{n_functions} exported functions** of ALSCL {version}']),
-        ('README.md',(ROOT/'README.md').read_text(encoding='utf-8'),[f'Latest release: {release}',f'all {n_functions} functions',f'{n_figures} figures with their code',f'{n_plots} plotting functions',f'{number_en[n_cases]} worked cases',f'{n_chapters} chapters']),
-        ('README.zh-CN.md',(ROOT/'README.zh-CN.md').read_text(encoding='utf-8'),[f'最新版本：{release}',f'{n_functions} 个函数的参考',f'{n_figures} 张示例图',f'{n_plots} 个绘图函数',f'{number_zh[n_cases]}个应用案例',f'{n_chapters} 章']),
+        ('README.md',(ROOT/'README.md').read_text(encoding='utf-8'),[f'Package version {version}',f'all {n_functions} functions',f'{n_figures} figures with their code',f'{n_plots} plotting functions',f'{number_en[n_cases]} worked cases',f'{n_chapters} chapters']),
+        ('README.zh-CN.md',(ROOT/'README.zh-CN.md').read_text(encoding='utf-8'),[f'软件包版本 {version}',f'{n_functions} 个函数的参考',f'{n_figures} 张示例图',f'{n_plots} 个绘图函数',f'{number_zh[n_cases]}个应用案例',f'{n_chapters} 章']),
         ('docs/PLOT_GALLERY.md',gallery,[f'**{n_figures} 张图，覆盖 {n_plots} 个公开绘图函数及主要类型。{n_figures} figures covering all {n_plots} public plotting functions and major variants.**']),
         ('website/content/en/index.md',(ROOT/'website/content/en/index.md').read_text(encoding='utf-8'),[f'ALSCL {version}']),
         ('website/content/zh/index.md',(ROOT/'website/content/zh/index.md').read_text(encoding='utf-8'),[f'ALSCL {version}'])]
@@ -200,7 +222,7 @@ for name,text,needles in quoted:
 # A release updates the package citation ("R package version X.Y.Z", in the
 # reference and in the BibTeX entry) and the install line of a specific
 # release ("ALSCL@vX.Y.Z" or ref = "vX.Y.Z"), if there is one, in both
-# READMEs. Like "Latest release", they name the release, also when
+# READMEs. They name the release tag, even when
 # DESCRIPTION has a development version. The whole tag is read, with a suffix
 # such as "-rc1"; it ends in an ASCII letter or digit, so that a full stop,
 # comma, backtick, bracket or Chinese text after it is not taken.
@@ -235,6 +257,8 @@ with tempfile.TemporaryDirectory(prefix='alscl-doc-code-') as directory:
         (examples/f'{i:04d}.R').write_text(code,encoding='utf-8')
     for i,(name,code) in enumerate(inline):
         (quoted/f'{i:04d}.R').write_text(code,encoding='utf-8')
+    pairs=directory/'reference-examples.json'
+    pairs.write_text(json.dumps(reference_examples), encoding='utf-8')
     script=r'''
 args <- commandArgs(trailingOnly=TRUE)
 env <- new.env(parent=baseenv())
@@ -285,11 +309,49 @@ for (p in list.files(args[2],"\\.R$",full.names=TRUE)) {
   cat("inline",basename(p),conditionMessage(e),"\n"); failed <<- TRUE
  })
 }
+# Walk each displayed example backwards through its setup. An assignment
+# supplies a name only to later statements. Fields such as fit$x are not x.
+variables <- function(x) {
+    if (!is.call(x)) return(all.vars(x))
+    if (identical(x[[1]], as.name("$"))) return(variables(x[[2]]))
+    unlist(lapply(as.list(x)[-1], variables), use.names = FALSE)
+}
+check_setup <- function(pair) {
+    setup <- parse(text = pair$setup)
+    code <- c(setup, parse(text = pair$example))
+    needed <- character()
+    for (i in rev(seq_along(code))) {
+        x <- code[[i]]
+        if (identical(x, quote(data("YTF_example")))) {
+            needed <- setdiff(needed, "YTF_example")
+            next
+        }
+        if (is.call(x) && identical(x[[1]], as.name("<-")) && is.symbol(x[[2]])) {
+            name <- as.character(x[[2]])
+            # sim_acl() reads the files written by sim_data(), not its return value.
+            if (i <= length(setup) && name != "sm" && !name %in% needed)
+                stop("Unused setup object: ", name)
+            needed <- setdiff(needed, name)
+            x <- x[[3]]
+        }
+        needed <- union(needed, variables(x))
+    }
+    missing <- intersect(needed, c("YTF_example", "x", "inputs", "dat", "a", "b",
+                                   "ra", "rb", "pa", "bio", "sm"))
+    if (length(missing)) stop("Missing setup object(s): ", paste(missing, collapse = ", "))
+}
+pairs <- jsonlite::fromJSON(args[3], simplifyVector = FALSE)
+for (name in names(pairs)) {
+    tryCatch(check_setup(pairs[[name]]), error = function(e) {
+        cat(name, conditionMessage(e), "\n")
+        failed <<- TRUE
+    })
+}
 if (failed) quit(status=1)
 '''
     test_script=directory/'check.R';test_script.write_text(script,encoding='utf-8')
     # The checker stays outside the folders scanned for examples.
-    result=subprocess.run(['Rscript',str(test_script),str(examples),str(quoted)],cwd=ROOT,capture_output=True,text=True,encoding='utf-8',errors='replace')
+    result=subprocess.run(['Rscript',str(test_script),str(examples),str(quoted),str(pairs)],cwd=ROOT,capture_output=True,text=True,encoding='utf-8',errors='replace')
     if result.returncode:
         for line in result.stdout.splitlines():
             match=re.match(r'(inline )?(\d+)\.R (.*)',line)
@@ -327,4 +389,4 @@ for md in markdown:
             errors.append(f'{md.relative_to(ROOT)}: missing anchor {target}')
 if errors:
     print('\n'.join(errors));raise SystemExit(f'{len(errors)} documentation check(s) failed')
-print(f'PASS: {len(pages)} pages; bilingual counterparts; local links/assets/anchors; {n_tables} data tables match their CSV files; {len(functions)} functions and all arguments per language; {len(blocks)} R code blocks parsed (site and Markdown manuals) and {len(inline)} calls quoted in text screened, direct named calls and former names checked; {link_count} Markdown manual links resolved; reference index, quoted counts and version strings verified.')
+print(f'PASS: {len(pages)} pages; bilingual counterparts; local links/assets/anchors; {n_tables} data tables match their CSV files; {len(functions)} functions and all arguments per language; {len(reference_examples)} example setups checked; {len(blocks)} R code blocks parsed (site and Markdown manuals) and {len(inline)} calls quoted in text screened, direct named calls and former names checked; {link_count} Markdown manual links resolved; reference index, quoted counts and version strings verified.')

@@ -2,6 +2,7 @@
 
 ### 统计量与模型比较
 
+- 两次拟合用相同的 map 固定部分过程偏差或让它们取相同值时，`compare_models()` 还会核对该过程固定的标准差和实际使用的相关系数。即使调查指数预测相同，这些值的差异也可能改变 AIC。此时仍报告 AIC 和 BIC，并说明不给出优选的原因。任一时间序列为常数时，两者的相关系数为 `NA`，不再发出警告。
 - 两次拟合的过程偏差 map（`dev_log_R`、`dev_log_F`、`dev_log_N0`）、M、体长别调查可捕性（`survey_q`，或 `sel_L50` 和 `sel_L95`）或 `survey_q_age` 不同，或某次拟合没有保存 recipe 时，`compare_models()` 不给出优选。无论 map 如何，目标函数都保留完整过程偏差数组的密度，而调查指数不提供 M 和调查可捕性的信息，所以 AIC 不能在这样的拟合之间做选择。这时 AIC 和 BIC 照常报告，`eligible` 为 `FALSE`，`issues` 指出不同之处，打印的结论也说明这一点，例如 `Delta AIC = 6.83 (no preference: the fits differ in M, which AIC cannot compare; see comparison$issues)`。用默认设置拟合的 ACL 和 ALSCL 仍照常比较。
 - `compare_models()$fit_metrics` 以完整精度保存数值（2.5.3 保留 4 位小数），所以像 8.4 × 10⁻⁶ 这样很小的 MSE 不再显示为 0。只有打印的表保留 4 位有效数字，表下一行说明 `SD_log_resid` 是对数残差相对其均值的样本标准差。
 - `log_cv_len` 或 `log_cv_grow` 低于 -9 时，变异系数实际上已到极限，数值检查判拟合不通过。`issues`、`limit_parameters` 和 `advice` 指出该参数，建议用 `map` 把它固定。
@@ -11,6 +12,8 @@
 
 ### 拟合与工作流函数
 
+- ACL 的 map 固定 `log_Linf` 而未指定其值时，回溯分析各轮都使用完整调查数据确定的值。删去末尾时间步不再改变固定的渐近体长。
+- 手动修改 `initialize_params()` 返回的参数后，`sim_cal()` 会检查 `t0` 是否小于 `rec.age`。`sim_data()` 读取 `observation_error` 和 `random_numbers` 时不区分大小写。选项有误时会在抽样和写文件前停止。
 - `nlminb()` 在尝试的点上遇到目标函数为 NA 或 NaN 时，每次都给出警告“NA/NaN function evaluation”。`run_acl()` 和 `run_alscl()` 不再显示这些警告；拟合把所有初值合计的次数保存在 `nan_evaluations` 中，未通过数值检查的拟合的提示信息和所有初值都失败时的报错给出这个次数。估计值不变。`retro_model()`、`hindcast_model()`、`fit_scenarios()` 和 `sim_model()` 记录的警告中也不再有这条警告。
 - 接受单个拟合的函数，例如 `extract_estimates()`、`refit_model()`、`self_test()`、`profile_model()` 和各绘图函数，收到工作流函数的结果时报错停止，并指出它是什么结果，例如 `fit is the result of a retrospective analysis (retro_model(), retro_acl() or retro_alscl()), not one fit, and cannot be used here.`。`save_assessment()` 还说明这样的结果要用 `saveRDS()` 保存。这些函数按完整名称匹配列表元素：2.5.3 因为 `fit$error` 匹配到回溯分析结果中的 `errors` 元素，把这样的结果当作失败的拟合。
 - 某一折留出的时间步没有正的调查观测时，这一折对评分没有贡献；`hindcast_model()` 对此给出警告，并指出这些折的预测起点。这些折仍保留在 `diagnostics` 中。
@@ -71,6 +74,8 @@
 
 ### 读取数据
 
+- `read_survey_csv()` 会指出缺少字段的行和含数值却没有列名的列，避免观测落入错误的时间步。表格末尾的空行和空列无论有多少都会删除，重复的表头仍会报错。
+- 按时间步给出的 `M` 或 `survey_q` 矩阵只要有一列以数字标明时间，所有列就都必须与调查时间步对应。没有列名或仅有描述性列名的矩阵仍按列序读取。
 - 与规则网格相差不到一个时间步的百分之一的时间标签会被接受，并按网格读取，所以写成三位或更多小数的月度标签（例如 2000.083）给出精确的月度时间步；2.5.3 对这样的标签给出时间列间隔的提示并停止。离网格更远的标签（例如只有两位小数的月度标签）仍给出这条提示，提示现在说明这一规则，并以四位有效数字给出时间步：`Time column spacing must equal growth_step (0.08333 years) to within one hundredth of a time step; write monthly labels with three or more decimals, for example 2000.083. Include every model time step; ...`；2.5.3 把时间步写作“0.0833333333333333 years”或“1 years”。只有月度时间步的提示才给出关于月度标签的建议；年度时间步的提示为 `Time column spacing must equal growth_step (1 year) to within one hundredth of a time step. Include every model time step; ...`。`growth_step` 的帮助说明这一规则。按时间步给出的 `M` 或 `survey_q` 矩阵，其列名也按同样的规则与时间步比较，所以写成时间标签（2000.083）和写成拟合保存在 `year` 中的时间步（2000.08333333333）的列名都可以使用，`M` 和 `survey_q` 的帮助也这样说明；2.5.3 只接受等于时间标签的列名。其他为数字的列名报错停止：`The column names of M do not match the time steps of data.CatL: column 1 is named 2000.083 and the time step is 2000. Order the columns of M as the time columns of data.CatL and name each column by its time step, to within one hundredth of a time step, or remove its column names.`，`survey_q` 的列名不符时给出同样的信息（其中的名称为 `survey_q`）；2.5.3 的信息以“Order the columns of M as the time columns of data.CatL, or remove its column names.”结尾。与 2.5.3 相同，只要有一个列名不是数字，各列名就都不作检查。月度拟合的 `print()` 和 `summary()` 写出“Time steps 2000.00 to 2000.92 (monthly), 12 time steps”。
 - 工作表的标题行含日期时，`read_survey_excel()` 报错停止，并指出工作表；Excel 把日期存为天数，2.5.3 会返回“36526”这样的时间标签。
 - `read_survey_csv()` 去掉表格下方的空行和右侧的空列（表格旁的单元格带有格式时，电子表格程序会写出这样的行和列），所以这样的文件与工作簿读法相同。表格内部的空行仍是错误。
@@ -83,8 +88,9 @@
 
 ### 帮助页与文档
 
+- 网站函数示例只运行所需的拟合。构建时会检查中英文示例的准备代码是否漏掉或多算对象。访问多层目录下不存在的页面时，错误页的链接、搜索和样式也能正常使用。
 - `residuals()` 和 `check_fit()` 的帮助不再给出没有脚本能重现的范围 0.91 到 0.96。从 ACL 和 ALSCL 对 `YTF_example` 的拟合模拟数据并重新拟合 48 次，其中 47 次通过数值检查，这 47 次的标准化条件残差的标准差都小于 1（0.94 到 0.98）。`scripts/residual_sd_refits.R` 按软件包示例的设置拟合模型并运行这些重新拟合，`docs/results/residual-sd-refits.csv` 记录每一次的结果，帮助页给出这两个文件。
-- `diagnostic_metrics()` 和 `diagnose_model()` 的帮助列出返回的每一行，给出 AIC 和 BIC 的公式，并说明这些统计量在原尺度上计算，拟合值为中位数 `exp(Elog_index)`，所以最大的观测权重最大。`diagnostic_metrics()` 的帮助列出 AIC 和 BIC 不能比较的拟合差别，即 `compare_models()` 不给出优选的那些差别，并说明只在固定哪些过程标准差和相关系数、固定在什么值上不同的拟合可以比较，因为过程偏差是随机效应，已用 Laplace 近似从目标函数中积分掉。函数参考不再把 `SD_log_resid` 列为这两个函数的行，因为只有 `compare_models()$fit_metrics` 含有它。
+- `diagnostic_metrics()` 和 `diagnose_model()` 的帮助列出返回的每一行，给出 AIC 和 BIC 的公式，并说明这些统计量在原尺度上计算，拟合值为中位数 `exp(Elog_index)`，所以最大的观测权重最大。`diagnostic_metrics()` 的帮助列出 AIC 和 BIC 不能比较的拟合差别，即 `compare_models()` 不给出优选的那些差别，并说明对于未限制过程偏差的过程，可以比较仅在标准差和相关系数的固定方式或固定值上不同的拟合，因为过程偏差是随机效应，已用 Laplace 近似从目标函数中积分掉。函数参考不再把 `SD_log_resid` 列为这两个函数的行，因为只有 `compare_models()$fit_metrics` 含有它。
 - `run_acl()`、`diagnose_model()` 和 `summary()` 的帮助说明，数值检查的结论（`diagnostics$numerical_ok`，即“Numerical checks passed”）不使用单独报告的优化器代码；`run_acl()` 和 `diagnose_model()` 的帮助还列出它的要求：最大绝对梯度小于 0.001，Hessian 和协方差矩阵正定，没有参数处于优化器边界或自然尺度边界，也没有实际上已到极限的参数。`diagnose_model()` 的帮助说明它返回的表记录优化器代码是否为 0（“Optimizer converged”），代码本身只打印，不保存在表中。`summarize_simulations()` 的帮助定义 `bias`、`relative_bias`、`rmse` 和 `coverage` 列；`self_test()` 的帮助说明它的偏差（相对误差中位数）不是 `summarize_simulations()` 的 `bias` 列。
 - `run_acl()`、`run_alscl()` 和 `create_parameters()` 的帮助说明拟合从数据中取哪些默认初值（`mean_log_R` 和 `log_init_Z` 的初值，某些情况下还有 `Linf` 的初值和界限），并说明把 `create_parameters()` 的完整列表传给拟合会替换这些值，所以只应给出要改的项。`control` 的帮助给出本包改动的两个 `nlminb()` 默认值 `iter.max = 2000` 和 `eval.max = 10000`；`run_acl()`、`run_alscl()`、`retro_model()`、`hindcast_model()` 和 `self_test()` 中 `silent` 的帮助说明，在某个缓存文件夹中第一次编译模型模板时出现的 C++ 编译器输出不会被屏蔽。
 - `YTF` 的帮助给出各维度（有调查数据的 20 个年度时间步、23 个体长组、15 个年龄组，以及体长组的全部 24 个边界，首尾为 -Inf 和 Inf），不再说 `cv_L` 只用于第一年。`hindcast_model()` 的返回值说明列出 `model`、`horizon`、`time_step`、`workers` 和 `elapsed`；`simulate_example_data()` 的返回值说明指出列表以不可见方式返回；`run_alscl()` 的返回值说明解释 `t0_lower`，`run_acl()` 的拟合中它的值为 0。

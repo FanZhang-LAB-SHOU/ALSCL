@@ -207,6 +207,10 @@ str(tables)
 
 `str(tables)` should show three data frames with the same number of rows and columns, the first column of each being the length labels. When a table cannot be read, the message names the table and the length bin or row, and for a cell also the time step and the value. For example, `Not a number in length bin 14, time step 2002: "1,234.5"` points to a text entry in the grid, and "must match data.CatL length labels and time columns" means that the rows or columns of one table differ from the others. `read_survey_excel()` also stops when a cell holds an Excel error value such as `#DIV/0!` or `#N/A`, and names the sheet and the cells; only blank cells and `NA` denote missing values. It stops as well when the header row of a sheet holds dates, which Excel stores as day numbers (36526 for 1 January 2000). Enter the time labels as numbers, for example 2000 or 2000.25, and format these cells as numbers or text. `read_survey_csv()` drops empty rows below a table and empty columns to its right, which a spreadsheet program writes when cells next to the table carry formatting, but an empty row inside a table is an error. It reads files with commas as separators and points as decimal marks; for a file separated by semicolons or tabs, as spreadsheet programs write in some locales, it stops with a message that names the file. Fix the file and read it again.
 
+调查指数缺失时也要保留该时间步的字段。若表头为 `LengthBin,2001,2002,2003`，体长组 10 在 2002 年缺测，应写成 `10,1,,3` 或 `10,1,NA,3`。只写 `10,1,3` 无法判断缺哪一年，程序会停止并指出文件和行号。若末年缺测，保留行末逗号或填 `NA`。
+
+Keep one field for each time step, including missing observations. Under `LengthBin,2001,2002,2003`, write `10,1,,3` or `10,1,NA,3` when the 2002 survey value is missing. The row `10,1,3` is ambiguous, so the reader stops and identifies the file and row. If the last value is missing, keep the last comma or write `NA`.
+
 <a id="data-preparation-import-details"></a>
 
 #### 单元格数值和首末体长组的细节 / Details on cell values and the outer bins
@@ -281,6 +285,10 @@ check_alscl_data(x_dome, "acl")$valid
 `survey_q` 代替 `sel_L50` 和 `sel_L95`。它是每个体长组一个正值的向量；可捕性随时间变化时（例如调查网具更换之后），是每个体长组一行、每个时间步一列的矩阵。`survey_catchability()` 计算最大值为 1 的 logistic 曲线或穹顶形曲线。对穹顶形曲线，`L50_desc` 和 `L95_desc` 是下降段取 0.5 和 0.95 时的体长，`minimum` 是下降段对最大个体趋近的值。`survey_q_age` 是按年龄组的乘数，每个年龄组一个正值，例如年龄型评估对同一调查估计出的各年龄相对可捕性。同时给出 `survey_q` 和 `sel_L50` 或 `sel_L95` 会报错。对新的输入列表，`check_alscl_data()` 应返回 `TRUE`。
 
 `survey_q` replaces `sel_L50` and `sel_L95`. It is a vector with one positive value per length bin, or a matrix with one row per length bin and one column per time step when catchability changed over time, for example after a change of survey gear. `survey_catchability()` computes a logistic curve or a dome-shaped curve with a maximum of 1. For the dome, `L50_desc` and `L95_desc` are the lengths at which the descending part is at 0.5 and 0.95, and `minimum` is the value that it approaches for the largest fish. `survey_q_age` is a multiplier by age class, with one positive value per age class, for example the relative catchability at age that an age-based assessment estimated for the same survey. Supplying `survey_q` together with `sel_L50` or `sel_L95` is an error. `check_alscl_data()` should return `TRUE` for the new bundle.
+
+若 `M` 或 `survey_q` 矩阵每个时间步一列，请对照 `names(x$data.CatL)[-1]` 检查 `colnames(M)` 或 `colnames(survey_q)`。只要有一列用数字标明时间，所有列名就都要和对应的时间步匹配。没有时间标签时，软件包按列序读取，请自行核对顺序。
+
+For a matrix of `M` or `survey_q` with one column per time step, compare `colnames(M)` or `colnames(survey_q)` with `names(x$data.CatL)[-1]`. If one column gives a numeric time, every column must match its time step. Without time labels the package uses column order, so check that order yourself.
 
 这些输入都是假定，拟合本身无法检验它们。调查指数提供的是总死亡率的信息，不能把它分成捕捞死亡率和自然死亡率；可捕性随体长或年龄下降而输入中没有给出时，拟合会把它当作更高的死亡率（[模型原理](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-survey)）。按年龄和时间步的 M 应来自独立的估计（例如多鱼种模型），可捕性的形状应来自对调查网具的研究或年龄鉴定资料。不要按拟合的目标函数来选择它们。记录每项输入的来源，并报告结果随它们的变化（[判断拟合是否可用](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics-sensitivity)）。
 

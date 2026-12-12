@@ -32,6 +32,8 @@ On R 4.1, install the package S7 0.2.2 between these two lines, with `remotes::i
 
 ALSCL is published on GitHub, not on CRAN, so `remotes` installs it together with the packages it depends on, among them TMB 1.9.17 or later and ggplot2 4.0.0 or later. Run the same two lines again when a new release appears; the [changelog](../news/index.html) lists what changed.
 
+The GitHub command installs `main`. A manual from a release branch can describe a newer build. If you have the matching source archive and the dependencies are installed, run `install.packages(file.choose(), repos = NULL, type = "source")` and select the `.tar.gz` file. Restart R, then check `packageVersion("ALSCL")`. Builds under review can share the same version number, so keep the archive with the analysis.
+
 On Windows and macOS, R installs ready-made binary packages where it can. If it asks whether to install packages from sources (`Do you want to install from sources the packages which need compilation?`), answer as the table says for your version of R:
 
 | R version | What R installs | Answer |

@@ -75,9 +75,12 @@ diagnose_model(x$data.CatL, b)
 plot_residuals(b, facet_by = "year")
 comparison <- compare_models(a, b, x$data.CatL)
 comparison$summary
+comparison$comparison
 ```
 
 先读收敛码和数值检查（梯度、Hessian、边界、已到极限的参数），再看残差规律，然后看对自然死亡率、调查可捕性等固定输入的敏感性。[判断拟合是否可用](articles/diagnostics.html)逐项说明这些检查，[模型比较](articles/model-comparison.html)展示比较图形。
+
+解释 AIC 差值前，先看 `comparison$comparison$eligible`。若为 `FALSE`，可从 `comparison$comparison$issues` 查明哪些检查未通过，或哪些假设不一致。
 
 <h2 id="learn-more">基本功能</h2>
 

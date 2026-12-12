@@ -1,6 +1,6 @@
 # 真实调查数据的拟合结果，哪些可以用？
 
-本页用一组真实的调查指数拟合 ALSCL 和 ACL，数据是 1983 至 2026 年北海牙鳕（*Merlangius merlangus*）的调查指数，然后把拟合结果与两类没有进入拟合的资料对比：同一调查的年龄鉴定资料，以及国际海洋考察理事会（ICES）对该种群的评估。读完本页，你会知道只用调查数据的拟合有哪些输出与这两类资料一致，哪些输出取决于固定的输入。你需要已安装 ALSCL（[安装 ALSCL](getting-started.html)），并了解[理解第一次拟合](first-model.html)中的数值检查。完整序列每个初值约需 10 分钟，所以第 1 步先用一段较短的序列。本页按照脚本 [whiting_case.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case.R) 和 [whiting_case_report.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case_report.R) 展开，文中引用的每个数值都列在 [numbers.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/whiting-case/numbers.csv) 中。
+本页用一组真实的调查指数拟合 ALSCL 和 ACL，数据是 1983 至 2026 年北海牙鳕（*Merlangius merlangus*）的调查指数，然后把拟合结果与两类没有进入拟合的资料对比：同一调查的年龄鉴定资料，以及国际海洋考察理事会（ICES）对该种群的评估。读完本页，你会知道只用调查数据的拟合有哪些输出与这两类资料一致，哪些输出取决于固定的输入。你需要已安装 ALSCL（[安装 ALSCL](getting-started.html)），并了解[理解第一次拟合](first-model.html)中的数值检查。完整序列每个初值约需 10 分钟，所以第 1 步先用一段较短的序列。本页按照脚本 [whiting_case.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case.R) 和 [whiting_case_report.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case_report.R) 展开，这些脚本的计算结果列在 [numbers.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/whiting-case/numbers.csv) 中。
 
 <h2 id="quick">1. 先拟合一段较短的序列</h2>
 
@@ -18,6 +18,18 @@ quick$diagnostics$numerical_ok
 `whiting_example` 是一个输入列表，包含 18 个体长组、44 年的调查指数表 `data.CatL`、体重表 `data.wgt` 和成熟比例表 `data.mat`，`fit_args` 和 `fit_config` 中的设置，以及第 5、6 步核对时用到的表。`short` 保留 `LengthBin` 列和前 20 年（1983-2002），设置不变。它只是为了节省时间而截取的子集。先用几分钟把本页的代码跑通，再开始拟合完整序列。
 
 `check_alscl_data()` 应显示 18 个体长组、20 个时间步、360 个正观测和 13 个自由标量参数。在记录的这次运行中，三个初值得到相同的目标函数值（负对数似然）245.56，`numerical_ok` 为 `TRUE`。三个初值在三个核上并行，共用 2.8 分钟，每个初值约 2 分钟。核数较少时减小 `ncores`，各初值依次运行。后面各步的结果来自完整序列 `x`，与 `short` 的结果不同。
+
+还可以用同一段 20 年的数据拟合 ACL。如果电脑无法启动并行进程，可将两次拟合的 `ncores` 都设为 `1`，保留三组初值。
+
+```r
+a_short <- run_acl(short, nstarts = 3, ncores = 1, start_spread = 0.5, silent = TRUE)
+a_short$start_diagnostics[, c("start_id", "objective", "convergence")]
+a_short$diagnostics[c("numerical_ok", "issues", "advice")]
+pair <- compare_models(a_short, quick, short$data.CatL)
+pair$comparison[c("eligible", "issues", "preferred")]
+```
+
+在一次单核运行中，ACL 的三组初值都返回收敛码 0，但 `numerical_ok` 为 `FALSE`。初始偏差的标准差和补充量的自相关系数都接近零。遇到这种警告，先查看 `issues` 和 `advice`，再解释估计结果。由于 ACL 未通过数值检查，比较结果仍列出 AIC，但 `preferred` 为空（`NULL`）。完整序列需要单独检查。
 
 <h2 id="data">2. 了解数据和固定输入的来源</h2>
 

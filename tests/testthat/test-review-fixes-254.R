@@ -84,11 +84,14 @@ test_that("compare_models() gives no preference when the maps of the process dev
   expect_match(x$comparison$issues, paste("the fits differ in the map of the recruitment deviations",
     "(dev_log_R: free and restricted by the map) and the map of the initial deviations",
     "(dev_log_N0: free and restricted by the map)."), fixed = TRUE)
-  # The same map in both fits, with the SD fixed at different values, is compared.
+  # Even with identical maps, the density of the fixed deviations changes
+  # when the fixed SD changes. The raw AIC difference remains available.
   x <- fixes254_compare(fixes254_cmp_fit(10, restricted_args),
     fixes254_cmp_fit(20, utils::modifyList(restricted_args, list(parameters = list(log_std_log_R = log(0.4))))))
-  expect_true(x$comparison$eligible)
-  expect_identical(x$comparison$preferred, "first")
+  expect_false(x$comparison$eligible)
+  expect_null(x$comparison$preferred)
+  expect_match(x$comparison$issues, "recruitment deviations (dev_log_R)", fixed = TRUE)
+  expect_equal(x$comparison$delta_aic, 20)
   # ACL and ALSCL with the default fixes of each model are compared.
   alscl <- fixes254_cmp_fit(20, model = "alscl")
   x <- fixes254_compare(a, alscl)
@@ -118,6 +121,71 @@ test_that("compare_models() gives no preference when the maps of the process dev
   rd <- fixes254_rd("compare_models.Rd")
   expect_match(rd, "No preference is given either when the two fits differ in assumptions that the objective cannot compare",
                fixed = TRUE)
+})
+
+test_that("only the active scales of a restricted process must agree", {
+  tied <- factor(c(1, 1, 3:5))
+  r <- list(map = list(dev_log_R = tied, log_std_log_R = factor(NA), logit_log_R = factor(NA)))
+  a <- fixes254_cmp_fit(10, r)
+  # Default and supplied values agree on the natural scale, also across
+  # models and under the symmetric correlation range.
+  r$structure <- list(correlation_range = "symmetric")
+  expect_true(fixes254_compare(a, fixes254_cmp_fit(20, r))$comparison$eligible)
+  r$parameters <- list(log_std_log_R = log(.2), logit_log_R = qlogis(.875), log_std_log_F = log(.1))
+  expect_identical(fixes254_compare(a, fixes254_cmp_fit(20, r))$comparison$preferred, "first")
+  r$parameters$logit_log_R <- qlogis(.75)
+  expect_false(fixes254_compare(a, fixes254_cmp_fit(20, r))$comparison$eligible)
+  s <- list(map = list(dev_log_R = tied, log_sigma_log_R = factor(NA), logit_log_R = factor(NA)))
+  expect_false(fixes254_compare(a, fixes254_cmp_fit(20, s, "alscl"))$comparison$eligible)
+  s$parameters <- list(log_sigma_log_R = log(.2), logit_log_R = qlogis(.75))
+  expect_true(fixes254_compare(a, fixes254_cmp_fit(20, s, "alscl"))$comparison$eligible)
+
+  n <- list(map = list(dev_log_N0 = factor(c(NA, 1, 2)), log_std_log_N0 = factor(NA)))
+  a <- fixes254_cmp_fit(10, n)
+  n$parameters <- list(log_std_log_N0 = log(.3))
+  expect_match(fixes254_compare(a, fixes254_cmp_fit(20, n))$comparison$issues, "dev_log_N0")
+  for (model in c("acl", "alscl")) {
+    group <- if (model == "acl") "logit_log_F_a" else "logit_log_F_l"
+    f <- list(map = list(dev_log_F = rep(tied, if (model == "acl") 4 else 9),
+                         logit_log_F_y = factor(NA)))
+    f$map[[group]] <- factor(NA)
+    a <- fixes254_cmp_fit(10, f, model)
+    f$parameters <- stats::setNames(list(qlogis(.1)), group)
+    expect_match(fixes254_compare(a, fixes254_cmp_fit(20, f, model))$comparison$issues, "dev_log_F")
+    # With F shared by groups, its group correlation is inactive.
+    f$map$dev_log_F <- tied
+    f$F_structure <- "year"
+    a <- fixes254_cmp_fit(10, f, model)
+    f$parameters[[group]] <- qlogis(.3)
+    b <- fixes254_cmp_fit(20, f, model)
+    a$F_structure <- b$F_structure <- "year"
+    expect_true(fixes254_compare(a, b)$comparison$eligible)
+    b$recipe$args$parameters$logit_log_F_y <- qlogis(.4)
+    expect_false(fixes254_compare(a, b)$comparison$eligible)
+  }
+})
+
+test_that("a density constant alone cannot select a fit with fixed recruitment deviations", {
+  skip_on_cran()
+  base <- fixes254_fit()
+  fit <- function(sd) {
+    p <- base$parameters
+    p$log_std_log_R <- log(sd)
+    map <- base$map
+    map$dev_log_R <- factor(rep(NA, 5))
+    do.call(run_acl, c(base$input, list(parameters = p, map = map, silent = TRUE)))
+  }
+  a <- fit(.2)
+  b <- fit(.4)
+  expect_true(a$diagnostics$numerical_ok && b$diagnostics$numerical_ok)
+  expect_equal(a$report$Elog_index, b$report$Elog_index, tolerance = 1e-6)
+  expect_warning(utils::capture.output(x <- compare_models(a, b, base$input$data.CatL)),
+                 "Automatic model preference withheld")
+  expect_equal(x$comparison$delta_aic, 2 * 5 * log(2), tolerance = 1e-6)
+  expect_null(x$comparison$preferred)
+  expect_true(is.na(x$correlation$Correlation[x$correlation$Quantity == "Rec"]))
+  expect_no_warning(utils::capture.output(same <- compare_models(a, a, base$input$data.CatL)))
+  expect_true(same$comparison$eligible)
 })
 
 test_that("compare_models() compares fits that differ in a process SD or correlation by AIC (R4 1)", {

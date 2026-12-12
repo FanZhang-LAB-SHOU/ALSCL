@@ -40,7 +40,14 @@ number of positive observations. AIC and BIC cannot compare fits that
 differ in the maps of the process deviations (dev_log_R, dev_log_F,
 dev_log_N0), in the natural mortality rate (M), in survey catchability
 at length (survey_q, or sel_L50 and sel_L95) or in survey_q_age;
-\code{\link[=compare_models]{compare_models()}} gives no preference between such fits. Fits that
+\code{\link[=compare_models]{compare_models()}} gives no preference between such fits.
+
+When a map fixes or ties any deviations, use the same fixed standard
+deviation and active correlations for that process in both fits. Its
+full density otherwise contributes different factors to the objectives.
+
+The following rule applies to processes with all deviations free.
+Fits that
 differ only in which process standard deviations and correlations are
 fixed, and at what values, can be compared, because the process
 deviations are random effects integrated out of the objective by the

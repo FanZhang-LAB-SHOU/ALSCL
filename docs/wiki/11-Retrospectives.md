@@ -128,6 +128,10 @@ Run the analysis with the settings of the fit you report, so that differences be
 - Keep at least two observed time steps in the shortest peel, and more when the series is short, because a short peel estimates the same parameters from fewer observations.
 - Choose the length of a peel with `peel_step`. With quarterly data the default removes one quarter per peel, and `retro_alscl(x, nyear = 3, peel_step = 4)` removes one year per peel, so that peel `k` ends `k` years before the last time step and Mohn's rho is a mean over annual peels. `RetrospectiveYear` shows the last time step kept.
 
+在 ACL 中，若 `map` 固定了 `log_Linf`，而 `parameters` 未指定其值，每轮都沿用完整拟合的取值。这样即使最大个体只出现在最后一次调查中，渐近体长也保持不变。若释放 `log_Linf`，各轮仍可分别估计它。
+
+In ACL, if `map` fixes `log_Linf` and `parameters` supplies no value for it, every peel uses the value from the full fit. The asymptotic length then stays fixed even if the largest fish occur only in the last survey. When `log_Linf` is free, each peel can still estimate its own value.
+
 <a id="retrospectives-record"></a>
 
 ### 6. 记录结果 / Record the result

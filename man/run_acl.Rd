@@ -63,7 +63,9 @@ step may have numeric column names; each must equal the time step of
 its column to within one hundredth of a time step, so names written as
 the time labels of \code{data.CatL} (for example 2000.083) and as the time
 steps that the fit stores in \code{year} (2000.08333333333) are both
-accepted. A vector without dimensions is read as M by length, which
+accepted. If any column name gives a time, all must do so. With
+no names or only descriptive names, check the order yourself.
+A vector without dimensions is read as M by length, which
 only \code{\link[=run_alscl]{run_alscl()}} accepts, because ACL assigns lengths from the
 length-at-age distribution in every time step. See "Natural mortality
 and survey catchability" in Details.}
@@ -179,7 +181,8 @@ row per length bin and one column per time step gives catchability by
 length and time step, for example after a change of survey gear, and a
 matrix with one column is read as the vector. A matrix by time step may
 have numeric column names; each must equal the time step of its column
-to within one hundredth of a time step, as for \code{M}.
+to within one hundredth of a time step, as for \code{M}. If any column
+name gives a time, all must do so.
 \code{\link[=survey_catchability]{survey_catchability()}} computes logistic and dome-shaped curves.
 Supplying \code{survey_q} together with \code{sel_L50} or \code{sel_L95} is an error;
 when an input bundle or a stored fit holds these two, add

@@ -28,8 +28,11 @@ to numbers, and blank cells and \code{NA} are missing values. The tables keep
 their row and column order. Rows below a table and columns to its right
 that are completely empty, header included, are dropped: a spreadsheet
 program writes them when cells next to the table carry formatting, and
-\code{\link[=read_survey_excel]{read_survey_excel()}} does not import them either. The biological
-settings are added afterwards with \code{\link[=prepare_alscl_data]{prepare_alscl_data()}}.
+\code{\link[=read_survey_excel]{read_survey_excel()}} does not import them either. Keep one field per
+time step in each data row. For a missing middle observation, write
+\verb{10,1,,3} or \verb{10,1,NA,3} under \verb{LengthBin,2001,2002,2003}. A short
+row such as \verb{10,1,3} stops the import because the missing time step
+is ambiguous. Add biological settings with \code{\link[=prepare_alscl_data]{prepare_alscl_data()}}.
 }
 \examples{
 # Write the three example tables as CSV files, then read them back

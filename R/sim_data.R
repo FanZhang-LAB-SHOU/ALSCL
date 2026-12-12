@@ -56,7 +56,11 @@
 #'   current parameters.
 #'   Process settings (including mortality, recruitment and observation error),
 #'   simulation duration and output controls can change without recalculating
-#'   biology. These checks run before creating files or drawing random numbers.
+#'   biology. When editing `params`, set `observation_error` to
+#'   `"independent"` (default) or `"shared_time"` and `random_numbers` to
+#'   `"sequential"` (default) or `"by_process"`. Use one full name for each
+#'   setting, in any letter case. These checks run before creating files or
+#'   drawing random numbers.
 #'   The initial numbers at age, in the first simulated year (before the
 #'   burn-in), are recruitment times exp(-init_Z (a - 1)) times a lognormal
 #'   deviation. With the default form the deviations accumulate over ages:
@@ -104,7 +108,7 @@ sim_data <- function(bio_vars, params, sim_year = NULL,
   model_type <- if (!is.null(bio_vars$model_type)) bio_vars$model_type else "age_based"
   .acl_simulation_biology(bio_vars, params, model_type)
   .acl_simulation_biology_matches(bio_vars, params)
-  .acl_simulation_process(params, model_type)
+  params <- .acl_simulation_process(params, model_type)
   grid <- .acl_simulation_grid(params, sim_year, model_type)
   params$growth_step <- grid$step
   params$burn_in <- grid$burn_in
@@ -685,15 +689,23 @@ sim_data <- function(bio_vars, params, sim_year = NULL,
     F_sd = 0.2, F_ar = 0.75, R_ar = 0.1)
   for (name in c("R_init", "F_mean", "F_sd"))
     .acl_scalar(params[[name]] %||% defaults[[name]], name, 0)
-  if (!is.null(params$random_numbers) && !(is.character(params$random_numbers) &&
-      length(params$random_numbers) == 1L && params$random_numbers %in% c("sequential", "by_process")))
-    stop("random_numbers must be \"sequential\" or \"by_process\".", call. = FALSE)
+  # A hand-edited list must select a single mode. Both simulation engines
+  # compare the stored values exactly, including any names on the strings.
+  modes <- list(observation_error = c("independent", "shared_time"),
+                random_numbers = c("sequential", "by_process"))
+  for (name in names(modes)) {
+    value <- params[[name]]
+    if (!is.null(value) && length(value) != 1L)
+      stop(name, " must be one value. Choose ", paste(modes[[name]], collapse = " or "), ".",
+           call. = FALSE)
+    params[[name]] <- .acl_match_choice(value, modes[[name]], name)
+  }
   for (name in c("F_ar", "R_ar")) {
     value <- .acl_scalar(params[[name]] %||% defaults[[name]], name)
     if (abs(value) >= 1)
       stop(name, " must be strictly between -1 and 1.", call. = FALSE)
   }
-  invisible(NULL)
+  invisible(params)
 }
 
 # Reject corrupted biological arrays before random draws or output writes.

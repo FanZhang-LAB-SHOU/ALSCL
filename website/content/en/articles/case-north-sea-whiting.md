@@ -1,6 +1,6 @@
 # What can a fit to a real survey be used for?
 
-On this page you fit ALSCL and ACL to a real survey index, that of whiting (*Merlangius merlangus*) in the North Sea from 1983 to 2026, and compare the fits with two sources that they do not use: age readings from the same survey and the assessment of the stock by the International Council for the Exploration of the Sea (ICES). At the end you know which outputs of a fit to survey data alone agree with those sources and which follow from the fixed inputs. You need ALSCL installed ([Install ALSCL](getting-started.html)) and the numerical checks explained in [Understand your first fit](first-model.html). One start on the complete series takes about 10 minutes, so step 1 uses a short series. The page follows the scripts [whiting_case.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case.R) and [whiting_case_report.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case_report.R), and every number quoted here is listed in [numbers.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/whiting-case/numbers.csv).
+On this page you fit ALSCL and ACL to a real survey index, that of whiting (*Merlangius merlangus*) in the North Sea from 1983 to 2026, and compare the fits with two sources that they do not use: age readings from the same survey and the assessment of the stock by the International Council for the Exploration of the Sea (ICES). At the end you know which outputs of a fit to survey data alone agree with those sources and which follow from the fixed inputs. You need ALSCL installed ([Install ALSCL](getting-started.html)) and the numerical checks explained in [Understand your first fit](first-model.html). One start on the complete series takes about 10 minutes, so step 1 uses a short series. The page follows the scripts [whiting_case.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case.R) and [whiting_case_report.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case_report.R), and the results from those scripts are listed in [numbers.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/whiting-case/numbers.csv).
 
 <h2 id="quick">1. Run a short series first</h2>
 
@@ -18,6 +18,18 @@ quick$diagnostics$numerical_ok
 `whiting_example` is an input bundle. It holds the survey index table `data.CatL`, the weight table `data.wgt` and the maturity table `data.mat` for 18 length bins and 44 years, the settings in `fit_args` and `fit_config`, and the tables that steps 5 and 6 use for checks. `short` keeps the `LengthBin` column and the first 20 years, 1983-2002, with the same settings. It is a subset for speed. With it you can run the code of this page in a few minutes before you start the complete series.
 
 `check_alscl_data()` should show 18 length bins, 20 time steps, 360 positive observations and 13 free scalar parameters. In the recorded run the three starts ended at the same objective (the negative log-likelihood), 245.56, and `numerical_ok` was `TRUE`. The fit took 2.8 minutes with three starts on three cores, about 2 minutes per start. With fewer cores, lower `ncores`; the starts then run one after another. The results in the following steps are those of the complete series `x` and differ from those of `short`.
+
+For an optional check, fit ACL to the same 20 years. If your computer cannot start parallel workers, set `ncores = 1` in both calls and keep all three starts.
+
+```r
+a_short <- run_acl(short, nstarts = 3, ncores = 1, start_spread = 0.5, silent = TRUE)
+a_short$start_diagnostics[, c("start_id", "objective", "convergence")]
+a_short$diagnostics[c("numerical_ok", "issues", "advice")]
+pair <- compare_models(a_short, quick, short$data.CatL)
+pair$comparison[c("eligible", "issues", "preferred")]
+```
+
+In a single-core run, all three ACL starts returned code 0, yet `numerical_ok` was `FALSE`. The standard deviation of the initial deviations and the recruitment correlation were both close to zero. If you see this warning, inspect `issues` and `advice` before interpreting the estimates. The comparison reports AIC but leaves `preferred` empty (`NULL`) because the ACL fit failed the numerical checks. Check the complete series separately.
 
 <h2 id="data">2. Read where the data and the fixed inputs come from</h2>
 

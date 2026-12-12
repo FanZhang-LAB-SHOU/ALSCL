@@ -75,9 +75,12 @@ diagnose_model(x$data.CatL, b)
 plot_residuals(b, facet_by = "year")
 comparison <- compare_models(a, b, x$data.CatL)
 comparison$summary
+comparison$comparison
 ```
 
 Read the convergence code and the numerical checks first (gradient, Hessian, bounds, parameters at their limit), then the residual patterns, then the sensitivity to the fixed inputs such as natural mortality and survey catchability. [Judge whether a fit can be used](articles/diagnostics.html) walks through these checks and [Model comparisons](articles/model-comparison.html) shows the comparison figures.
+
+Check `comparison$comparison$eligible` before interpreting the AIC difference. If it is `FALSE`, read `comparison$comparison$issues` to see which checks failed or which assumptions differ.
 
 <h2 id="learn-more">Basic functions</h2>
 

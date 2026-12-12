@@ -14,7 +14,7 @@
 
 ALSCL 是一个 R 软件包，利用渔业独立调查的体长数据做资源评估。它拟合两个用 [TMB](https://github.com/kaskr/adcomp) 编写的种群模型：年龄结构 catch-at-length 模型 **ACL**，以及 [Zhang 和 Cadigan (2022)](https://doi.org/10.1111/faf.12673) 提出的年龄与体长联合结构统计 catch-at-length 模型 **ALSCL**。两个模型都不需要年龄数据，适合没有年龄数据或年龄鉴定不可靠的种群，例如南极磷虾。
 
-**最新版本：2.5.4** · [更新记录](NEWS.md) · [中文网站](https://fanzhang-lab-shou.github.io/ALSCL/zh/) · [Wiki](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [函数参考](docs/FUNCTION_REFERENCE.md) · [图谱](docs/PLOT_GALLERY.md)
+**软件包版本 2.5.4** · [更新记录](NEWS.md) · [中文网站](https://fanzhang-lab-shou.github.io/ALSCL/zh/) · [Wiki](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [函数参考](docs/FUNCTION_REFERENCE.md) · [图谱](docs/PLOT_GALLERY.md)
 
 ## 能做什么
 
@@ -45,9 +45,10 @@ ALSCL 是一个 R 软件包，利用渔业独立调查的体长数据做资源�
 
 `prepare_alscl_data()` 把以列表 `fit_args` 给出的种群和调查设置加到三张表上，返回两个拟合函数都读取的输入列表。需要在 `fit_args` 中给出的设置是最小年龄组的年龄 `rec.age`、年龄组数 `nage`、自然死亡率 `M`、体长别调查可捕性（`sel_L50` 和 `sel_L95`，即可捕性达到最大值 50% 和 95% 时的体长；或在 `survey_q` 中按体长组给出的值），以及时间步不是一年时以年为单位的步长 `growth_step`。[Excel 填表示例](docs/data/ALSCL_Data_Entry_Example.xlsx)展示了表格格式。
 
-下面的代码从文件夹 `my_survey` 读入三个 CSV 文件，组成输入列表并检查它。`fit_args` 中的值取自 `YTF_example`，请换成你的种群的值。
+下面的代码从文件夹 `my_survey` 读入三个 CSV 文件，组成输入列表并检查它。`fit_args` 中的值取自 `YTF_example`，请换成你的种群的值。每个时间步都要保留一个字段。例如体长组 10 的三次调查指数依次为 1、缺失、3 时，请写成 `10,1,NA,3`。
 
 ```r
+library(ALSCL)
 tables <- read_survey_csv("my_survey")   # 含 data.CatL.csv、data.wgt.csv 和 data.mat.csv 的文件夹
 x <- prepare_alscl_data(tables, fit_args = list(rec.age = 1, nage = 15, M = 0.2,
                                                sel_L50 = 15, sel_L95 = 20))
@@ -59,18 +60,20 @@ check_alscl_data(x, "alscl")   # 按 run_alscl() 检查
 
 两个模型只用调查指数，既不需要年龄鉴定资料，也不需要渔获数据。自然死亡率和调查可捕性是固定输入。默认的 logistic 可捕性曲线最大值为 1，因此丰度、生物量和补充量的尺度就是调查指数的尺度，只有当指数是绝对丰度估计时，它们才是绝对量。捕捞死亡率的水平只在给定的自然死亡率和调查可捕性下成立。
 
-ACL 让同一年龄的所有个体死亡率相同。ALSCL 让同一年龄内的死亡率随体长变化，并用生长转移矩阵把存活个体在体长组之间推进。两个模型都拟合，再用 `compare_models()` 比较（见下文的快速开始）。AIC 较低说明这组数据支持该模型，但它的结构是否适合该种群是生物学判断（[ACL 与 ALSCL 的评估结果有什么不同？](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/case-compare-assessments.html)）。
+ACL 让同一年龄的所有个体死亡率相同。ALSCL 让同一年龄内的死亡率随体长变化，并用生长转移矩阵把存活个体在体长组之间推进。两个模型都拟合，再用 `compare_models()` 比较（见下文的快速开始）。仅在 `cmp$comparison$eligible` 为 `TRUE` 时解释 AIC 差值。模型结构是否适合该种群，还要结合生物学知识判断（[ACL 与 ALSCL 的评估结果有什么不同？](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/case-compare-assessments.html)）。
 
 ## 安装
 
 ```r
 install.packages("remotes")
-remotes::install_github("FanZhang-LAB-SHOU/ALSCL")  # 最新版本（main 分支）
-# 或安装指定版本：
+remotes::install_github("FanZhang-LAB-SHOU/ALSCL")  # main 分支
+# 对应标签发布后，可安装指定版本
 # remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.4")
 ```
 
-ALSCL 从 GitHub 安装，不在 CRAN 上。它需要 R 4.1 或更高版本、TMB 1.9.17 或更高版本，以及与 R 匹配的 C++ 编译器：Windows 装 Rtools，macOS 装 Xcode Command Line Tools，Linux 装 C++ 编译器和 make。使用 RcppEigen 0.5.0 或更高版本时，TMB 必须是 1.9.25 或更高版本。[安装 ALSCL 并完成第一次拟合](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/getting-started.html)逐步说明安装过程，包括在 R 4.3 及更早版本上 R 提示从源码安装软件包时如何回答，以及 R 4.1 和 4.2 上需要的额外步骤。软件包检查在 Linux、macOS 和 Windows 上用当前的 R 版本运行，在 Windows 上也用上一个 R 版本运行，在 Linux 上还用 R 4.1 分别配合依赖包的当前版本和允许的最早版本运行。
+上面的 GitHub 命令安装 `main` 分支。发布分支的手册可能对应更新的代码。如果已安装依赖包，并持有与手册配套的源码包，可运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `.tar.gz` 文件。重启 R 后用 `packageVersion("ALSCL")` 核对版本。不同候选版可能使用相同版本号，建议随分析结果保存实际使用的源码包。
+
+ALSCL 通过 GitHub 发布。它需要 R 4.1 或更高版本、TMB 1.9.17 或更高版本，以及与 R 匹配的 C++ 编译器：Windows 装 Rtools，macOS 装 Xcode Command Line Tools，Linux 装 C++ 编译器和 make。使用 RcppEigen 0.5.0 或更高版本时，TMB 必须是 1.9.25 或更高版本。[安装 ALSCL 并完成第一次拟合](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/getting-started.html)逐步说明安装过程，包括在 R 4.3 及更早版本上 R 提示从源码安装软件包时如何回答，以及 R 4.1 和 4.2 上需要的额外步骤。软件包检查在 Linux、macOS 和 Windows 上用当前的 R 版本运行，在 Windows 上也用上一个 R 版本运行，在 Linux 上还用 R 4.1 分别配合依赖包的当前版本和允许的最早版本运行。
 
 ## 快速开始
 
@@ -81,7 +84,8 @@ x <- YTF_example                   # 输入列表
 a <- run_acl(x, silent = TRUE)     # 年龄结构模型 ACL
 b <- run_alscl(x, silent = TRUE)   # 年龄与体长联合结构模型 ALSCL
 diagnose_model(x$data.CatL, a)     # 应打印 Numerical checks: TRUE
-compare_models(a, b, x$data.CatL)  # 两次拟合的 AIC、拟合统计量和一致程度
+cmp <- compare_models(a, b, x$data.CatL)  # 两次拟合的 AIC、拟合统计量和一致程度
+cmp$comparison
 head(extract_estimates(a))         # 前几行估计值及其标准误
 plot_compare_ts(a, b, se = TRUE)   # 两个模型的估计值
 save_assessment(a, file.path(tempdir(), "ytf_acl.rds"), overwrite = TRUE)
@@ -92,6 +96,8 @@ save_assessment(a, file.path(tempdir(), "ytf_acl.rds"), overwrite = TRUE)
 ![ACL 与 ALSCL 估计的产卵生物量、补充量、总生物量、总丰度和渔获尾数](docs/figures/ytf/compare_ts.png)
 
 ## 读懂第一次拟合
+
+按 AIC 选择模型前，先看 `cmp$comparison$eligible`。如果为 `FALSE`，请查看 `cmp$comparison$issues`。例如，用 map 把补充量偏差固定为零后，即使预测的调查指数不变，改变这些偏差的标准差也能改变 AIC。
 
 `diagnose_model()` 首先打印数值检查：
 

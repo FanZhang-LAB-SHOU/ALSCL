@@ -6,8 +6,8 @@ utils::globalVariables(c("Model", "Metric", "lower", "upper"))
 #' two settings of one model, by their numerical checks, parameter
 #' estimates, fit statistics, the correlations of their time series and
 #' their AIC. It states which fit AIC prefers when both pass the numerical
-#' checks and use the same maps of the process deviations, natural mortality
-#' rate and survey catchability, and prints a comparison report.
+#' checks and use comparable process densities, the same natural mortality
+#' rate and the same survey catchability, and prints a comparison report.
 #'
 #' @param model1 A fit from \code{run_acl} or \code{run_alscl}, the
 #'   reference model.
@@ -52,14 +52,15 @@ utils::globalVariables(c("Model", "Metric", "lower", "upper"))
 #'     the ratio of means (model2/model1), for common population quantities.
 #'     Catch in numbers and catch in weight are compared as relative catch
 #'     (rows "CN (relative)" and "CB (relative)"), with the correlation only
-#'     and Ratio_Mean NA (see Details).}
+#'     and Ratio_Mean NA (see Details). The correlation is NA when either
+#'     series is constant.}
 #'   \item{model1_name,model2_name}{Labels used in the comparison.}
 #'   \item{fit_diagnostics}{Numerical status of each fit, including the raw code,
 #'     gradient, Hessian and natural-scale boundaries.}
 #'   \item{comparison}{Whether the two fits were shown to use the same data
 #'     (data_verified), and whether both passed the numerical checks and use
-#'     the same maps of the process deviations, natural mortality rate and
-#'     survey catchability (eligible); preferred is NULL when no preference
+#'     comparable process densities, the same natural mortality rate and
+#'     the same survey catchability (eligible); preferred is NULL when no preference
 #'     is given. issues lists data that could not be checked, fits that failed
 #'     the numerical checks and which of these settings differ between the
 #'     fits.
@@ -89,7 +90,15 @@ utils::globalVariables(c("Model", "Metric", "lower", "upper"))
 #'   survey index does not inform M or survey catchability (see "Natural
 #'   mortality and survey catchability" in [run_acl()]). AIC and BIC are still
 #'   reported, eligible is FALSE, reason says why no preference is given and
-#'   issues names the difference. Two fits in which a process standard
+#'   issues names the difference.
+#'
+#'   If the same map fixes or ties deviations in both fits, the standard
+#'   deviation and active correlations of that process must also agree.
+#'   Otherwise the density of the full array can change AIC even when the
+#'   fitted survey indices are identical. With `F_structure = "year"` the
+#'   correlation between groups is inactive and is ignored.
+#'
+#'   Two fits in which a process standard
 #'   deviation or correlation is fixed in one and estimated in the other are
 #'   compared by AIC, because the deviations are random effects, integrated
 #'   out of the objective by the Laplace approximation, and the fits are
@@ -291,12 +300,13 @@ compare_models <- function(model1, model2, data.CatL,
     tryCatch(.acl_catch_series(m), error = function(e) list()))
   series <- function(k, q) switch(q, CN = catch[[k]]$number, CB = catch[[k]]$weight,
                                   list(model1, model2)[[k]]$report[[q]])
+  constant <- function(x) length(x) < 2L || isTRUE(all(x == x[1L]))
   for (i in seq_along(quantities)) {
     q <- quantities[i]
     v1 <- series(1L, q)
     v2 <- series(2L, q)
     if (!is.null(v1) && !is.null(v2) && length(v1) == length(v2)) {
-      cors[i]   <- round(stats::cor(v1, v2), 4)
+      cors[i]   <- if (constant(v1) || constant(v2)) NA_real_ else round(stats::cor(v1, v2), 4)
       ratios[i] <- if (q %in% relative) NA else round(mean(v2) / mean(v1), 4)
     } else {
       cors[i]   <- NA
@@ -414,11 +424,10 @@ compare_models <- function(model1, model2, data.CatL,
 #    or the logistic curve of sel_L50 and sel_L95) and survey_q_age, which
 #    the survey index cannot check (see run_acl(), "Natural mortality and
 #    survey catchability"), so the objective is not a basis for choosing them.
-# Each is read from the recipe of the fit. The standard deviations and
-# correlations of the processes are not checked. The deviations are random
-# effects integrated out of the objective, so a fit with one of these fixed
-# and a fit with it estimated are nested models on the same marginal
-# likelihood, which AIC compares. Returns `comparable`, `issues` (sentences
+# For a process whose deviations are all free, the Laplace approximation
+# integrates them out. Only a restricted process retains factors in the
+# objective that require its fixed SD and correlations to match as well.
+# Returns `comparable`, `issues` (sentences
 # for comparison$issues), and `reason` and `verdict` (phrases for
 # comparison$reason and the printed verdict).
 .acl_compare_assumptions <- function(model1, model2, names) {
@@ -438,15 +447,25 @@ compare_models <- function(model1, model2, data.CatL,
   issues <- character(); differ <- character()
   same_values <- function(x, y) is.numeric(x) && is.numeric(y) && length(x) == length(y) &&
     identical(dim(x), dim(y)) && isTRUE(all.equal(as.numeric(x), as.numeric(y), tolerance = 1e-10))
-  maps <- character()
-  for (name in names(.acl_process_keys))
-    if (!identical(a$maps[[name]], b$maps[[name]]))
+  maps <- scales <- character()
+  for (name in names(.acl_process_keys)) {
+    if (!identical(a$maps[[name]], b$maps[[name]])) {
       maps <- c(maps, .acl_process_label(name, a$maps[[name]], b$maps[[name]]))
+    } else if (!is.null(a$maps[[name]]) && !same_values(a$scales[[name]], b$scales[[name]])) {
+      scales <- c(scales, paste0(.acl_process_keys[[name]], " (", name, ")"))
+    }
+  }
   if (length(maps)) {
     issues <- c(issues, paste0("the fits differ in ", .acl_word_list(maps),
       ". The objective keeps the density of the complete arrays of process deviations whatever the map, ",
       "so the objectives (and AIC) are not comparable"))
     differ <- c(differ, "the maps of the process deviations")
+  }
+  if (length(scales)) {
+    issues <- c(issues, paste0("the fits use different fixed standard deviations or correlations for the ",
+      .acl_word_list(scales), ". The map fixes or ties these deviations, so their full density can change ",
+      "AIC even when the fitted survey indices are identical. Use the same settings for this comparison"))
+    differ <- c(differ, "the fixed standard deviations or correlations of restricted processes")
   }
   constant <- function(x) x$form == "constant"
   M_same <- if (constant(a$M) || constant(b$M)) constant(a$M) && constant(b$M) &&
@@ -505,6 +524,28 @@ compare_models <- function(model1, model2, data.CatL,
     match(codes, unique(codes[!is.na(codes)]))
   })
   names(maps) <- names(.acl_process_keys)
+  # Compare the log SD and the natural correlations, in model-independent
+  # order. The fitting setup preserves the natural default correlations
+  # under either range, but transforms explicit logits using the chosen range.
+  restricted <- names(maps)[!vapply(maps, is.null, logical(1))]
+  scales <- list()
+  if (length(restricted)) {
+    model <- toupper(recipe$model)
+    F_structure <- fit$F_structure %||% args[["F_structure"]] %||% "group_year"
+    keys <- .acl_process_scales(model, F_structure)
+    defaults <- create_parameters(model_type = recipe$model)$parameters
+    settings <- .acl_scale_settings(fit)
+    for (name in restricted) {
+      if (any(keys[[name]] %in% names(fit$opt$par))) return(NULL)
+      scales[[name]] <- vapply(keys[[name]], function(key) {
+        value <- args[["parameters"]][[key]]
+        if (!startsWith(key, "logit_")) return(value %||% defaults[[key]])
+        if (is.null(value)) return(.acl_parameter_transform(key, defaults[[key]]))
+        .acl_parameter_transform(key, value, settings = settings)
+      }, numeric(1))
+      if (any(!is.finite(scales[[name]]))) return(NULL)
+    }
+  }
   info <- list(ages = fit$age, years = fit$year)
   M <- .acl_fit_natural_mortality(fit, info)
   value <- as.numeric(M$M)
@@ -515,7 +556,7 @@ compare_models <- function(model1, model2, data.CatL,
   q <- if (is.null(curve)) matrix(as.numeric(q), length(q), length(fit$year)) else unname(q[, curve, drop = FALSE])
   q_age <- args[["survey_q_age"]]
   q_age <- if (is.null(q_age)) rep(1, length(fit$age)) else as.numeric(q_age)
-  list(maps = maps, M = M, survey_q = q, survey_q_age = q_age)
+  list(maps = maps, scales = scales, M = M, survey_q = q, survey_q_age = q_age)
 }
 
 # The growth table of compare_models() has had one block of rows per model

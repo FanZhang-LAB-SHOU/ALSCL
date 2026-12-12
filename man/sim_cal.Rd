@@ -10,9 +10,9 @@ sim_cal(params)
 \item{params}{A list of parameters from \code{initialize_params()}.
 Must contain \code{model_type} ("age_based" or "length_based") to
 determine the matrix orientation and whether to build growth transitions.
-Length midpoints must lie inside their bins, whose outer two are open;
-the bins are checked again here, so a parameter list edited by hand
-cannot skip the check.
+Each midpoint must lie inside its length bin. The two outer bins are
+open. \code{t0} must be below the recruitment age \code{rec.age}. These checks also
+apply to a parameter list edited by hand.
 Fishing selectivity is \code{params$sel_type = "flat"} or \code{"dome"}. For
 a dome, set \code{sel_L50_asc < sel_L95_asc} for the ascending length curve
 and \code{sel_L50_desc > sel_L95_desc} for the descending length curve.}

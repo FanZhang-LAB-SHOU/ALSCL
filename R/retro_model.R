@@ -57,28 +57,40 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
     stringsAsFactors = FALSE)
 }
 
-# A scalar that the map fixes must have one value in the full fit and in every
-# peel. Without an explicit value, mean_log_R starts at a value derived from
-# the observations, which each peel would otherwise derive from its own
-# truncated data. Resolve it once from the complete data.
-.acl_retro_fixed_scalars <- function(fit_args) {
+# Freeze only the fixed starts that can change as time steps are removed.
+# The start of log_init_Z depends on M in the first time step, which every
+# peel retains. ALSCL sets its default Linf from the length bins alone.
+.acl_retro_fixed_scalars <- function(fit_args, model_type = "acl") {
   mapping <- fit_args$map
   if (!is.list(mapping) || is.data.frame(mapping)) return(fit_args)
-  entry <- mapping[["mean_log_R"]]
-  fixed <- length(entry) == 1L && is.na(entry)
-  if (!fixed || !is.null(fit_args$parameters[["mean_log_R"]])) return(fit_args)
+  # A bundle may supply parameters.L or parameters.U without parameters.
+  parameters <- fit_args[["parameters"]]
+  fixed_default <- function(name) {
+    entry <- mapping[[name]]
+    length(entry) == 1L && is.na(entry) && is.null(parameters[[name]])
+  }
+  if (model_type == "acl" && fixed_default("log_Linf")) {
+    # Use the same choice between the default and the survey-based start
+    # as run_acl(). The fits themselves record input warnings and errors.
+    setup <- tryCatch(suppressWarnings(.acl_preflight(fit_args, model_type)$setup),
+                      error = function(e) NULL)
+    if (!is.null(setup)) {
+      parameters$log_Linf <- setup$parameters$log_Linf
+      if (fixed_default("mean_log_R")) parameters$mean_log_R <- setup$parameters$mean_log_R
+      fit_args["parameters"] <- list(parameters)
+      return(fit_args)
+    }
+  }
+  if (!fixed_default("mean_log_R")) return(fit_args)
   survey <- tryCatch(.acl_survey_data(fit_args$data.CatL), error = function(e) NULL)
   if (is.null(survey)) return(fit_args)
   # The same rule as the fitting setup, applied to all periods.
   totals <- colSums(survey$observed, na.rm = TRUE)
   value <- log(mean(totals[totals > 0]))
-  # The fitting setup raises this start when survey_q_age is supplied.
   q_age <- fit_args$survey_q_age
   if (is.numeric(q_age) && length(q_age) && is.finite(q_age[1L]) && q_age[1L] > 0)
     value <- value - log(q_age[1L])
   if (!is.finite(value)) return(fit_args)
-  parameters <- fit_args$parameters
-  if (is.null(parameters)) parameters <- list()
   parameters$mean_log_R <- value
   fit_args["parameters"] <- list(parameters)
   fit_args
@@ -271,6 +283,12 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
 #'   of the mean, over the time steps with a positive total, of the survey
 #'   index summed over length bins, minus the log of the first value of
 #'   `survey_q_age` when that is given) and used in every fit.
+#'   In ACL, when the map fixes `log_Linf` without an explicit value, every
+#'   peel uses the start of the full fit. This keeps Linf fixed even when
+#'   removing time steps changes the length bin at which the cumulative
+#'   survey index reaches 99 percent of its total (see [run_acl()]). The
+#'   default start of `log_init_Z` uses M in the first time step, which
+#'   every peel keeps.
 #'
 #'   Warnings raised while fitting are recorded in `fit_diagnostics$warnings`
 #'   for the fit that raised them, also for fits on socket workers, and one
@@ -389,11 +407,14 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
     stop("Every retrospective peel must retain at least two time steps. ",
          "nyear * peel_step is ", as.double(nyear) * peel_step, " and the data have ",
          ncol(fit_args$data.CatL) - 1L, " time steps.", call. = FALSE)
+  # Keep a missing parameters list distinct from parameters.L or parameters.U
+  # when the notes below check for user-supplied starts.
+  if (!"parameters" %in% names(fit_args)) fit_args["parameters"] <- list(NULL)
   q_age_shift <- .acl_q_age_start_shift(fit_args)
   symmetric_starts <- .acl_symmetric_supplied(fit_args$structure, fit_args$parameters, model_type)
   t0_start <- .acl_t0_lower_start(fit_args$t0_lower, fit_args$parameters, model_type,
                                   .acl_t0_sources(fit_args))
-  fit_args <- .acl_retro_fixed_scalars(fit_args)
+  fit_args <- .acl_retro_fixed_scalars(fit_args, model_type)
   # The full fit and the peels are silent fits, so the notes on a part of the
   # set "von_bertalanffy", on the start of mean_log_R with survey_q_age, on
   # correlation starts under the symmetric range and on the start of log_t0
