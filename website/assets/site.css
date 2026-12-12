@@ -67,3 +67,7 @@ main>p,main>ul,main>ol{line-height:1.7}
 @media(hover:hover){.data-table tbody tr:hover>*{background:#eef4fb}}
 @media(max-width:780px){.data-table-scroll{max-height:min(560px,62vh);font-size:13px}.data-table th,.data-table td{padding:4px 9px}}
 @media print{.data-table-scroll{max-height:none;overflow:visible;border:0}.data-table th{position:static}}
+
+/* Keep copy controls visible on touch screens and long code legible in print. */
+@media(hover:none){.copy{opacity:1}}
+@media print{.highlight pre,.highlight pre code{white-space:pre-wrap;overflow-wrap:anywhere;overflow:visible}.highlight .copy+pre{padding-right:0}}

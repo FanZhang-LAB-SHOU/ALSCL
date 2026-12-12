@@ -123,6 +123,7 @@ list.files(getOption("ALSCL.tmb.cache"))
 | `Install RcppEigen to compile model templates` 或 `Model sources are missing` | 缺少 RcppEigen，或安装损坏 | 安装 RcppEigen 或重新安装 ALSCL |
 | `All optimization starts failed`，信息中有 `NA/NaN`，且之前有警告说 TMB 构建时用的是另一个 Matrix ABI 版本 | TMB 的二进制包与已安装的 Matrix 不匹配 | 运行 `install.packages(c("Matrix", "TMB"))` 并重启 R；如果 TMB 仍给出警告，运行 `install.packages("TMB", type = "source")`。若是这个原因，报错信息会给出两个 ABI 版本 |
 | 安装或 `library(ALSCL)` 提示需要 TMB 1.9.17 或更高版本 | CRAN 为 R 4.2 及更早版本保留的 TMB 二进制包低于 1.9.17 | 按[安装软件包](getting-started.html#install)中对应你的 R 版本的说明从源码安装 TMB，再重新安装 ALSCL |
+| `Could not initialize ... socket workers` | 工作进程已启动，但未能加载相同的软件包、模型或依赖包 | 先核对括号中的具体原因。单核重试时按提示设 `ncores = 1`，单次拟合保留提示中的 `nstarts`。 |
 | `creation of server socket failed` 或 `port ... cannot be opened` | R 无法为工作进程打开本地端口 | 保留初值数，改为顺序运行，例如 `run_acl(x, nstarts = 4, ncores = 1)`。批量拟合也设 `ncores = 1`。 |
 | `Socket worker loaded a different ALSCL installation` | 进程先找到了另一个库中的副本 | 只保留一个安装，或用 `ncores = 1` |
 | Windows 或 RStudio 中 socket 进程失败，或 `Parallel standard errors failed` | 新的 R 进程无法启动 | 用 `ncores = 1` 或 `alscl_speed(sd_cores = 1)` |

@@ -89,11 +89,17 @@ for path,soup in pages.items():
         elif u.fragment and target.suffix=='.html' and target in pages:
             if not pages[target].find(id=unquote(u.fragment)):errors.append(f'{name}: missing anchor {value}')
         if node.name=='img' and not node.get('alt'):errors.append(f'{name}: image without alt')
-        if node.name=='img' and target.is_file() and '/assets/manual/figures/' in target.as_posix():
+        if target.is_file() and (target.name in ('site.css', 'syntax.css', 'site.js')
+                                 or (node.name=='img' and '/assets/manual/figures/' in target.as_posix())):
             digest=hashlib.sha256(target.read_bytes()).hexdigest()[:12]
             if parse_qs(u.query).get('v') != [digest]:
-                errors.append(f'{name}: stale or missing figure content version: {value}')
+                errors.append(f'{name}: stale or missing asset content version: {value}')
+    if not soup.select_one('#copy-status[role="status"]'):
+        errors.append(f'{name}: missing announcement for copy actions')
     for pre in soup.select('main .highlight pre'):
+        button=pre.find_previous_sibling()
+        if not button or button.name!='button' or 'copy' not in button.get('class',[]) or not button.get('aria-label'):
+            errors.append(f'{name}: code block without an accessible copy button')
         # Usage blocks restate the signature; they are not calls to check.
         heading=pre.find_previous(['h2','h3'])
         if heading is None or heading.get('id')!='usage': blocks.append((name,pre.get_text()))
@@ -175,7 +181,15 @@ for language in ['','zh/']:
         errors.append(f'{language}search.json: expected exactly one entry per page')
     for entry in search:
         if entry['url']=='404.html':errors.append(f'{language}search.json: error page in search results')
-        if not (SITE/language/entry['url']).exists():errors.append('Invalid search entry '+entry['url'])
+        page=pages.get(SITE/language/entry['url'])
+        if page is None:
+            errors.append('Invalid search entry '+entry['url'])
+            continue
+        # Highlighting must not insert spaces into calls, names or the $ operator.
+        for code in page.select('main pre code'):
+            if ' '.join(code.get_text().split()) not in entry['text']:
+                errors.append(f"{language}{entry['url']}: search index does not preserve the displayed code")
+                break
 
 # The reference index, the counts quoted in the manuals and the version strings.
 reference=(ROOT/'docs/FUNCTION_REFERENCE.md').read_text(encoding='utf-8')

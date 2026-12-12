@@ -2,6 +2,7 @@
 """Build the bilingual ALSCL manual. Run from any directory; no model fitting."""
 from pathlib import Path
 import argparse
+import copy
 import html
 import hashlib
 import json
@@ -232,18 +233,20 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
         if name in FUNCTIONS and not code.find_parent('a'):
             a = soup.new_tag('a', href=rel(route, lang_route(lang, f'reference/{name}.html')))
             code.wrap(a)
+    # Ignore table values and copy buttons. Preserve R expressions such as
+    # x$data.CatL across the individual tokens emitted by the highlighter.
+    searchable = copy.deepcopy(soup)
+    for node in searchable.select('.data-table-scroll'): node.decompose()
+    for pre in searchable.select('pre'): pre.replace_with(pre.get_text())
+    plain = ' '.join(searchable.get_text(' ', strip=True).split())
+    section_label = {'reference':ui['reference'], 'case':ui['articles'],
+                     'news':ui['news'], 'home':ui['home']}.get(kind, 'Basic functions' if lang=='en' else '基本功能')
+    if route_base != '404.html':
+        SEARCH[lang].append({'title':title, 'url':route_base, 'type':section_label, 'text':plain})
     for pre in soup.select('pre'):
         button = soup.new_tag('button', attrs={'type':'button','class':'copy','aria-label':('复制代码' if lang=='zh' else 'Copy code')})
         button.string = ui['copy']
         pre.insert_before(button)
-    searchable = soup
-    if soup.select_one('.data-table-scroll'):
-        # The search index and the page description leave out the numbers of data tables.
-        searchable = BeautifulSoup(str(soup), 'html.parser')
-        for node in searchable.select('.data-table-scroll'): node.decompose()
-    plain = searchable.get_text(' ', strip=True)
-    if route_base != '404.html':
-        SEARCH[lang].append({'title':title, 'url':route_base, 'type':ui['reference'] if kind=='reference' else (ui['articles'] if kind=='case' else ('Basic functions' if lang=='en' else '基本功能')), 'text':plain})
     nav = ''.join(link(route, lang_route(lang, p), ui[k], **({'aria_current':'page'} if route_base==p else {})) for k,p in
                   [('start','articles/getting-started.html'),('reference','reference/index.html')])
     category_links = ''
@@ -297,7 +300,6 @@ if (!location.pathname.startsWith("{prefix}")) {{
 }}
 </script>"""
     logo = f'<img class="package-logo" src="{rel(route,"assets/ALSCLlogo.png")}?v={LOGO_VERSION}" alt="ALSCL" width="140" height="140">' if kind=='home' else ''
-    section_label = ui['reference'] if kind=='reference' else (ui['articles'] if kind=='case' else ('Basic functions' if lang=='en' else '基本功能'))
     breadcrumb = '' if kind=='home' else f'<div class="breadcrumb">{link(route,lang_route(lang,"index.html"),ui["home"])} <span>/</span> {section_label}</div>'
     document = f'''<!doctype html>
 <html lang="{'en' if lang=='en' else 'zh-Hans'}"><head><meta charset="utf-8">{base_tag}
@@ -306,10 +308,10 @@ if (!location.pathname.startsWith("{prefix}")) {{
 <link rel="canonical" href="{canonical}"><link rel="alternate" hreflang="en" href="{BASE+route_base}">
 <link rel="alternate" hreflang="zh-Hans" href="{BASE+'zh/'+route_base}"><link rel="alternate" hreflang="x-default" href="{BASE+route_base}">
 <link rel="icon" href="{rel(route,'assets/ALSCLlogo.png')}?v={LOGO_VERSION}">
-<link rel="stylesheet" href="{rel(route,'assets/site.css')}"><link rel="stylesheet" href="{rel(route,'assets/syntax.css')}">
+<link rel="stylesheet" href="{rel(route,'assets/site.css')}?v={ASSET_VERSION['site.css']}"><link rel="stylesheet" href="{rel(route,'assets/syntax.css')}?v={ASSET_VERSION['syntax.css']}">
 <link rel="stylesheet" href="{rel(route,'assets/katex/katex.min.css')}">
 <script defer src="{rel(route,'assets/katex/katex.min.js')}"></script>
-<script defer src="{rel(route,'assets/site.js')}"></script></head>
+<script defer src="{rel(route,'assets/site.js')}?v={ASSET_VERSION['site.js']}"></script></head>
 <body data-language="{lang}" data-root="{rel(route,lang_route(lang,'index.html')).removesuffix('index.html')}" data-search="{rel(route,lang_route(lang,'search.json'))}">
 <a class="skip-link" href="#main">{ui['skip']}</a>
 <header class="navbar"><nav class="nav-inner" aria-label="{'Site navigation' if lang=='en' else '网站导航'}">
@@ -320,6 +322,7 @@ if (!location.pathname.startsWith("{prefix}")) {{
 <div class="layout"><main id="main">{breadcrumb}<div class="page-header">{logo}<h1>{html.escape(title)}</h1>{source_link}</div>
 {mobile_toc}{soup}</main><aside>{sidebar}</aside></div>
 <footer><span>{'Developed by' if lang=='en' else '开发者'} <span class="author-name">Hongyu Lin {orcid_link(route, "Hongyu Lin", "0000-0001-6226-179X")}</span>, <span class="author-name">Fan Zhang {orcid_link(route, "Fan Zhang", "0000-0003-0214-1790")}</span>, Sisong Dong.</span><span>ALSCL {VERSION} · <a href="{REPO}">{'Source & documentation' if lang=='en' else '源代码与文档'}</a></span></footer>
+<div id="copy-status" class="sr-only" role="status"></div>
 <dialog id="search-dialog" aria-labelledby="search-title"><div class="search-head"><h2 id="search-title">{ui['search']}</h2><button id="search-close" aria-label="{ui['close']}">×</button></div>
 <label class="sr-only" for="search-input">{ui['search']}</label><input id="search-input" type="search" autocomplete="off" placeholder="{'Function, argument or topic…' if lang=='en' else '函数、参数或主题…'}">
 <p id="search-status" aria-live="polite"></p><div id="search-results"></div></dialog>
@@ -454,7 +457,7 @@ def reference_body(name, entry, lang, supplements):
     return summary,body
 
 def build(out):
-    global FUNCTIONS, SEARCH
+    global FUNCTIONS, SEARCH, ASSET_VERSION
     subprocess.run(['Rscript',str(WEB/'export_reference.R')],cwd=ROOT,check=True)
     FUNCTIONS=load_reference(); SEARCH={'en':[],'zh':[]}
     supplements=json.loads((WEB/'reference-notes.json').read_text(encoding='utf-8'))
@@ -470,6 +473,9 @@ def build(out):
     for folder in ['figures','data']:
         shutil.copytree(ROOT/'docs'/folder,out/'assets/manual'/folder,dirs_exist_ok=True)
     (out/'assets/syntax.css').write_text(HtmlFormatter(style='friendly').get_style_defs('.highlight'), encoding='utf-8')
+    # A documentation-only deployment can change scripts without changing the R version.
+    ASSET_VERSION = {name: hashlib.sha256((out/'assets'/name).read_bytes()).hexdigest()[:12]
+                     for name in ('site.css', 'syntax.css', 'site.js')}
     for lang in ['en','zh']:
         home=(WEB/'content'/lang/'index.md').read_text(encoding='utf-8').replace('{{VERSION}}', VERSION)
         category_contents = ''
@@ -512,7 +518,7 @@ def build(out):
             reference_index+='</tbody></table>'
         reference_index+='<h2 id="data">'+('Datasets' if lang=='en' else '内置数据')+'</h2>'+md('See [the worked YTF example](../articles/first-model.html) for `YTF_example`, the biological parameter list `YTF`, and the legacy tables `example_data`. `whiting_example` holds the North Sea whiting survey index of 1983-2026 with the tables used to check a fit; see [What can a fit to a real survey be used for?](../articles/case-north-sea-whiting.html).' if lang=='en' else '参见 [YTF 完整示例](../articles/first-model.html)，了解 `YTF_example`、生物参数列表 `YTF` 以及旧版输入表 `example_data` 的区别。`whiting_example` 是 1983-2026 年北海牙鳕的调查指数和核对拟合结果用的表，见[真实调查数据的拟合结果，哪些可以用？](../articles/case-north-sea-whiting.html)。')
         render_page(out,'reference/index.html',lang,UI[lang]['functions'],reference_index,'NAMESPACE','reference')
-        render_page(out,'news/index.html',lang,UI[lang]['news'],md((WEB/'content'/lang/'news.md').read_text(encoding='utf-8')),'website/content/'+lang+'/news.md')
+        render_page(out,'news/index.html',lang,UI[lang]['news'],md((WEB/'content'/lang/'news.md').read_text(encoding='utf-8')),'website/content/'+lang+'/news.md','news')
         render_page(out,'404.html',lang,'Page not found' if lang=='en' else '页面未找到',md('[Return to the home page](index.html) or use the search in the navigation bar.' if lang=='en' else '[返回首页](index.html)，或使用导航栏中的搜索功能。'))
         # Browsers normally disallow fetch() between file URLs. A local
         # preview loads the same records as a classic script on first search.

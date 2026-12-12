@@ -244,8 +244,8 @@ read_survey_csv <- function(folder) {
        "Save the tables as CSV with commas as separators and points as decimal marks.", call. = FALSE)
 }
 
-# Locate cells that hold an Excel error value such as #DIV/0! or #N/A. readxl
-# imports these cells as NA, which the survey tables read as missing
+# Locate Excel errors and formulas without a saved result. readxl can
+# import these cells as NA, which the survey tables read as missing
 # observations. Only the zipped workbook formats (.xlsx, .xlsm) can be
 # inspected; NULL means that the workbook could not be inspected.
 .acl_excel_error_cells <- function(file, sheets) {
@@ -258,27 +258,44 @@ read_survey_csv <- function(folder) {
     on.exit(unlink(folder, recursive = TRUE), add = TRUE)
     read_part <- function(part) {
       utils::unzip(file, files = part, exdir = folder)
-      paste(readLines(file.path(folder, part), warn = FALSE, encoding = "UTF-8"), collapse = "")
+      # A line break may separate the tag name from the first attribute.
+      paste(readLines(file.path(folder, part), warn = FALSE, encoding = "UTF-8"), collapse = " ")
     }
+    prefix <- "[A-Za-z_][A-Za-z0-9_.-]*:"
     tags <- function(text, element)
-      regmatches(text, gregexpr(paste0("<(?:[A-Za-z0-9]+:)?", element, "\\s[^>]*>"), text, perl = TRUE))[[1L]]
+      regmatches(text, gregexpr(paste0("<(?:", prefix, ")?", element, "\\s[^>]*>"), text, perl = TRUE))[[1L]]
     attribute <- function(tag, name) {
-      found <- regmatches(tag, regexec(paste0("\\s", name, "=\"([^\"]*)\""), tag, perl = TRUE))
-      vapply(found, function(m) if (length(m) == 2L) m[2L] else NA_character_, character(1))
+      # XML permits either quote and whitespace around the equals sign.
+      pattern <- paste0("\\s", name, "\\s*=\\s*(['\"])(.*?)\\1")
+      found <- regmatches(tag, regexec(pattern, tag, perl = TRUE))
+      vapply(found, function(m) if (length(m) == 3L) m[3L] else NA_character_, character(1))
     }
     sheet_tags <- tags(read_part(index[1L]), "sheet")
     relation_tags <- tags(read_part(index[2L]), "Relationship")
     sheet_names <- attribute(sheet_tags, "name")
-    sheet_ids <- attribute(sheet_tags, "(?:[A-Za-z0-9]+:)id")
+    sheet_ids <- attribute(sheet_tags, paste0(prefix, "id"))
     targets <- stats::setNames(attribute(relation_tags, "Target"), attribute(relation_tags, "Id"))
     out <- stats::setNames(vector("list", length(sheets)), sheets)
     for (sheet in sheets) {
       target <- targets[[sheet_ids[match(sheet, sheet_names)]]]
       part <- if (startsWith(target, "/")) substring(target, 2L) else paste0("xl/", target)
       if (!part %in% parts) return(NULL)
-      cells <- tags(read_part(part), "c")
-      cells <- cells[grepl("\\st=\"e\"", cells, perl = TRUE)]
+      xml <- read_part(part)
+      if (grepl("<!--", xml, fixed = TRUE)) xml <- gsub("<!--.*?-->", "", xml, perl = TRUE)
+      cells <- tags(xml, "c")
+      cells <- cells[grepl("\\st\\s*=\\s*(['\"])e\\1", cells, perl = TRUE)]
       references <- attribute(cells, "r")
+      # Formula cells have an f element followed by a saved v element.
+      # Never reach across a cell boundary to find another cell's value.
+      ns <- paste0("(?:", prefix, ")?")
+      if (grepl(paste0("<", ns, "f[\\s/>]"), xml, perl = TRUE)) {
+        pattern <- paste0("<", ns, "c\\s[^>]*(?<!/)>\\s*<", ns,
+                          "f(?=[\\s/>]).*?</", ns, "c\\s*>")
+        formulas <- regmatches(xml, gregexpr(pattern, xml, perl = TRUE))[[1L]]
+        saved <- grepl(paste0("<", ns, "v(?:\\s[^>]*)?(?<!/)>\\s*[^<\\s]"), formulas, perl = TRUE)
+        invalid <- sub(">.*", "", formulas[!saved])
+        references <- unique(c(references, attribute(invalid, "r")))
+      }
       references[is.na(references)] <- "unknown cell"
       out[[sheet]] <- references
     }
@@ -299,7 +316,11 @@ read_survey_csv <- function(folder) {
 #'   an Excel error value, such as `#DIV/0!` or `#N/A` from a formula, is an
 #'   error, because readxl would otherwise import it as a missing value and
 #'   the observation would be left out of the likelihood without a message. The
-#'   error names the sheet and the cells. This check reads the workbook file
+#'   error names the sheet and the cells. A formula without a saved result can
+#'   also appear to be missing. Recalculate the workbook and save it before
+#'   importing. A saved result of zero is retained. If the workbook cannot
+#'   be inspected for these problems, the reader warns before importing.
+#'   This check reads the workbook file
 #'   directly and applies to the `.xlsx` and `.xlsm` formats; cells of a
 #'   workbook in the older `.xls` format cannot be checked in this way.
 #'
@@ -346,6 +367,9 @@ read_survey_excel <- function(file) {
   if (length(absent))
     stop("Missing workbook sheets: ", paste(absent, collapse = ", "), call. = FALSE)
   flagged <- .acl_excel_error_cells(file, sheets)
+  if (is.null(flagged) && tolower(tools::file_ext(file)) %in% c("xlsx", "xlsm"))
+    warning("Could not check this workbook for Excel errors or formulas without a saved result. ",
+            "Verify missing cells against the original sheets before fitting.", call. = FALSE)
   flagged <- flagged[lengths(flagged) > 0L]
   if (length(flagged)) {
     listing <- vapply(names(flagged), function(sheet) {
@@ -354,9 +378,11 @@ read_survey_excel <- function(file) {
       if (length(cells) > 10L) shown <- paste0(shown, " and ", length(cells) - 10L, " more")
       paste0("sheet ", sheet, ": ", shown)
     }, character(1))
-    stop("The workbook contains Excel error values (for example #DIV/0! or #N/A) in ",
+    stop("The workbook contains Excel error values (for example #DIV/0! or #N/A) ",
+         "or formulas without a saved result in ",
          paste(listing, collapse = "; "),
-         ". Correct these cells, or clear them to record missing values.", call. = FALSE)
+         ". Correct the formulas, recalculate and save the workbook, or clear the cells ",
+         "to record missing values.", call. = FALSE)
   }
   # Time labels entered as dates would be read as day numbers (36526 for
   # 1 January 2000), so the header row is read with its cell types first.

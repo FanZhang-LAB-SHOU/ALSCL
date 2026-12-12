@@ -211,6 +211,10 @@ str(tables)
 
 Keep one field for each time step, including missing observations. Under `LengthBin,2001,2002,2003`, write `10,1,,3` or `10,1,NA,3` when the 2002 survey value is missing. The row `10,1,3` is ambiguous, so the reader stops and identifies the file and row. If the last value is missing, keep the last comma or write `NA`.
 
+读取 `.xlsx` 或 `.xlsm` 文件时，若公式没有保存计算结果，程序也会停止。请在 Excel 中重新计算并保存工作簿，再导入。公式结果为 0 时会保留这个零值。若收到无法检查工作簿的警告，拟合前请逐一核对原表中的缺失单元格。
+
+For `.xlsx` and `.xlsm` files, a formula without a saved result also stops the import. Recalculate the workbook in Excel and save it, then read it again. A result of zero is valid. If the reader warns that it could not inspect the workbook, check missing cells against the original sheets before fitting.
+
 <a id="data-preparation-import-details"></a>
 
 #### 单元格数值和首末体长组的细节 / Details on cell values and the outer bins

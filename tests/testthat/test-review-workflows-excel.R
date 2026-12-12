@@ -1,6 +1,6 @@
 # Write a minimal workbook; `errors` maps a sheet name to cell references that
 # hold an Excel error value, as a formula such as =1/0 leaves behind.
-review_workbook <- function(tables, errors = list(), error_value = "#DIV/0!") {
+review_workbook <- function(tables, errors = list(), error_value = "#DIV/0!", formulas = list()) {
   folder <- tempfile(); dir.create(folder)
   for (path in c("_rels", "xl/_rels", "xl/worksheets"))
     dir.create(file.path(folder, path), recursive = TRUE, showWarnings = FALSE)
@@ -31,6 +31,9 @@ review_workbook <- function(tables, errors = list(), error_value = "#DIV/0!") {
         paste0('<c r="', reference, '" t="inlineStr"><is><t>', cells[r, ], '</t></is></c>'))
       xml[reference %in% flagged] <- paste0('<c r="', reference[reference %in% flagged],
         '" t="e"><f>1/0</f><v>', error_value, '</v></c>')
+      values <- formulas[[names(tables)[i]]]
+      for (cell in intersect(reference, names(values)))
+        xml[reference == cell] <- paste0('<c r="', cell, '"><f>2-2</f>', values[[cell]], '</c>')
       paste0('<row r="', r, '">', paste(xml, collapse = ''), '</row>')
     }, character(1))
     write_xml(paste0('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>',
@@ -73,4 +76,19 @@ test_that("Excel error cells are rejected with their sheet and cell (F37)", {
 
   # A file that is not a zipped workbook cannot be inspected and is left to readxl.
   expect_null(ALSCL:::.acl_excel_error_cells(tempfile(), names(tables)))
+})
+
+test_that("Excel formulas must supply saved results, including zero", {
+  skip_if_not_installed("readxl")
+  skip_if(!nzchar(Sys.which("zip")), "A zip executable is needed to write the test workbook")
+  tables <- fixture_frames()[c("data.CatL", "data.wgt", "data.mat")]
+  bad <- review_workbook(tables, formulas = list(data.CatL = c(
+    B2 = "", C3 = "<v/>", D4 = "<v></v>", E5 = "<v>0</v>")))
+  raw <- readxl::read_excel(bad, sheet = "data.CatL", col_types = "text")
+  expect_true(is.na(raw[[2L]][1L]))
+  expect_error(read_survey_excel(bad), "formulas without a saved result.*sheet data.CatL: B2, C3, D4[.]")
+  good <- review_workbook(tables, formulas = list(data.CatL = c(B2 = "<v>0</v>")))
+  expect_equal(read_survey_excel(good)$data.CatL[[2L]][1L], 0)
+  testthat::local_mocked_bindings(.acl_excel_error_cells = function(...) NULL)
+  expect_warning(read_survey_excel(good), "Could not check.*Excel")
 })

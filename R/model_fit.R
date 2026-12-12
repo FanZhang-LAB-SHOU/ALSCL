@@ -401,9 +401,8 @@
       obj = obj, start_spread = start_spread))
     if (nstarts > 1L) .acl_reset_obj(obj)
   } else {
-    cl <- parallel::makeCluster(workers)
+    cl <- .acl_start_fit_workers(workers, dll_path = info$dll_path, nstarts = nstarts)
     on.exit(if (!is.null(cl)) parallel::stopCluster(cl), add = TRUE)
-    .acl_initialize_workers(cl, dll_path = info$dll_path)
     starts <- parallel::parLapply(cl, seq_len(nstarts), .acl_fit_start,
        data = d, params = p, mapping = mapping, random = random, dll = info$dll_name,
        bounds = bounds, train_times = train_times, control = control,

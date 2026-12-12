@@ -24,7 +24,11 @@ Only blank cells and \code{NA} are missing values. A cell that holds
 an Excel error value, such as \verb{#DIV/0!} or \verb{#N/A} from a formula, is an
 error, because readxl would otherwise import it as a missing value and
 the observation would be left out of the likelihood without a message. The
-error names the sheet and the cells. This check reads the workbook file
+error names the sheet and the cells. A formula without a saved result can
+also appear to be missing. Recalculate the workbook and save it before
+importing. A saved result of zero is retained. If the workbook cannot
+be inspected for these problems, the reader warns before importing.
+This check reads the workbook file
 directly and applies to the \code{.xlsx} and \code{.xlsm} formats; cells of a
 workbook in the older \code{.xls} format cannot be checked in this way.
 

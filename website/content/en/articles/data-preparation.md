@@ -85,6 +85,8 @@ str(tables)
 
 Keep one field for each time step, including missing observations. Under `LengthBin,2001,2002,2003`, write `10,1,,3` or `10,1,NA,3` when the 2002 survey value is missing. The row `10,1,3` is ambiguous, so the reader stops and identifies the file and row. If the last value is missing, keep the last comma or write `NA`.
 
+For `.xlsx` and `.xlsm` files, a formula without a saved result also stops the import. Recalculate the workbook in Excel and save it, then read it again. A result of zero is valid. If the reader warns that it could not inspect the workbook, check missing cells against the original sheets before fitting.
+
 <h3 id="import-details">Details on cell values and the outer bins</h3>
 
 Native numeric columns retain their precision when other time columns contain numeric text or factors. This also applies when you pass tables directly to `run_acl()` or `run_alscl()`; diagnostics read the same values. Complex-valued cells are invalid.
