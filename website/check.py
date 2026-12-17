@@ -96,6 +96,9 @@ for path,soup in pages.items():
                 errors.append(f'{name}: stale or missing asset content version: {value}')
     if not soup.select_one('#copy-status[role="status"]'):
         errors.append(f'{name}: missing announcement for copy actions')
+    for table in soup.select('main table'):
+        if not table.find_parent(class_=['table-scroll', 'data-table-scroll']):
+            errors.append(f'{name}: table has no narrow-screen scroll container')
     for pre in soup.select('main .highlight pre'):
         button=pre.find_previous_sibling()
         if not button or button.name!='button' or 'copy' not in button.get('class',[]) or not button.get('aria-label'):
@@ -115,6 +118,36 @@ for path,soup in pages.items():
         if re.search('[\u3400-\u9fff]',main.get_text()):errors.append(f'{name}: untranslated Chinese in English content')
         if re.search('[\u3000-\u303f\uff00-\uffef]',main.get_text()):errors.append(f'{name}: full-width punctuation in English content')
         if re.search('[\u2013\u2014]',main.get_text()):errors.append(f'{name}: en or em dash in English content; use a hyphen for ranges and compounds')
+# A guide in the home index must open the article directly. Keep the
+# short call visible before the optional full signature in both languages.
+guide_slugs = {row['slug'] for row in json.loads((ROOT/'website/articles.json').read_text(encoding='utf-8'))}
+english_citations = set()
+for prefix in ('', 'zh/'):
+    home = pages.get(SITE/(prefix+'index.html'))
+    if home is None:
+        errors.append(f'{prefix}index.html: missing home page')
+        continue
+    links = {a['href'] for a in home.select('#contents + ul a[href]')}
+    for slug in guide_slugs:
+        if f'articles/{slug}.html' not in links:
+            errors.append(f'{prefix}index.html: missing direct contents link for {slug}')
+    for fit in ('run_acl', 'run_alscl'):
+        name = f'{prefix}reference/{fit}.html'
+        page = pages.get(SITE/name)
+        intro = page.select_one('main > .highlight pre') if page else None
+        if not intro or f'fit <- {fit}(x)' not in intro.get_text() or intro.find_previous('h2'):
+            errors.append(f'{name}: missing introductory call with a data bundle')
+        if not page or not page.select_one('#usage + details.full-call pre'):
+            errors.append(f'{name}: missing full usage')
+    sources = pages.get(SITE/(prefix+'articles/sources.html'))
+    if sources is None:
+        errors.append(f'{prefix}articles/sources.html: missing source guide')
+    else:
+        citations = {a['href'] for a in sources.select('main a[href^="https://doi.org/"]')}
+        if prefix and citations != english_citations:
+            errors.append('The two methods and data source guides cite different DOIs')
+        if not prefix:
+            english_citations = citations
 # Data tables: each data-table line of an article names an existing CSV file, and
 # the built page shows one table per line with the file's rows, columns and labels.
 # Each value must be written in decimals with the stated number of decimals and lie

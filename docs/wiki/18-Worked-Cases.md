@@ -10,9 +10,17 @@
 
 ## 如何拟合自己的调查数据？ / How do I fit my own survey data?
 
-本页带你从 CSV 或 Excel 文件中的三张调查表出发，得到 ACL 和 ALSCL 两个拟合好的模型，以及它们的数值检查、图和保存的结果。本页按照脚本 [fit_own_data_example.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/fit_own_data_example.R) 展开，该脚本用内附的教学数据完整运行一遍，然后你把其中的数值换成自己的。你需要已安装 ALSCL 2.5.0 或更高版本（[安装 ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)）、按[准备调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#excel)排好的三张表，以及你的种群的生物学数值（`rec.age`、`nage`、`M`、`sel_L50`、`sel_L95`、`growth_step`、`len_mid`、`len_border`），[该页第 4 步](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#data-preparation-bundle)逐项解释了它们。
+用同一份调查资料拟合 ACL 和 ALSCL，检查估计结果并保存。需要 [ALSCL 2.5.0 或更高版本](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)。
 
-On this page you go from three survey tables in CSV or Excel files to two fitted models, ACL and ALSCL, with their numerical checks, plots and saved results. The page follows the script [fit_own_data_example.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/fit_own_data_example.R), which runs the whole sequence on the bundled teaching data; you then replace its values with yours. You need ALSCL 2.5.0 or later installed ([Install ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)), your tables laid out as in [Prepare your survey data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#excel), and the biological values of your stock (`rec.age`, `nage`, `M`, `sel_L50`, `sel_L95`, `growth_step`, `len_mid`, `len_border`), which [step 4 of that page](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#data-preparation-bundle) explains one by one.
+Fit ACL and ALSCL to the same survey, check the estimates and save the results. You need [ALSCL 2.5.0 or later](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start).
+
+**先试跑示例。** 从仓库根目录按[第 3 步](#case-fit-survey-run)运行[完整脚本](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/fit_own_data_example.R)。脚本读取随仓库提供的模拟数据，无需创建 `my_data` 文件夹。
+
+**Try it with the example files.** Start at [step 3](#case-fit-survey-run) from the repository root. The [complete script](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/fit_own_data_example.R) uses simulated data. No folder called `my_data` is needed for that example.
+
+**直接用自己的文件。** 将下方的 `my_data` 换成存放[三张调查表](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#excel)的文件夹路径。如果使用 Excel，把读取 CSV 的一行改成 `read_survey_excel("my_survey.xlsx")` 并填入工作簿的实际路径。下方数值来自教学示例，拟合前请按自己的资料核对[生物学参数和体长分组](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#data-preparation-bundle)。
+
+**Use your own files.** Replace `my_data` below with the folder containing your [three survey tables](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#excel). For an Excel workbook, replace the CSV call with `read_survey_excel("my_survey.xlsx")` and use your own path. Check the [biological inputs and length bins](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#data-preparation-bundle) before fitting. The numbers below describe the teaching example.
 
 <a id="case-fit-survey-bundle"></a>
 
@@ -27,6 +35,7 @@ x <- prepare_alscl_data(tables, fit_args = list(
 check <- check_alscl_data(x, "acl")
 check$valid
 check$summary
+check_alscl_data(x, "alscl")$valid
 ```
 
 两个模型都读取输入列表 `x`，其中有调查指数表 `data.CatL`、体重表 `data.wgt` 和成熟比例表 `data.mat`，行是体长组，列是时间步；再加上 `x$fit_args` 中描述你的种群和调查的设置。`read_survey_csv()` 从一个文件夹读取三个文件，`read_survey_excel()` 读取一个工作簿中的三张工作表；表格布局、时间网格以及空白和零值的处理见[准备调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#excel)。这些设置是模型照原样使用的输入；请为你的种群逐项提供，并记下来源。代码中的数值是教学数据的设置。
@@ -209,17 +218,34 @@ writeLines(capture.output(sessionInfo()), file.path(output_dir, "sessionInfo.txt
 # b <- run_alscl(x)
 ```
 
-脚本运行时会打印两个模型的 `check$summary`；教学数据显示 23 个体长组、20 个时间步、460 个正观测、没有零值和空白，以及 10 个（ACL）或 13 个（ALSCL）自由标量参数。随后 `diagnose_model()` 打印每个拟合的数值检查，第 5 步会解释。在记录运行（[own-data-example-checks.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/own-data-example-checks.csv)）中，两个拟合的收敛码都是 0，Hessian 正定，没有参数落在边界上，最大梯度分别为 3.3 × 10⁻⁹（ACL）和 2.3 × 10⁻⁹（ALSCL）。脚本保存的两张图如下：
+**输入检查。** 两个模型都使用 23 个体长组和 20 个时间步，共 460 个正观测，没有零值或缺失值。教学示例中，ACL 估计 10 个标量参数，ALSCL 估计 13 个。
 
-While the script runs, `check$summary` is printed for both models; with the teaching data it shows 23 length bins, 20 time steps, 460 positive observations, no zeros or blanks, and 10 (ACL) or 13 (ALSCL) free scalar parameters. `diagnose_model()` then prints the numerical checks of each fit, which step 5 explains. In the recorded run ([own-data-example-checks.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/own-data-example-checks.csv)) both fits ended with convergence code 0, a positive definite Hessian, no parameter on a bound and maximum gradients of 3.3 × 10⁻⁹ (ACL) and 2.3 × 10⁻⁹ (ALSCL). The script saved these two figures:
+**What the input check prints.** Both models use 23 length bins and 20 time steps, with 460 positive observations and no zeros or missing values. The teaching setup estimates 10 scalar parameters in ACL and 13 in ALSCL.
+
+**拟合检查。** [示例运行记录](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/own-data-example-checks.csv)显示，两个模型的收敛码均为 0，Hessian 均正定，没有参数达到边界。最大绝对梯度分别为 3.3 × 10⁻⁹（ACL）和 2.3 × 10⁻⁹（ALSCL）。
+
+**What the fit diagnostics show.** In the [recorded run](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/own-data-example-checks.csv), both models returned code 0. Both Hessians were positive definite and no parameter reached a bound. The maximum absolute gradients were 3.3 × 10⁻⁹ (ACL) and 2.3 × 10⁻⁹ (ALSCL).
+
+```r
+a$diagnostics$high_correlations
+b$diagnostics$high_correlations
+```
+
+**为什么还要看相关性？** 两次拟合中，`log_vbk` 和 `log_Linf` 估计值的相关系数都约为 −0.994。较大的生长系数可以抵消较小的渐近体长带来的影响，因此调查资料可能难以分别估准这两个参数。报告结果前，建议用已有的年龄鉴定资料核对预测的年龄别体长，并从多个初值重新拟合。
+
+**Why the correlation matters.** Both fits give a correlation of about −0.994 between the estimates of `log_vbk` and `log_Linf`. A larger growth coefficient can offset a smaller asymptotic length, so the survey may give limited information about each parameter separately. Compare predicted lengths at age with available age readings and repeat the fit from several starting values before reporting results.
 
 ![完整示例的 ALSCL 逐年残差 / ALSCL residuals by year from the complete example](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/own-data-example/residuals.png?raw=true&v=4aa66c29172a)
 
 ![完整示例的 ALSCL 产卵生物量 / ALSCL spawning stock biomass from the complete example](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/own-data-example/SSB.png?raw=true&v=1963570196f0)
 
-结合数值检查查看残差规律，并将区间宽度解释为给定假设下的条件精度。产卵生物量区间较窄本身不能证明模型适用；固定输入的不确定性没有包含在该区间中。若脚本提示“This example requires ALSCL >= 2.5.0”，安装当前版本（[安装 ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)）；若找不到 `scripts/plot_helpers.R` 或 `docs/data`，说明 R 运行在仓库根目录之外；若 `check_alscl_data()` 报错，第 1 步解释了这些信息；若拟合结束时出现“Review fit diagnostics”警告，第 5 步说明要改什么。
+即使数值检查通过，也要查看残差。产卵生物量区间将固定输入视为已知，单凭区间宽度无法判断模型对数据的拟合程度。
 
-Inspect residual patterns together with the numerical checks, and interpret interval widths as conditional precision under the stated assumptions. A narrow SSB interval alone does not establish model adequacy; fixed inputs do not contribute uncertainty to it. If the script reports "This example requires ALSCL >= 2.5.0", install the current version ([Install ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)); if it fails to find `scripts/plot_helpers.R` or `docs/data`, R is running outside the repository root; if `check_alscl_data()` reports an error, step 1 explains the messages; if a fit ends with the warning "Review fit diagnostics", step 5 says what to change.
+Check the residuals even if the numerical checks pass. The SSB interval treats the fixed inputs as known. Its width alone cannot tell you whether the model fits the data well.
+
+**如果脚本中断**，先核对[软件包版本](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)，并从仓库根目录运行，让 R 能找到 `scripts/plot_helpers.R` 和 `docs/data`。如果是输入错误，请回到[第 1 步](#case-fit-survey-bundle)。如果拟合给出警告，请查看[第 5 步](#case-fit-survey-fit)。
+
+**If the script stops**, check the [package version](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start) and run it from the repository root so that R can find `scripts/plot_helpers.R` and `docs/data`. For an input error, return to [step 1](#case-fit-survey-bundle). For a fit warning, use [step 5](#case-fit-survey-fit).
 
 <a id="case-fit-survey-replace"></a>
 
@@ -353,9 +379,21 @@ In the [record of this retrospective analysis on the teaching data](https://gith
 <a id="case-north-sea-whiting"></a>
 ### 真实调查数据的拟合结果，哪些可以用？ / What can a fit to a real survey be used for?
 
-本页用一组真实的调查指数拟合 ALSCL 和 ACL，数据是 1983 至 2026 年北海牙鳕（*Merlangius merlangus*）的调查指数，然后把拟合结果与两类没有进入拟合的资料对比：同一调查的年龄鉴定资料，以及国际海洋考察理事会（ICES）对该种群的评估。读完本页，你会知道只用调查数据的拟合有哪些输出与这两类资料一致，哪些输出取决于固定的输入。你需要已安装 ALSCL（[安装 ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)），并了解[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)中的数值检查。完整序列每个初值约需 10 分钟，所以第 1 步先用一段较短的序列。本页按照脚本 [whiting_case.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case.R) 和 [whiting_case_report.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case_report.R) 展开，这些脚本的计算结果列在 [numbers.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/whiting-case/numbers.csv) 中。
+本例用 1983 至 2026 年北海牙鳕（*Merlangius merlangus*）的调查指数拟合 ALSCL 和 ACL。两种模型都能反映产卵生物量和补充量的部分变化，但捕捞死亡率的估计对自然死亡率和调查可捕性的假设很敏感。
 
-On this page you fit ALSCL and ACL to a real survey index, that of whiting (*Merlangius merlangus*) in the North Sea from 1983 to 2026, and compare the fits with two sources that they do not use: age readings from the same survey and the assessment of the stock by the International Council for the Exploration of the Sea (ICES). At the end you know which outputs of a fit to survey data alone agree with those sources and which follow from the fixed inputs. You need ALSCL installed ([Install ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)) and the numerical checks explained in [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin). One start on the complete series takes about 10 minutes, so step 1 uses a short series. The page follows the scripts [whiting_case.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case.R) and [whiting_case_report.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case_report.R), and the results from those scripts are listed in [numbers.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/whiting-case/numbers.csv).
+Fit ALSCL and ACL to the North Sea whiting (*Merlangius merlangus*) survey index for 1983 to 2026. Both fits track some of the changes in spawning stock biomass and recruitment. Their estimates of fishing mortality depend strongly on the assumed natural mortality and survey catchability.
+
+我们用年龄鉴定资料和国际海洋考察理事会（ICES）的种群评估结果，检查两种模型在哪些方面与这些资料一致。两项比较都涉及拟合所用的第一季度调查，因此只能检验一致性，不能独立验证估计是否准确。
+
+Use age readings and the assessment by the International Council for the Exploration of the Sea (ICES) to check where the fits agree or differ. Both comparisons draw on the same first-quarter survey as the fits. They help assess consistency but cannot establish accuracy independently.
+
+请先[安装 ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)，并熟悉[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)中的数值检查。完整序列每组初值约需 10 分钟，所以第 1 步先用较短的序列。
+
+First [install ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start) and review the numerical checks in [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin). One start on the full series took about 10 minutes, so step 1 uses a shorter series.
+
+运行 [whiting_case.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case.R) 和 [whiting_case_report.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case_report.R) 可复现分析。各项结果见 [numbers.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/whiting-case/numbers.csv)。
+
+The scripts [whiting_case.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case.R) and [whiting_case_report.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case_report.R) reproduce the analysis. See [numbers.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/whiting-case/numbers.csv) for the recorded results.
 
 <a id="case-north-sea-whiting-quick"></a>
 
@@ -408,25 +446,33 @@ x$provenance$settings
 x$provenance$citation
 ```
 
-指数来自北海国际底拖网调查（NS-IBTS）第一季度在圆鱼区 1 至 7 用 GOV（Grande Ouverture Verticale）底拖网完成的网次，数据取自 ICES 的拖网调查数据库（DATRAS）。按体长的单位努力渔获量（每拖网小时的尾数）先在每个 ICES 统计方格内平均，再在方格间平均。`x$provenance` 记录了这些规则、下载日期、引用格式和许可（CC BY 4.0），`?whiting_example` 给出同样的信息。
+第一季度的北海国际底拖网调查（NS-IBTS）记录来自 [ICES 拖网调查数据库（DATRAS）](https://datras.ices.dk/)。本例采用调查分区（roundfish areas）1 至 7 中网具登记为 GOV（Grande Ouverture Verticale）底拖网的网次。
 
-The index comes from the quarter 1 hauls of the North Sea International Bottom Trawl Survey (NS-IBTS) made with the GOV (Grande Ouverture Verticale) bottom trawl in roundfish areas 1 to 7, as held in the ICES Database of Trawl Surveys (DATRAS). Catch per unit effort by length, in number of fish per hour of trawling, was averaged within each ICES statistical rectangle and then across rectangles. `x$provenance` records these rules, the download dates, the citations and the licence (CC BY 4.0); `?whiting_example` gives the same information.
+The [ICES Database of Trawl Surveys (DATRAS)](https://datras.ices.dk/) provides the first-quarter records for the North Sea International Bottom Trawl Survey (NS-IBTS). We used hauls recorded as GOV (Grande Ouverture Verticale) bottom trawls in roundfish areas 1 to 7.
 
-这组数据有一些拟合无法消除的局限。数据只来自一个调查的一个季度，没有渔获量数据进入拟合。DATRAS 的数据产品缺少 2009 年的 63 个有效网次和 2012 年的 56 个有效网次，这两年的指数由较少的网次算出（见 `x$survey_coverage` 的 `hauls_missing` 列）。该调查从 2025 年开始更换新网具，2025 和 2026 年的指数没有区分用新网具完成的网次。各体长的体重和成熟比例在所有年份都用同一条曲线。指数是各网次的简单平均，而 ICES 的评估使用基于模型的指数，并且并入了其他调查。
+按年份和 1 cm 体长组，先在每个 ICES 统计方格内计算各网次每小时渔获尾数的平均值，未捕到牙鳕的网次记为零。再对方格均值求平均，**每个有调查记录的方格权重相同**。最后将同一体长组内各 1 cm 分组的指数相加。数据来源、提取日期及这些公开数据适用的 CC BY 4.0 许可见 `x$provenance` 和 `?whiting_example`。
 
-The data have limits that a fit cannot remove. They come from one survey in one quarter, and no catch data enter the fit. The DATRAS product lacks 63 valid hauls of 2009 and 56 of 2012, so the index of these two years rests on fewer hauls (`hauls_missing` in `x$survey_coverage`). The survey started to change to a new trawl in 2025, and the index of 2025 and 2026 does not separate the hauls made with it. Weight and maturity at length are one curve each for all years. The index is a plain mean of the hauls, whereas the ICES assessment uses a model-based index that includes other surveys.
+For each year and 1-cm length class, average the number of fish caught per hour across hauls within each ICES statistical rectangle. Include zero catches. Then average those means, giving **each sampled rectangle equal weight**. Sum over the length classes in each bin. For sources, extraction dates and the CC BY 4.0 licence covering these public data, see `x$provenance` and `?whiting_example`.
 
-两个模型都按给定值使用下表中的输入。只有调查数据时，按体长的调查可捕性和资源数量的尺度都无法估计，只有假定自然死亡率 M 的取值，才能把捕捞死亡率和自然死亡率分开（[Zhang 和 Cadigan 2022](https://doi.org/10.1111/faf.12673)）。请像 `x$provenance$settings` 那样记下每项输入的来源。
+拟合只用一项调查的一个季度，未纳入商业渔获量。以所有分区和网具为统计范围，DATRAS 的单位努力渔获量数据在 2009 年的 398 个有效网次中缺少 63 个，2012 年的 389 个中缺少 56 个。`x$survey_coverage$hauls_missing` 记录的是按分区和网具筛选前的全调查缺失网次数。
 
-Both models use the inputs in the following table as given. With survey data alone, survey catchability at length and the scale of stock numbers cannot be estimated, and fishing mortality can be separated from natural mortality only by assuming a value of the natural mortality rate M ([Zhang and Cadigan 2022](https://doi.org/10.1111/faf.12673)). Record the source of each input, as `x$provenance$settings` does.
+The fits use one quarter of one survey and no commercial catch data. Across all areas and gears, the DATRAS catch-per-hour product lacks 63 of 398 valid hauls in 2009 and 56 of 389 in 2012. These counts in `x$survey_coverage$hauls_missing` refer to the full survey before filtering for area and gear.
+
+调查从 2025 年起更换拖网。2025 和 2026 年的指数没有单独区分使用新网具的网次。各年还采用相同的体长体重关系和体长成熟曲线。
+
+The survey began changing trawls in 2025. The index for 2025 and 2026 does not separate hauls made with the new trawl. We also use the same weight and maturity curves in every year.
+
+两个模型都拟合分体长组的调查指数。指数的大小同时受资源尾数和可捕性影响。为了估计捕捞死亡率（F），本例在每次拟合时都给定自然死亡率（M）和调查可捕性曲线（[Zhang and Cadigan 2022](https://doi.org/10.1111/faf.12673)）。`x$provenance$settings` 记录了这些设置的依据。
+
+Both models fit the survey index at length. Its scale depends on both abundance and catchability. To estimate fishing mortality (F), we specify a natural mortality rate (M) and a survey catchability curve for each fit ([Zhang and Cadigan 2022](https://doi.org/10.1111/faf.12673)). Record the basis for these choices in `x$provenance$settings`.
 
 | 输入 / Input | 取值 / Value | 怎样确定 / How it was chosen |
 |---|---|---|
 | 体长组 / Length bins | 2 cm，标签 9 至 43 / 2 cm, labelled 9 to 43 | 在 1、2、5 cm 中，取能使指数中间 98% 的范围不超过 24 组的最小宽度；第一组和最后一组分别包含所有更小和更大的鱼 / The smallest of 1, 2 and 5 cm with which the central 98% of the index spans at most 24 bins; the first and the last bin hold all smaller and all larger fish |
 | `rec.age`、`nage` / `rec.age`, `nage` | 1、10 / 1, 10 | 1 龄是第一季度指数中最小的年龄；取 10 个年龄组时，最后一组（末组）在只有 M 的情况下约含一个世代的 1% / Age 1 is the youngest age in the quarter 1 index; with 10 age classes the last one, a plus group, holds about 1% of a cohort under M alone |
-| `M` | 每年 0.50 / 0.50 per year | 4.899 × tmax^-0.916（[Then et al. 2015](https://doi.org/10.1093/icesjms/fsu136)），年龄鉴定资料中的最大年龄 tmax 为 12 龄 / 4.899 × tmax^-0.916 ([Then et al. 2015](https://doi.org/10.1093/icesjms/fsu136)), with a maximum age tmax of 12 years in the age readings |
-| `sel_L50`、`sel_L95` / `sel_L50`, `sel_L95` | 10 cm、14 cm / 10 cm, 14 cm | 假设值。第 7 步取自 Fraser et al. (2007) 的按体长可捕性针对第三季度，不含小体长处的信息 / An assumption. The catchability at length that step 7 takes from Fraser et al. (2007) is for quarter 3 and has no information on small lengths |
-| `cv_len`（各龄体长的变异系数） / `cv_len`, the coefficient of variation of length at age | 固定为 0.15 / fixed at 0.15 | 年龄鉴定资料中 1 至 3 龄体长的变异系数为 0.148 / The coefficient of variation of length at ages 1 to 3 in the age readings is 0.148 |
+| `M` | 每年 0.50 / 0.50 per year | 采用 [Then et al. (2015)](https://doi.org/10.1093/icesjms/fsu136) 的公式 4.899 × `tmax^(-0.916)`。本例约定只考虑至少有 3 条年龄鉴定记录的年龄，取其中最大值 12 岁作为 tmax / We used 4.899 × `tmax^(-0.916)` ([Then et al. 2015](https://doi.org/10.1093/icesjms/fsu136)). For this example we chose tmax = 12 years, the oldest age with at least three readings |
+| `sel_L50`, `sel_L95` | 10 cm、14 cm / 10 cm, 14 cm | 本例假设第一季度相对可捕性在这两个体长处分别升至 50% 和 95%。第 7 步保留这一假设 / We assume first-quarter relative catchability rises to 50% and 95% at these lengths. Step 7 keeps this assumption |
+| `cv_len`（各龄体长的变异系数） / `cv_len`, coefficient of variation of length at age | 固定为 0.15 / Fixed at 0.15 | 根据年龄鉴定资料计算的 1 至 3 龄各龄体长变异系数的均值为 0.148 / The mean of the coefficients for ages 1 to 3 was 0.148 in the age readings |
 | 生长参数 Linf（渐近体长）、k（生长率系数）和 t0（体长为零时的年龄） / Growth parameters Linf (asymptotic length), k (growth rate coefficient) and t0 (age at zero length) | 估计 / estimated | 初值来自年龄鉴定资料；`t0_lower = -2` 使 ALSCL 的 t0 可以为负 / Starting values from the age readings; `t0_lower = -2` lets the t0 of ALSCL be negative |
 
 ![北海牙鳕各年、各体长组的调查指数 / Survey index of North Sea whiting by year and length bin](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/whiting-case/index.png?raw=true&v=49cdcf96c58a)
@@ -452,19 +498,27 @@ plot_residuals(b, facet_by = "length", facet_ncol = 6)
 
 `nstarts = 5` runs five starts from different starting values, and `ncores = 5` runs them in parallel. `start_spread = 0.5` is the standard deviation of the normal deviates that are added to the starting values of the second and later starts, on the scale of the optimizer; the default is 0.15. The fit keeps the start with the lowest objective.
 
-五个初值中有四个得到 722.59。另一个停在 755.72，此时生长增量的变异系数 cv_grow 位于下界 0.01。如果只用这一个初值，拟合返回的就是这个解，并因参数落在边界上而不能通过数值检查，但单次拟合中没有任何信息提示还有目标函数值更低的解。`b$diagnostics$issues` 报告“starts converged to different optima”（各初值收敛到不同的解），被保留的初值 `numerical_ok` 为 `TRUE`。`advice` 给出检查未通过时的处理建议，`plausibility` 列出取值不合理但不会使检查失败的估计值，这里两者都为空。这次拟合在五个核上用了 17 分钟。
+四组初值得到的目标函数值均为 722.59。另一组停在 755.72，生长增量的变异系数 cv_grow 落在下界 0.01，这个解无法通过数值检查。五组初值用五个核并行计算共需 17 分钟。
 
-Four of the five starts ended at 722.59. One start stopped at 755.72, with the coefficient of variation of the growth increment, cv_grow, at its lower bound of 0.01. A fit with that start alone would have returned this solution and failed the numerical checks for the parameter on its bound, but nothing in a single fit shows that a solution with a lower objective exists. `b$diagnostics$issues` reports "starts converged to different optima", and `numerical_ok` is `TRUE` for the start that was kept. `advice`, which says what to do when a check fails, and `plausibility`, which lists estimates with implausible values that do not fail the checks, are both empty. The fit took 17 minutes on five cores.
+Four starts reached 722.59. The fifth stopped at 755.72 with the coefficient of variation of the growth increment, cv_grow, at its lower bound of 0.01. This last solution would have failed the numerical checks. The five starts took 17 minutes on five cores.
 
-各初值的结果不一致时，拟合保留目标函数值最低的解。请查看 `b$start_summary$agree_with_best`，确认不止一个初值到达该解；如果只有一个，就增加初值。`advice` 不为空时，按其中的建议修改并重新拟合，第 4 步对 ACL 就是这样做的。
+`b$diagnostics$issues` 中的 “starts converged to different optima” 表示不同初值得到的解存在分歧。最终保留的解通过了数值检查（`numerical_ok` 为 `TRUE`）。`advice` 和 `plausibility` 均为空。
 
-When the starts disagree, the fit keeps the lowest objective. Check in `b$start_summary$agree_with_best` that more than one start reached it, and add starts if only one did. When `advice` is not empty, do what it says and refit, as step 4 does for ACL.
+The message “starts converged to different optima” in `b$diagnostics$issues` refers to the differences among starts. The retained solution passed the checks (`numerical_ok` was `TRUE`). Both `advice` and `plausibility` were empty.
+
+用 `b$start_summary$agree_with_best` 查看有几组初值达到最低目标函数值。如果只有一组，建议增加初值组数。多组初值得到相同的解说明可以重复得到该解，仍不能证明这是全局最优解。若 `advice` 列出建议，重新拟合前请先查看，做法见第 4 步。
+
+Check `b$start_summary$agree_with_best`. If only one start reached the lowest objective, try more starts. Agreement makes the solution more reproducible but cannot establish a global minimum. Read any entries in `advice` before refitting, as in step 4.
 
 ![ALSCL 各体长组调查指数的对数残差 / Residuals of the log survey index by length bin, ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/whiting-case/residuals.png?raw=true&v=3e93b7817e78)
 
-每个面板是一个体长组各年的对数指数残差。有几个体长组的残差多年保持同一符号。标签为 9 cm 的组为正（均值 0.53），23 至 29 cm 为正（均值 0.27），13 至 17 cm 为负（均值 -0.40）。同一年相邻体长组残差的平均相关系数为 0.54，而模型假定观测误差相互独立。数值检查不检验这两种情形。它们都说明模型没有反映指数的某些特征，这次拟合的标准误很可能偏小。
+几个体长组的残差连续多年同号。9 cm 组的平均残差为 0.53，23 至 29 cm 各组为 0.27，13 至 17 cm 各组为 -0.40。
 
-Each panel shows the residuals of the log index of one length bin over the years. In several bins they keep the same sign for many years. They are positive in the bin labelled 9 cm (mean 0.53) and from 23 to 29 cm (mean 0.27), and negative from 13 to 17 cm (mean -0.40). Residuals of neighbouring length bins in the same year have a mean correlation of 0.54, whereas the model assumes independent observation errors. The numerical checks test neither pattern. Both mean that the model misses features of the index, and the standard errors of this fit are probably too small.
+Several length bins show runs of residuals with the same sign. Mean residuals were 0.53 at 9 cm, 0.27 for 23 to 29 cm and -0.40 for 13 to 17 cm.
+
+同一年相邻体长组残差的平均相关系数为 0.54，而模型假定观测误差相互独立。数值检查不检验这些残差特征，报告的标准误可能低估实际的不确定性。
+
+In the same year, residuals in neighbouring bins had a mean correlation of 0.54. The model assumes independent observation errors. The numerical checks do not assess these patterns, and the reported standard errors may understate uncertainty.
 
 <a id="case-north-sea-whiting-acl"></a>
 
@@ -493,9 +547,9 @@ The second call follows the advice with a standard deviation of exp(-3) = 0.05. 
 
 One plausibility note stayed in both ACL fits. The initial total mortality rate was estimated at 0.34 per year, below the assumed M of 0.5. The numbers at age of 1983 then decline with age more slowly than natural mortality alone would give, which can come from the assumed M, from the assumed survey catchability, or from recruitment that decreased in the years before 1983. The note does not change the verdict of the checks; report it with the fit. ALSCL estimated 0.88 per year.
 
-ALSCL 的目标函数值较低，为 722.59，ACL 为 736.96；估计的标量参数分别为 13 个和 9 个。目标函数值不能说明哪个模型对种群的描述更好。第 5、6 步用没有进入拟合的数据来对比这两次拟合。
+ALSCL 估计了 13 个标量参数，目标函数值为 722.59。重新拟合的 ACL 估计了 9 个，目标函数值为 736.96。仅凭目标函数值较低，不能判断哪个模型更好地描述了种群。第 5、6 步分别与调查的年龄鉴定资料和 ICES 评估结果对照。
 
-ALSCL has the lower objective, 722.59 against 736.96, with 13 against 9 estimated scalar parameters. The objective does not show which model describes the stock better. Steps 5 and 6 compare both fits with data that they did not use.
+The ALSCL objective was 722.59 with 13 estimated scalar parameters. The refitted ACL objective was 736.96 with 9. The lower objective alone cannot establish which model describes the stock better. Steps 5 and 6 compare the fits with survey age readings and the ICES assessment.
 
 <a id="case-north-sea-whiting-growth"></a>
 
@@ -510,13 +564,21 @@ readings <- subset(x$age_readings$length_at_age, period == "1983-2026")
 round(cbind(readings = readings$mean_length, ALSCL = by_age(b), ACL = by_age(a2)), 1)
 ```
 
-`x$age_readings$length_at_age` 是由同一调查的年龄鉴定资料得到的各龄平均体长，这些资料没有进入拟合。耳石是按体长组采集的，所以读过年龄的鱼不是渔获的随机样本，直接对它们的体长按年龄求平均会有偏差。因此这张表是用年龄-体长换算表算出的。对每一年，把每个 1 cm 体长组中读过年龄的鱼的各龄比例乘以该体长组的调查指数。结果是调查所见的各龄平均体长，与之对应的模型输出是 `length_at_age(fit, "survey")`，其中体长别尾数乘以了调查可捕性。代码对各年取平均，并输出 1 至 10 龄的结果；模型的 10 龄是末组，下表没有列出。
+调查按体长组采集耳石。直接对鉴定过年龄的鱼求平均体长，得到的结果可能偏离调查渔获物的均值。计算 `x$age_readings$length_at_age` 时，先用当年的年龄体长换算表，将每个 1 cm 体长组的指数乘以各龄比例。再以分配给各龄的指数为权重，计算各龄的体长组中值加权平均数。
 
-`x$age_readings$length_at_age` holds the mean length at age from the age readings of the same survey, which do not enter the fit. Otoliths are collected by length class, so the aged fish are not a random sample of the catch, and a plain mean of their lengths at age is biased. The table was therefore computed with an age-length key. For each year, the proportion at age among the fish aged in each 1-cm class was multiplied by the survey index of that class. The result is the mean length at age as the survey sees it, and the matching model output is `length_at_age(fit, "survey")`, in which numbers at length are multiplied by survey catchability. The code averages it over the years and prints ages 1 to 10; age 10 is a plus group in the model and is left out of the table below.
+The survey collects otoliths by length class. A simple mean across aged fish can therefore misrepresent the survey catch. To calculate `x$age_readings$length_at_age`, first multiply each 1-cm class index by the proportions at age in that year's age-length key. Use those indices as weights for the length midpoints at each age.
 
-比较生长时要用各龄平均体长，不要用生长参数。在 ACL 中，Linf、k 和 t0 描述的是各龄平均体长的 von Bertalanffy 曲线。在 ALSCL 中，Linf 和 k 决定各体长的生长增量，并与 t0 一起决定补充群体的平均体长。ALSCL 估计的 Linf 为 53.1 cm、k 为每年 0.17，ACL 为 33.9 cm 和每年 0.43。
+对应的模型输出为 `length_at_age(fit, "survey")`，计算时按调查可捕性对各体长组尾数加权。似然函数使用体长组指数，年龄鉴定资料则参与了 M、`cv_len` 和生长参数初值的确定，因此这里检验的是结果的一致性。
 
-Compare growth through mean length at age and not through the growth parameters. In ACL, Linf, k and t0 describe a von Bertalanffy curve of mean length at age. In ALSCL, Linf and k set the growth increment at length and, with t0, the mean length of recruits. ALSCL estimated Linf at 53.1 cm and k at 0.17 per year, ACL at 33.9 cm and 0.43 per year.
+Compare with `length_at_age(fit, "survey")`, which weights numbers at length by survey catchability. The likelihood uses the index at length. The age readings helped set M, `cv_len` and the growth starting values, so this comparison checks consistency.
+
+代码对模型估计值取全部 44 年的平均值。年龄鉴定资料只纳入该年龄至少有 5 尾鱼完成年龄鉴定的年份。1 至 6 龄各有 44 年，7、8、9 龄分别只有 43、36、21 年。模型把 10 龄及以上合为一组，因此下表不列 10 龄。
+
+The code averages fitted values over all 44 years. For the age readings, a year counts only if at least five fish of that age were aged. Ages 1 to 6 have 44 years each, ages 7, 8 and 9 have 43, 36 and 21. The table omits age 10 because the model pools ages 10 and older.
+
+比较两种模型的生长结果时，宜用各龄平均体长。ACL 的 Linf、k 和 t0 描述各龄平均体长的 von Bertalanffy 生长曲线。ALSCL 的 Linf 和 k 决定不同体长下的生长增量，并与 t0 共同决定补充群体的平均体长。两种模型中参数的作用不同，解读 Linf（ALSCL 为 53.1 cm，ACL 为 33.9 cm）和 k（分别为每年 0.17 和 0.43）时要考虑这一点。
+
+Use mean length at age to compare growth. In ACL, Linf, k and t0 describe the von Bertalanffy curve for mean length at age. In ALSCL, Linf and k determine growth increments at length and, with t0, the mean length of recruits. These different roles matter when interpreting Linf (53.1 cm for ALSCL and 33.9 cm for ACL) and k (0.17 and 0.43 per year).
 
 | 年龄（龄） / Age (years) | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -530,9 +592,13 @@ Compare growth through mean length at age and not through the growth parameters.
 
 ALSCL lies within 1.3 cm of the age readings at ages 1 to 4. From age 5 it lies above them, by 1.5 cm at age 5 and by 7.7 cm at age 9. ACL lies 0.9 to 2.0 cm below the age readings at every age and follows their shape. Both models lie more than 1 cm below the age readings at ages 1 and 2.
 
-体长指数中只有最小的几个年龄形成分开的峰。较大年龄的体长相互重叠，指数中大鱼少，既可能是因为鱼长得慢，也可能是因为大鱼死得快。只有体长数据时，无法把大龄鱼的生长和按体长的死亡率分开。在这两次拟合中，ALSCL 让大龄鱼长到更大的体长，并估计出更高的 2 至 5 龄捕捞死亡率（第 6 步），ACL 则估计出较低的渐近体长；从 6 龄起，年龄鉴定资料与 ACL 更接近。年龄鉴定资料本身也随时间变化，而两个模型都不允许这种变化。5 龄的平均体长在各个年代之间为 30.2 至 33.5 cm。ALSCL 的 1 至 4 龄平均体长可以使用，不要把它的 Linf 或更大年龄的体长当作生长的估计值。
+大龄鱼的体长分布相互重叠。生长缓慢或大鱼死亡率高，都可能导致调查中大鱼较少。本例中，ALSCL 估计的大龄鱼体长和 2 至 5 龄捕捞死亡率都较高（第 6 步）。从 6 龄起，ACL 的平均体长更接近年龄鉴定资料的结果。
 
-In a length index only the youngest ages form separate peaks. The lengths of older ages overlap, and few large fish in the index can mean that fish grow slowly or that large fish die fast. Length data alone do not separate the growth of older fish from mortality at length. In these fits ALSCL lets old fish grow to larger lengths and estimates a higher fishing mortality at ages 2 to 5 (step 6), whereas ACL estimates a lower asymptotic length; the age readings agree better with ACL from age 6. The age readings also change over time, which neither model allows. Mean length at age 5 ranges from 30.2 to 33.5 cm among the decades. Use the mean lengths of ALSCL at ages 1 to 4, and do not read its Linf or its lengths at older ages as estimates of growth.
+Lengths overlap among older ages. Slow growth or high mortality of larger fish can both lead to few large fish in the survey. Here ALSCL estimates greater lengths at older ages and higher fishing mortality at ages 2 to 5 (step 6). From age 6, the ACL means are closer to the age readings.
+
+不同年代的 5 龄平均体长介于 30.2 和 33.5 cm 之间。两个模型在整个时期都采用同一组生长参数。就本例而言，年龄鉴定资料对 ALSCL 估计的 1 至 4 龄平均体长支持较强。解释大龄鱼的差异时，还应考虑可用年龄鉴定资料覆盖的年份较少。
+
+Mean length at age 5 ranges from 30.2 to 33.5 cm across decades. Both models use the same growth parameters throughout the series. For these data the readings support the ALSCL means most clearly at ages 1 to 4. Differences at older ages also need to be interpreted in light of the fewer years with age readings.
 
 <a id="case-north-sea-whiting-assessment"></a>
 
@@ -550,9 +616,17 @@ keep <- !catch$extrapolated
 cor(log(catch$catch_weight[keep]), log(at(ices$catch)[keep]))
 ```
 
-`x$ices$assessment` 是 ICES 2026 年对第 4 亚区和 7.d 区（北海和英吉利海峡东部）牙鳕的评估（[ICES 2026](https://doi.org/10.17895/ices.pub.32676345)）给出的产卵生物量（SSB）、补充量、2 至 5 龄平均捕捞死亡率（F）和渔获量。该评估使用各龄渔获量、第一和第三季度的调查指数以及按年龄和年份变化的自然死亡率，所以它是外部的对照，不是真值。拟合得到的 SSB 和补充量以调查指数为单位，所以只比较趋势，这里用对数值的相关系数。拟合的补充量是第一季度的 1 龄鱼，评估的补充量是 0 龄鱼，所以代码把评估序列错开一年。`ssb_at_age()` 用评估的各龄成熟比例重新计算 SSB（6 龄及以上合为一组，1991-2021 以外的年份取最近的年份），`relative_catch()` 返回模型渔获量除以其均值后的序列。
+[ICES 2026 年评估](https://standardgraphs.ices.dk/ViewSourceData.aspx?key=22488)覆盖北海和英吉利海峡东部（第 4 亚区和 7.d 区）的牙鳕，使用分年龄渔获量及用模型估计的第一和第三季度调查指数。第一季度的调查资料与本例重叠（[ICES 2026，第 22.5 节](https://doi.org/10.17895/ices.pub.32676345.v2)）。
 
-`x$ices$assessment` holds spawning stock biomass (SSB), recruitment, the mean fishing mortality rate (F) at ages 2 to 5 and catch from the ICES assessment of 2026 of whiting in Subarea 4 and Division 7.d, the North Sea and the eastern English Channel ([ICES 2026](https://doi.org/10.17895/ices.pub.32676345)). That assessment uses catch at age, survey indices for quarters 1 and 3 and a natural mortality rate by age and year, so it is an external comparison and not a true value. SSB and recruitment of a fit are in the unit of the survey index, so compare trends, here as the correlation of the logarithms. Recruitment of the fits is at age 1 in quarter 1 and that of the assessment at age 0, so the code shifts the assessment by one year. `ssb_at_age()` recomputes SSB with the maturity at age of the assessment (ages 6 and older in one group, years outside 1991-2021 taken from the nearest year), and `relative_catch()` returns the catch of the model divided by its mean.
+The [2026 ICES assessment](https://standardgraphs.ices.dk/ViewSourceData.aspx?key=22488) covers whiting in the North Sea and eastern English Channel (Subarea 4 and Division 7.d). It uses catch at age and model-based indices for quarters 1 and 3. The first-quarter survey overlaps with ours ([ICES 2026, section 22.5](https://doi.org/10.17895/ices.pub.32676345.v2)).
+
+`x$ices$assessment` 中，产卵生物量（SSB）和渔获量以吨计，0 龄补充量以千尾计，F 为每年 2 至 5 龄的平均捕捞死亡率。调查拟合得到的 SSB 和补充量是相对值，这里用对数序列的相关系数比较趋势。为对齐同一世代，调查当年的 1 龄补充量对应 ICES 前一年的 0 龄补充量。
+
+In `x$ices$assessment`, spawning stock biomass (SSB) and catch are in tonnes, recruitment at age 0 is in thousands of fish and F is the annual mean rate across ages 2 to 5. The survey fits estimate SSB and recruitment on a relative scale. Compare trends by correlating the log series. Match age 1 in each survey year to age 0 in the previous ICES year.
+
+`ssb_at_age()` 用 ICES 各龄成熟比例（表 22.14）重算 SSB。6 龄起采用 6 龄及以上合并组的值，1991 至 2021 年以外的年份取最近可用年份的值。`relative_catch()` 将拟合渔获量除以 1983 至 2025 年的均值。ICES 未列出 2026 年的渔获量和 F，比较这两项时跳过该年。
+
+`ssb_at_age()` recalculates SSB with ICES maturity at age (Table 22.14). Use the 6+ value from age 6 onwards and the nearest available year outside 1991 to 2021. `relative_catch()` divides fitted catch by its mean for 1983 to 2025. Exclude 2026 from the catch and F comparisons because ICES reports neither for that year.
 
 | 与评估的对比 / Comparison with the assessment | ALSCL | ACL | ICES |
 |---|---|---|---|
@@ -570,23 +644,31 @@ SSB 和补充量的趋势与评估部分一致，ALSCL 的相关系数为 0.67 �
 
 The trends of SSB and recruitment agree in part with the assessment, with correlations of 0.67 to 0.74 for ALSCL. SSB is lowest in 2006 in the ALSCL fit and in 2009 in the assessment, and rises afterwards in both. The two differ in the recent level. Mean SSB of 2017-2026 divided by that of 1983-1992 is 0.87 for ALSCL and 1.22 for the assessment. The maturity at age of the assessment in place of maturity at length changes the correlation by less than 0.01.
 
-F 的水平不能比较。ALSCL 的 F 在三个时期都高于评估，2000 年以后约为评估的两倍，两个序列的秩相关系数为 0.31。ACL 的 F 在前两个时期更接近评估，在最后一个时期低于评估。只用调查数据拟合时，总死亡率是在假定的调查可捕性下由指数中各世代的下降估计的，F 等于总死亡率减去假定的 M。因此 F 的水平以及渔获量的水平都取决于固定的输入，第 7 步给出变化的幅度。
+ALSCL 估计的 F 在三个时期都高于 ICES，2000 年以后约为 ICES 的两倍。两个序列的秩相关系数为 0.31。ACL 的结果在前两个时期更接近 ICES，在最后一个时期低于 ICES。
 
-The level of F cannot be compared. F of ALSCL is above that of the assessment in all three periods and about twice as high after 2000, and the rank correlation between the two series is 0.31. F of ACL lies closer to that of the assessment in the first two periods and below it in the last. In a fit to survey data alone, total mortality is estimated from the decline of cohorts in the index under the assumed survey catchability, and F is total mortality minus the assumed M. The level of F, and with it the level of catch, therefore follows from the fixed inputs; step 7 shows by how much.
+ALSCL estimates higher F than ICES in every period, about twice as high after 2000. The rank correlation is 0.31. ACL is closer to ICES in the first two periods and lower in the last.
 
-调查数据能够提供的，是一个世代的指数从一年到下一年的下降率，即调查所见的总死亡率。下表给出它在 2 至 5 龄上的均值：由年龄鉴定资料的各龄指数（`x$age_readings$index_at_age`）计算的值，由每次拟合对应的各龄指数计算的值，以及评估的 F 与 M 之和。年龄鉴定资料的各龄指数是用年龄-体长换算表把调查指数分到各龄得到的，与拟合使用同一份调查数据，所以这一对比检验的是每次拟合怎样把指数分到各龄。
+总死亡率的估计取决于假定的调查可捕性。总死亡率减去假定的 M 得到 F。第 7 步检验 F 对这两项假设的敏感性。
 
-What the survey does inform is the rate at which the index of a cohort declines from one year to the next, the apparent total mortality rate from the survey. The table gives its mean over ages 2 to 5, calculated from the index at age of the age readings (`x$age_readings$index_at_age`) and from the index at age that each fit implies, next to the sum of F and M of the assessment. The index at age of the age readings is the survey index divided among ages with the age-length key, so it shares the survey data with the fits, and the comparison tests how each fit divides the index among ages.
+The estimate of total mortality depends on the assumed survey catchability. Subtracting the assumed M gives F. Step 7 shows how sensitive F is to these choices.
 
-| 时期 / Period | 年龄鉴定资料 / Age readings | ALSCL | ACL | 评估的 F + M / Assessment, F + M |
+要看同一世代的调查指数下降多快，用第 t 年 a 龄的指数除以第 t + 1 年 a + 1 龄的指数，再将比值取自然对数，对 2 至 5 龄和表中所列的起始年份求平均。前三项估计分别用年龄体长换算表推算的各龄指数（`x$age_readings$index_at_age`）和两种模型拟合的各龄指数计算，反映不同方法怎样把同一调查的信息分配到各龄。
+
+To measure how fast each cohort declines in the survey, divide its index at age a in year t by its index at age a + 1 in year t + 1. Average the natural logs of these ratios over starting ages 2 to 5 and the starting years shown below. The first three estimates use the age-length key (`x$age_readings$index_at_age`) or the fitted indices at age. They show how each method assigns the same survey information to ages.
+
+最后一列将 ICES 资料中 2 至 5 龄的平均 F 和平均 M 相加。最后一行的 F 覆盖 2013 至 2025 年，而 M 表只到 2022 年。两者涵盖的年份不同，因此 0.73 仅供粗略比较。
+
+The last column adds the available ICES means of F and M for ages 2 to 5. For the last row, F covers 2013 to 2025 and the M table covers only 2013 to 2022. Treat 0.73 as an approximate comparison across those different periods.
+
+| 起始年份 / Starting years | 年龄鉴定资料 / Age readings | ALSCL | ACL | ICES 平均 F 加平均 M / Mean ICES F + mean ICES M |
 |---|---|---|---|---|
 | 1983-1999 | 1.05 | 1.12 | 1.07 | 1.03 |
 | 2000-2012 | 0.78 | 0.94 | 0.81 | 0.76 |
 | 2013-2025 | 0.95 | 0.86 | 0.62 | 0.73 |
 
-ALSCL 在每个时期与年龄鉴定资料的差别都在每年 0.17 以内。ACL 在前两个时期的差别在每年 0.04 以内，在最后一个时期降到 0.62，而年龄鉴定资料给出 0.95。只有当调查可捕性不随年龄变化时，调查所见的下降率才等于种群的总死亡率；评估对其第一季度指数的每个年龄分别估计可捕性。
+ALSCL 在各时期与年龄鉴定资料推算值的差别都在每年 0.17 以内。ACL 在前两个时期的差别在每年 0.04 以内，最后一个时期则降至 0.62，年龄鉴定资料推算值为 0.95。若同一世代的调查可捕性随年龄而变化，指数下降率就可能偏离种群的总死亡率。
 
-ALSCL stays within 0.17 per year of the age readings in every period. ACL lies within 0.04 per year in the first two periods and falls to 0.62 in the last, where the age readings give 0.95. The apparent rate equals the total mortality rate of the stock only where survey catchability does not change with age; the assessment estimates a separate catchability at each age for its quarter 1 index.
+ALSCL is within 0.17 per year of the age readings in every period. ACL is within 0.04 per year in the first two periods but falls to 0.62 in the last, compared with 0.95 from the age readings. Changes in catchability as a cohort ages can make this apparent decline differ from the stock's total mortality rate.
 
 <a id="case-north-sea-whiting-sensitivity"></a>
 
@@ -603,13 +685,21 @@ b_q <- run_alscl(x, survey_q = q_dome, sel_L50 = NULL, sel_L95 = NULL,
                  nstarts = 3, ncores = 3, start_spread = 0.5)
 ```
 
-第一次拟合把常数 M 换成评估取自多物种模型的按年龄和年份变化的自然死亡率（`x$ices$M`，[ICES 2026](https://doi.org/10.17895/ices.pub.32676345) 的输入表）。这时 `M` 是一个矩阵，每个年龄组一行，每个时间步一列。6 至 10 龄取表中最大年龄组的值，2023-2026 年取 2022 年的值。各年的均值在 1 龄为每年 1.18，2 龄为 0.66，6 龄及以上为 0.40。
+**改变自然死亡率。** 用 `x$ices$M` 中多物种模型估计的分年龄、分年份的自然死亡率替代固定的 M（[ICES 2026，表 22.15](https://doi.org/10.17895/ices.pub.32676345.v2)）。矩阵每个年龄组一行，每年一列。6 至 10 龄取 6 龄及以上合并组的值。1983 至 2022 年的平均 M 在 1 龄为每年 1.18，2 龄为 0.66，6 龄及以上为 0.40。
 
-The first fit replaces the constant M by the natural mortality rate by age and year that the assessment takes from a multispecies model (`x$ices$M`, the input table of [ICES 2026](https://doi.org/10.17895/ices.pub.32676345)). `M` is then a matrix with one row per age class and one column per time step. Ages 6 to 10 take the value of the oldest group of the table and 2023-2026 take the values of 2022. The mean over the years is 1.18 per year at age 1, 0.66 at age 2 and 0.40 for ages 6 and older.
+**Vary natural mortality.** Replace constant M with the multispecies estimates in `x$ices$M` ([ICES 2026, Table 22.15](https://doi.org/10.17895/ices.pub.32676345.v2)). The matrix has one row per age class and one column per year. Use the 6+ values for ages 6 to 10. Over 1983 to 2022, mean M was 1.18 per year at age 1, 0.66 at age 2 and 0.40 at ages 6 and older.
 
-第二次拟合把 logistic 形式的调查可捕性换成对大鱼下降的曲线。[Fraser et al. (2007)](https://doi.org/10.1093/icesjms/fsm145) 估计了 GOV 拖网对牙鳕按体长的可捕性，21 cm 及以下为常数，22 至 37 cm 线性下降，38 cm 起约为该常数水平的 0.22。他们的曲线针对第三季度的调查，并且以当时的评估结果为基准，所以只能提供形状。该文给 21 cm 及以下的鱼统一赋了一个值，所以曲线不含小体长处上升段的信息，这里上升段仍取 10 和 14 cm。`survey_catchability()` 取 `"dome"` 时构造这样的曲线，下降从 `L95_desc` 附近开始，在 `L50_desc` 处降到一半，最后停在 `minimum`。`survey_q` 取代 `sel_L50` 和 `sel_L95`，这两个参数必须设为 `NULL`。
+本例的敏感性分析将 2022 年的值沿用至 2026 年。ICES 则在种群评估模型（SAM）中用高斯马尔可夫随机场推算后续年份的 M（第 22.5.5 节）。
 
-The second fit replaces the logistic survey catchability by a curve that declines for large fish. [Fraser et al. (2007)](https://doi.org/10.1093/icesjms/fsm145) estimated the catchability of the GOV trawl at length for whiting, which was constant up to 21 cm, declined linearly from 22 to 37 cm and was about 0.22 of the constant level from 38 cm. Their curve is for the quarter 3 survey and is scaled to the assessment of that time, so it gives the shape only. The paper assigned one value to all fish up to 21 cm, so the curve has no information on the increase at small lengths, which stays at 10 and 14 cm here. `survey_catchability()` with `"dome"` builds such a curve, in which the decline starts near `L95_desc`, is halfway at `L50_desc` and ends at `minimum`. `survey_q` takes the place of `sel_L50` and `sel_L95`, which must be `NULL`.
+For this sensitivity fit we repeated the 2022 values in 2023 to 2026. ICES projects M in the stock assessment model (SAM) using a Gaussian Markov random field (section 22.5.5).
+
+**降低大鱼的调查可捕性。** [Fraser et al. (2007)](https://doi.org/10.1093/icesjms/fsm145) 的附录给出 GOV 拖网在**第三季度**对牙鳕的分段可捕性曲线。21 cm 及以下为常数，22 至 37 cm 线性下降，38 cm 起保持在初始水平的约 0.224 倍。
+
+**Reduce catchability for large fish.** The appendix of [Fraser et al. (2007)](https://doi.org/10.1093/icesjms/fsm145) gives a piecewise curve for whiting caught by the GOV trawl in **quarter 3**. Catchability is constant up to 21 cm, declines linearly from 22 to 37 cm and levels off from 38 cm at about 0.224 of the initial value.
+
+本例为**第一季度**设定一条平滑的双 logistic 曲线，用于敏感性分析。上升段保留本例假定的 10 和 14 cm。下降段取 `L95_desc = 22`、`L50_desc = 29.5` 和 `minimum = 0.22`，近似描述较大体长处的变化。这些参数是本例的情景设置。`survey_catchability()` 将曲线的峰值归一化为 1。指定 `survey_q` 时，需将 `sel_L50` 和 `sel_L95` 均设为 `NULL`。
+
+For **quarter 1** we use a smooth double-logistic curve as a sensitivity scenario. The rising limb retains the assumed 10 and 14 cm settings. For the declining limb we chose `L95_desc = 22`, `L50_desc = 29.5` and `minimum = 0.22` to approximate the shape for larger fish. These are scenario settings. `survey_catchability()` normalizes the curve to a peak of 1. When supplying `survey_q`, set `sel_L50` and `sel_L95` to `NULL`.
 
 ![主拟合与两次敏感性拟合中按体长的调查可捕性和各龄自然死亡率 / Survey catchability at length and natural mortality rate at age in the main fit and in the two sensitivity fits](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/whiting-case/sensitivity_inputs.png?raw=true&v=489a3f6a502d)
 
@@ -628,13 +718,21 @@ The second fit replaces the logistic survey catchability by a curve that decline
 
 ![主拟合与两次敏感性拟合的产卵生物量、补充量和平均捕捞死亡率 / Spawning stock biomass, recruitment and mean fishing mortality rate in the main fit and in the two sensitivity fits](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/whiting-case/sensitivity_results.png?raw=true&v=57b61f3dcc00)
 
-两次敏感性拟合都通过了数值检查。SSB 和补充量的趋势几乎不变。它们与主拟合的相关系数都不低于 0.97。水平则发生变化。M 按年龄变化时 1 龄鱼死亡更多，补充量是主拟合的 1.48 倍；可捕性随体长下降时调查捕到的大鱼比例更小，SSB 是主拟合的 1.66 倍。2013-2025 年 2 至 5 龄的平均 F 在三次拟合中分别为每年 0.36、0.28 和 0.08，评估为 0.18。7 龄平均体长仍比年龄鉴定资料大 4 至 5 cm，所以这两项输入都不能消除大龄鱼体长的差别。
+两次敏感性分析的拟合均通过数值检查。SSB 和补充量的对数序列与主拟合的相关系数均不低于 0.97，但均值变化较大。M 按年龄和年份变化时，平均补充量为主拟合的 1.48 倍。降低大鱼的可捕性时，平均 SSB 为主拟合的 1.66 倍。
 
-Both sensitivity fits passed the numerical checks. The trends of SSB and recruitment hardly change. Their correlations with the main fit are 0.97 or higher. The levels change. Recruitment is 1.48 times that of the main fit with M by age, in which more fish of age 1 die, and SSB is 1.66 times that of the main fit with the declining catchability, in which the survey catches a smaller share of the large fish. Mean F at ages 2 to 5 in 2013-2025 is 0.36, 0.28 and 0.08 per year in the three fits, against 0.18 in the assessment. Mean length at age 7 stays 4 to 5 cm above the age readings in all three fits, so neither input removes the difference at older ages.
+Both sensitivity fits passed the numerical checks. The log series for SSB and recruitment each have correlations of at least 0.97 with the main fit. Their means changed substantially. With M varying by age and year, mean recruitment was 1.48 times the main estimate. With lower catchability of large fish, mean SSB was 1.66 times the main estimate.
 
-两次敏感性拟合的目标函数值都更高，分别高 135 和 30。不要用目标函数值来选择 M 或调查可捕性的形状。只有调查数据时，自然死亡率、渔业的选择性和调查可捕性可能相互混淆，要得到唯一的解，必须对其中一项或几项作出假设（[Cook 2013](https://doi.org/10.1016/j.fishres.2013.01.003)）。[Zhang 和 Cadigan (2022)](https://doi.org/10.1111/faf.12673) 把模型的 F 估计称为绝对估计，该文没有考察 M 或调查可捕性形状设错的情形。这一步的三次拟合说明，F 的水平只在所假定的 M 和调查可捕性下成立。
+2013 至 2025 年，三次拟合中 2 至 5 龄平均 F 分别为每年 0.36、0.28 和 0.08，ICES 评估值为 0.18。三次拟合的 7 龄平均体长均比年龄鉴定资料的均值高 4 至 5 cm。
 
-The objective is higher in both sensitivity fits, by 135 and by 30. Do not choose M or the shape of survey catchability by the objective. With survey data alone, the natural mortality rate, the selectivity of the fishery and survey catchability may be confounded, and a unique solution needs an assumption about one or more of them ([Cook 2013](https://doi.org/10.1016/j.fishres.2013.01.003)). [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673) describe the F estimates of the model as absolute, and their paper does not examine a wrong M or a wrong shape of survey catchability. The three fits of this step show that the level of F holds only for the M and the survey catchability that were assumed.
+For 2013 to 2025, mean F at ages 2 to 5 was 0.36, 0.28 and 0.08 per year in the three fits, compared with 0.18 in the ICES assessment. Mean length at age 7 remained 4 to 5 cm above the age readings in all three fits.
+
+两次拟合的目标函数值分别增加了 135 和 30。仅用调查数据时，自然死亡率、渔业选择性和调查可捕性的影响可能相互混淆（[Cook 2013](https://doi.org/10.1016/j.fishres.2013.01.003)）。选择 M 和可捕性曲线时，应结合生物学和调查资料。
+
+The objectives increased by 135 and 30. Survey data alone may confound natural mortality, fishery selectivity and survey catchability ([Cook 2013](https://doi.org/10.1016/j.fishres.2013.01.003)). Use biological and survey evidence when choosing M and the catchability curve.
+
+[Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673) 在绝对尺度上给出 F。本例中 F 的估计范围说明，报告 F 时应同时交代对 M 和调查可捕性的假设。
+
+[Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673) express F on an absolute scale. The range of estimates here shows why a reported F should include the assumptions about M and survey catchability.
 
 <a id="case-north-sea-whiting-use"></a>
 
@@ -648,20 +746,24 @@ tail(relative_catch(b), 3)
 save_assessment(b, "whiting_alscl.rds")
 ```
 
-`extract_estimates()` 返回 SSB 和补充量及其区间；`relative_catch()` 返回模型渔获量除以其均值后的序列，最后一年没有观测提供信息，其 `extrapolated` 为 `TRUE`；`save_assessment()` 把拟合结果写入文件，供以后的会话使用。下表列出本页的核对对这组指数支持哪些用法。对你自己的数据要重新做这些核对，同样的输出未必能通过。
+`extract_estimates()` 返回 SSB、补充量及其区间。`relative_catch()` 将各年的渔获量除以均值。由于缺少下一年的调查观测，最后一年的渔获量标为 `extrapolated = TRUE`。`save_assessment()` 可将拟合结果存入文件。
 
-`extract_estimates()` returns SSB and recruitment with their intervals, `relative_catch()` the catch of the model divided by its mean, with `extrapolated = TRUE` for the last year, which no observation informs, and `save_assessment()` writes the fit to a file for later sessions. The table lists what the checks of this page support for this index. Repeat the checks for your own data; the same outputs need not pass them.
+`extract_estimates()` returns SSB and recruitment with intervals. `relative_catch()` divides catch by its mean. The last year's catch has `extrapolated = TRUE` because there is no subsequent survey observation. `save_assessment()` saves the fit for later use.
+
+下表总结 ALSCL 主拟合结果的适用范围。若改用其他调查资料，解读结果前请重新进行这些检查。
+
+The table summarizes the main ALSCL fit. Repeat the checks before interpreting results for another survey.
 
 | 输出 / Output | 用法 / Use | 本页的依据 / Basis on this page |
 |---|---|---|
-| 各年补充量 / Recruitment by year | 趋势 / Trend | 与年龄鉴定资料 1 龄指数的相关系数为 0.77，与评估的相关系数为 0.67；第 7 步三次拟合之间的相关系数不低于 0.99 / Correlation of 0.77 with the index at age 1 of the age readings and of 0.67 with the assessment; correlation of 0.99 or higher among the three fits of step 7 |
+| 各年补充量 / Recruitment by year | 趋势 / Trend | 1 龄调查指数的对数值在模型拟合与年龄体长换算表推算之间的相关系数为 0.77。补充量对数值与 ICES 的相关系数为 0.67，第 7 步三次拟合之间不低于 0.99 / The fitted and age-key estimates of the log survey index at age 1 correlate at 0.77. Log recruitment correlates at 0.67 with ICES and at least 0.99 among the three fits in step 7 |
 | 产卵生物量 / SSB | 趋势，作为相对序列 / Trend, as a relative series | 与评估的相关系数为 0.74，三次拟合之间不低于 0.97 / Correlation of 0.74 with the assessment and of 0.97 or higher among the three fits |
 | 1 至 4 龄平均体长 / Mean length at ages 1 to 4 | 调查所见的值 / As the survey sees it | 与年龄鉴定资料的差别在 1.3 cm 以内 / Within 1.3 cm of the age readings |
 | 2 至 5 龄调查所见的总死亡率 / Apparent total mortality rate from the survey, ages 2 to 5 | 作为指数的下降率，不作为种群的总死亡率 / As a rate of decline of the index, not as the total mortality rate of the stock | 每个时期与年龄鉴定资料的差别都在每年 0.17 以内 / Within 0.17 per year of the age readings in each period |
 | F 和渔获量的水平 / Level of F and of catch | 不要使用 / Do not use | F 等于总死亡率减去假定的 M；2013-2025 年三次拟合的 F 为每年 0.08 至 0.36 / F is total mortality minus the assumed M; 0.08 to 0.36 per year in 2013-2025 among the three fits |
-| SSB 和补充量的水平 / Level of SSB and of recruitment | 不要使用 / Do not use | 以调查指数为单位；换用第 7 步的输入后分别变为 1.66 倍和 1.48 倍 / In the unit of the survey index; they change by factors of 1.66 and 1.48 with the inputs of step 7 |
-| Linf 和 5 龄及以上的平均体长 / Linf and mean length at ages 5 and older | 不要当作生长的估计值 / Do not use as growth estimates | 比年龄鉴定资料大 1.5 至 7.7 cm / 1.5 to 7.7 cm above the age readings |
-| 标准误和区间 / Standard errors and intervals | 作为不确定性的下限 / As lower limits of the uncertainty | 不包含固定输入的不确定性，相邻体长组的残差相关（0.54） / They leave out the uncertainty of the fixed inputs, and residuals of neighbouring length bins are correlated (0.54) |
+| SSB 和补充量的绝对水平 / Absolute SSB and recruitment | 报告相对序列 / Report as relative series | 调查提供的是相对尺度。第 7 步中平均 SSB 和平均补充量最高分别为主拟合的 1.66 倍和 1.48 倍 / The survey supplies a relative scale. In step 7 mean SSB reached 1.66 times the main estimate and mean recruitment 1.48 times |
+| Linf 和 5 龄及以上的平均体长 / Linf and mean length from age 5 | 谨慎解读生长结果 / Interpret growth cautiously | 5 至 9 龄的拟合平均体长比年龄鉴定资料推算的均值高 1.5 至 7.7 cm / At ages 5 to 9 the fitted means exceed the age-reading means by 1.5 to 7.7 cm |
+| 标准误和区间 / Standard errors and intervals | 仅反映给定输入和误差模型下的不确定性 / Conditional on the fixed inputs and error model | 计算未考虑固定输入的不确定性。相邻体长组残差的相关性（0.54）也可能影响精度 / They exclude uncertainty in the fixed inputs. Correlated residuals in neighbouring bins (0.54) may also affect precision |
 
 <a id="case-north-sea-whiting-next"></a>
 

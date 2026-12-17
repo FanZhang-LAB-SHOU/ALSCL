@@ -111,7 +111,13 @@ plot_fishing_mortality(b, type = "age", se = TRUE)
 
 [![ALSCL 各时间步的年龄别捕捞死亡率](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ALSCL_age.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ALSCL_age.png?raw=true)
 
-ALSCL 先把同一年龄组各体长组的存活尾数相加，再除以该年龄组的期初尾数，得到存活比例。年龄别捕捞死亡率为 `FA = -log(存活比例) - M`。每个面板显示一个时间步的估计值和近似 95% 区间。本图用 `se = TRUE` 绘制，因此只显示带有标准误的单元格，即末组之前的年龄（1 到 14 龄）和最后一个时间步之前的各时间步（2000 到 2018 年）。这些就是 `report$FA` 中的单元格，`report$ZA` 保存对应的年龄别总死亡率。不带区间（`se = FALSE`）时，函数还绘制末组（“15+”）和最后一个时间步，这些值按同一公式由报告的体长和年龄别尾数（`report$NLA`）和体长别总死亡率（`report$ZL`）算出。最后一个时间步的 F 由 F 过程预测，没有观测为它提供信息，所以不带区间时该时间步的面板画成虚线。`extract_estimates(b, "FA")` 返回每个年龄和每个时间步的年龄别 F，末组和最后一个时间步的标准误为 `NA`。
+ALSCL 将同一年龄组各体长组的存活尾数相加，再除以该年龄组的期初尾数，得到存活比例。本例中 M 为常数，年龄别捕捞死亡率为 `FA = -log(存活比例) - M`。
+
+每个面板显示一个时间步。设置 `se = TRUE` 时，图中显示 2000 至 2018 年 1 至 14 龄的估计值及近似 95% 区间。它们对应 `report$FA` 中有标准误的单元格。`report$ZA` 保存相应的年龄别总死亡率。
+
+设置 `se = FALSE` 时，图中还显示末组（15+）和最后一个时间步。M 为常数时，函数用体长和年龄别尾数（`report$NLA`）及体长别总死亡率（`report$ZL`）补算这些值。拟合报告含有 `report$M_LAY` 时，函数使用 `report$NLA`、体长别捕捞死亡率（`report$FL`）和按体长、年龄及时间步给出的自然死亡率（`report$M_LAY`）。计算年龄别 F 时，从该年龄组的总死亡率中减去按各体长组尾数加权的平均 M。
+
+最后一个面板用虚线表示 F 过程的预测值，因为没有后续调查观测这一时间步的存活情况。`extract_estimates(b, "FA")` 返回所有年龄和时间步的估计值，末组和最后一个时间步的标准误为 `NA`。
 
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_fishing_mortality)
 

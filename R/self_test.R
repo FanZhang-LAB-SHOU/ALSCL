@@ -204,7 +204,7 @@
 #'
 #'   Replicates run on socket workers when `ncores` is greater than 1, as in
 #'   [fit_scenarios()]; the results are the same for any number of workers.
-#'   Reported studies commonly use 100 data sets (Deroba et al. 2015).
+#'   Deroba et al. (2015) simulated 100 data sets for each fit to observed data.
 #' @references Deroba, J.J., Butterworth, D.S., Methot, R.D., De Oliveira,
 #'   J.A.A., Fernandez, C., Nielsen, A., Cadrin, S.X., Dickey-Collas, M.,
 #'   Legault, C.M., Ianelli, J., Valero, J.L., Needle, C.L., O'Malley, J.M.,

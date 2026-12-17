@@ -1,6 +1,12 @@
 # What can a fit to a real survey be used for?
 
-On this page you fit ALSCL and ACL to a real survey index, that of whiting (*Merlangius merlangus*) in the North Sea from 1983 to 2026, and compare the fits with two sources that they do not use: age readings from the same survey and the assessment of the stock by the International Council for the Exploration of the Sea (ICES). At the end you know which outputs of a fit to survey data alone agree with those sources and which follow from the fixed inputs. You need ALSCL installed ([Install ALSCL](getting-started.html)) and the numerical checks explained in [Understand your first fit](first-model.html). One start on the complete series takes about 10 minutes, so step 1 uses a short series. The page follows the scripts [whiting_case.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case.R) and [whiting_case_report.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case_report.R), and the results from those scripts are listed in [numbers.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/whiting-case/numbers.csv).
+Fit ALSCL and ACL to the North Sea whiting (*Merlangius merlangus*) survey index for 1983 to 2026. Both fits track some of the changes in spawning stock biomass and recruitment. Their estimates of fishing mortality depend strongly on the assumed natural mortality and survey catchability.
+
+Use age readings and the assessment by the International Council for the Exploration of the Sea (ICES) to check where the fits agree or differ. Both comparisons draw on the same first-quarter survey as the fits. They help assess consistency but cannot establish accuracy independently.
+
+First [install ALSCL](getting-started.html) and review the numerical checks in [Understand your first fit](first-model.html). One start on the full series took about 10 minutes, so step 1 uses a shorter series.
+
+The scripts [whiting_case.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case.R) and [whiting_case_report.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case_report.R) reproduce the analysis. See [numbers.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/whiting-case/numbers.csv) for the recorded results.
 
 <h2 id="quick">1. Run a short series first</h2>
 
@@ -41,19 +47,23 @@ x$provenance$settings
 x$provenance$citation
 ```
 
-The index comes from the quarter 1 hauls of the North Sea International Bottom Trawl Survey (NS-IBTS) made with the GOV (Grande Ouverture Verticale) bottom trawl in roundfish areas 1 to 7, as held in the ICES Database of Trawl Surveys (DATRAS). Catch per unit effort by length, in number of fish per hour of trawling, was averaged within each ICES statistical rectangle and then across rectangles. `x$provenance` records these rules, the download dates, the citations and the licence (CC BY 4.0); `?whiting_example` gives the same information.
+The [ICES Database of Trawl Surveys (DATRAS)](https://datras.ices.dk/) provides the first-quarter records for the North Sea International Bottom Trawl Survey (NS-IBTS). We used hauls recorded as GOV (Grande Ouverture Verticale) bottom trawls in roundfish areas 1 to 7.
 
-The data have limits that a fit cannot remove. They come from one survey in one quarter, and no catch data enter the fit. The DATRAS product lacks 63 valid hauls of 2009 and 56 of 2012, so the index of these two years rests on fewer hauls (`hauls_missing` in `x$survey_coverage`). The survey started to change to a new trawl in 2025, and the index of 2025 and 2026 does not separate the hauls made with it. Weight and maturity at length are one curve each for all years. The index is a plain mean of the hauls, whereas the ICES assessment uses a model-based index that includes other surveys.
+For each year and 1-cm length class, average the number of fish caught per hour across hauls within each ICES statistical rectangle. Include zero catches. Then average those means, giving **each sampled rectangle equal weight**. Sum over the length classes in each bin. For sources, extraction dates and the CC BY 4.0 licence covering these public data, see `x$provenance` and `?whiting_example`.
 
-Both models use the inputs in the following table as given. With survey data alone, survey catchability at length and the scale of stock numbers cannot be estimated, and fishing mortality can be separated from natural mortality only by assuming a value of the natural mortality rate M ([Zhang and Cadigan 2022](https://doi.org/10.1111/faf.12673)). Record the source of each input, as `x$provenance$settings` does.
+The fits use one quarter of one survey and no commercial catch data. Across all areas and gears, the DATRAS catch-per-hour product lacks 63 of 398 valid hauls in 2009 and 56 of 389 in 2012. These counts in `x$survey_coverage$hauls_missing` refer to the full survey before filtering for area and gear.
+
+The survey began changing trawls in 2025. The index for 2025 and 2026 does not separate hauls made with the new trawl. We also use the same weight and maturity curves in every year.
+
+Both models fit the survey index at length. Its scale depends on both abundance and catchability. To estimate fishing mortality (F), we specify a natural mortality rate (M) and a survey catchability curve for each fit ([Zhang and Cadigan 2022](https://doi.org/10.1111/faf.12673)). Record the basis for these choices in `x$provenance$settings`.
 
 | Input | Value | How it was chosen |
 |---|---|---|
 | Length bins | 2 cm, labelled 9 to 43 | The smallest of 1, 2 and 5 cm with which the central 98% of the index spans at most 24 bins; the first and the last bin hold all smaller and all larger fish |
 | `rec.age`, `nage` | 1, 10 | Age 1 is the youngest age in the quarter 1 index; with 10 age classes the last one, a plus group, holds about 1% of a cohort under M alone |
-| `M` | 0.50 per year | 4.899 × tmax^-0.916 ([Then et al. 2015](https://doi.org/10.1093/icesjms/fsu136)), with a maximum age tmax of 12 years in the age readings |
-| `sel_L50`, `sel_L95` | 10 cm, 14 cm | An assumption. The catchability at length that step 7 takes from Fraser et al. (2007) is for quarter 3 and has no information on small lengths |
-| `cv_len`, the coefficient of variation of length at age | fixed at 0.15 | The coefficient of variation of length at ages 1 to 3 in the age readings is 0.148 |
+| `M` | 0.50 per year | We used 4.899 × `tmax^(-0.916)` ([Then et al. 2015](https://doi.org/10.1093/icesjms/fsu136)). For this example we chose tmax = 12 years, the oldest age with at least three readings |
+| `sel_L50`, `sel_L95` | 10 cm, 14 cm | We assume first-quarter relative catchability rises to 50% and 95% at these lengths. Step 7 keeps this assumption |
+| `cv_len`, coefficient of variation of length at age | Fixed at 0.15 | The mean of the coefficients for ages 1 to 3 was 0.148 in the age readings |
 | Growth parameters Linf (asymptotic length), k (growth rate coefficient) and t0 (age at zero length) | estimated | Starting values from the age readings; `t0_lower = -2` lets the t0 of ALSCL be negative |
 
 ![Survey index of North Sea whiting by year and length bin](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/whiting-case/index.png?raw=true)
@@ -73,13 +83,17 @@ plot_residuals(b, facet_by = "length", facet_ncol = 6)
 
 `nstarts = 5` runs five starts from different starting values, and `ncores = 5` runs them in parallel. `start_spread = 0.5` is the standard deviation of the normal deviates that are added to the starting values of the second and later starts, on the scale of the optimizer; the default is 0.15. The fit keeps the start with the lowest objective.
 
-Four of the five starts ended at 722.59. One start stopped at 755.72, with the coefficient of variation of the growth increment, cv_grow, at its lower bound of 0.01. A fit with that start alone would have returned this solution and failed the numerical checks for the parameter on its bound, but nothing in a single fit shows that a solution with a lower objective exists. `b$diagnostics$issues` reports "starts converged to different optima", and `numerical_ok` is `TRUE` for the start that was kept. `advice`, which says what to do when a check fails, and `plausibility`, which lists estimates with implausible values that do not fail the checks, are both empty. The fit took 17 minutes on five cores.
+Four starts reached 722.59. The fifth stopped at 755.72 with the coefficient of variation of the growth increment, cv_grow, at its lower bound of 0.01. This last solution would have failed the numerical checks. The five starts took 17 minutes on five cores.
 
-When the starts disagree, the fit keeps the lowest objective. Check in `b$start_summary$agree_with_best` that more than one start reached it, and add starts if only one did. When `advice` is not empty, do what it says and refit, as step 4 does for ACL.
+The message “starts converged to different optima” in `b$diagnostics$issues` refers to the differences among starts. The retained solution passed the checks (`numerical_ok` was `TRUE`). Both `advice` and `plausibility` were empty.
+
+Check `b$start_summary$agree_with_best`. If only one start reached the lowest objective, try more starts. Agreement makes the solution more reproducible but cannot establish a global minimum. Read any entries in `advice` before refitting, as in step 4.
 
 ![Residuals of the log survey index by length bin, ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/whiting-case/residuals.png?raw=true)
 
-Each panel shows the residuals of the log index of one length bin over the years. In several bins they keep the same sign for many years. They are positive in the bin labelled 9 cm (mean 0.53) and from 23 to 29 cm (mean 0.27), and negative from 13 to 17 cm (mean -0.40). Residuals of neighbouring length bins in the same year have a mean correlation of 0.54, whereas the model assumes independent observation errors. The numerical checks test neither pattern. Both mean that the model misses features of the index, and the standard errors of this fit are probably too small.
+Several length bins show runs of residuals with the same sign. Mean residuals were 0.53 at 9 cm, 0.27 for 23 to 29 cm and -0.40 for 13 to 17 cm.
+
+In the same year, residuals in neighbouring bins had a mean correlation of 0.54. The model assumes independent observation errors. The numerical checks do not assess these patterns, and the reported standard errors may understate uncertainty.
 
 <h2 id="acl">4. Fit ACL and follow its advice</h2>
 
@@ -100,7 +114,7 @@ The second call follows the advice with a standard deviation of exp(-3) = 0.05. 
 
 One plausibility note stayed in both ACL fits. The initial total mortality rate was estimated at 0.34 per year, below the assumed M of 0.5. The numbers at age of 1983 then decline with age more slowly than natural mortality alone would give, which can come from the assumed M, from the assumed survey catchability, or from recruitment that decreased in the years before 1983. The note does not change the verdict of the checks; report it with the fit. ALSCL estimated 0.88 per year.
 
-ALSCL has the lower objective, 722.59 against 736.96, with 13 against 9 estimated scalar parameters. The objective does not show which model describes the stock better. Steps 5 and 6 compare both fits with data that they did not use.
+The ALSCL objective was 722.59 with 13 estimated scalar parameters. The refitted ACL objective was 736.96 with 9. The lower objective alone cannot establish which model describes the stock better. Steps 5 and 6 compare the fits with survey age readings and the ICES assessment.
 
 <h2 id="growth">5. Compare mean length at age with age readings</h2>
 
@@ -113,9 +127,13 @@ readings <- subset(x$age_readings$length_at_age, period == "1983-2026")
 round(cbind(readings = readings$mean_length, ALSCL = by_age(b), ACL = by_age(a2)), 1)
 ```
 
-`x$age_readings$length_at_age` holds the mean length at age from the age readings of the same survey, which do not enter the fit. Otoliths are collected by length class, so the aged fish are not a random sample of the catch, and a plain mean of their lengths at age is biased. The table was therefore computed with an age-length key. For each year, the proportion at age among the fish aged in each 1-cm class was multiplied by the survey index of that class. The result is the mean length at age as the survey sees it, and the matching model output is `length_at_age(fit, "survey")`, in which numbers at length are multiplied by survey catchability. The code averages it over the years and prints ages 1 to 10; age 10 is a plus group in the model and is left out of the table below.
+The survey collects otoliths by length class. A simple mean across aged fish can therefore misrepresent the survey catch. To calculate `x$age_readings$length_at_age`, first multiply each 1-cm class index by the proportions at age in that year's age-length key. Use those indices as weights for the length midpoints at each age.
 
-Compare growth through mean length at age and not through the growth parameters. In ACL, Linf, k and t0 describe a von Bertalanffy curve of mean length at age. In ALSCL, Linf and k set the growth increment at length and, with t0, the mean length of recruits. ALSCL estimated Linf at 53.1 cm and k at 0.17 per year, ACL at 33.9 cm and 0.43 per year.
+Compare with `length_at_age(fit, "survey")`, which weights numbers at length by survey catchability. The likelihood uses the index at length. The age readings helped set M, `cv_len` and the growth starting values, so this comparison checks consistency.
+
+The code averages fitted values over all 44 years. For the age readings, a year counts only if at least five fish of that age were aged. Ages 1 to 6 have 44 years each, ages 7, 8 and 9 have 43, 36 and 21. The table omits age 10 because the model pools ages 10 and older.
+
+Use mean length at age to compare growth. In ACL, Linf, k and t0 describe the von Bertalanffy curve for mean length at age. In ALSCL, Linf and k determine growth increments at length and, with t0, the mean length of recruits. These different roles matter when interpreting Linf (53.1 cm for ALSCL and 33.9 cm for ACL) and k (0.17 and 0.43 per year).
 
 | Age (years) | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -127,7 +145,9 @@ Compare growth through mean length at age and not through the growth parameters.
 
 ALSCL lies within 1.3 cm of the age readings at ages 1 to 4. From age 5 it lies above them, by 1.5 cm at age 5 and by 7.7 cm at age 9. ACL lies 0.9 to 2.0 cm below the age readings at every age and follows their shape. Both models lie more than 1 cm below the age readings at ages 1 and 2.
 
-In a length index only the youngest ages form separate peaks. The lengths of older ages overlap, and few large fish in the index can mean that fish grow slowly or that large fish die fast. Length data alone do not separate the growth of older fish from mortality at length. In these fits ALSCL lets old fish grow to larger lengths and estimates a higher fishing mortality at ages 2 to 5 (step 6), whereas ACL estimates a lower asymptotic length; the age readings agree better with ACL from age 6. The age readings also change over time, which neither model allows. Mean length at age 5 ranges from 30.2 to 33.5 cm among the decades. Use the mean lengths of ALSCL at ages 1 to 4, and do not read its Linf or its lengths at older ages as estimates of growth.
+Lengths overlap among older ages. Slow growth or high mortality of larger fish can both lead to few large fish in the survey. Here ALSCL estimates greater lengths at older ages and higher fishing mortality at ages 2 to 5 (step 6). From age 6, the ACL means are closer to the age readings.
+
+Mean length at age 5 ranges from 30.2 to 33.5 cm across decades. Both models use the same growth parameters throughout the series. For these data the readings support the ALSCL means most clearly at ages 1 to 4. Differences at older ages also need to be interpreted in light of the fewer years with age readings.
 
 <h2 id="assessment">6. Compare trends and mortality with the assessment</h2>
 
@@ -143,7 +163,11 @@ keep <- !catch$extrapolated
 cor(log(catch$catch_weight[keep]), log(at(ices$catch)[keep]))
 ```
 
-`x$ices$assessment` holds spawning stock biomass (SSB), recruitment, the mean fishing mortality rate (F) at ages 2 to 5 and catch from the ICES assessment of 2026 of whiting in Subarea 4 and Division 7.d, the North Sea and the eastern English Channel ([ICES 2026](https://doi.org/10.17895/ices.pub.32676345)). That assessment uses catch at age, survey indices for quarters 1 and 3 and a natural mortality rate by age and year, so it is an external comparison and not a true value. SSB and recruitment of a fit are in the unit of the survey index, so compare trends, here as the correlation of the logarithms. Recruitment of the fits is at age 1 in quarter 1 and that of the assessment at age 0, so the code shifts the assessment by one year. `ssb_at_age()` recomputes SSB with the maturity at age of the assessment (ages 6 and older in one group, years outside 1991-2021 taken from the nearest year), and `relative_catch()` returns the catch of the model divided by its mean.
+The [2026 ICES assessment](https://standardgraphs.ices.dk/ViewSourceData.aspx?key=22488) covers whiting in the North Sea and eastern English Channel (Subarea 4 and Division 7.d). It uses catch at age and model-based indices for quarters 1 and 3. The first-quarter survey overlaps with ours ([ICES 2026, section 22.5](https://doi.org/10.17895/ices.pub.32676345.v2)).
+
+In `x$ices$assessment`, spawning stock biomass (SSB) and catch are in tonnes, recruitment at age 0 is in thousands of fish and F is the annual mean rate across ages 2 to 5. The survey fits estimate SSB and recruitment on a relative scale. Compare trends by correlating the log series. Match age 1 in each survey year to age 0 in the previous ICES year.
+
+`ssb_at_age()` recalculates SSB with ICES maturity at age (Table 22.14). Use the 6+ value from age 6 onwards and the nearest available year outside 1991 to 2021. `relative_catch()` divides fitted catch by its mean for 1983 to 2025. Exclude 2026 from the catch and F comparisons because ICES reports neither for that year.
 
 | Comparison with the assessment | ALSCL | ACL | ICES |
 |---|---|---|---|
@@ -159,17 +183,21 @@ cor(log(catch$catch_weight[keep]), log(at(ices$catch)[keep]))
 
 The trends of SSB and recruitment agree in part with the assessment, with correlations of 0.67 to 0.74 for ALSCL. SSB is lowest in 2006 in the ALSCL fit and in 2009 in the assessment, and rises afterwards in both. The two differ in the recent level. Mean SSB of 2017-2026 divided by that of 1983-1992 is 0.87 for ALSCL and 1.22 for the assessment. The maturity at age of the assessment in place of maturity at length changes the correlation by less than 0.01.
 
-The level of F cannot be compared. F of ALSCL is above that of the assessment in all three periods and about twice as high after 2000, and the rank correlation between the two series is 0.31. F of ACL lies closer to that of the assessment in the first two periods and below it in the last. In a fit to survey data alone, total mortality is estimated from the decline of cohorts in the index under the assumed survey catchability, and F is total mortality minus the assumed M. The level of F, and with it the level of catch, therefore follows from the fixed inputs; step 7 shows by how much.
+ALSCL estimates higher F than ICES in every period, about twice as high after 2000. The rank correlation is 0.31. ACL is closer to ICES in the first two periods and lower in the last.
 
-What the survey does inform is the rate at which the index of a cohort declines from one year to the next, the apparent total mortality rate from the survey. The table gives its mean over ages 2 to 5, calculated from the index at age of the age readings (`x$age_readings$index_at_age`) and from the index at age that each fit implies, next to the sum of F and M of the assessment. The index at age of the age readings is the survey index divided among ages with the age-length key, so it shares the survey data with the fits, and the comparison tests how each fit divides the index among ages.
+The estimate of total mortality depends on the assumed survey catchability. Subtracting the assumed M gives F. Step 7 shows how sensitive F is to these choices.
 
-| Period | Age readings | ALSCL | ACL | Assessment, F + M |
+To measure how fast each cohort declines in the survey, divide its index at age a in year t by its index at age a + 1 in year t + 1. Average the natural logs of these ratios over starting ages 2 to 5 and the starting years shown below. The first three estimates use the age-length key (`x$age_readings$index_at_age`) or the fitted indices at age. They show how each method assigns the same survey information to ages.
+
+The last column adds the available ICES means of F and M for ages 2 to 5. For the last row, F covers 2013 to 2025 and the M table covers only 2013 to 2022. Treat 0.73 as an approximate comparison across those different periods.
+
+| Starting years | Age readings | ALSCL | ACL | Mean ICES F + mean ICES M |
 |---|---|---|---|---|
 | 1983-1999 | 1.05 | 1.12 | 1.07 | 1.03 |
 | 2000-2012 | 0.78 | 0.94 | 0.81 | 0.76 |
 | 2013-2025 | 0.95 | 0.86 | 0.62 | 0.73 |
 
-ALSCL stays within 0.17 per year of the age readings in every period. ACL lies within 0.04 per year in the first two periods and falls to 0.62 in the last, where the age readings give 0.95. The apparent rate equals the total mortality rate of the stock only where survey catchability does not change with age; the assessment estimates a separate catchability at each age for its quarter 1 index.
+ALSCL is within 0.17 per year of the age readings in every period. ACL is within 0.04 per year in the first two periods but falls to 0.62 in the last, compared with 0.95 from the age readings. Changes in catchability as a cohort ages can make this apparent decline differ from the stock's total mortality rate.
 
 <h2 id="sensitivity">7. Change two fixed inputs</h2>
 
@@ -184,9 +212,13 @@ b_q <- run_alscl(x, survey_q = q_dome, sel_L50 = NULL, sel_L95 = NULL,
                  nstarts = 3, ncores = 3, start_spread = 0.5)
 ```
 
-The first fit replaces the constant M by the natural mortality rate by age and year that the assessment takes from a multispecies model (`x$ices$M`, the input table of [ICES 2026](https://doi.org/10.17895/ices.pub.32676345)). `M` is then a matrix with one row per age class and one column per time step. Ages 6 to 10 take the value of the oldest group of the table and 2023-2026 take the values of 2022. The mean over the years is 1.18 per year at age 1, 0.66 at age 2 and 0.40 for ages 6 and older.
+**Vary natural mortality.** Replace constant M with the multispecies estimates in `x$ices$M` ([ICES 2026, Table 22.15](https://doi.org/10.17895/ices.pub.32676345.v2)). The matrix has one row per age class and one column per year. Use the 6+ values for ages 6 to 10. Over 1983 to 2022, mean M was 1.18 per year at age 1, 0.66 at age 2 and 0.40 at ages 6 and older.
 
-The second fit replaces the logistic survey catchability by a curve that declines for large fish. [Fraser et al. (2007)](https://doi.org/10.1093/icesjms/fsm145) estimated the catchability of the GOV trawl at length for whiting, which was constant up to 21 cm, declined linearly from 22 to 37 cm and was about 0.22 of the constant level from 38 cm. Their curve is for the quarter 3 survey and is scaled to the assessment of that time, so it gives the shape only. The paper assigned one value to all fish up to 21 cm, so the curve has no information on the increase at small lengths, which stays at 10 and 14 cm here. `survey_catchability()` with `"dome"` builds such a curve, in which the decline starts near `L95_desc`, is halfway at `L50_desc` and ends at `minimum`. `survey_q` takes the place of `sel_L50` and `sel_L95`, which must be `NULL`.
+For this sensitivity fit we repeated the 2022 values in 2023 to 2026. ICES projects M in the stock assessment model (SAM) using a Gaussian Markov random field (section 22.5.5).
+
+**Reduce catchability for large fish.** The appendix of [Fraser et al. (2007)](https://doi.org/10.1093/icesjms/fsm145) gives a piecewise curve for whiting caught by the GOV trawl in **quarter 3**. Catchability is constant up to 21 cm, declines linearly from 22 to 37 cm and levels off from 38 cm at about 0.224 of the initial value.
+
+For **quarter 1** we use a smooth double-logistic curve as a sensitivity scenario. The rising limb retains the assumed 10 and 14 cm settings. For the declining limb we chose `L95_desc = 22`, `L50_desc = 29.5` and `minimum = 0.22` to approximate the shape for larger fish. These are scenario settings. `survey_catchability()` normalizes the curve to a peak of 1. When supplying `survey_q`, set `sel_L50` and `sel_L95` to `NULL`.
 
 ![Survey catchability at length and natural mortality rate at age in the main fit and in the two sensitivity fits](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/whiting-case/sensitivity_inputs.png?raw=true)
 
@@ -205,9 +237,13 @@ The second fit replaces the logistic survey catchability by a curve that decline
 
 ![Spawning stock biomass, recruitment and mean fishing mortality rate in the main fit and in the two sensitivity fits](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/whiting-case/sensitivity_results.png?raw=true)
 
-Both sensitivity fits passed the numerical checks. The trends of SSB and recruitment hardly change. Their correlations with the main fit are 0.97 or higher. The levels change. Recruitment is 1.48 times that of the main fit with M by age, in which more fish of age 1 die, and SSB is 1.66 times that of the main fit with the declining catchability, in which the survey catches a smaller share of the large fish. Mean F at ages 2 to 5 in 2013-2025 is 0.36, 0.28 and 0.08 per year in the three fits, against 0.18 in the assessment. Mean length at age 7 stays 4 to 5 cm above the age readings in all three fits, so neither input removes the difference at older ages.
+Both sensitivity fits passed the numerical checks. The log series for SSB and recruitment each have correlations of at least 0.97 with the main fit. Their means changed substantially. With M varying by age and year, mean recruitment was 1.48 times the main estimate. With lower catchability of large fish, mean SSB was 1.66 times the main estimate.
 
-The objective is higher in both sensitivity fits, by 135 and by 30. Do not choose M or the shape of survey catchability by the objective. With survey data alone, the natural mortality rate, the selectivity of the fishery and survey catchability may be confounded, and a unique solution needs an assumption about one or more of them ([Cook 2013](https://doi.org/10.1016/j.fishres.2013.01.003)). [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673) describe the F estimates of the model as absolute, and their paper does not examine a wrong M or a wrong shape of survey catchability. The three fits of this step show that the level of F holds only for the M and the survey catchability that were assumed.
+For 2013 to 2025, mean F at ages 2 to 5 was 0.36, 0.28 and 0.08 per year in the three fits, compared with 0.18 in the ICES assessment. Mean length at age 7 remained 4 to 5 cm above the age readings in all three fits.
+
+The objectives increased by 135 and 30. Survey data alone may confound natural mortality, fishery selectivity and survey catchability ([Cook 2013](https://doi.org/10.1016/j.fishres.2013.01.003)). Use biological and survey evidence when choosing M and the catchability curve.
+
+[Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673) express F on an absolute scale. The range of estimates here shows why a reported F should include the assumptions about M and survey catchability.
 
 <h2 id="use">8. Decide what to report</h2>
 
@@ -219,18 +255,20 @@ tail(relative_catch(b), 3)
 save_assessment(b, "whiting_alscl.rds")
 ```
 
-`extract_estimates()` returns SSB and recruitment with their intervals, `relative_catch()` the catch of the model divided by its mean, with `extrapolated = TRUE` for the last year, which no observation informs, and `save_assessment()` writes the fit to a file for later sessions. The table lists what the checks of this page support for this index. Repeat the checks for your own data; the same outputs need not pass them.
+`extract_estimates()` returns SSB and recruitment with intervals. `relative_catch()` divides catch by its mean. The last year's catch has `extrapolated = TRUE` because there is no subsequent survey observation. `save_assessment()` saves the fit for later use.
+
+The table summarizes the main ALSCL fit. Repeat the checks before interpreting results for another survey.
 
 | Output | Use | Basis on this page |
 |---|---|---|
-| Recruitment by year | Trend | Correlation of 0.77 with the index at age 1 of the age readings and of 0.67 with the assessment; correlation of 0.99 or higher among the three fits of step 7 |
+| Recruitment by year | Trend | The fitted and age-key estimates of the log survey index at age 1 correlate at 0.77. Log recruitment correlates at 0.67 with ICES and at least 0.99 among the three fits in step 7 |
 | SSB | Trend, as a relative series | Correlation of 0.74 with the assessment and of 0.97 or higher among the three fits |
 | Mean length at ages 1 to 4 | As the survey sees it | Within 1.3 cm of the age readings |
 | Apparent total mortality rate from the survey, ages 2 to 5 | As a rate of decline of the index, not as the total mortality rate of the stock | Within 0.17 per year of the age readings in each period |
 | Level of F and of catch | Do not use | F is total mortality minus the assumed M; 0.08 to 0.36 per year in 2013-2025 among the three fits |
-| Level of SSB and of recruitment | Do not use | In the unit of the survey index; they change by factors of 1.66 and 1.48 with the inputs of step 7 |
-| Linf and mean length at ages 5 and older | Do not use as growth estimates | 1.5 to 7.7 cm above the age readings |
-| Standard errors and intervals | As lower limits of the uncertainty | They leave out the uncertainty of the fixed inputs, and residuals of neighbouring length bins are correlated (0.54) |
+| Absolute SSB and recruitment | Report as relative series | The survey supplies a relative scale. In step 7 mean SSB reached 1.66 times the main estimate and mean recruitment 1.48 times |
+| Linf and mean length from age 5 | Interpret growth cautiously | At ages 5 to 9 the fitted means exceed the age-reading means by 1.5 to 7.7 cm |
+| Standard errors and intervals | Conditional on the fixed inputs and error model | They exclude uncertainty in the fixed inputs. Correlated residuals in neighbouring bins (0.54) may also affect precision |
 
 <h2 id="next">What next</h2>
 

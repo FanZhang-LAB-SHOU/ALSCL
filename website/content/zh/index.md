@@ -1,15 +1,11 @@
-> 利用调查体长数据做资源评估的年龄结构及年龄与体长联合结构统计 catch-at-length 模型
-
-**ALSCL** 是基于 [Template Model Builder（TMB）](https://github.com/kaskr/adcomp) 的 R 软件包，利用渔业独立调查的体长数据拟合种群模型。软件包提供年龄结构 catch-at-length 模型 **ACL**，以及年龄与体长联合结构统计 catch-at-length 模型 **ALSCL**（age- and length-structured statistical catch-at-length），并提供模拟、诊断、模型比较和绘图工具。
-
-模型框架基于 [Zhang 和 Cadigan (2022)](https://doi.org/10.1111/faf.12673)。先选择下面适合自己的入口；首页目录列出基本使用方法，专题案例展示解决具体问题的完整过程。
+**ALSCL** 是一个 R 包，用渔业独立调查的体长别指数评估种群资源状况。它通过 [TMB](https://github.com/kaskr/adcomp) 拟合两种模型。**ACL** 跟踪各年龄的尾数，**ALSCL** 进一步区分同一年龄内各体长组的尾数。模型方程见 [Zhang 和 Cadigan（2022）](https://doi.org/10.1111/faf.12673)。
 
 <div class="reading-paths">
-<p>你想从哪里开始？</p>
+<p>从哪里开始？</p>
 <ol>
-<li><a href="articles/getting-started.html">第一次使用 ALSCL</a><br>安装软件包，拟合内置示例，检查拟合并画出估计值。</li>
-<li><a href="articles/data-preparation.html">拟合自己的调查数据</a><br>准备三张对齐的表，选择生物学输入，并检查哪些参数会被估计。</li>
-<li><a href="articles/case-model-validation.html">用模拟或未来观测检查模型</a><br>生成重复数据，或评估对未参与拟合的时间步的预测表现。</li>
+<li><a href="articles/getting-started.html">第一次拟合</a>，安装软件包并用黄尾鲽模拟数据试跑。</li>
+<li><a href="articles/case-fit-survey.html">拟合自己的调查数据</a>，从 CSV 或 Excel 表格开始。</li>
+<li><a href="articles/case-model-validation.html">检验模型</a>，用模拟数据做自检，或用留出的观测检验预测。</li>
 </ol>
 </div>
 
@@ -102,4 +98,4 @@ Lin, H., Zhang, F. and Dong, S. (2026). *ALSCL: Age- and Length-Structured Stati
 
 Dong, S., Zhang, F. and Zhu, G. (2025). Length-dependent growth and mortality within each cohort cannot be ignored in stock assessment: a case study of Antarctic krill *Euphausia superba*. *Marine Ecology Progress Series*, 769, 1-22. [doi:10.3354/meps14923](https://doi.org/10.3354/meps14923)
 
-该研究将 ACL 与 ALSCL 应用于南极磷虾，考察同一世代内随体长变化的生长和死亡率如何影响资源评估结果。
+Dong 等（2025）假设南极磷虾的捕捞死亡率可以忽略，估计的是总死亡率（Z）。本包由用户给定自然死亡率（M），由模型估计捕捞死亡率（F）。解读结果时要区分这两个估计量。

@@ -111,7 +111,13 @@ plot_fishing_mortality(b, type = "age", se = TRUE)
 
 [![ALSCL fishing mortality at age by time step](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ALSCL_age.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ALSCL_age.png?raw=true)
 
-For each age class, ALSCL sums the numbers surviving across length bins and divides by the number present at the start of the step. Fishing mortality at age is `FA = -log(survival proportion) - M`. Each panel shows the estimates and approximate 95% intervals for one time step. The figure is drawn with `se = TRUE`, so it shows the cells that have standard errors, namely the ages before the plus group (ages 1 to 14) and the time steps before the last (2000 to 2018). These are the cells of `report$FA`, and `report$ZA` holds the matching total mortality at age. Without intervals (`se = FALSE`) the function also draws the plus group ("15+") and the last time step, which it computes from the reported numbers at length and age (`report$NLA`) and total mortality at length (`report$ZL`) with the same formula. F in the last time step is predicted by the F process; no observation informs it, so without intervals its panel is drawn dashed. `extract_estimates(b, "FA")` returns F at age for every age and time step; its standard errors are `NA` for the plus group and the last time step.
+For each age, ALSCL divides the total number surviving across lengths by the number present at the start of the step. With constant M, as in this example, `FA = -log(survival proportion) - M`.
+
+Each panel shows one time step. With `se = TRUE`, the figure shows ages 1 to 14 in 2000 to 2018 with approximate 95% intervals. These are the cells of `report$FA` that have standard errors. `report$ZA` holds the corresponding total mortality at age.
+
+With `se = FALSE`, the plot also shows the plus group (15+) and the last time step. For constant M, the function fills these cells using numbers at length and age (`report$NLA`) and total mortality at length (`report$ZL`). When the fit includes `report$M_LAY`, it uses `report$NLA`, fishing mortality at length (`report$FL`) and natural mortality by length, age and time step (`report$M_LAY`). It subtracts the mean M at each age, weighted by numbers at length, from total mortality at that age.
+
+The dashed line in the final panel marks a prediction from the F process. No subsequent survey observes survival through that step. `extract_estimates(b, "FA")` returns every age and time step, with `NA` standard errors for the plus group and the final step.
 
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_fishing_mortality)
 

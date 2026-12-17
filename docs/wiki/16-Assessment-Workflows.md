@@ -83,9 +83,21 @@ tail(catch, 3)
 
 Three functions return quantities that a source outside the model can check: mean length at age against age readings, spawning stock biomass (SSB) with the maturity ogive of an age-based assessment, and the trend of catch against reported catch. They work on a fit and on a saved fit.
 
-`length_at_age()` 按两种口径返回每个年龄组和时间步的平均体长及其标准差：种群中的（`"population"`），以及调查所见的（`"survey"`），后者把体长别尾数乘以拟合所用的体长别调查可捕性。与同一调查所捕个体的年龄鉴定资料比较时，用调查口径。本例最后一年 1 龄的平均体长，种群口径为 10.7 cm，调查口径为 12.8 cm，因为调查很少捕到该年龄中最小的个体；5 龄时两种口径一致。ALSCL 拟合由各时间步的体长和年龄别尾数算出这些值。ACL 拟合由年龄-体长概率矩阵算出，该矩阵在各时间步相同。每个体长组以组中点代表。因此，某个年龄组有很大一部分落在第一个或最后一个体长组时，平均体长会被拉向该组的中点，标准差偏小。10 龄的 49.5 cm 就很接近最后一组的中点 50 cm。把 ALSCL 拟合的生长与年龄鉴定资料比较时，用这些平均体长，不要用 `Linf` 和 `k`，因为由生长增量估计的生长参数与由年龄-体长资料估计的生长参数含义不同（[Francis 1988](https://doi.org/10.1139/f88-115)；[模型原理](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-difference-increment)）。
+`length_at_age()` 返回各年龄在各时间步的平均体长及其标准差。查看整个种群时用 `"population"`。与同一调查中做过年龄鉴定的鱼比较时用 `"survey"`，此时各体长组的尾数按调查可捕性加权。
 
-`length_at_age()` returns the mean and standard deviation of length for each age class and time step on two bases: in the population (`"population"`), and as the survey sees it (`"survey"`), with numbers at length multiplied by the survey catchability at length used in the fit. Compare the survey basis with mean length at age from age readings of fish caught in the same survey. Here the mean length of age 1 in the last year is 10.7 cm in the population and 12.8 cm on the survey basis, because the survey catches few of the smallest fish of that age; at age 5 the two bases agree. An ALSCL fit gives the values from its numbers at length and age in each time step. An ACL fit gives them from its age-length probability matrix, which is the same in every time step. Each length bin enters with its midpoint. Where a large share of an age class lies in the first or the last length bin, the mean is therefore drawn toward the midpoint of that bin and the standard deviation is too small. The value of 49.5 cm at age 10 is close to 50 cm, the midpoint of the last bin. Compare the growth of an ALSCL fit with age readings through these means and not through `Linf` and `k`, because growth parameters estimated from growth increments and from age-length data have different meanings ([Francis 1988](https://doi.org/10.1139/f88-115); [Model principles](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-difference-increment)).
+`length_at_age()` returns the mean and standard deviation of length at each age and time step. Use `"population"` for the whole stock. Use `"survey"` for comparison with fish aged in the same survey. This weights numbers at length by survey catchability.
+
+在示例最后一年，1 龄鱼在种群中的平均体长为 10.7 cm，在调查中为 12.8 cm。调查捕到的 1 龄小个体相对较少。到 5 龄时，两种平均体长一致。
+
+In the last year of the example, the mean length at age 1 is 10.7 cm in the population and 12.8 cm in the survey. The survey catches relatively few small fish of that age. At age 5, the two means agree.
+
+**检查首尾体长组。** 计算时用组中点代表组内所有个体。10 龄鱼的平均体长为 49.5 cm，接近最后一组的中点 50 cm。如果大量个体落在无下限的首组或无上限的末组，估计的平均值会向该组中点偏移，标准差也可能低估实际离散程度。
+
+**Check the end bins.** Each fish is represented by its bin midpoint. At age 10, the mean of 49.5 cm is close to the last midpoint of 50 cm. When many fish fall in an open end bin, the estimated mean is drawn toward its midpoint and the standard deviation can understate the spread.
+
+**比较同一年龄的平均体长。** ACL 在各时间步使用同一张年龄与体长的概率矩阵。ALSCL 则根据每个时间步的年龄别和体长别尾数计算平均体长。[Francis（1988）](https://doi.org/10.1139/f88-115)解释了拟合生长增量与拟合年龄别体长的区别。[模型方程](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-difference-increment)说明了直接比较两个模型拟合的 `Linf` 和 `k` 为何可能产生误导。
+
+**Compare lengths at the same age.** ACL uses a single age-length probability matrix across time steps. ALSCL derives the means from numbers at age and length in each time step. [Francis (1988)](https://doi.org/10.1139/f88-115) explains the distinction between fitting growth increments and length at age. The [model equations](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-difference-increment) show why comparing the two fitted `Linf` and `k` values directly can be misleading.
 
 `ssb_at_age()` 把各年龄组的生物量乘以年龄别成熟比例后求和，得到产卵生物量，并同时给出 `SSB_model`，即模型按拟合时给定的体长别成熟比例算出的产卵生物量。`maturity` 是每个年龄组一个值的向量，或按年龄组和时间步的矩阵；`weight` 可以给出各年龄的平均体重。要比较的评估按年龄别成熟比例定义产卵生物量时，用这个函数。两条序列都在模型生物量的尺度上，而这个尺度取决于给定的调查可捕性，所以比较趋势，不比较水平。本例两条对数序列的相关系数为 0.999。
 

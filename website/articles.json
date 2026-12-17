@@ -202,5 +202,17 @@
       "en": "Record assumptions, software versions and fit diagnostics; manage compilation caches and distinguish saved summaries from live TMB objects.",
       "zh": "记录假设、软件版本与拟合诊断；管理编译缓存，并区分保存的汇总结果与当前会话中的 TMB 对象。"
     }
+  },
+  {
+    "slug": "sources",
+    "title": {
+      "en": "Methods and data sources",
+      "zh": "方法与数据来源"
+    },
+    "source": "docs/wiki/15-Reproducibility.md",
+    "description": {
+      "en": "Find the paper, equation or data table behind a model assumption, diagnostic or example.",
+      "zh": "按主题查阅模型假设、诊断方法和案例数据对应的论文、公式与原始表格。"
+    }
   }
 ]

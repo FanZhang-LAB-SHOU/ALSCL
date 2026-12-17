@@ -219,7 +219,7 @@ different assumptions (\code{\link[=sim_model]{sim_model()}}).
 
 Replicates run on socket workers when \code{ncores} is greater than 1, as in
 \code{\link[=fit_scenarios]{fit_scenarios()}}; the results are the same for any number of workers.
-Reported studies commonly use 100 data sets (Deroba et al. 2015).
+Deroba et al. (2015) simulated 100 data sets for each fit to observed data.
 }
 }
 \examples{

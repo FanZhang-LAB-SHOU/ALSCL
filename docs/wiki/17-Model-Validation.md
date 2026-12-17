@@ -165,9 +165,21 @@ head(alscl_validation$predictions)
 
 ![留出的调查指数与模型预测及朴素预测 / Withheld survey indices and model and persistence predictions](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/workflows/hindcast-predictions.png?raw=true&v=697563a60502)
 
-图中 6、28 和 50 cm 三个体长组各占一行，两个模型各占一列，比较 2018 和 2019 年留出的对数调查指数（“Observed”）和两种预测。朴素预测（[朴素方法](https://otexts.com/fppcn/toolbox.html)），即图中的“Last observed value”，对每个体长组沿用训练期内最近一次大于零的调查观测值。模型预测（图中的“Model prediction”）先将补充量和 F 的末期对数偏差分别乘以各自 AR(1) 相关系数的预测步数次方，再按种群方程推进数量。各体长组的预测尾数乘以预先指定的调查可捕性，得到这条种群轨迹下原尺度调查指数的条件中位数。计算生物量时沿用训练末期的体重和成熟比例。这些点预测固定参数，并将未来过程扰动设为零。请只用训练期资料选择固定值和初值，并对同一起点、预测期和观测比较模型。
+图中 6、28 和 50 cm 三个体长组各占一行，两个模型各占一列，比较 2018 和 2019 年留出的对数调查指数（“Observed”）和两种预测。
 
-The figure has one row for each of the length bins 6, 28 and 50 cm and one column for each model, and compares the withheld log survey index ("Observed") of 2018 and 2019 with two predictions. The naive forecast ([naive method](https://otexts.com/fpp3/toolbox.html)), "Last observed value" in the figure, repeats the latest positive training observation in that bin. For the "Model prediction", the model advances the population using the fitted AR(1) paths for log recruitment and log F deviations (the last deviation times phi raised to the forecast horizon). On this path, predicted numbers at each length multiplied by the specified survey catchability give the median survey index on the original scale. The last training weights and maturity are reused for biomass. These point predictions hold parameters fixed and omit future process innovations. Choose fixed values and starting values using training data only, and compare models on the same forecast origins, horizons and observations.
+The figure has one row for each of the length bins 6, 28 and 50 cm and one column for each model, and compares the withheld log survey index ("Observed") of 2018 and 2019 with two predictions.
+
+朴素预测（[朴素方法](https://otexts.com/fppcn/toolbox.html)），即图中的“Last observed value”，对每个体长组沿用训练期内最近一次大于零的调查观测值。
+
+The naive forecast ([naive method](https://otexts.com/fpp3/toolbox.html)), "Last observed value" in the figure, repeats the latest positive training observation in that bin.
+
+模型预测（图中的“Model prediction”）先将补充量和 F 的末期对数偏差分别乘以各自 AR(1) 相关系数的预测步数次方，再按种群方程推进数量。各体长组的预测尾数乘以预先指定的调查可捕性，得到这条种群轨迹下原尺度调查指数的条件中位数。计算生物量时沿用训练末期的体重和成熟比例。
+
+For the "Model prediction", the model advances the population using the fitted AR(1) paths for log recruitment and log F deviations (the last deviation times phi raised to the forecast horizon). On this path, predicted numbers at each length multiplied by the specified survey catchability give the median survey index on the original scale. The last training weights and maturity are reused for biomass.
+
+这些点预测固定参数，并将未来过程扰动设为零。请只用训练期资料选择固定值和初值，并对同一起点、预测期和观测比较模型。
+
+These point predictions hold parameters fixed and omit future process innovations. Choose fixed values and starting values using training data only, and compare models on the same forecast origins, horizons and observations.
 
 <a id="case-model-validation-section-5"></a>
 
@@ -193,6 +205,10 @@ Scores use natural-log survey indices; zero and missing withheld observations ar
 | ACL | 46 | 0.097 | 0.081 | 0.42 |
 | ALSCL | 46 | 0.22 | 0.18 | 0.95 |
 | 朴素预测 / Persistence | 46 | 0.17 | 0.15 | 0.74 |
+
+**怎样读对数 MASE？** 每个体长组分别计算训练期相邻两期对数指数之差的绝对值，再取平均作为分母。只有两期观测都为正的相邻数据对才参与计算。分母缺失或为零时，该组对应的观测不计入这项评分。小于 1 反映的是预测误差与训练期历史变化的比较。要判断模型是否优于朴素预测，应比较同一批留出观测上的两项得分。这里 ALSCL 为 0.95，朴素预测为 0.74，朴素预测的误差更小。
+
+**How to read log MASE.** For each length bin, the scale is the mean absolute change in the log index between adjacent training periods with two positive observations. Cells with a missing or zero scale are omitted from this score. A value below 1 compares the forecast error with past changes in the training data. To judge whether the model improves on persistence, compare the two scores on the same held-out observations. Here ALSCL scores 0.95 and persistence 0.74, so persistence has the smaller error.
 
 在这份模拟数据、教学 map 和两个起点下，ACL 的预测好于朴素预测，ALSCL 不如朴素预测。四个训练拟合都通过了数值检查，所以这一差异不是拟合失败造成的。这组数据来自年龄型操作模型，其生长结构就是 ACL 的生长结构（[ACL 与 ALSCL 的评估结果有什么不同？](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-compare-assessments-fit)），而且两个检验时间步给不出模型的一般排序。
 

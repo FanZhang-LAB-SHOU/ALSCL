@@ -1692,9 +1692,9 @@ plot_compare_selectivity <- function(model1, model2,
 #'   \code{"age"} uses F at age for both fits: \code{report$F} for ACL and the
 #'   derived \code{report$FA} for ALSCL. Only the fitted ages and the time
 #'   steps present in both fits are summarized. ALSCL F at age covers every age
-#'   and time step when the fit holds numbers at length and age; otherwise it
-#'   has no plus-group row and no value for the last time step, and the
-#'   comparison leaves out the ACL plus group and the last time step. The two
+#'   and time step when the report contains the inputs described in
+#'   \code{\link{extract_estimates}}. If these inputs are missing, the
+#'   comparison omits the plus group and last time step in both fits. The two
 #'   fits must have the same time step.
 #'   Letter case does not matter.
 #' @param point_size Numeric or NULL. Point size. NULL inherits the comparison
@@ -1754,8 +1754,7 @@ plot_compare_F_ts <- function(model1, model2,
          groups = paste(nrow(Fmat), if (!is.null(m$report$FL)) "length bins" else "ages"))
   }
   # F at age with its fitted ages and time steps. ALSCL F at age (FA) is
-  # completed with the plus group and the last time step when the fit holds
-  # numbers at length and age; otherwise it has neither.
+  # completed only when .acl_F_at_age() can reconstruct the missing cells.
   get_F_age <- function(m, mname) {
     alscl <- !is.null(m$report$FL)
     completed <- if (alscl) .acl_F_at_age(m)

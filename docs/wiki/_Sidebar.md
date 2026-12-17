@@ -16,7 +16,7 @@
 - [12 年度与季度时间步 · Annual and quarterly time steps](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/12-Case-Studies)
 - [13 配色与导出 · Colors and export](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/13-Colors-and-Export)
 - [14 全部函数与参数 · Complete function reference](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference)
-- [15 复现结果与排除故障 · Reproduce results and fix problems](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/15-Reproducibility)
+- [15 复现、故障排查与文献来源 · Reproducibility, troubleshooting and sources](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/15-Reproducibility)
 - [16 评估工作流 · Assessment workflows](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/16-Assessment-Workflows)
 - [17 模型模拟与预测验证 · Model simulation and prediction checks](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/17-Model-Validation)
 - [18 应用案例 · Worked cases](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/18-Worked-Cases)

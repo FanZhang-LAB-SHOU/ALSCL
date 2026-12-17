@@ -90,6 +90,8 @@
 
 ### Help pages and documentation
 
+- Revised the wording of the documentation for clarity and precision.
+
 - Website search keeps R expressions intact and ignores copy buttons. Confirming a Chinese input method candidate no longer opens the first result. When the browser denies clipboard access, the copy button selects the code for manual copying.
 - The website prepares only the fits used in each function example. Both languages now include a check for missing or unused setup objects. Links, search and styles work on the error page even when the missing URL is several folders deep.
 - The help of `residuals()` and `check_fit()` replaces the range 0.91 to 0.96, which no script reproduced. In 48 refits to data simulated from fits of ACL and ALSCL to `YTF_example`, 47 passed the numerical checks, and in each of these 47 the standard deviation of the standardized conditional residuals was below one (0.94 to 0.98). `scripts/residual_sd_refits.R` fits the models with the settings of the package examples and runs the refits, `docs/results/residual-sd-refits.csv` records each of them, and the help names both.
@@ -216,6 +218,8 @@
 
 #### 帮助页与文档
 
+- 修订了部分表述，让说明更加精确。
+
 - 网站搜索保留完整的 R 表达式，排除复制按钮文字。用中文输入法确认候选词时，页面不再误跳到第一条结果。浏览器禁止写入剪贴板时，复制按钮会选中代码，方便手动复制。
 - 网站函数示例只运行所需的拟合。构建时会检查中英文示例的准备代码是否漏掉或多算对象。访问多层目录下不存在的页面时，错误页的链接、搜索和样式也能正常使用。
 - `residuals()` 和 `check_fit()` 的帮助不再给出没有脚本能重现的范围 0.91 到 0.96。从 ACL 和 ALSCL 对 `YTF_example` 的拟合模拟数据并重新拟合 48 次，其中 47 次通过数值检查，这 47 次的标准化条件残差的标准差都小于 1（0.94 到 0.98）。`scripts/residual_sd_refits.R` 按软件包示例的设置拟合模型并运行这些重新拟合，`docs/results/residual-sd-refits.csv` 记录每一次的结果，帮助页给出这两个文件。
@@ -275,10 +279,10 @@
 - The 81 help pages were checked against the code. Among the corrections are the quantities that each model reports in `extract_estimates()`, the defaults of `initialize_params()` (those of the flatfish preset), the restriction on the maps of a retrospective analysis, the cases in which `plot_fishing_mortality(se = TRUE)` leaves out the plus group and the last time step, the interval of an estimate of zero, the inputs of `plot_ridges()` and `plot_deviance()`, what `return_data = TRUE` returns, what `compare_models()` and `diagnose_model()` print, and `x_breaks` examples that removed every tick of a time axis.
 - The index of the function reference is grouped by task, as on the website. In each entry the summary line comes first, the English and Chinese text say the same thing, and text copied from other functions is removed. The figure code of `acl_theme()` reproduces its figure, the figure code of `acl_theme_set()` and `acl_palette()` draws the palettes, and the `acl_save_plot()` example writes to a temporary file.
 
-### Documentation read again with the writing skill
+### Documentation wording
 
 - The function reference, its notes on the website and the articles use one name for each object (numerical checks, time step, saved fit, length bin, input bundle), state what the functions do directly, leave version history to this changelog, and write numbers as decimals or in the form 3 × 10⁻⁹.
-- The help pages were read with the writing skill as well. Each page has a description of what the function is for, `run_alscl()`, `run_acl()`, `retro_acl()` and `retro_alscl()` are shorter and link to the articles for the long rules, version history is no longer in the help pages, and the help uses the same names as the documentation.
+- Each help page has a description of what the function is for, `run_alscl()`, `run_acl()`, `retro_acl()` and `retro_alscl()` are shorter and link to the articles for the long rules, version history is no longer in the help pages, and the help uses the same names as the documentation.
 - The installation page says that on R 4.1 the package S7 0.2.2 must be installed before ALSCL, because ggplot2 needs S7 and S7 1.0.0 needs R 4.2. The R 4.1 jobs of CI install that version.
 
 ### 2.5.3 · 简体中文
@@ -306,10 +310,10 @@
 - 对照代码检查了 81 个帮助页。更正的内容包括 `extract_estimates()` 中每个模型报告的量，`initialize_params()` 的默认值（即 flatfish 预设的值），回溯分析对 map 的限制，`plot_fishing_mortality(se = TRUE)` 在什么情况下略去末组和最后一个时间步，估计值为零时的区间，`plot_ridges()` 和 `plot_deviance()` 使用的输入，`return_data = TRUE` 返回的内容，`compare_models()` 和 `diagnose_model()` 打印的内容，以及会删去时间轴全部刻度的 `x_breaks` 示例。
 - 函数参考的索引按任务分组，与网站相同。每个条目的摘要行在最前，中英文说明的内容一致，从其他函数复制来的文字已删去。`acl_theme()` 的作图代码能画出其示例图，`acl_theme_set()` 和 `acl_palette()` 的作图代码画出各调色板，`acl_save_plot()` 的示例写入临时文件。
 
-#### 用写作规范重读文档
+#### 文档表述
 
 - 函数参考、网站上的函数说明和各篇教程对每个对象只用一个名称（数值检查、时间步、保存的拟合结果、体长组、输入列表），直接说明函数做什么，版本变化只写在更新日志中，数字写成小数或 3 × 10⁻⁹ 的形式。
-- 帮助页也按写作规范重读。每个帮助页都有说明函数用途的描述；`run_alscl()`、`run_acl()`、`retro_acl()` 和 `retro_alscl()` 更短，较长的规则链接到相应教程；帮助页不再写版本历史；帮助页与文档使用相同的名称。
+- 每个帮助页都有说明函数用途的描述；`run_alscl()`、`run_acl()`、`retro_acl()` 和 `retro_alscl()` 更短，较长的规则链接到相应教程；帮助页不再写版本历史；帮助页与文档使用相同的名称。
 - 安装页说明：在 R 4.1 上需要先安装 S7 0.2.2 再安装 ALSCL，因为 ggplot2 需要 S7，而 S7 1.0.0 需要 R 4.2。CI 的 R 4.1 作业安装这个版本。
 
 # ALSCL 2.5.2

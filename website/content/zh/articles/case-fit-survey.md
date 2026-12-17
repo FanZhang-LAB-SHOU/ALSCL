@@ -1,6 +1,10 @@
 # 如何拟合自己的调查数据？
 
-本页带你从 CSV 或 Excel 文件中的三张调查表出发，得到 ACL 和 ALSCL 两个拟合好的模型，以及它们的数值检查、图和保存的结果。本页按照脚本 [fit_own_data_example.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/fit_own_data_example.R) 展开，该脚本用内附的教学数据完整运行一遍，然后你把其中的数值换成自己的。你需要已安装 ALSCL 2.5.0 或更高版本（[安装 ALSCL](getting-started.html)）、按[准备调查数据](data-preparation.html)排好的三张表，以及你的种群的生物学数值（`rec.age`、`nage`、`M`、`sel_L50`、`sel_L95`、`growth_step`、`len_mid`、`len_border`），[该页第 4 步](data-preparation.html#bundle)逐项解释了它们。
+用同一份调查资料拟合 ACL 和 ALSCL，检查估计结果并保存。需要 [ALSCL 2.5.0 或更高版本](getting-started.html)。
+
+**先试跑示例。** 从仓库根目录按[第 3 步](#run)运行[完整脚本](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/fit_own_data_example.R)。脚本读取随仓库提供的模拟数据，无需创建 `my_data` 文件夹。
+
+**直接用自己的文件。** 将下方的 `my_data` 换成存放[三张调查表](data-preparation.html)的文件夹路径。如果使用 Excel，把读取 CSV 的一行改成 `read_survey_excel("my_survey.xlsx")` 并填入工作簿的实际路径。下方数值来自教学示例，拟合前请按自己的资料核对[生物学参数和体长分组](data-preparation.html#bundle)。
 
 <h2 id="bundle">1. 准备并检查输入列表</h2>
 
@@ -13,6 +17,7 @@ x <- prepare_alscl_data(tables, fit_args = list(
 check <- check_alscl_data(x, "acl")
 check$valid
 check$summary
+check_alscl_data(x, "alscl")$valid
 ```
 
 两个模型都读取输入列表 `x`，其中有调查指数表 `data.CatL`、体重表 `data.wgt` 和成熟比例表 `data.mat`，行是体长组，列是时间步；再加上 `x$fit_args` 中描述你的种群和调查的设置。`read_survey_csv()` 从一个文件夹读取三个文件，`read_survey_excel()` 读取一个工作簿中的三张工作表；表格布局、时间网格以及空白和零值的处理见[准备调查数据](data-preparation.html)。这些设置是模型照原样使用的输入；请为你的种群逐项提供，并记下来源。代码中的数值是教学数据的设置。
@@ -181,13 +186,24 @@ writeLines(capture.output(sessionInfo()), file.path(output_dir, "sessionInfo.txt
 # b <- run_alscl(x)
 ```
 
-脚本运行时会打印两个模型的 `check$summary`；教学数据显示 23 个体长组、20 个时间步、460 个正观测、没有零值和空白，以及 10 个（ACL）或 13 个（ALSCL）自由标量参数。随后 `diagnose_model()` 打印每个拟合的数值检查，第 5 步会解释。在记录运行（[own-data-example-checks.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/own-data-example-checks.csv)）中，两个拟合的收敛码都是 0，Hessian 正定，没有参数落在边界上，最大梯度分别为 3.3 × 10⁻⁹（ACL）和 2.3 × 10⁻⁹（ALSCL）。脚本保存的两张图如下：
+**输入检查。** 两个模型都使用 23 个体长组和 20 个时间步，共 460 个正观测，没有零值或缺失值。教学示例中，ACL 估计 10 个标量参数，ALSCL 估计 13 个。
+
+**拟合检查。** [示例运行记录](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/own-data-example-checks.csv)显示，两个模型的收敛码均为 0，Hessian 均正定，没有参数达到边界。最大绝对梯度分别为 3.3 × 10⁻⁹（ACL）和 2.3 × 10⁻⁹（ALSCL）。
+
+```r
+a$diagnostics$high_correlations
+b$diagnostics$high_correlations
+```
+
+**为什么还要看相关性？** 两次拟合中，`log_vbk` 和 `log_Linf` 估计值的相关系数都约为 −0.994。较大的生长系数可以抵消较小的渐近体长带来的影响，因此调查资料可能难以分别估准这两个参数。报告结果前，建议用已有的年龄鉴定资料核对预测的年龄别体长，并从多个初值重新拟合。
 
 ![完整示例的 ALSCL 逐年残差](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/own-data-example/residuals.png?raw=true)
 
 ![完整示例的 ALSCL 产卵生物量](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/own-data-example/SSB.png?raw=true)
 
-结合数值检查查看残差规律，并将区间宽度解释为给定假设下的条件精度。产卵生物量区间较窄本身不能证明模型适用；固定输入的不确定性没有包含在该区间中。若脚本提示“This example requires ALSCL >= 2.5.0”，安装当前版本（[安装 ALSCL](getting-started.html)）；若找不到 `scripts/plot_helpers.R` 或 `docs/data`，说明 R 运行在仓库根目录之外；若 `check_alscl_data()` 报错，第 1 步解释了这些信息；若拟合结束时出现“Review fit diagnostics”警告，第 5 步说明要改什么。
+即使数值检查通过，也要查看残差。产卵生物量区间将固定输入视为已知，单凭区间宽度无法判断模型对数据的拟合程度。
+
+**如果脚本中断**，先核对[软件包版本](getting-started.html)，并从仓库根目录运行，让 R 能找到 `scripts/plot_helpers.R` 和 `docs/data`。如果是输入错误，请回到[第 1 步](#bundle)。如果拟合给出警告，请查看[第 5 步](#fit)。
 
 <h2 id="replace">4. 换成自己的观测数据</h2>
 

@@ -155,21 +155,14 @@
   args
 }
 
-# One numerical-screen verdict for every consumer of a fitted result. A fit
-# without stored diagnostics is screened from its stored fields, exactly as in
-# summary(), compare_models() and the batch status tables.
 # ALSCL F at age and total mortality at age for every age and period. The
 # template reports them, with standard errors, for the ages before the plus
-# group and the periods before the last. The other cells follow from the
-# reported numbers at length and age (NLA) and total mortality at length (ZL)
-# by the same formula; they are computed here and not in the template, where
-# the extra operations would change fitted values at rounding level. Returns
-# the reported matrices with complete = FALSE when the report lacks NLA or ZL.
-# A fit with a natural mortality rate by age and time step or by length
-# reports that rate as M_LAY (length by age by time step). Total mortality at
-# age is then computed from F at length and M_LAY, and F at age is total
-# mortality at age minus the mean of M over lengths weighted by numbers at
-# length of that age, as in the template.
+# group and the periods before the last. Complete the other cells here
+# to preserve the template's numerical results. Both branches use NLA,
+# numbers by length, age and time step. A scalar M uses ZL. With M by age
+# and time step or by length, use FL and M_LAY to calculate survival and
+# subtract the mean M weighted by initial numbers at each length. Return
+# the reported cells alone when inputs for the selected branch are missing.
 .acl_F_at_age <- function(fit) {
   r <- fit$report
   FA <- r$FA; ZA <- r$ZA; NLA <- r$NLA; ZL <- r$ZL
@@ -209,6 +202,9 @@
   list(FA = all_F, ZA = all_Z, complete = TRUE)
 }
 
+# One numerical-screen verdict for every consumer of a fitted result. A fit
+# without stored diagnostics is screened from its stored fields, exactly as in
+# summary(), compare_models() and the batch status tables.
 .acl_numerical_ok <- function(fit) {
   isTRUE(tryCatch(.acl_fit_status(fit)$numerical_ok, error = function(e) FALSE))
 }
@@ -396,9 +392,13 @@ extract_parameters <- function(fit, scale = c("natural", "internal"), conf_level
 #'   For ALSCL, FA covers every age, including the plus group, and every time
 #'   step. The fitted report (\code{fit$report$FA}) holds the ages before
 #'   the plus group and the time steps before the last, with standard errors.
-#'   The other cells are computed by the same formula from the reported
-#'   numbers at length and age and total mortality at length, and their
-#'   standard errors are NA.
+#'   To fill the other cells, the function uses numbers at length and age
+#'   (NLA) and, for a scalar M, total mortality at length (ZL). With M by
+#'   age and time step or by length, it uses NLA, F at length (FL) and
+#'   the array of natural mortality rates (M_LAY). F at age is then total
+#'   mortality at age minus the mean M weighted by numbers at each length
+#'   of that age at the start of the time step. Standard errors for the
+#'   added cells are NA.
 #' @examples
 #' \donttest{
 #' fit <- run_acl(YTF_example, silent = TRUE)

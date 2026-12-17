@@ -189,39 +189,37 @@
 
 #' Natural mortality rate as a power function of length
 #'
-#' Compute a natural mortality rate (M) for each length from the rate at a
-#' reference length: `M_ref * (length / L_ref)^exponent`. With the default
-#' exponent of -1 the rate is inversely proportional to length. The result
-#' can be passed as `M` to [run_alscl()], which reads a numeric vector with
-#' one value per length bin as M by length.
+#' Compute `M_ref * (length / L_ref)^exponent` at each supplied length.
+#' Pass the resulting vector as `M` to [run_alscl()]. ACL accepts a constant
+#' rate or a matrix by age, but cannot use a vector by length.
 #' @param length Positive lengths at which M is wanted, usually the midpoints
 #'   of the length bins of the model, in the unit of `L_ref`.
 #' @param M_ref Natural mortality rate at the reference length `L_ref`. For
 #'   use in a model it is a rate per model time step (for quarterly time
 #'   steps, the annual rate divided by 4).
 #' @param L_ref Positive reference length at which M equals `M_ref`.
-#' @param exponent Exponent of length. The default -1 is the value that
-#'   Lorenzen (2022) and Lorenzen et al. (2022) found for the change of M
-#'   with length within a population.
+#' @param exponent Exponent of length. The default -1 assumes that M is
+#'   inversely proportional to length within a population.
 #' @return A numeric vector with one natural mortality rate per element of
 #'   `length`, in the unit of `M_ref`.
-#' @details `M_ref` is the rate at `L_ref`, not a mean over lengths. A single
-#'   rate from the literature or from a maximum-age estimator usually stands
-#'   for adult fish, so `L_ref` should be a length of adult fish. Take it from
-#'   data outside the model, for example the mean length of mature fish from
-#'   age readings. Do not use the asymptotic length (Linf) estimated by the
-#'   model, because the assumed M would then depend on the fit that uses it.
+#' @details Choose `M_ref` for fish of length `L_ref`. If an external
+#'   estimate represents adults, use an independently measured adult length,
+#'   such as the mean length of mature fish. A maximum-age estimate alone
+#'   does not specify a reference length. Using the asymptotic length from
+#'   the same fit would make the assumed M depend on that fit.
 #'
-#'   The curve depends on `M_ref` and `L_ref` only through the product
-#'   `M_ref * L_ref^(-exponent)`, so a sensitivity analysis needs to vary
-#'   only one of them. With a negative exponent M at small lengths is large,
-#'   so check the rates of the smallest length bins before fitting. Lorenzen
-#'   (2022) describes departures from the inverse relation in early juveniles,
-#'   below about 20 percent of the asymptotic length.
+#'   The default exponent of -1 makes M inversely proportional to length.
+#'   Lorenzen et al. (2022, Table 2) estimated a common within-population
+#'   exponent of -0.97 in their combined data. Check the smallest bins
+#'   before fitting. M can be large there, and young juveniles below about
+#'   20 percent of asymptotic length may depart from the inverse
+#'   relationship (Lorenzen 2022, Fig. 8).
 #'
-#'   The survey index informs total mortality, not its split into fishing and
-#'   natural mortality. M by length is an assumption like a single M, and
-#'   the objective of a fit is not a basis for choosing between them.
+#'   For a fixed exponent, `M_ref * L_ref^(-exponent)` sets the scale of the
+#'   curve. Vary one of these two inputs at a time. The survey index alone
+#'   gives limited information on how total mortality divides between
+#'   fishing and natural mortality. Compare the results under plausible
+#'   alternatives and justify the choice of M with independent data.
 #' @references
 #' Lorenzen, K. (2022). Size- and age-dependent natural mortality in fish
 #' populations: Biology, models, implications, and a generalized
@@ -269,43 +267,39 @@ utils::globalVariables("Curve")
 #' @param L50,L95 Lengths at which the ascending logistic curve is 0.5 and
 #'   0.95, with `L50` below `L95`. They have the meaning of `sel_L50` and
 #'   `sel_L95` in [run_alscl()].
-#' @param L50_desc,L95_desc Dome only. Lengths at which the descending
-#'   logistic curve is 0.5 and 0.95, with `L95_desc` below `L50_desc`. The
-#'   decline therefore starts near `L95_desc` and is halfway at `L50_desc`.
-#'   `L50_desc` must be above `L50`.
-#' @param minimum Dome only. Value between 0 and 1 (1 excluded) that the
-#'   descending curve approaches for the largest lengths, before scaling. The
-#'   default 0 lets catchability decline towards zero. With a positive value
-#'   the descending curve is `minimum + (1 - minimum)` times the descending
-#'   logistic curve, so `L50_desc` is the length halfway between 1 and
-#'   `minimum`.
+#' @param L50_desc,L95_desc For a dome, the lengths where the descending
+#'   logistic curve equals 0.5 and 0.95 before adjustment for `minimum`.
+#'   `L50_desc` must exceed both `L95_desc` and `L50`.
+#' @param minimum Lower asymptote of the descending factor before peak
+#'   scaling. For a dome, use a value from 0 up to but excluding 1.
 #' @return A numeric vector with one survey catchability per element of
 #'   `length`. For `"logistic"` it holds the values that `sel_L50 = L50` and
 #'   `sel_L95 = L95` give in [run_alscl()]. For `"dome"` it is the product of
 #'   the ascending and the descending curve, divided by the maximum of that
 #'   product over all lengths, so the curve has a maximum of 1. The largest
 #'   returned value is below 1 when no element of `length` lies at the peak.
-#' @details Survey catchability is an input of ACL and ALSCL. The models do
-#'   not estimate it. With survey data alone its level cannot be estimated,
-#'   because the survey index gives relative numbers only (Cook 2013). A
-#'   decline of catchability with length cannot be estimated from the survey
-#'   index either, because it is confounded with mortality (Cook 2013). Fewer
-#'   large fish in the survey can mean that they died or that the gear does
-#'   not catch them. In the same way, a selectivity that declines at older
-#'   ages and the natural mortality rate cannot both be estimated
-#'   (Thompson 1994). A model that is given a logistic curve for a gear that
-#'   catches large fish poorly therefore estimates a higher mortality rate.
-#'   Take the shape from studies of the survey gear (for example Fraser et
-#'   al. 2007 for the GOV trawl of the North Sea International Bottom Trawl
-#'   Survey) or from age data, not from the fit, and report how the results
-#'   change with it.
+#' @details For a dome, let `D` be the descending logistic curve. The
+#'   descending factor is `minimum + (1 - minimum) * D`.
+#'   With `minimum = 0.2`, this factor is 0.96 at `L95_desc` and 0.60 at
+#'   `L50_desc`. The function multiplies it by the ascending curve and scales the
+#'   product to a peak of 1. The returned catchability at those lengths can
+#'   therefore differ from 0.96 and 0.60.
 #'
-#'   `survey_q` must be positive, so a dome with `minimum = 0` cannot be used
-#'   when it reaches zero in double precision at the largest lengths; set a
-#'   small `minimum` in that case. For a survey catchability that changes
-#'   over time, for example after a change of survey gear, compute one vector
-#'   for each gear and bind the vectors into a matrix with one column per
-#'   time step (see the examples).
+#'   A survey may record few large fish because fewer survived or because
+#'   the gear catches them less efficiently. A relative survey index alone
+#'   may not distinguish these effects (Cook 2013). Thompson (1994) showed
+#'   that natural mortality and a selectivity parameter could not be
+#'   estimated jointly in a particular age-based model.
+#'
+#'   Use independent evidence for the gear, species and season, such as the
+#'   North Sea trawl study by Fraser et al. (2007). Compare plausible curves
+#'   and report how they affect estimates of mortality and biomass.
+#'
+#'   All values of `survey_q` must be positive. If the descending tail
+#'   rounds to zero, check the lengths and consider a small positive
+#'   `minimum` if supported by gear data. If the survey gear changes,
+#'   compute a vector for each gear and combine the vectors into a matrix
+#'   with one column per time step.
 #' @references
 #' Cook, R. M. (2013). A fish stock assessment model using survey data when
 #' estimates of catch are unreliable. Fisheries Research, 143, 1-11.
@@ -326,8 +320,8 @@ utils::globalVariables("Curve")
 #' # The logistic curve of the example settings (sel_L50 = 15, sel_L95 = 20)
 #' round(survey_catchability(mid, "logistic", L50 = 15, L95 = 20), 3)
 #'
-#' # A dome with the same ascending curve and a descending curve that starts
-#' # to decline near 34 cm, is halfway at 42 cm and levels off at 0.2
+#' # Before multiplication and scaling, the descending factor is 0.96 at
+#' # 34 cm and 0.60 at 42 cm.
 #' dome <- survey_catchability(mid, "dome", L50 = 15, L95 = 20,
 #'                             L50_desc = 42, L95_desc = 34, minimum = 0.2)
 #' round(dome, 3)

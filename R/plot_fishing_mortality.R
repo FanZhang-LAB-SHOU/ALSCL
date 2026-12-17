@@ -7,7 +7,9 @@
 #' states this time basis. ACL estimates F by age and time step. ALSCL
 #' estimates F by length bin and time step (FL), and its F at age (FA) is the
 #' negative log of the proportion of an age class that survives the time
-#' step, minus natural mortality.
+#' step, minus natural mortality. If natural mortality varies with length,
+#' use its mean weighted by the numbers of fish of that age at each length
+#' at the start of the time step.
 #' For ALSCL F at age (\code{type = "age"}), the plot without intervals shows
 #' every age, including the plus group, and every time step; with
 #' \code{se = TRUE} it shows the ages before the plus group and the time

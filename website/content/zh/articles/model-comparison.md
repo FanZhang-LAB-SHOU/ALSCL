@@ -133,7 +133,11 @@ plot_compare_F_ts(a, b, method = "apical",
 
 [![每个时间步的最大捕捞死亡率](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F_apical.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F_apical.png?raw=true)
 
-每个时间步内，ACL 取各年龄组捕捞死亡率的最大值，ALSCL 取各体长组的最大值（`method = "apical"`）。图中每个点对应该模型在该时间步估计 F 最高的组。最后一个时间步（2019 年）的 F 是没有调查观测提供信息的预测值，所以通向它的一段画成点线，该时间步的点为空心，图注说明了这一点。即使针对同一种群，年龄组最大值与体长组最大值也未必相同，因为年龄别 F 汇总了各体长的存活；这时应读两条线的时间变化，不要比较水平。`basis = "age"` 对两次拟合都汇总年龄别 F，只用两者共有的拟合年龄和时间步。ALSCL 的年龄别 F 覆盖每个年龄（包括末组）和每个时间步。末组和最后一个时间步的值不在拟合报告中，由函数按同一公式从报告的体长和年龄别尾数（`report$NLA`）和体长别总死亡率（`report$ZL`）算出。不含体长和年龄别尾数的结果（例如手工构造的列表）没有末组一行，也没有最后一个时间步的值，这时比较不含 ACL 的末组和最后一个时间步。F 是每个时间步的瞬时率，所以两次拟合的时间步长必须相同，不同时函数会停止。季度拟合得到每季度的瞬时率，纵轴标签注明捕捞死亡率的时间基准。[BAM 模型中的 apical F，式（14b）](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11)。
+设置 `method = "apical"` 时，每个点代表一个时间步内最大的 F。默认情况下，ACL 取各年龄组的最大值，ALSCL 取各体长组的最大值。年龄别 F 综合了各体长组的存活情况，因此即使针对同一种群，两个最大值也可能不同。此时宜比较变化趋势。点线和空心点标出最后一个时间步（2019 年），这一年的 F 由 F 过程预测。参见 [BAM 模型中的 apical F，式 14b](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11)。
+
+设置 `basis = "age"` 可按两个拟合共有的年龄组和时间步比较年龄别 F。对于 ALSCL，函数会补算末组和最后一个时间步的 F。M 为常数时，使用体长和年龄别尾数（`report$NLA`）和体长别总死亡率（`report$ZL`）。拟合报告含有 `report$M_LAY` 时，使用 `report$NLA`、体长别捕捞死亡率（`report$FL`）和按体长、年龄及时间步给出的自然死亡率（`report$M_LAY`）。如果缺少 `report$NLA`，两条序列都会排除末组和最后一个时间步。
+
+F 是每个模型时间步的瞬时率。两个拟合的时间步长必须相同，否则函数会停止。按季度拟合时，纵轴显示每季度的瞬时率。
 
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_compare_F_ts)
 

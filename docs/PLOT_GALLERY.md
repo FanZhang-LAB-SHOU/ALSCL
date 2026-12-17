@@ -620,9 +620,21 @@ plot_fishing_mortality(b, type = "age", se = TRUE)
 
 [![ALSCL 各时间步的年龄别捕捞死亡率 / ALSCL fishing mortality at age by time step](figures/ytf/F_ALSCL_age.png)](figures/ytf/F_ALSCL_age.png)
 
-ALSCL 先把同一年龄组各体长组的存活尾数相加，再除以该年龄组的期初尾数，得到存活比例。年龄别捕捞死亡率为 `FA = -log(存活比例) - M`。每个面板显示一个时间步的估计值和近似 95% 区间。本图用 `se = TRUE` 绘制，因此只显示带有标准误的单元格：末组之前的年龄（1 到 14 龄）和最后一个时间步之前的各时间步（2000 到 2018 年）。这些就是 `report$FA` 中的单元格，`report$ZA` 保存对应的年龄别总死亡率。不带区间（`se = FALSE`）时，函数还绘制末组（“15+”）和最后一个时间步，这些值按同一公式由报告的体长和年龄别尾数（`report$NLA`）和体长别总死亡率（`report$ZL`）算出。最后一个时间步的 F 由 F 过程预测，没有观测为它提供信息，所以不带区间时该时间步的面板画成虚线。`extract_estimates(b, "FA")` 返回每个年龄和每个时间步的年龄别 F，末组和最后一个时间步的标准误为 `NA`。
+ALSCL 将同一年龄组各体长组的存活尾数相加，再除以该年龄组的期初尾数，得到存活比例。本例中 M 为常数，年龄别捕捞死亡率为 `FA = -log(存活比例) - M`。
 
-For each age class, ALSCL sums the numbers surviving across length bins and divides by the number present at the start of the step. Fishing mortality at age is `FA = -log(survival proportion) - M`. Each panel shows the estimates and approximate 95% intervals for one time step. The figure is drawn with `se = TRUE`, so it shows the cells that have standard errors: the ages before the plus group (ages 1 to 14) and the time steps before the last (2000 to 2018). These are the cells of `report$FA`, and `report$ZA` holds the matching total mortality at age. Without intervals (`se = FALSE`) the function also draws the plus group ("15+") and the last time step, which it computes from the reported numbers at length and age (`report$NLA`) and total mortality at length (`report$ZL`) with the same formula. F in the last time step is predicted by the F process; no observation informs it, so without intervals its panel is drawn dashed. `extract_estimates(b, "FA")` returns F at age for every age and time step; its standard errors are `NA` for the plus group and the last time step.
+每个面板显示一个时间步。设置 `se = TRUE` 时，图中显示 2000 至 2018 年 1 至 14 龄的估计值及近似 95% 区间。它们对应 `report$FA` 中有标准误的单元格。`report$ZA` 保存相应的年龄别总死亡率。
+
+设置 `se = FALSE` 时，图中还显示末组（15+）和最后一个时间步。M 为常数时，函数用体长和年龄别尾数（`report$NLA`）及体长别总死亡率（`report$ZL`）补算这些值。拟合报告含有 `report$M_LAY` 时，函数使用 `report$NLA`、体长别捕捞死亡率（`report$FL`）和按体长、年龄及时间步给出的自然死亡率（`report$M_LAY`）。计算年龄别 F 时，从该年龄组的总死亡率中减去按各体长组尾数加权的平均 M。
+
+最后一个面板用虚线表示 F 过程的预测值，因为没有后续调查观测这一时间步的存活情况。`extract_estimates(b, "FA")` 返回所有年龄和时间步的估计值，末组和最后一个时间步的标准误为 `NA`。
+
+For each age, ALSCL divides the total number surviving across lengths by the number present at the start of the step. With constant M, as in this example, `FA = -log(survival proportion) - M`.
+
+Each panel shows one time step. With `se = TRUE`, the figure shows ages 1 to 14 in 2000 to 2018 with approximate 95% intervals. These are the cells of `report$FA` that have standard errors. `report$ZA` holds the corresponding total mortality at age.
+
+With `se = FALSE`, the plot also shows the plus group (15+) and the last time step. For constant M, the function fills these cells using numbers at length and age (`report$NLA`) and total mortality at length (`report$ZL`). When the fit includes `report$M_LAY`, it uses `report$NLA`, fishing mortality at length (`report$FL`) and natural mortality by length, age and time step (`report$M_LAY`). It subtracts the mean M at each age, weighted by numbers at length, from total mortality at that age.
+
+The dashed line in the final panel marks a prediction from the F process. No subsequent survey observes survival through that step. `extract_estimates(b, "FA")` returns every age and time step, with `NA` standard errors for the plus group and the final step.
 
 [参数及默认值 / Arguments and defaults](FUNCTION_REFERENCE.md#plot_fishing_mortality)
 
@@ -1004,9 +1016,17 @@ plot_compare_F_ts(a, b, method = "apical",
 
 [![每个时间步的最大捕捞死亡率 / Maximum fishing mortality by time step](figures/ytf/compare_F_apical.png)](figures/ytf/compare_F_apical.png)
 
-每个时间步内，ACL 取各年龄组捕捞死亡率的最大值，ALSCL 取各体长组的最大值，即最大 F（apical F）。图中每个点对应该模型在该时间步估计 F 最高的组。最后一个时间步（2019 年）的 F 是没有调查观测提供信息的预测值，所以通向它的一段画成点线，该时间步的点为空心，图注说明了这一点。即使针对同一种群，年龄组最大值与体长组最大值也未必相同，因为年龄别 F 汇总了各体长的存活；这时应读两条线的时间变化，不要比较水平。`basis = "age"` 对两次拟合都汇总年龄别 F，只用两者共有的拟合年龄和时间步。ALSCL 的年龄别 F 覆盖每个年龄（包括末组）和每个时间步。末组和最后一个时间步的值不在拟合报告中，由函数按同一公式从报告的体长和年龄别尾数（`report$NLA`）和体长别总死亡率（`report$ZL`）算出。不含体长和年龄别尾数的结果（例如手工构造的列表）没有末组一行，也没有最后一个时间步的值，这时比较不含 ACL 的末组和最后一个时间步。F 是每个时间步的瞬时率，所以两次拟合的时间步长必须相同，不同时函数会停止。季度拟合得到每季度的瞬时率，纵轴标签注明捕捞死亡率的时间基准。[BAM 模型中的最大 F，式（14b）](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11)。
+设置 `method = "apical"` 时，每个点代表一个时间步内最大的 F。默认情况下，ACL 取各年龄组的最大值，ALSCL 取各体长组的最大值。年龄别 F 综合了各体长组的存活情况，因此即使针对同一种群，两个最大值也可能不同。此时宜比较变化趋势。点线和空心点标出最后一个时间步（2019 年），这一年的 F 由 F 过程预测。参见 [BAM 模型中的 apical F，式 14b](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11)。
 
-Apical F is the maximum fishing mortality rate across age classes in ACL or across length bins in ALSCL within each time step. The height of each point therefore refers to the group with the highest estimated F in that model and time step. F in the last time step, 2019, is a prediction that no survey observation informs, so the segment into it is dotted and its points are open, as the caption says. An age-group maximum and a length-bin maximum need not be equal, even for the same population, because age-specific F combines survival across lengths. Read the time pattern of such a pair, not the difference in level. `basis = "age"` summarizes F at age for both fits over the fitted ages and time steps that both have. ALSCL F at age covers every age, including the plus group, and every time step. The values for the plus group and the last time step are not in the fitted report; the function computes them from the reported numbers at length and age (`report$NLA`) and total mortality at length (`report$ZL`) with the same formula. A result without numbers at length and age, for example a hand-made list, has no plus-group row and no value for the last time step, and the comparison then leaves out the ACL plus group and the last time step. The two fits must have the same time step, because F is a rate per time step, and the function stops when the steps differ. Quarterly fits give quarterly rates, and the y-axis label states the time basis of the rate. [Apical F in the BAM model, eq. 14b](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11).
+设置 `basis = "age"` 可按两个拟合共有的年龄组和时间步比较年龄别 F。对于 ALSCL，函数会补算末组和最后一个时间步的 F。M 为常数时，使用体长和年龄别尾数（`report$NLA`）和体长别总死亡率（`report$ZL`）。拟合报告含有 `report$M_LAY` 时，使用 `report$NLA`、体长别捕捞死亡率（`report$FL`）和按体长、年龄及时间步给出的自然死亡率（`report$M_LAY`）。如果缺少 `report$NLA`，两条序列都会排除末组和最后一个时间步。
+
+F 是每个模型时间步的瞬时率。两个拟合的时间步长必须相同，否则函数会停止。按季度拟合时，纵轴显示每季度的瞬时率。
+
+With `method = "apical"`, each point is the maximum F within one time step. By default, ACL takes the maximum over ages and ALSCL over length bins. Since F at age combines survival across lengths, the maxima can differ even for the same stock. Compare their trends. The dotted segment and open points mark 2019, the last step, where the F process supplies a prediction. See [apical F in the BAM model, Equation 14b](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11).
+
+Use `basis = "age"` to compare F over ages and time steps shared by both fits. For ALSCL, the function fills in the plus group and final time step. With constant M it uses numbers at length and age (`report$NLA`) and total mortality at length (`report$ZL`). If `report$M_LAY` is present, it uses `report$NLA`, fishing mortality at length (`report$FL`) and natural mortality by length, age and time step (`report$M_LAY`). Without `report$NLA`, the comparison omits the plus group and last step from both series.
+
+F is an instantaneous rate per model time step. The two fits must use the same step length or the function stops. For quarterly fits the vertical axis shows quarterly rates.
 
 [参数及默认值 / Arguments and defaults](FUNCTION_REFERENCE.md#plot_compare_F_ts)
 

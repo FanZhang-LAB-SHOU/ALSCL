@@ -206,7 +206,11 @@ report_whiting_case <- function(dir = whiting_case_dir(), out = "docs") {
     num(paste0("Z_readings_", p), z_rows$age_readings[i], paste("Decline of the log index of a cohort per year, ages 2 to 5, age readings,", z_rows$period[i]))
     num(paste0("Z_seen_alscl_", p), z_rows$alscl[i], paste("Same decline in the index at age implied by ALSCL,", z_rows$period[i]))
     num(paste0("Z_seen_acl_", p), z_rows$acl_fixed[i], paste("Same decline in the index at age implied by ACL,", z_rows$period[i]))
-    num(paste0("Z_ices_", p), z_rows$Z_ices[i], paste("ICES mean F at ages 2 to 5 plus mean ICES M at ages 2 to 5,", z_rows$period[i]))
+    yrs <- periods[[z_rows$period[i]]]
+    m_years <- intersect(yrs, as.integer(colnames(x$ices$M)))
+    num(paste0("Z_ices_", p), z_rows$Z_ices[i], sprintf(
+      "Sum of mean ICES F (%s) and mean ICES M (%s) at ages 2 to 5",
+      z_rows$period[i], paste(range(m_years), collapse = "-")))
   }
   num("Z_seen_alscl_maxdiff", max(abs(z_rows$alscl - z_rows$age_readings)),
       "Largest absolute difference among the periods between the decline implied by ALSCL and that of the age readings")

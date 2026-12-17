@@ -113,7 +113,13 @@ head(alscl_validation$predictions)
 
 ![Withheld survey indices and model and persistence predictions](../assets/manual/figures/workflows/hindcast-predictions.png)
 
-The figure has one row for each of the length bins 6, 28 and 50 cm and one column for each model, and compares the withheld log survey index ("Observed") of 2018 and 2019 with two predictions. The naive forecast ([naive method](https://otexts.com/fpp3/toolbox.html)), "Last observed value" in the figure, repeats the latest positive training observation in that bin. For the "Model prediction", the model advances the population using the fitted AR(1) paths for log recruitment and log F deviations (the last deviation times phi raised to the forecast horizon). On this path, predicted numbers at each length multiplied by the specified survey catchability give the median survey index on the original scale. The last training weights and maturity are reused for biomass. These point predictions hold parameters fixed and omit future process innovations. Choose fixed values and starting values using training data only, and compare models on the same forecast origins, horizons and observations.
+The figure has one row for each of the length bins 6, 28 and 50 cm and one column for each model, and compares the withheld log survey index ("Observed") of 2018 and 2019 with two predictions.
+
+The naive forecast ([naive method](https://otexts.com/fpp3/toolbox.html)), "Last observed value" in the figure, repeats the latest positive training observation in that bin.
+
+For the "Model prediction", the model advances the population using the fitted AR(1) paths for log recruitment and log F deviations (the last deviation times phi raised to the forecast horizon). On this path, predicted numbers at each length multiplied by the specified survey catchability give the median survey index on the original scale. The last training weights and maturity are reused for biomass.
+
+These point predictions hold parameters fixed and omit future process innovations. Choose fixed values and starting values using training data only, and compare models on the same forecast origins, horizons and observations.
 
 <h2 id="section-5">5. Read the scores and save the analysis</h2>
 
@@ -133,6 +139,8 @@ Scores use natural-log survey indices; zero and missing withheld observations ar
 | ACL | 46 | 0.097 | 0.081 | 0.42 |
 | ALSCL | 46 | 0.22 | 0.18 | 0.95 |
 | Persistence | 46 | 0.17 | 0.15 | 0.74 |
+
+**How to read log MASE.** For each length bin, the scale is the mean absolute change in the log index between adjacent training periods with two positive observations. Cells with a missing or zero scale are omitted from this score. A value below 1 compares the forecast error with past changes in the training data. To judge whether the model improves on persistence, compare the two scores on the same held-out observations. Here ALSCL scores 0.95 and persistence 0.74, so persistence has the smaller error.
 
 On this synthetic dataset, with the teaching maps and two origins, ACL predicts better than persistence and ALSCL worse. All four training fits passed the numerical checks, so the difference does not come from a failed fit. The data come from an age-based operating model whose growth structure is that of ACL ([Do ACL and ALSCL give different answers?](case-compare-assessments.html#fit)), and two validation time steps give no general ranking of the models.
 

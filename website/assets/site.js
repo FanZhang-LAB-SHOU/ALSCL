@@ -69,30 +69,76 @@
       timer = setTimeout(() => { button.textContent = label; }, 2400);
     });
   });
-  document.querySelectorAll('main table').forEach(table => {
-    // Data tables come with their own scroll box (build.py).
-    if (table.closest('.data-table-scroll')) return;
-    const wrapper = document.createElement('div');
-    wrapper.className = 'table-scroll';
-    wrapper.tabIndex = 0;
-    wrapper.setAttribute('role', 'region');
-    wrapper.setAttribute('aria-label', zh ? '可横向滚动的表格' : 'Scrollable table');
-    table.before(wrapper); wrapper.append(table);
+  document.querySelectorAll('.table-scroll').forEach(wrapper => {
+    const table = wrapper.querySelector('table');
+    const updateRegion = () => {
+      const scrollable = wrapper.scrollWidth > wrapper.clientWidth + 1;
+      if (scrollable) {
+        wrapper.tabIndex = 0;
+        wrapper.setAttribute('role', 'region');
+        wrapper.setAttribute('aria-label', zh ? '可横向滚动的表格' : 'Scrollable table');
+      } else {
+        for (const attr of ['tabindex', 'role', 'aria-label']) wrapper.removeAttribute(attr);
+      }
+    };
+    updateRegion();
+    if ('ResizeObserver' in window) {
+      const observer = new ResizeObserver(updateRegion);
+      observer.observe(wrapper);
+      observer.observe(table);
+    }
   });
   if (window.katex) {
     document.querySelectorAll('.math-display, .math-inline').forEach(node => {
       katex.render(node.textContent, node, { displayMode: node.classList.contains('math-display'), throwOnError: false, strict: 'ignore' });
     });
   }
-  const tocLinks = Array.from(document.querySelectorAll('.toc a'));
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        tocLinks.forEach(a => a.classList.toggle('active', a.hash === '#' + entry.target.id));
+  const mobileToc = document.querySelector('.mobile-toc');
+  if (mobileToc) {
+    mobileToc.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
+      mobileToc.open = false;
+    }));
+  }
+  const toc = document.querySelector('.toc');
+  if (toc) {
+    const sections = Array.from(toc.querySelectorAll('a'), link => ({
+      link, heading: document.getElementById(decodeURIComponent(link.hash.slice(1)))
+    })).filter(item => item.heading);
+    let current, frame;
+    function trackSection() {
+      frame = null;
+      if (!toc.getClientRects().length) return;
+      const threshold = document.querySelector('.navbar').getBoundingClientRect().bottom + 36;
+      let next;
+      for (const {link, heading} of sections) {
+        if (heading.getBoundingClientRect().top > threshold) break;
+        next = link;
       }
-    }, { rootMargin: '-80px 0px -65% 0px' });
-    document.querySelectorAll('main h2, main h3').forEach(h => observer.observe(h));
+      // Near the end of a page the browser cannot always align a linked
+      // heading with the top. Keep a visible target selected in that case.
+      if (window.scrollY > 0 && window.scrollY + innerHeight >= document.documentElement.scrollHeight - 1) {
+        const target = sections.find(({link, heading}) =>
+          link.hash === location.hash && heading.getBoundingClientRect().top >= threshold - 5);
+        next = (target || sections[sections.length - 1])?.link;
+      }
+      if (current === next) return;
+      if (current) {
+        current.removeAttribute('aria-current');
+        current.classList.remove('active');
+      }
+      current = next;
+      if (current) {
+        current.classList.add('active');
+        current.setAttribute('aria-current', 'location');
+        const linkBox = current.getBoundingClientRect(), box = toc.getBoundingClientRect();
+        if (linkBox.top < box.top) toc.scrollTop += linkBox.top - box.top;
+        if (linkBox.bottom > box.bottom) toc.scrollTop += linkBox.bottom - box.bottom;
+      }
+    }
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(trackSection); };
+    for (const event of ['scroll', 'resize', 'load', 'hashchange']) window.addEventListener(event, schedule);
+    if ('ResizeObserver' in window) new ResizeObserver(schedule).observe(document.querySelector('main'));
+    schedule();
   }
   const dialog = document.getElementById('search-dialog');
   const input = document.getElementById('search-input');

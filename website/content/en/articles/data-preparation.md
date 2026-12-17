@@ -1,6 +1,6 @@
 # Prepare your survey data
 
-On this page you turn your survey observations into an input bundle `x` that `run_acl(x)` and `run_alscl(x)` accept, and you check it before the first fit. You need the package installed ([Install ALSCL](getting-started.html)), your survey numbers at length for each time step (years, or shorter steps such as quarters or months), mean weight and maturity at length, and the biological values of your stock listed in step 4.
+Prepare an input bundle `x` for `run_acl(x)` and `run_alscl(x)` and check it before fitting. [Install ALSCL](getting-started.html) and gather the survey index, mean weight and proportion mature by length and time step. Step 4 lists the biological inputs for your stock.
 
 | Step | What you will have afterwards |
 |---|---|
@@ -12,7 +12,15 @@ On this page you turn your survey observations into an input bundle `x` that `ru
 
 <h2 id="table-layout">1. Lay out three matching tables</h2>
 
-Both models read three tables with the same layout: the survey index table `data.CatL` (numbers of fish caught by the survey in each length bin and time step), the weight table `data.wgt` (mean weight of one fish in each bin and time step) and the maturity table `data.mat` (proportion mature). The rows are the length bins and the columns are the time steps, in the same order in all three tables. Download the [example workbook](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/data/ALSCL_Data_Entry_Example.xlsx), keep a copy, and replace its values with yours.
+Download the [example workbook](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/data/ALSCL_Data_Entry_Example.xlsx) and replace the values in a copy. Keep the length bins in rows and the time steps in columns, in the same order in all three tables.
+
+| Table | What to enter in each cell |
+|---|---|
+| `data.CatL` | Survey numbers at length or a standardized index, such as numbers per tow |
+| `data.wgt` | Mean weight of one fish |
+| `data.mat` | Proportion of fish that are mature, from 0 to 1 |
+
+Use the same layout for an Excel workbook or three CSV files.
 
 | Location | Rule |
 |---|---|
@@ -27,7 +35,11 @@ Under the three headings below, each table of the example is shown in full; the 
 
 <h3 id="survey-table">Survey index table data.CatL</h3>
 
-Enter the survey numbers at length, or a consistently standardized index of them (for example numbers per tow). Decimals are fine. The model outputs are on the scale of this index. With the default logistic curve, survey catchability rises to a fixed maximum of 1 for large fish, and no catchability scale is estimated. Abundance, biomass, spawning stock biomass (SSB), recruitment and catch are therefore absolute estimates only when the index is an absolute abundance estimate at length, such as swept-area numbers expanded to the stock area. With a relative index such as numbers per tow, read them as relative values in the units of the index and label the axes accordingly. Fishing mortality rates do not depend on the scale of the index. Leave a cell blank, or write `NA`, when that bin was not observed in that time step; do not write 0, a dash or `<1` for an unknown value. A 0 means the survey observed nothing in that bin.
+Use the same standardization throughout the survey series. Decimal values are valid. A zero means the survey sampled the bin and caught no fish. For an unobserved bin, leave the cell blank or enter `NA`. Avoid a dash, `<1` or a zero for missing data.
+
+**Check the scale before labelling plots.** With an index such as numbers per tow, report abundance, biomass, spawning stock biomass (SSB), recruitment and catch on a relative scale. The default logistic catchability approaches 1 for large fish. The models do not estimate an overall catchability multiplier.
+
+Absolute estimates require an index and catchability calibrated to stock abundance. For example, when expanding a swept-area survey to the stock area, account for the catchability of the survey gear. Multiplying every index value by the same constant changes the abundance scale but leaves fishing mortality rates on the same time scale.
 
 <!-- data-table: docs/data/data.CatL.csv digits=3 -->
 
@@ -54,7 +66,9 @@ The models advance the population one time step at a time, and `growth_step` is 
 | One bin not observed in one time step | Leave that survey cell blank |
 | A recorded zero | Keep the 0; decide in step 4 whether zeros are treated as missing (`zero_action = "missing"`, the default) or stop the fit (`"error"`) |
 
-Supply length-bin midpoints (`len_mid`, one per row) and internal boundaries (`len_border`, one fewer than the rows). For equal-width bins, midpoints are the row labels and internal boundaries are halfway between them. Otherwise supply the boundaries used in your survey design. When the labels are single numbers with unequal spacing and `len_border` is missing, the fit sets the boundaries halfway between adjacent labels and gives a warning. Labels can also be intervals such as `7-9`, written with a hyphen, an en dash or a minus sign; the first and the last label can then be open, such as `<7` and `>49`. The fit takes a missing `len_mid` or `len_border` from such labels, and unless both are supplied the intervals must join without gaps.
+Supply one midpoint per length bin (`len_mid`) and one internal boundary between adjacent bins (`len_border`). With equally spaced midpoints, the internal boundaries lie halfway between them. Otherwise give the boundaries used in the survey. For unevenly spaced numeric labels, omitting `len_border` makes the model use the halfway points and issue a warning.
+
+You can also label bins with intervals such as `7-9`, using a hyphen, an en dash or a minus sign. Open ends such as `<7` and `>49` are allowed for the first and last bins. The model uses these labels to fill in a missing `len_mid` or `len_border`. Unless you supply both, adjacent intervals must meet without gaps.
 
 <h2 id="import">3. Read the files into R</h2>
 
@@ -101,7 +115,7 @@ In the age-length probability calculation, the first and last bins absorb the no
 |---|---|---|
 | `rec.age` | Age of the youngest age class in the model, in years | Age at which fish first appear in the survey |
 | `nage` | Number of age classes, including the oldest (plus) group | Choose the starting age A of the plus group on the age grid, in years. Set `nage = 1 + (A - rec.age) / growth_step` |
-| `M` | Natural mortality rate per time step, as a single number or in one of the forms of the next subsection | The value of an accepted assessment of the stock where there is one. Otherwise an estimate from maximum age, an annual rate of 5.4 divided by the maximum age in years ([Hamel and Cope 2022](https://doi.org/10.1016/j.fishres.2022.106477)). Divide an annual value by 4 for quarterly steps |
+| `M` | Natural mortality rate per time step, in one of the forms below | Use the stock assessment where available. With a reliable maximum age in years, one option for annual M is 5.40 divided by that age ([Hamel and Cope 2022](https://doi.org/10.1016/j.fishres.2022.106477), Eq. 7). Divide an annual rate by 4 for quarterly steps |
 | `sel_L50`, `sel_L95` | Lengths at which survey catchability reaches 50% and 95% of its maximum, which is fixed at 1. Leave both out when `survey_q` is supplied | Calibration or comparative fishing trials for the survey gear. If borrowing a curve, document the assumption and test sensitivity to it. |
 | `survey_q`, `survey_q_age` | Optional. Survey catchability at length supplied directly, and a survey catchability multiplier by age class | Next subsection |
 | `growth_step` | Years per time step | Step 2 |
@@ -136,15 +150,28 @@ x_dome <- prepare_alscl_data(tables, fit_args = list(
 check_alscl_data(x_dome, "acl")$valid
 ```
 
-`M` has three forms, and its `dim` attribute tells them apart. A single number is one rate for all ages, lengths and time steps. A matrix with one row per age class is M by age. It has one column per time step, or one column that is used for every time step, so M by age that is constant over time is `matrix(M_at_age, ncol = 1)`. A numeric vector without dimensions, with one value per length bin, is M by length. `run_alscl()` accepts it and `run_acl()` rejects it, because ACL follows numbers at age only. All values are rates per time step. The numbers in the block only show the forms.
+The example uses `M_age` and `q_dome`. Check that `check_alscl_data(x_dome, "acl")$valid` returns `TRUE`. The vector `M_length` illustrates a separate option for ALSCL. All M values are rates per time step.
 
-`lorenzen_M()` returns M by length as `M_ref * (length / L_ref)^exponent`. The default exponent of -1 makes M inversely proportional to length, which is the change of M with length within populations that [Lorenzen et al. (2022)](https://doi.org/10.1016/j.fishres.2022.106327) found; [Lorenzen (2022)](https://doi.org/10.1016/j.fishres.2022.106454) describes departures from it below about 20% of the asymptotic length. `M_ref` is the rate at `L_ref`, and a single M from the literature usually stands for adult fish, so take `L_ref` as a length of adult fish from age readings or the literature. Do not use the `Linf` estimated by the model, because the assumed M would then depend on the fit that uses it. `round(M_length, 2)` prints 1.33 for the 6 cm bin and 0.16 for the 50 cm bin, so check the rates of the smallest bins before fitting.
+| How M varies | What to supply | Models |
+|---|---|---|
+| Constant | One number | ACL and ALSCL |
+| By age, constant over time | A one-column matrix, `matrix(M_at_age, ncol = 1)` | ACL and ALSCL |
+| By age and time step | A matrix with ages in rows and time steps in columns | ACL and ALSCL |
+| By length | A numeric vector without dimensions, one value per length bin | ALSCL only |
 
-`survey_q` replaces `sel_L50` and `sel_L95`. It is a vector with one positive value per length bin, or a matrix with one row per length bin and one column per time step when catchability changed over time, for example after a change of survey gear. `survey_catchability()` computes a logistic curve or a dome-shaped curve with a maximum of 1. For the dome, `L50_desc` and `L95_desc` are the lengths at which the descending part is at 0.5 and 0.95, and `minimum` is the value that it approaches for the largest fish. `survey_q_age` is a multiplier by age class, with one positive value per age class, for example the relative catchability at age that an age-based assessment estimated for the same survey. Supplying `survey_q` together with `sel_L50` or `sel_L95` is an error. `check_alscl_data()` should return `TRUE` for the new bundle.
+**Check M at small lengths.** `lorenzen_M()` computes `M_ref * (length / L_ref)^exponent`. At the default exponent of -1, a rate of 0.2 at 40 cm gives 1.33 at 6 cm and 0.16 at 50 cm. If `M_ref` represents adults, choose `L_ref` from independent adult length data. Using the fitted `Linf` would make the assumed M depend on the fit.
+
+The default approximates the within-population relationship reported by [Lorenzen et al. (2022), Table 2](https://doi.org/10.1016/j.fishres.2022.106327). Young juveniles below about 20% of asymptotic length may depart from this relationship ([Lorenzen 2022, Fig. 8](https://doi.org/10.1016/j.fishres.2022.106454)).
+
+**Choose how to supply survey catchability.** Use either `sel_L50` and `sel_L95` or `survey_q`. Supplying both forms causes an error. Give `survey_q` one positive value per length bin. If gear changed, use a matrix with length bins in rows and time steps in columns. An optional `survey_q_age` multiplies catchability by age, with one positive value per age class.
+
+`survey_catchability()` produces a logistic or dome-shaped curve. For a dome, the descending logistic curve equals 0.95 at `L95_desc` and 0.5 at `L50_desc`. With `minimum = 0.2`, the adjusted descending factor equals 0.96 at 34 cm and 0.60 at 42 cm in this example. The function multiplies this factor by the ascending curve and scales the product to a peak of 1. The returned values at these lengths can therefore differ from 0.96 and 0.60.
 
 For a matrix of `M` or `survey_q` with one column per time step, compare `colnames(M)` or `colnames(survey_q)` with `names(x$data.CatL)[-1]`. If one column gives a numeric time, every column must match its time step. Without time labels the package uses column order, so check that order yourself.
 
-These inputs are assumptions, and the fit cannot check them. The survey index informs the total mortality rate and not its split into fishing and natural mortality, and a catchability that declines with length or age is fitted as higher mortality when it is not supplied ([Model principles](model-theory.html#survey)). Take M by age and time step from independent estimates, for example a multispecies model, and the shape of catchability from studies of the survey gear or from age readings. Do not choose them by the objective of the fit. Record the source of each input and report how the results change with it ([Judge whether a fit can be used](diagnostics.html#sensitivity)).
+A relative survey index alone gives limited information on the split between fishing and natural mortality. Fewer large fish in the survey may reflect lower survival, lower catchability or both ([Model principles](model-theory.html#survey)).
+
+Use independent evidence, such as a multispecies assessment for M by age and time step or gear studies for survey catchability. Record the source of each input and [compare plausible alternatives](diagnostics.html#sensitivity) before reporting your estimates.
 
 <h2 id="check">5. Check the bundle before fitting</h2>
 

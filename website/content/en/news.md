@@ -90,6 +90,8 @@
 
 ### Help pages and documentation
 
+- Revised the wording of the documentation for clarity and precision.
+
 - Website search keeps R expressions intact and ignores copy buttons. Confirming a Chinese input method candidate no longer opens the first result. When the browser denies clipboard access, the copy button selects the code for manual copying.
 - The website prepares only the fits used in each function example. Both languages now include a check for missing or unused setup objects. Links, search and styles work on the error page even when the missing URL is several folders deep.
 - The help of `residuals()` and `check_fit()` replaces the range 0.91 to 0.96, which no script reproduced. In 48 refits to data simulated from fits of ACL and ALSCL to `YTF_example`, 47 passed the numerical checks, and in each of these 47 the standard deviation of the standardized conditional residuals was below one (0.94 to 0.98). `scripts/residual_sd_refits.R` fits the models with the settings of the package examples and runs the refits, `docs/results/residual-sd-refits.csv` records each of them, and the help names both.
@@ -149,10 +151,10 @@
 - The 81 help pages were checked against the code. Among the corrections are the quantities that each model reports in `extract_estimates()`, the defaults of `initialize_params()` (those of the flatfish preset), the restriction on the maps of a retrospective analysis, the cases in which `plot_fishing_mortality(se = TRUE)` leaves out the plus group and the last time step, the interval of an estimate of zero, the inputs of `plot_ridges()` and `plot_deviance()`, what `return_data = TRUE` returns, what `compare_models()` and `diagnose_model()` print, and `x_breaks` examples that removed every tick of a time axis.
 - The index of the function reference is grouped by task, as on the website. In each entry the summary line comes first, the English and Chinese text say the same thing, and text copied from other functions is removed. The figure code of `acl_theme()` reproduces its figure, the figure code of `acl_theme_set()` and `acl_palette()` draws the palettes, and the `acl_save_plot()` example writes to a temporary file.
 
-### Documentation read again with the writing skill
+### Documentation wording
 
 - The function reference, its notes on the website and the articles use one name for each object (numerical checks, time step, saved fit, length bin, input bundle), state what the functions do directly, leave version history to this changelog, and write numbers as decimals or in the form 3 × 10⁻⁹.
-- The help pages were read with the writing skill as well. Each page has a description of what the function is for, `run_alscl()`, `run_acl()`, `retro_acl()` and `retro_alscl()` are shorter and link to the articles for the long rules, version history is no longer in the help pages, and the help uses the same names as the documentation.
+- Each help page has a description of what the function is for, `run_alscl()`, `run_acl()`, `retro_acl()` and `retro_alscl()` are shorter and link to the articles for the long rules, version history is no longer in the help pages, and the help uses the same names as the documentation.
 - The installation page says that on R 4.1 the package S7 0.2.2 must be installed before ALSCL, because ggplot2 needs S7 and S7 1.0.0 needs R 4.2. The R 4.1 jobs of CI install that version.
 
 ## ALSCL 2.5.2

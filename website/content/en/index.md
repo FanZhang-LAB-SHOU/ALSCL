@@ -1,15 +1,11 @@
-> Age-structured and age- and length-structured statistical catch-at-length models for stock assessment from survey length data
-
-**ALSCL** is an R package for fitting population models to fishery-independent survey length data using [Template Model Builder (TMB)](https://github.com/kaskr/adcomp). It provides the age-structured catch-at-length model (**ACL**) and the age- and length-structured statistical catch-at-length model (**ALSCL**), together with simulation, diagnostics, model comparison and plotting tools.
-
-The model framework is based on [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673). Choose a starting point below; the Contents lists all basic guides, and Articles contains worked cases.
+Use **ALSCL** to assess fish stocks from fishery-independent survey indices by length. The R package fits two models using [TMB](https://github.com/kaskr/adcomp). **ACL** tracks numbers at age. **ALSCL** tracks numbers by both age and length. See [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673) for the model equations.
 
 <div class="reading-paths">
 <p>Where would you like to start?</p>
 <ol>
-<li><a href="articles/getting-started.html">Try ALSCL for the first time</a><br>Install the package, fit the bundled example, check the fit and plot the estimates.</li>
-<li><a href="articles/data-preparation.html">Fit your own survey data</a><br>Prepare three aligned tables, choose biological inputs and inspect which parameters will be estimated.</li>
-<li><a href="articles/case-model-validation.html">Check a model with simulation or future observations</a><br>Generate repeat datasets, or assess predictions for time steps left out of fitting.</li>
+<li><a href="articles/getting-started.html">Fit your first model</a> with the simulated yellowtail flounder data.</li>
+<li><a href="articles/case-fit-survey.html">Fit your own survey data</a> from CSV or Excel files.</li>
+<li><a href="articles/case-model-validation.html">Check a fitted model</a> with simulations or observations held out of the fit.</li>
 </ol>
 </div>
 
@@ -102,4 +98,4 @@ Lin, H., Zhang, F. and Dong, S. (2026). *ALSCL: Age- and Length-Structured Stati
 
 Dong, S., Zhang, F. and Zhu, G. (2025). Length-dependent growth and mortality within each cohort cannot be ignored in stock assessment: a case study of Antarctic krill *Euphausia superba*. *Marine Ecology Progress Series*, 769, 1-22. [doi:10.3354/meps14923](https://doi.org/10.3354/meps14923)
 
-This study applies ACL and ALSCL to Antarctic krill to examine how length-dependent growth and mortality within cohorts affect assessment results.
+Dong et al. (2025) estimated total mortality (Z) for Antarctic krill, assuming negligible fishing mortality. In this package you supply natural mortality (M) and the model estimates fishing mortality (F). The two analyses therefore estimate different quantities.

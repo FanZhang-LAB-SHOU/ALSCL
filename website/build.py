@@ -161,7 +161,9 @@ def case_groups():
     return list(dict.fromkeys(case['group'] for case in CASES))
 
 def rewrite_links(soup, route, lang):
-    by_wiki = {Path(a['source']).stem: a['slug'] for a in ARTICLES}
+    by_wiki = {}
+    for article in ARTICLES:
+        by_wiki.setdefault(Path(article['source']).stem, article['slug'])
     known_docs = {'USER_GUIDE.md': 'articles/first-model.html', 'PLOT_GALLERY.md': 'articles/population-plots.html',
                   'FUNCTION_REFERENCE.md': 'reference/index.html', 'CASE_STUDIES.md': 'articles/case-studies.html',
                   'PLOT_STYLE.md': 'articles/plot-customization.html', 'ADVANCED_WORKFLOWS.md': 'articles/reproducibility.html',
@@ -221,7 +223,7 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
     ui = UI[lang]
     soup = BeautifulSoup(body, 'html.parser')
     # Stable bilingual section IDs allow language switching to preserve position.
-    headings = soup.select('h2, h3')
+    headings = [h for h in soup.select('h2, h3') if not h.find_parent('details')]
     toc = []
     for i, heading in enumerate(headings):
         if not heading.has_attr('id'): heading['id'] = f'section-{i+1}'
@@ -243,11 +245,16 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
                      'news':ui['news'], 'home':ui['home']}.get(kind, 'Basic functions' if lang=='en' else '基本功能')
     if route_base != '404.html':
         SEARCH[lang].append({'title':title, 'url':route_base, 'type':section_label, 'text':plain})
+    # Reserve the horizontal scroll box before first paint and without JS.
+    for table in soup.select('table'):
+        if table.find_parent(class_='data-table-scroll') is None:
+            table.wrap(soup.new_tag('div', attrs={'class': 'table-scroll'}))
     for pre in soup.select('pre'):
         button = soup.new_tag('button', attrs={'type':'button','class':'copy','aria-label':('复制代码' if lang=='zh' else 'Copy code')})
         button.string = ui['copy']
         pre.insert_before(button)
-    nav = ''.join(link(route, lang_route(lang, p), ui[k], **({'aria_current':'page'} if route_base==p else {})) for k,p in
+    nav = ''.join(link(route, lang_route(lang, p), ui[k], **({'aria_current': 'page'} if route_base == p else
+                          {'aria_current': 'true'} if kind == k == 'reference' else {})) for k,p in
                   [('start','articles/getting-started.html'),('reference','reference/index.html')])
     category_links = ''
     for group in case_groups():
@@ -275,7 +282,7 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
         <p><a href="{REPO}/issues">{'Report a bug' if lang=='en' else '问题反馈'}</a></p>
         <p>{link(route, lang_route(lang,'articles/data-preparation.html'), 'Data and Excel templates' if lang=='en' else '数据与 Excel 模板')}</p></section>
         <section><h2>{'License' if lang=='en' else '许可证'}</h2><a href="{REPO}/blob/main/LICENSE">GPL-3</a></section>
-        <section><h2>{'Citation' if lang=='en' else '引用'}</h2><p><a href="#citation">{'Zhang and Cadigan (2022)' if lang=='en' else 'Zhang 和 Cadigan (2022)'}</a></p><p><a href="#citation">Lin et al. ({package_year(lang)})</a></p><p><a href="#krill-paper">Dong et al. (2025)</a></p></section>
+        <section><h2>{'Citation' if lang=='en' else '引用'}</h2><p>{link(route, lang_route(lang, 'articles/sources.html'), 'Methods and data sources' if lang=='en' else '方法与数据来源')}</p><p><a href="#citation">{'Zhang and Cadigan (2022)' if lang=='en' else 'Zhang 和 Cadigan (2022)'}</a></p><p><a href="#citation">Lin et al. ({package_year(lang)})</a></p><p><a href="#krill-paper">Dong et al. (2025)</a></p></section>
         <section><h2>{'Developers' if lang=='en' else '开发者'}</h2>
         <p><span class="author-name">Hongyu Lin {orcid_link(route, 'Hongyu Lin', '0000-0001-6226-179X')}</span><small>{'Author, maintainer' if lang=='en' else '作者、维护者'}</small></p>
         <p><span class="author-name">Fan Zhang {orcid_link(route, 'Fan Zhang', '0000-0003-0214-1790')}</span><small>{'Author' if lang=='en' else '作者'}</small></p>
@@ -300,6 +307,10 @@ if (!location.pathname.startsWith("{prefix}")) {{
 }}
 </script>"""
     logo = f'<img class="package-logo" src="{rel(route,"assets/ALSCLlogo.png")}?v={LOGO_VERSION}" alt="ALSCL" width="140" height="140">' if kind=='home' else ''
+    parent = {'article': 'index.html#contents', 'reference': 'reference/index.html',
+              'case': 'articles/index.html'}.get(kind)
+    if parent and parent != route_base:
+        section_label = link(route, lang_route(lang, parent), section_label)
     breadcrumb = '' if kind=='home' else f'<div class="breadcrumb">{link(route,lang_route(lang,"index.html"),ui["home"])} <span>/</span> {section_label}</div>'
     document = f'''<!doctype html>
 <html lang="{'en' if lang=='en' else 'zh-Hans'}"><head><meta charset="utf-8">{base_tag}
@@ -312,13 +323,13 @@ if (!location.pathname.startsWith("{prefix}")) {{
 <link rel="stylesheet" href="{rel(route,'assets/katex/katex.min.css')}">
 <script defer src="{rel(route,'assets/katex/katex.min.js')}"></script>
 <script defer src="{rel(route,'assets/site.js')}?v={ASSET_VERSION['site.js']}"></script></head>
-<body data-language="{lang}" data-root="{rel(route,lang_route(lang,'index.html')).removesuffix('index.html')}" data-search="{rel(route,lang_route(lang,'search.json'))}">
+<body data-page="{kind}" data-language="{lang}" data-root="{rel(route,lang_route(lang,'index.html')).removesuffix('index.html')}" data-search="{rel(route,lang_route(lang,'search.json'))}">
 <a class="skip-link" href="#main">{ui['skip']}</a>
 <header class="navbar"><nav class="nav-inner" aria-label="{'Site navigation' if lang=='en' else '网站导航'}">
 <div class="brand">{link(route,lang_route(lang,'index.html'),'ALSCL')}<span>{VERSION}</span></div>
-<button class="menu-toggle" aria-expanded="false" aria-controls="navigation">{ui['menu']} ☰</button>
+<button class="menu-toggle" aria-expanded="false" aria-controls="navigation" aria-label="{ui['menu']}"><span>{ui['menu']}</span> <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><path d="M2 4h16M2 10h16M2 16h16" stroke="currentColor" stroke-width="1.7"/></svg></button>
 <div id="navigation" class="navigation">{nav}</div>
-<div class="nav-tools"><button id="search-open" aria-label="{ui['search']}"><span>⌕</span> {'Search' if lang=='en' else '搜索'} <kbd>/</kbd></button>{switch}<a class="github" href="{REPO}" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.12.68-3.78-1.33-3.78-1.33-.51-1.29-1.24-1.64-1.24-1.64-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.72.39-1.22.71-1.5-2.49-.28-5.11-1.25-5.11-5.54 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.08 1.15a10.72 10.72 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.55.23 2.7.12 2.98.72.79 1.15 1.79 1.15 3.02 0 4.3-2.62 5.25-5.12 5.53.4.35.76 1.03.76 2.08v3.1c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z"/></svg></a></div></nav></header>
+<div class="nav-tools"><button id="search-open" aria-label="{ui['search']}"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg> {'Search' if lang=='en' else '搜索'} <kbd>/</kbd></button>{switch}<a class="github" href="{REPO}" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.12.68-3.78-1.33-3.78-1.33-.51-1.29-1.24-1.64-1.24-1.64-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.72.39-1.22.71-1.5-2.49-.28-5.11-1.25-5.11-5.54 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.08 1.15a10.72 10.72 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.55.23 2.7.12 2.98.72.79 1.15 1.79 1.15 3.02 0 4.3-2.62 5.25-5.12 5.53.4.35.76 1.03.76 2.08v3.1c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z"/></svg></a></div></nav></header>
 <div class="layout"><main id="main">{breadcrumb}<div class="page-header">{logo}<h1>{html.escape(title)}</h1>{source_link}</div>
 {mobile_toc}{soup}</main><aside>{sidebar}</aside></div>
 <footer><span>{'Developed by' if lang=='en' else '开发者'} <span class="author-name">Hongyu Lin {orcid_link(route, "Hongyu Lin", "0000-0001-6226-179X")}</span>, <span class="author-name">Fan Zhang {orcid_link(route, "Fan Zhang", "0000-0003-0214-1790")}</span>, Sisong Dong.</span><span>ALSCL {VERSION} · <a href="{REPO}">{'Source & documentation' if lang=='en' else '源代码与文档'}</a></span></footer>
@@ -418,22 +429,32 @@ def reference_body(name, entry, lang, supplements):
     summary = choose(entry['summary'],lang)
     description = extra.get('description',{}).get(lang,summary)
     body = md(description)
-    body += ('<nav class="reference-jumps" aria-label="'+('Reference sections' if lang=='en' else '参考页导航')+'">'
-             + ' · '.join(f'<a href="#{anchor}">{ui[key]}</a>' for anchor,key in
-                          [('examples','examples'),('arguments','arguments'),('value','returns'),('see-also','related')])
-             + '</nav>')
+    if name in ('run_acl', 'run_alscl'):
+        intro = ('Try the simulated data first. The first fit requires a C++ compiler. '
+                 '[Prepare your own data](../articles/case-fit-survey.html) or '
+                 '[check the fit](../articles/diagnostics.html).' if lang == 'en' else
+                 '先用模拟数据试跑，首次拟合需要 C++ 编译器。'
+                 '也可以[准备自己的调查数据](../articles/case-fit-survey.html)'
+                 '或[检查拟合结果](../articles/diagnostics.html)。')
+        body += md(intro + '\n\n```r\nlibrary(ALSCL)\ndata("YTF_example")\nx <- YTF_example\n'
+                   + f'fit <- {name}(x)\n```')
     arguments=[arg + (' = '+default if default else '') for arg,default in (entry['defaults'] or {}).items()]
     signature=name+'('+', '.join(arguments)+')'
     if len(signature)>78: signature=name+'(\n  '+',\n  '.join(arguments)+'\n)'
-    body += f'<h2 id="usage">{ui["usage"]}</h2>' + md('```r\n'+signature+'\n```')
+    usage = md('```r\n'+signature+'\n```')
+    if name in ('run_acl', 'run_alscl'):
+        label = 'Full call and defaults' if lang == 'en' else '完整调用与参数默认值'
+        usage = f'<details class="full-call"><summary>{label}</summary>{usage}</details>'
+    body += f'<h2 id="usage">{ui["usage"]}</h2>' + usage
     body += f'<h2 id="arguments">{ui["arguments"]}</h2>'
     if not entry['arguments']: body += '<p>'+('This function takes no arguments.' if lang=='en' else '此函数不接受参数。')+'</p>'
     else:
         body += f'<table class="arguments"><thead><tr><th>{ui["argument"]}</th><th>{ui["default"]}</th><th>{ui["description"]}</th></tr></thead><tbody>'
         for arg,row in entry['arguments'].items():
             default=entry['defaults'][arg] or ('…' if arg=='...' else ui['required'])
+            cell_class = ' class="no-default"' if not entry['defaults'][arg] else ''
             explanation=row[3 if lang=='en' else 2]
-            body+=f'<tr><th scope="row"><code>{html.escape(arg)}</code></th><td><code>{html.escape(default)}</code></td><td>{md(explanation)}</td></tr>'
+            body+=f'<tr><th scope="row"><code>{html.escape(arg)}</code></th><td{cell_class}><code>{html.escape(default)}</code></td><td>{md(explanation)}</td></tr>'
         body+='</tbody></table>'
     body += f'<h2 id="value">{ui["returns"]}</h2>'+md(extra['value'][lang])
     body += f'<h2 id="details">{ui["details"]}</h2>'+md(extra['details'][lang])
@@ -481,7 +502,7 @@ def build(out):
         category_contents = ''
         for group in ARTICLE_GROUPS:
             category_contents += '- [' + group['title'][lang] + '](#guide-' + group['id'] + ')\n'
-            category_contents += ''.join('    - [' + ARTICLES_BY_SLUG[slug]['title'][lang] + '](#basic-' + slug + ')\n' for slug in group['articles'])
+            category_contents += ''.join('    - [' + ARTICLES_BY_SLUG[slug]['title'][lang] + '](articles/' + slug + '.html)\n' for slug in group['articles'])
         home = home.replace('<!-- ARTICLE_CONTENTS -->', category_contents)
         home_body = md(home).replace('<!-- ARTICLE_GUIDE -->', article_sections(lang, home=True))
         render_page(out,'index.html',lang,'ALSCL',home_body,'website/content/'+lang+'/index.md','home')

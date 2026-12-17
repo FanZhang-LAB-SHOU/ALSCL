@@ -76,7 +76,7 @@ chapters=[
 ('12-Case-Studies','年度与季度时间步 · Annual and quarterly time steps',no_title(read('CASE_STUDIES.md'))),
 ('13-Colors-and-Export','配色与导出 · Colors and export',no_title(read('PLOT_STYLE.md'))),
 ('14-Function-Reference','全部函数与参数 · Complete function reference',no_title(read('FUNCTION_REFERENCE.md'))),
-('15-Reproducibility','复现结果与排除故障 · Reproduce results and fix problems',no_title(read('ADVANCED_WORKFLOWS.md'))),
+('15-Reproducibility','复现、故障排查与文献来源 · Reproducibility, troubleshooting and sources',no_title(read('ADVANCED_WORKFLOWS.md'))),
 ('16-Assessment-Workflows','评估工作流 · Assessment workflows',no_title(read('ASSESSMENT_WORKFLOWS.md'))),
 ('17-Model-Validation','模型模拟与预测验证 · Model simulation and prediction checks',no_title(read('MODEL_VALIDATION.md'))),
 ('18-Worked-Cases','应用案例 · Worked cases',no_title(read('CASES.md')))]
@@ -143,8 +143,9 @@ This manual groups model principles, data, fitting, diagnostics, plotting, simul
 | 第一次使用 / First run | [安装 / Install]({base}/wiki/01-Start) → [内置拟合 / First fit]({base}/wiki/04-Built-in-YTF) → [诊断 / Diagnostics]({base}/wiki/07-Diagnostics) |
 | 拟合自己的数据 / Your own data | [准备数据 / Prepare data]({base}/wiki/03-Data-and-Excel) → [参数与 map / Parameters and maps]({base}/wiki/06-Fitting) → [诊断 / Diagnostics]({base}/wiki/07-Diagnostics) |
 | 整理和评估拟合结果 / Work with fitted results | [结果、敏感性与情景 / Results, sensitivity and scenarios]({base}/wiki/16-Assessment-Workflows) |
-| 模拟或检验未来预测 / Simulation or prediction checks | [模型验证完整案例 / Model-validation case]({base}/wiki/17-Model-Validation) |
+| 模拟或检验留出期预测 / Simulation or prediction checks | [模型验证完整案例 / Model-validation case]({base}/wiki/17-Model-Validation) |
 | 选择图形与导出 / Plot and export | [种群图 / Population plots]({base}/wiki/08-Population-Plots) → [配色和导出 / Style and export]({base}/wiki/13-Colors-and-Export) |
+| 查找文献与数据 / Trace a source | [方法与数据来源 / Methods and data sources]({base}/wiki/15-Reproducibility#sources) |
 
 这些是按任务选择的入口，不必按章节编号从头读起。需要逐项查参数时使用第 14 章；想用单一语言连续阅读时，访问 [English website](https://fanzhang-lab-shou.github.io/ALSCL/) 或 [简体中文网站](https://fanzhang-lab-shou.github.io/ALSCL/zh/)。
 
@@ -182,7 +183,12 @@ Cite the model paper and the package. `citation("ALSCL")` prints both references
 write_output(out/'Home.md',home.replace('\n\n','\n\n'+generated('scripts/build_wiki.py')+'\n\n',1))
 write_output(out/'_Sidebar.md','**ALSCL · 使用手册 / Manual**\n\n'+f'[首页与目录 · Home]({base}/wiki)\n\n'+'\n'.join(f'- [{i+1:02d} {title}]({base}/wiki/{slug})' for i,(slug,title,_) in enumerate(chapters))+f'\n\n[代码与数据 · Code and data]({base}/tree/main)\n')
 write_output(out/'_Footer.md',f'[目录 · Contents]({base}/wiki) · [代码 · Code]({base}/tree/main) · [问题反馈 · Issues]({base}/issues)\n\nALSCL {version} · 简体中文 / English · [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673)\n')
-book=[home.split('## 目录 · Contents')[0].replace('\n\n','\n\n'+generated('the sources named at the top of each docs/wiki chapter')+'\n\n',1), '## 全书目录 · Book contents','']
+# Keep links to the manual inside the combined book.
+book_home=home.split('## 目录 · Contents')[0]
+for i,(slug,_,_) in enumerate(chapters,1):
+ book_home=book_home.replace(f'{base}/wiki/{slug}#sources', '#sources')
+ book_home=book_home.replace(f'{base}/wiki/{slug})', f'#chapter-{i:02d})')
+book=[book_home.replace('\n\n','\n\n'+generated('the sources named at the top of each docs/wiki chapter')+'\n\n',1), '## 全书目录 · Book contents','']
 book+= [f'- [{i+1:02d} {title}](#chapter-{i+1:02d})' for i,(_,title,_) in enumerate(chapters)]
 for i,(slug,title,body) in enumerate(chapters):
  if slug=='02-Theory':body=re.sub(r'(?m)^### 1[.]', '### 2.', body)

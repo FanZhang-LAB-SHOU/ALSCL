@@ -12,7 +12,7 @@
 [![Model paper](https://img.shields.io/badge/paper-Fish%20and%20Fisheries%202022-6f42c1.svg)](https://doi.org/10.1111/faf.12673)
 <!-- badges: end -->
 
-ALSCL is an R package for stock assessment from fishery-independent survey data at length. It fits two population models written in [TMB](https://github.com/kaskr/adcomp): the age-structured catch-at-length model **ACL** and the age- and length-structured statistical catch-at-length model **ALSCL** of [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673). Neither model needs age data, so both suit stocks whose ages are unavailable or unreliable, such as Antarctic krill.
+ALSCL is an R package for stock assessment from fishery-independent survey data at length. It fits two population models written in [TMB](https://github.com/kaskr/adcomp): the age-structured catch-at-length model **ACL** and the age- and length-structured statistical catch-at-length model **ALSCL** of [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673). Both models can fit length observations without individual ages. If you use age data to set biological inputs, record which values you fixed or used as starting values.
 
 **Package version 2.5.4** · [What changed](NEWS.md) · [Website](https://fanzhang-lab-shou.github.io/ALSCL/) · [Wiki](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [Function reference](docs/FUNCTION_REFERENCE.md) · [Plot gallery](docs/PLOT_GALLERY.md)
 
@@ -156,7 +156,7 @@ Zhang, F. and Cadigan, N. G. (2022). An age- and length-structured statistical c
 
 Lin, H., Zhang, F. and Dong, S. (2026). *ALSCL: Age- and Length-Structured Statistical Catch-at-Length Models*. R package version 2.5.4. [https://github.com/FanZhang-LAB-SHOU/ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL)
 
-Application to Antarctic krill, which examines how length-dependent growth and mortality within cohorts affect the assessment results:
+Dong et al. (2025) estimated total mortality (Z) for Antarctic krill, assuming negligible fishing mortality. In this package you supply natural mortality (M) and the model estimates fishing mortality (F). The two analyses therefore estimate different quantities. [Methods and data sources](docs/ADVANCED_WORKFLOWS.md#sources).
 
 Dong, S., Zhang, F. and Zhu, G. (2025). Length-dependent growth and mortality within each cohort cannot be ignored in stock assessment: a case study of Antarctic krill *Euphausia superba*. *Marine Ecology Progress Series*, 769, 1-22. [doi:10.3354/meps14923](https://doi.org/10.3354/meps14923)
 

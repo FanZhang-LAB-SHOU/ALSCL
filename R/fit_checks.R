@@ -27,8 +27,8 @@
   # Coefficients of variation of length at age (cv_len) and of the growth
   # increment (cv_grow).
   growth_cv = 0.3,
-  # Example range of the coefficient of variation of length at age in the
-  # Stock Synthesis manual; quoted in the note on cv_len.
+  # Example control-file bounds on length-at-age CV in Stock Synthesis
+  # 3.30.26, section 8.5.10. These do not determine the check above.
   growth_cv_reference = c(0.10, 0.25))
 
 .acl_check_number <- function(x) .acl_sentence_number(x, 3L)
@@ -231,12 +231,14 @@
   for (nm in names(cv_text)) {
     if (!estimated(nm) || exp(par[[nm]]) <= th$growth_cv) next
     add("growth_cv", nm, exp(par[[nm]]), th$growth_cv, sprintf(paste0(
-      "%s is estimated at %s (%s), above %s. %s Compare the fitted length at age with age data, or fix %s ",
-      "with map at a value from age data."),
+      "%s is estimated at %s (%s), above %s. This threshold flags the estimate for review. %s ",
+      "Fix %s with map only if independent information supports the value."),
       cv_text[[nm]], number(exp(par[[nm]])), nm, number(th$growth_cv),
-      if (nm == "log_cv_len") sprintf("The example range in the Stock Synthesis manual is %s to %s.",
+      if (nm == "log_cv_len") sprintf(paste0(
+        "Compare the fitted spread of length at age with age readings. The bounds %s and %s in ",
+        "the Stock Synthesis 3.30.26 manual (section 8.5.10) are settings in an example control file."),
         format(th$growth_cv_reference[1L], nsmall = 2), format(th$growth_cv_reference[2L], nsmall = 2)) else
-        "No published range is known for this parameter.", nm))
+        "Check variation in growth increments against available growth data.", nm))
   }
 
   M <- .acl_fit_M(fit)

@@ -12,7 +12,7 @@
 [![Model paper](https://img.shields.io/badge/paper-Fish%20and%20Fisheries%202022-6f42c1.svg)](https://doi.org/10.1111/faf.12673)
 <!-- badges: end -->
 
-ALSCL 是一个 R 软件包，利用渔业独立调查的体长数据做资源评估。它拟合两个用 [TMB](https://github.com/kaskr/adcomp) 编写的种群模型：年龄结构 catch-at-length 模型 **ACL**，以及 [Zhang 和 Cadigan (2022)](https://doi.org/10.1111/faf.12673) 提出的年龄与体长联合结构统计 catch-at-length 模型 **ALSCL**。两个模型都不需要年龄数据，适合没有年龄数据或年龄鉴定不可靠的种群，例如南极磷虾。
+ALSCL 是一个 R 软件包，利用渔业独立调查的体长数据做资源评估。它拟合两个用 [TMB](https://github.com/kaskr/adcomp) 编写的种群模型：年龄结构 catch-at-length 模型 **ACL**，以及 [Zhang 和 Cadigan (2022)](https://doi.org/10.1111/faf.12673) 提出的年龄与体长联合结构统计 catch-at-length 模型 **ALSCL**。两个模型都可以在没有个体年龄记录的情况下拟合体长数据。如果用年龄资料设定生物学参数，请记录哪些值固定、哪些值用作初值。
 
 **软件包版本 2.5.4** · [更新记录](NEWS.md) · [中文网站](https://fanzhang-lab-shou.github.io/ALSCL/zh/) · [Wiki](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [函数参考](docs/FUNCTION_REFERENCE.md) · [图谱](docs/PLOT_GALLERY.md)
 
@@ -156,7 +156,7 @@ Zhang, F. and Cadigan, N. G. (2022). An age- and length-structured statistical c
 
 Lin, H., Zhang, F. and Dong, S. (2026). *ALSCL: Age- and Length-Structured Statistical Catch-at-Length Models*. R package version 2.5.4. [https://github.com/FanZhang-LAB-SHOU/ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL)
 
-南极磷虾应用，考察同一世代内随体长变化的生长和死亡率如何影响评估结果：
+Dong 等（2025）假设南极磷虾的捕捞死亡率可以忽略，估计的是总死亡率（Z）。本包由用户给定自然死亡率（M），由模型估计捕捞死亡率（F）。解读结果时要区分这两个估计量。 [方法与数据来源](docs/ADVANCED_WORKFLOWS.md#sources)。
 
 Dong, S., Zhang, F. and Zhu, G. (2025). Length-dependent growth and mortality within each cohort cannot be ignored in stock assessment: a case study of Antarctic krill *Euphausia superba*. *Marine Ecology Progress Series*, 769, 1-22. [doi:10.3354/meps14923](https://doi.org/10.3354/meps14923)
 

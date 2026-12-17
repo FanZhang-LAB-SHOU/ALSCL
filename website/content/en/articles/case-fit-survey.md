@@ -1,6 +1,10 @@
 # How do I fit my own survey data?
 
-On this page you go from three survey tables in CSV or Excel files to two fitted models, ACL and ALSCL, with their numerical checks, plots and saved results. The page follows the script [fit_own_data_example.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/fit_own_data_example.R), which runs the whole sequence on the bundled teaching data; you then replace its values with yours. You need ALSCL 2.5.0 or later installed ([Install ALSCL](getting-started.html)), your tables laid out as in [Prepare your survey data](data-preparation.html), and the biological values of your stock (`rec.age`, `nage`, `M`, `sel_L50`, `sel_L95`, `growth_step`, `len_mid`, `len_border`), which [step 4 of that page](data-preparation.html#bundle) explains one by one.
+Fit ACL and ALSCL to the same survey, check the estimates and save the results. You need [ALSCL 2.5.0 or later](getting-started.html).
+
+**Try it with the example files.** Start at [step 3](#run) from the repository root. The [complete script](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/fit_own_data_example.R) uses simulated data. No folder called `my_data` is needed for that example.
+
+**Use your own files.** Replace `my_data` below with the folder containing your [three survey tables](data-preparation.html). For an Excel workbook, replace the CSV call with `read_survey_excel("my_survey.xlsx")` and use your own path. Check the [biological inputs and length bins](data-preparation.html#bundle) before fitting. The numbers below describe the teaching example.
 
 <h2 id="bundle">1. Prepare and check the input bundle</h2>
 
@@ -13,6 +17,7 @@ x <- prepare_alscl_data(tables, fit_args = list(
 check <- check_alscl_data(x, "acl")
 check$valid
 check$summary
+check_alscl_data(x, "alscl")$valid
 ```
 
 Both models read the input bundle `x`, which holds the survey index table `data.CatL`, the weight table `data.wgt` and the maturity table `data.mat`, with the length bins as rows and the time steps as columns, plus the settings in `x$fit_args` that describe your stock and survey. `read_survey_csv()` reads the three files from one folder and `read_survey_excel()` the three sheets of one workbook; [Prepare your survey data](data-preparation.html) explains the layout, the time grid and the treatment of blanks and zeros. The settings are inputs that the models use as given; supply each one for your stock and record its source. The numbers in the code are those of the teaching data.
@@ -166,13 +171,24 @@ writeLines(capture.output(sessionInfo()), file.path(output_dir, "sessionInfo.txt
 # b <- run_alscl(x)
 ```
 
-While the script runs, `check$summary` is printed for both models; with the teaching data it shows 23 length bins, 20 time steps, 460 positive observations, no zeros or blanks, and 10 (ACL) or 13 (ALSCL) free scalar parameters. `diagnose_model()` then prints the numerical checks of each fit, which step 5 explains. In the recorded run ([own-data-example-checks.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/own-data-example-checks.csv)) both fits ended with convergence code 0, a positive definite Hessian, no parameter on a bound and maximum gradients of 3.3 × 10⁻⁹ (ACL) and 2.3 × 10⁻⁹ (ALSCL). The script saved these two figures:
+**What the input check prints.** Both models use 23 length bins and 20 time steps, with 460 positive observations and no zeros or missing values. The teaching setup estimates 10 scalar parameters in ACL and 13 in ALSCL.
+
+**What the fit diagnostics show.** In the [recorded run](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/own-data-example-checks.csv), both models returned code 0. Both Hessians were positive definite and no parameter reached a bound. The maximum absolute gradients were 3.3 × 10⁻⁹ (ACL) and 2.3 × 10⁻⁹ (ALSCL).
+
+```r
+a$diagnostics$high_correlations
+b$diagnostics$high_correlations
+```
+
+**Why the correlation matters.** Both fits give a correlation of about −0.994 between the estimates of `log_vbk` and `log_Linf`. A larger growth coefficient can offset a smaller asymptotic length, so the survey may give limited information about each parameter separately. Compare predicted lengths at age with available age readings and repeat the fit from several starting values before reporting results.
 
 ![ALSCL residuals by year from the complete example](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/own-data-example/residuals.png?raw=true)
 
 ![ALSCL spawning stock biomass from the complete example](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/own-data-example/SSB.png?raw=true)
 
-Inspect residual patterns together with the numerical checks, and interpret interval widths as conditional precision under the stated assumptions. A narrow SSB interval alone does not establish model adequacy; fixed inputs do not contribute uncertainty to it. If the script reports "This example requires ALSCL >= 2.5.0", install the current version ([Install ALSCL](getting-started.html)); if it fails to find `scripts/plot_helpers.R` or `docs/data`, R is running outside the repository root; if `check_alscl_data()` reports an error, step 1 explains the messages; if a fit ends with the warning "Review fit diagnostics", step 5 says what to change.
+Check the residuals even if the numerical checks pass. The SSB interval treats the fixed inputs as known. Its width alone cannot tell you whether the model fits the data well.
+
+**If the script stops**, check the [package version](getting-started.html) and run it from the repository root so that R can find `scripts/plot_helpers.R` and `docs/data`. For an input error, return to [step 1](#bundle). For a fit warning, use [step 5](#fit).
 
 <h2 id="replace">4. Replace the demonstration with your observations</h2>
 

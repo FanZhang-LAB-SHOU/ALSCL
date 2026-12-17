@@ -12,17 +12,18 @@
 
 This manual groups model principles, data, fitting, diagnostics, plotting, simulation and prediction checks by task. Follow a reading path below, then consult the technical sections you need. The manual describes ALSCL 2.5.4.
 
-[开始使用 · Getting started](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/01-Start) · [仓库主页 · Repository](https://github.com/FanZhang-LAB-SHOU/ALSCL/tree/main) · [单页书稿 · Single-page book](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/BOOK.md) · [Excel 示例 · Workbook](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/data/ALSCL_Data_Entry_Example.xlsx)
+[开始使用 · Getting started](#chapter-01) · [仓库主页 · Repository](https://github.com/FanZhang-LAB-SHOU/ALSCL/tree/main) · [单页书稿 · Single-page book](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/BOOK.md) · [Excel 示例 · Workbook](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/data/ALSCL_Data_Entry_Example.xlsx)
 
 ## 选择阅读路线 · Choose a reading path
 
 | 你的任务 / Your task | 建议顺序 / Suggested order |
 |---|---|
-| 第一次使用 / First run | [安装 / Install](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/01-Start) → [内置拟合 / First fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/04-Built-in-YTF) → [诊断 / Diagnostics](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/07-Diagnostics) |
-| 拟合自己的数据 / Your own data | [准备数据 / Prepare data](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/03-Data-and-Excel) → [参数与 map / Parameters and maps](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/06-Fitting) → [诊断 / Diagnostics](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/07-Diagnostics) |
-| 整理和评估拟合结果 / Work with fitted results | [结果、敏感性与情景 / Results, sensitivity and scenarios](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/16-Assessment-Workflows) |
-| 模拟或检验未来预测 / Simulation or prediction checks | [模型验证完整案例 / Model-validation case](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/17-Model-Validation) |
-| 选择图形与导出 / Plot and export | [种群图 / Population plots](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/08-Population-Plots) → [配色和导出 / Style and export](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/13-Colors-and-Export) |
+| 第一次使用 / First run | [安装 / Install](#chapter-01) → [内置拟合 / First fit](#chapter-04) → [诊断 / Diagnostics](#chapter-07) |
+| 拟合自己的数据 / Your own data | [准备数据 / Prepare data](#chapter-03) → [参数与 map / Parameters and maps](#chapter-06) → [诊断 / Diagnostics](#chapter-07) |
+| 整理和评估拟合结果 / Work with fitted results | [结果、敏感性与情景 / Results, sensitivity and scenarios](#chapter-16) |
+| 模拟或检验留出期预测 / Simulation or prediction checks | [模型验证完整案例 / Model-validation case](#chapter-17) |
+| 选择图形与导出 / Plot and export | [种群图 / Population plots](#chapter-08) → [配色和导出 / Style and export](#chapter-13) |
+| 查找文献与数据 / Trace a source | [方法与数据来源 / Methods and data sources](#sources) |
 
 这些是按任务选择的入口，不必按章节编号从头读起。需要逐项查参数时使用第 14 章；想用单一语言连续阅读时，访问 [English website](https://fanzhang-lab-shou.github.io/ALSCL/) 或 [简体中文网站](https://fanzhang-lab-shou.github.io/ALSCL/zh/)。
 
@@ -45,7 +46,7 @@ Use these task-based entry points without reading every chapter in numerical ord
 - [12 年度与季度时间步 · Annual and quarterly time steps](#chapter-12)
 - [13 配色与导出 · Colors and export](#chapter-13)
 - [14 全部函数与参数 · Complete function reference](#chapter-14)
-- [15 复现结果与排除故障 · Reproduce results and fix problems](#chapter-15)
+- [15 复现、故障排查与文献来源 · Reproducibility, troubleshooting and sources](#chapter-15)
 - [16 评估工作流 · Assessment workflows](#chapter-16)
 - [17 模型模拟与预测验证 · Model simulation and prediction checks](#chapter-17)
 - [18 应用案例 · Worked cases](#chapter-18)
@@ -198,9 +199,9 @@ plot_SSB(a, se = TRUE)
 <a id="chapter-02"></a>
 ## 02 模型原理 · Model principles
 
-本页带你阅读 ACL 和 ALSCL 背后的方程（采用本软件包的时间单位和随机效应参数化）、检查一次拟合中的两种概率矩阵，并把年率换算到模型时间步。第 1 步需要[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)中的 ALSCL 拟合 `b`；方程采用 [Zhang 和 Cadigan (2022)](https://doi.org/10.1111/faf.12673) 的模型框架。
+[Zhang 和 Cadigan (2022)](https://doi.org/10.1111/faf.12673) 在正文介绍 ALSCL，在附录 S1B 介绍用于比较的年龄结构模型 ACL。下列方程采用软件包的时间单位和参数化方式。第 1 步用[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)中的 ALSCL 拟合对象 `b` 检查概率矩阵。第 2 步将年死亡率换算为模型每个时间步的死亡率。
 
-On this page you read the equations behind ACL and ALSCL in the package's time units and parameterization, check the two probability matrices of a fit, and convert annual rates to the model time step. Step 1 needs the ALSCL fit `b` from [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin); the equations follow [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673).
+[Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673) describe ALSCL in the main text and the age-structured comparison model, ACL, in Appendix S1B. The equations below use the package's time units and parameterization. To check the probability matrices in step 1, use the ALSCL fit `b` from [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin). Step 2 shows how to convert annual mortality rates to the model time step.
 
 <a id="model-theory-equations"></a>
 
@@ -315,9 +316,9 @@ p_{l|i}=\Phi\!\left(\frac{UB_l-\mu_i}{\sigma_i}\right)
 N_{l,t}=\sum_i p_{l|i}N_{i,t}.
 ```
 
-`pla` 表示这个年龄-体长概率矩阵，`plot_pla()` 用热图展示。实现使用支持自动微分的正态 CDF 差，并通过右尾对称计算和归一化处理数值稳定性，以此代替论文附录 S1 的固定阶 Taylor 近似；体长组边界必须与调查的体长组一致。
+`pla` 保存给定年龄时个体落在各体长组的概率，可用 `plot_pla()` 查看。体长组边界必须与调查一致。附录 S1A 的式 A2 在组中点附近用四阶泰勒展开近似计算积分。软件包用正态分布的累积概率之差计算组内概率，在右尾改用上尾概率之差，再将每一列归一化。
 
-`pla` is the age-length probability matrix, shown as a heat map by `plot_pla()`. The implementation uses differentiable normal CDF differences, with symmetric right-tail calculations and normalization for numerical stability, in place of the fixed-order Taylor approximation of Appendix S1 of the paper; boundaries must match the survey bins.
+`pla` stores the probabilities of each length bin at a given age. Use `plot_pla()` to display them. The bin boundaries must match the survey. Appendix S1A, Equation A2, approximates the integral using a fourth-order Taylor expansion about the bin midpoint. The package takes differences of normal cumulative probabilities, uses upper-tail probabilities for bins in the right tail and normalizes each column.
 
 <a id="model-theory-growth"></a>
 
@@ -356,9 +357,17 @@ Growth increments use the following smooth decreasing mean, with SD $`CV_G\mu_{\
 {1+\exp\!\left(-\log(19)\frac{L-0.5L_\infty}{0.05L_\infty-0.5L_\infty}\right)}.
 ```
 
-Zhang 和 Cadigan (2022) 定义了这个 logistic 函数；体长 $`0.5L_\infty`$ 和 $`0.05L_\infty`$ 以及因子 $`\Delta t`$ 是代码中的取法，论文没有给出。此函数与精确的任意时间步 von Bertalanffy 增量 $`(L_\infty-L)(1-e^{-k\Delta t})`$ 不同，并且体长组内所有个体都从组中点开始生长。使用 `structure = "von_bertalanffy"` 时，ALSCL 采用 von Bertalanffy 增量，起始体长在组内均匀分布，第一个时间步的两项设置也随之配套（[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)）。`pla` 是给定年龄的体长分布，G 是给定源体长组的一步转移概率，各模型使用各自的矩阵。`FL` 是体长别 F，`FA` 则由同一世代在相应时间步的存活比例推导。报告中的 `FA` 和对应的年龄别总死亡率 `ZA` 只覆盖末组之前的年龄和最后一个时间步之前的时间步。`extract_estimates(fit, "FA")` 返回每个年龄（包括末组）和每个时间步的年龄别 F；其余单元格按同一公式由报告的体长和年龄别尾数（`NLA`）和体长别总死亡率（`ZL`）算出。这些单元格在拟合之后计算，因为在模型模板内计算会使拟合值在舍入水平上改变。
+默认设置采用 Zhang 和 Cadigan (2022) 式 6 的 logistic 曲线。软件包设定[两个特征体长](#model-theory-difference-increment)，[按时间步长换算增量](#model-theory-difference-step)，并以组中点为起始体长。使用 `structure = "von_bertalanffy"` 时，若起始体长低于 $`L_\infty`$，ALSCL 采用增量 $`(L_\infty-L)(1-e^{-k\Delta t})`$，假定起始体长在组内均匀分布，同时调整两项初始条件（[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)）。
 
-Zhang and Cadigan (2022) define this logistic function; the lengths $`0.5L_\infty`$ and $`0.05L_\infty`$ and the factor $`\Delta t`$ are those of the code and are not given in the paper. This curve differs from the exact von Bertalanffy increment $`(L_\infty-L)(1-e^{-k\Delta t})`$, and every fish in a length bin grows from the bin midpoint. With `structure = "von_bertalanffy"`, ALSCL uses the von Bertalanffy increment and starting lengths that are uniform within the bin, together with the two matching settings of the first time step ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)). `pla` describes length given age, while G describes a one-step transition given source length; each model uses its own. `FL` is length-specific F; `FA` is derived from the survival proportion of the same cohort over the model time step. The report holds `FA` and the matching total mortality at age `ZA` for the ages before the plus group and the time steps before the last. `extract_estimates(fit, "FA")` returns F at age for every age, including the plus group, and every time step; it computes the other cells from the reported numbers at length and age (`NLA`) and total mortality at length (`ZL`) with the same formula. These cells are computed after fitting, because computing them in the model template changed fitted values at rounding level.
+The default uses the logistic curve in Equation 6 of Zhang and Cadigan (2022). The package sets the [two characteristic lengths](#model-theory-difference-increment), [scales the increment by the time step](#model-theory-difference-step) and starts fish at the bin midpoint. With `structure = "von_bertalanffy"`, ALSCL uses the increment $`(L_\infty-L)(1-e^{-k\Delta t})`$ for lengths below $`L_\infty`$ and assumes starting lengths are uniform within the bin. This option also changes two initial conditions ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)).
+
+`pla` 给出特定年龄的体长分布。`G` 给出从某个体长组出发，一个时间步后的体长分布。ALSCL 报告体长别捕捞死亡率（`FL`），并根据同一世代的存活比例推算年龄别捕捞死亡率（`FA`）。
+
+`pla` gives the length distribution at a given age. `G` gives the distribution one step later for a given starting length bin. ALSCL reports fishing mortality by length (`FL`) and derives fishing mortality by age (`FA`) from cohort survival.
+
+报告中的 `FA` 和年龄别总死亡率（`ZA`）不含末组和最后一个时间步。用 `extract_estimates(fit, "FA")` 可取得完整序列。M 为常数时，该函数用体长和年龄别尾数（`NLA`）及体长别总死亡率（`ZL`）补算其余数值。拟合报告中有 `M_LAY` 时，则用 `NLA`、`FL` 和 `M_LAY` 计算。
+
+The reported `FA` and total mortality at age (`ZA`) exclude the plus group and the final time step. Use `extract_estimates(fit, "FA")` for the full series. It fills the remaining cells using numbers at length and age (`NLA`) and mortality at length (`ZL`) when M is constant. When the fit reports `M_LAY`, the calculation uses `NLA`, `FL` and `M_LAY`.
 
 M 随年龄或体长变化时，年龄别 F 和体长别总死亡率需要另行定义，因为同一年龄的个体体长不同，同一体长的个体年龄也不同。年龄别总死亡率（`ZA`）是该年龄组的尾数在一个时间步内的下降率，年龄别 F（`FA`）等于它减去 M 在各体长上的平均值，以该年龄组的体长别尾数为权重：
 
@@ -377,9 +386,9 @@ Total mortality at length (`ZL`) is F at length plus the mean of M over age clas
 Z^{L}_{l,t}=F_{l,t}+\frac{\sum_i N_{l,i,t}M_{l,i,t}}{\sum_i N_{l,i,t}}.
 ```
 
-这时 `ZL` 是一个汇总量，没有哪个年龄组恰好按这个死亡率死亡。M 为单一数值时，两个定义就是 `FA = ZA - M` 和 `ZL = FL + M`。报告中的 `M_LAY` 保存实际使用的死亡率，是按体长组、年龄组和时间步排列的数组。
+`ZL` 汇总各年龄组的死亡率。M 随年龄变化时，各年龄组的实际死亡率可能与这个平均值不同。M 为单一数值时，两个定义简化为 `FA = ZA - M` 和 `ZL = FL + M`。按年龄和时间步或按体长给出 M 时，`M_LAY` 按体长组、年龄组和时间步保存所用的 M。
 
-`ZL` is then a summary, and no single age class dies at this rate. With a single M the two definitions are `FA = ZA - M` and `ZL = FL + M`. The report holds the rates used as `M_LAY`, an array by length bin, age class and time step.
+`ZL` summarizes rates over ages. When M varies by age, individual age classes can have different rates from this average. With a single M the definitions reduce to `FA = ZA - M` and `ZL = FL + M`. When supplied by age and time step or by length, M is recorded in `M_LAY` by length bin, age class and time step.
 
 <a id="model-theory-derived"></a>
 
@@ -432,25 +441,41 @@ q_l=\left[1+\exp\!\left(-\log(19)\frac{L_l-L_{50}}{L_{95}-L_{50}}\right)\right]^
 
 `sel_L50` and `sel_L95` fix survey catchability at 0.5 and 0.95 at the specified lengths, and catchability approaches 1 for large fish; they describe the survey, and fishery selectivity is a separate quantity. No catchability scale is estimated; multiplying the index by a constant multiplies the abundance, biomass, recruitment and catch estimates by the same constant and leaves fishing mortality unchanged. `exp(report$Elog_index)` is the original-scale median; the arithmetic mean also includes $`\exp(\sigma_I^2/2)`$.
 
-调查可捕性也可以直接给出。`survey_q` 以向量给出体长别可捕性，或以按体长组和时间步的矩阵给出，例如用于调查网具更换之后。`survey_q_age` 给出按年龄组的乘数。以 $`N_{l,i,t}`$ 表示各时间步的体长和年龄别尾数（在 ACL 中为 $`p_{l|i}N_{i,t}`$），指数期望值的一般形式为：
+也可以用 `survey_q` 直接给出体长别调查可捕性。可捕性不随时间变化时用向量，调查网具更换等导致可捕性改变时用按体长组和时间步排列的矩阵。`survey_q_age` 给出年龄别乘数。以 $`N_{l,i,t}`$ 表示各时间步的体长和年龄别尾数（在 ACL 中为 $`p_{l\mid i}N_{i,t}`$），观测模型可写为
 
-Survey catchability can also be supplied directly. `survey_q` gives catchability at length as a vector, or by length bin and time step as a matrix, for example after a change of survey gear. `survey_q_age` gives a multiplier by age class. With $`N_{l,i,t}`$ the numbers at length and age in each time step ($`p_{l|i}N_{i,t}`$ in ACL), the expected index has the general form:
+To supply survey catchability directly, set `survey_q` to a vector by length or a matrix by length and time step, for example after a change of survey gear. `survey_q_age` gives a multiplier by age class. Let $`N_{l,i,t}`$ denote numbers at length and age in each time step ($`p_{l\mid i}N_{i,t}`$ in ACL). The observation model then becomes
 
 ```math
 \log I_{l,t}=\log q_{l,t}+\log\sum_i q^{A}_i N_{l,i,t}+\epsilon_{l,t}.
 ```
 
-默认情况下 $`q_{l,t}=q_l`$（logistic 曲线），$`q^{A}_i=1`$。这些值都是固定输入。Zhang 和 Cadigan (2022) 指出，只用调查数据时，体长别可捕性和种群数量的尺度都估计不出来，所以他们把可捕性的最大值固定为 1，形状用 logistic 函数或专家知识给定。本软件包按原样使用给定的值，不重新缩放；要沿用这一约定，请给出最大值为 1 的曲线，`survey_catchability()` 返回的就是这样的曲线。
+默认的 $`q_{l,t}=q_l`$ 采用 logistic 曲线，$`q^A_i=1`$。只用调查数据难以同时确定调查可捕性和种群数量的尺度，因此 Zhang 和 Cadigan (2022，第 2.2 节) 固定调查可捕性曲线来确定丰度尺度。软件包按原值使用输入的可捕性。`survey_catchability()` 的 logistic 曲线趋近于 1，穹顶形曲线的峰值为 1。两条曲线在调查体长组中点上的最大值都可能小于 1。
 
-The defaults are $`q_{l,t}=q_l`$ from the logistic curve and $`q^{A}_i=1`$. All of these values are fixed inputs. Zhang and Cadigan (2022) explain that with survey data alone, catchability at length and the scale of stock numbers cannot be estimated, so they fix the maximum of catchability at 1 and set its shape from the logistic function or from expert knowledge. Supplied values are used as given and are not rescaled, so supply a curve with a maximum of 1 to keep that convention; `survey_catchability()` returns such curves.
+By default $`q_{l,t}=q_l`$ follows the logistic curve and $`q^A_i=1`$. Zhang and Cadigan (2022, Section 2.2) fixed the survey catchability curve to set the abundance scale because the survey alone could not determine both. The package uses supplied values without rescaling. In `survey_catchability()` the logistic curve approaches 1 and the dome-shaped curve has a peak of 1. The largest value at the sampled bin midpoints can be below 1 in either case.
 
-调查指数提供的是总死亡率的信息，不能区分它的组成部分。对按年龄组的乘数，由上式可知，同一世代的对数指数在相邻两个年龄之间的下降量，等于总死亡率减去这两个年龄可捕性之比的对数。因此，可捕性随年龄或体长下降而输入中没有给出时，拟合会把它当作更高的总死亡率，而 F 等于总死亡率减去给定的 M。在只拟合调查数据的模型中，渔业选择性、M 和调查可捕性可能相互混淆，要得到唯一解，必须对其中一项或几项作出假定（[Cook 2013](https://doi.org/10.1016/j.fishres.2013.01.003)）。
+设想只跟踪一个尚未进入末组的世代，忽略观测误差，用 $`I_{i,t}=q_iN_{i,t}`$ 表示其年龄别指数。经过一个时间步，对数指数的下降量为
 
-The index informs the total mortality rate and not its parts. For a multiplier by age, the equation above gives a decline of the log index of a cohort between two successive ages equal to the total mortality rate minus the log ratio of the catchabilities at the two ages. A catchability that declines with age or length and is not supplied is therefore fitted as a higher total mortality rate, and F is the total mortality rate minus the supplied M. In a model fitted to survey data alone, fishery selectivity, M and survey catchability can be confounded, and a unique solution needs an assumption about one or more of them ([Cook 2013](https://doi.org/10.1016/j.fishres.2013.01.003)).
+Consider a single cohort before it enters the plus group. Ignore observation error and let its age-specific index be $`I_{i,t}=q_iN_{i,t}`$. The decline in its log index over one time step is
 
-Zhang 和 Cadigan (2022) 把 F 表述为捕捞死亡率绝对水平的估计，而种群数量和渔获量只估计趋势；论文的案例还把 F 的水平与该种群现行评估的结果作了比较。论文的讨论部分又指出，只用调查数据时能估计的只有总死亡率，F 和 M 要靠对 M 的假定才能分开。论文没有考察调查可捕性的形状设错时 F 怎样变化。本软件包对北海国际底拖网调查第一季度指数的拟合显示了这种依赖关系。对挪威长臂鳕，ALSCL 的 F 与国际海洋考察理事会（ICES）评估的 F 之间的秩相关系数，在 M 取常数时为 0.24，改用该评估按年龄和年份的 M 后为 0.64。因此本文档建议，与其他评估比较时，比较趋势（相对 SSB、补充量和渔获量）和总死亡率；报告 F 的水平时，同时说明所假定的 M 和调查可捕性，以及结果对它们的敏感性（[判断拟合是否可用](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics-sensitivity)）。
+```math
+\log(I_{i,t}/I_{i+1,t+1})=Z_{i,t}-\log(q_{i+1}/q_i).
+```
 
-Zhang and Cadigan (2022) present F as an estimate of the absolute fishing mortality rate, while stock size and catch are estimated as trends, and their case study compares the level of F with that of the current assessment of the stock. Their Discussion states that survey data alone allow only total mortality to be estimated and that F and M are separated by the assumed M. The paper does not examine how an error in the shape of survey catchability changes F. Fits of the package to the first-quarter index of the North Sea International Bottom Trawl Survey showed this dependence. For Norway pout, the rank correlation between F from ALSCL and F from the assessment of the International Council for the Exploration of the Sea (ICES) was 0.24 with a constant M and 0.64 with the M by age and year of that assessment. This documentation therefore recommends comparing trends (relative SSB, recruitment and catch) and the total mortality rate with other assessments, and reporting the level of F only together with the assumed M and survey catchability and the sensitivity to them ([Judge whether a fit can be used](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics-sensitivity)).
+在这个例子中，如果可捕性随年龄下降，误将其视为常数可能会高估死亡率。一个体长组往往包含多个世代。仅凭这个单一世代的关系，无法判断调查可捕性呈穹顶形时，按体长拟合的死亡率会向哪个方向偏移。
+
+If catchability falls with age, assuming it is constant can make mortality appear higher in this example. A length bin can contain several cohorts. The equation for a single cohort cannot predict the direction of bias from a dome-shaped catchability curve in a length-based survey.
+
+[Cook (2013)](https://doi.org/10.1016/j.fishres.2013.01.003) 讨论了仅用调查数据评估时，渔业选择性、自然死亡率与调查可捕性可能相互混淆的问题。在 [Thompson (1994)](https://doi.org/10.1139/f94-265) 研究的特定年龄结构模型中，指数–logistic 选择性曲线的形状参数和 M 无法分别确定。
+
+[Cook (2013)](https://doi.org/10.1016/j.fishres.2013.01.003) discusses how fishery selectivity, natural mortality and survey catchability can be confounded in survey-only assessments. In the specific age-based model of [Thompson (1994)](https://doi.org/10.1139/f94-265), the shape parameter of the exponential-logistic selectivity curve and M could not be determined separately.
+
+Zhang 和 Cadigan (2022，第 2.2 和 4.3 节) 估计种群数量和渔获量的变化趋势，并根据假定的 M 从总死亡率中分离出 F。报告 F 的水平时，需说明所用的 M 和调查可捕性，并检查结果对两者的敏感性（[判断拟合是否可用](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics-sensitivity)）。
+
+Zhang and Cadigan (2022, Sections 2.2 and 4.3) estimated trends in stock size and catch. They obtained the level of F by separating total mortality into F and an assumed M. Report F together with the assumed M and survey catchability, and test how sensitive the estimates are to both ([Judge whether a fit can be used](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics-sensitivity)).
+
+软件包另有一个案例说明 M 的影响。用北海国际底拖网调查第一季度指数拟合挪威长臂鳕时，ALSCL 与国际海洋考察理事会（ICES）评估所得 F 的秩相关系数，在 M 取常数时为 0.24，改用 ICES 评估中按年龄和年份变化的 M 后为 0.64。
+
+A separate package example illustrates the effect of M. For Norway pout in the first-quarter North Sea International Bottom Trawl Survey, the rank correlation between ALSCL and International Council for the Exploration of the Sea (ICES) estimates of F was 0.24 with constant M and 0.64 with age- and year-specific M from the ICES assessment.
 
 <a id="model-theory-estimation"></a>
 
@@ -464,26 +489,30 @@ TMB uses automatic differentiation and a Laplace approximation for the random ef
 
 ### 软件包与论文的差别 / Differences between the package and the paper
 
-本软件包实现的是 [Zhang 和 Cadigan (2022)](https://doi.org/10.1111/faf.12673) 的模型。本节说明软件包与论文文字不同、并且影响估计值解读的五处。这些差别是把论文正文与软件包的模型模板逐项对照得到的。论文的补充材料和作者的代码未能获得，所以作者的实现采用哪种形式并不清楚。论文没有给出规定的地方（例如参数的边界、零观测和负的生长增量），软件包的做法见本页其他各节。这五处都保留为软件包的默认做法，这样已有的拟合结果可以重现；最后一处另有论文的形式可选。下面各小节依次说明差别是什么、软件包为什么保留现有形式，以及使用时该怎么做。
+以下五项对照依据 [Zhang 和 Cadigan (2022)](https://doi.org/10.1111/faf.12673) 的正文、附录 S1 和软件包的 TMB 模板。其中有些方程采用不同的参数化方式，有些设置由软件包具体指定，例如生长增量曲线中的两个体长。这里比较的是已发表的模型说明，未核对论文作者当时使用的代码。
 
-The package implements the model of [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673). This section describes five points on which the package differs from the text of the paper and which change how estimates are read. They were found by comparing the main text of the paper with the model templates of the package. The supporting information of the paper and the code of its authors were not available, so the form used in the authors' implementation is not known. Where the paper gives no rule, for example for parameter bounds, zero observations and negative growth increments, the package follows the other sections of this page. All five points are kept as the defaults of the package, so that existing fits are reproduced; for the last one the form of the paper is available as an option. Each subsection states the difference, why the package form is kept and what to do about it.
+The five comparisons below use the main text and Appendix S1 of [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673) and the package's TMB templates. Some equations use different parameterizations. Other choices, such as the two lengths in the growth increment, are left open by the paper. The comparison concerns the published model description. The authors' original code was not checked.
 
 <a id="model-theory-difference-sd"></a>
 
 #### F 过程和补充量过程的标准差 / Standard deviations of the F and recruitment processes
 
-在软件包里，$`\sigma_F`$ 和 $`\sigma_R`$ 是边际标准差，即单个对数 F 偏差和单个对数补充量偏差的标准差（[捕捞死亡率](#model-theory-fishing)、[补充量](#model-theory-recruitment)）。论文的式 7 用两个 AR(1) 过程的新息方差写出对数 F 的协方差，式 8 之后的文字以同样的形式给出补充量偏差的平稳方差。以下标 p 表示论文的参数，两种形式的关系为：
+软件包中的 $`\sigma_F`$ 和 $`\sigma_R`$ 分别是[对数 F 偏差](#model-theory-fishing)和[对数补充量偏差](#model-theory-recruitment)的边际标准差。论文式 7 给出 ALSCL 中对数 F 在体长和时间上的协方差。附录 S1B 给出 ACL 中按年龄和时间计算的对应形式。式 8 后给出补充量偏差的平稳方差。以下用下标 p 表示论文中的新息尺度，两种尺度的换算关系为
 
-In the package, $`\sigma_F`$ and $`\sigma_R`$ are marginal standard deviations, that is, the standard deviation of one log F deviation and of one log recruitment deviation ([Fishing mortality](#model-theory-fishing), [Recruitment](#model-theory-recruitment)). Equation 7 of the paper writes the covariance of log F with the innovation variance of the two AR(1) processes, and the text after Equation 8 gives the stationary variance of the recruitment deviations in the same form. With a subscript p for the parameters of the paper, the two forms are related by:
+In the package, $`\sigma_F`$ and $`\sigma_R`$ are marginal standard deviations of the [log F deviations](#model-theory-fishing) and [log recruitment deviations](#model-theory-recruitment). Equation 7 of the paper gives the covariance of log F over length and time in ALSCL. Appendix S1B gives the corresponding form over age and time in ACL. The text after Equation 8 gives the stationary variance for recruitment. With subscript p denoting the paper's innovation scale, the conversion is
 
 ```math
 \sigma_F^2=\frac{\sigma_{F,p}^2}{(1-\phi_S^2)(1-\phi_T^2)},\qquad
 \sigma_R^2=\frac{\sigma_{R,p}^2}{1-\phi_R^2}.
 ```
 
-$`\phi_S`$ 是 F 在年龄组之间（ACL）或体长组之间（ALSCL）的相关系数，$`\phi_T`$ 是 F 在时间上的相关系数，$`\phi_R`$ 是补充量在时间上的相关系数。`F_structure = "year"` 时 F 过程只有时间一个维度，含 $`\phi_S`$ 的因子不出现。标准差和相关系数全部估计时，两种形式描述的是同一个模型，似然相同，种群估计也相同。软件包保留边际形式，是因为模板使用的 TMB 密度采用这一尺度，现有输入列表和已保存拟合中的初值、边界和固定值也都在这一尺度上。
+$`\phi_S`$ 表示相邻年龄组（ACL）或体长组（ALSCL）之间对数 F 偏差的相关系数。$`\phi_T`$ 和 $`\phi_R`$ 分别表示相邻时间步之间对数 F 偏差和对数补充量偏差的相关系数。设置 `F_structure = "year"` 时，省略含 $`\phi_S`$ 的因子。
 
-$`\phi_S`$ is the correlation of F across age classes (ACL) or length bins (ALSCL), $`\phi_T`$ the correlation of F over time and $`\phi_R`$ the correlation of recruitment over time. With `F_structure = "year"` the F process has the time dimension only, and the factor with $`\phi_S`$ is absent. When the standard deviation and the correlations are all estimated, the two forms describe the same model and give the same likelihood and the same population estimates. The package keeps the marginal form because it is the scale of the TMB density that the templates use, and the starting values, bounds and fixed values of existing bundles and saved fits are on this scale.
+$`\phi_S`$ is the lag-one correlation of log F deviations across ages (ACL) or lengths (ALSCL). $`\phi_T`$ and $`\phi_R`$ are the lag-one correlations over time of log F and log recruitment deviations. With `F_structure = "year"`, omit the factor containing $`\phi_S`$.
+
+按公式换算后，两种参数化给出的协方差相同。如果固定一个尺度上的标准差，同时改变相关系数，另一个尺度上的标准差就会改变。比较拟合时，除初值外还要核对参数边界和固定值。
+
+The parameterizations describe the same covariance when converted consistently. If a correlation changes while a standard deviation is fixed on one scale, its value on the other scale changes. Check bounds and fixed values as well as starting values when comparing fits.
 
 要把标准差与论文中的数值比较，把软件包的估计值乘以 $`\sqrt{(1-\phi_S^2)(1-\phi_T^2)}`$（F）或 $`\sqrt{1-\phi_R^2}`$（补充量）；论文中的数值要用作初值或固定值时，先除以同一因子。模拟器 `sim_data()` 的输入是新息标准差（`F_sd`、`std_logR`）。它的 F 过程只有时间维度，所以 `F_sd = 0.2`、`F_ar = 0.75` 对应的边际标准差是 0.2 / sqrt(1 - 0.75^2) = 0.302，也就是 `YTF_example` 中固定的值。
 
@@ -493,25 +522,41 @@ To compare a standard deviation with a value in the paper, multiply an estimate 
 
 #### F 过程的标准差默认固定 / The standard deviation of the F process is fixed by default
 
-论文把对数 F 的均值、F 过程的方差和两个相关系数都列为待估参数。软件包的默认 `map` 把 F 过程的标准差固定在初值上（ALSCL 中是 `log_sigma_log_F`，ACL 中是 `log_std_log_F`）。论文的 ACL 写在补充材料里，所以这项比较只针对 ALSCL。`create_parameters()` 设定的初值，不选物种预设时 ALSCL 为 1、ACL 为 0.8，`"flatfish"` 预设为 0.8，`"tuna"` 为 0.5，`"krill"` 为 1。它们都是边际标准差（见上一小节）。`YTF_example` 在自己的配置里存的是 0.302。
+论文第 2.1 节式 7 后将 ALSCL 对数 F 过程的方差列为待估参数。附录 S1B 描述了 ACL 的对应过程。其协方差公式使用下标 F，参数清单中的均值和方差则使用下标 Z。
 
-The paper lists the mean of log F, the variance of the F process and its two correlations as parameters to estimate. The default `map` of the package fixes the standard deviation of the F process at its starting value (`log_sigma_log_F` in ALSCL and `log_std_log_F` in ACL). The ACL of the paper is described in its supporting information, so this comparison applies to ALSCL. `create_parameters()` sets the starting values to 1 for ALSCL and 0.8 for ACL without a species preset, 0.8 with the `"flatfish"` preset, 0.5 with `"tuna"` and 1 with `"krill"`. They are marginal standard deviations (previous subsection). `YTF_example` stores 0.302 in its own configuration.
+Section 2.1, after Equation 7, lists the variance of the ALSCL log F process among the parameters to estimate. Appendix S1B gives the corresponding process for ACL. Its covariance equation uses an F subscript, although the list of parameters uses Z subscripts for the mean and variance.
 
-软件包保留默认固定有两个原因。一是用默认设置得到的拟合结果保持不变。二是状态空间评估模型中的过程方差本身难以估计；估计值可能很不精确，而试图估计过多的随机效应过程时，常常得到某个方差被估计为零的解（[Stock 和 Miller 2021](https://doi.org/10.1016/j.fishres.2021.105967)；[Punt 2023](https://doi.org/10.1016/j.fishres.2023.106642)）。本软件包对北海若干种群的拟合中，多数种群在释放后可以估计出这个标准差，派生量变化很小，有一个种群释放后拟合不收敛。
+两个模型的默认 `map` 都把边际标准差固定在初值上。参数以对数尺度保存，在 ALSCL 中为 `log_sigma_log_F`，在 ACL 中为 `log_std_log_F`。未指定物种预设时，`create_parameters()` 将标准差设为 ALSCL 的 1 和 ACL 的 0.8。两个模型的 `"flatfish"`、`"tuna"` 和 `"krill"` 预设依次取 0.8、0.5 和 1。`YTF_example` 单独设为 0.302。
 
-The package keeps the fix for two reasons. Fits made with the default settings stay the same. Process variances are also difficult to estimate in state-space assessment models; the estimates can be imprecise, and attempts to estimate too many random-effects processes often give solutions in which a variance is estimated at zero ([Stock and Miller 2021](https://doi.org/10.1016/j.fishres.2021.105967); [Punt 2023](https://doi.org/10.1016/j.fishres.2023.106642)). In fits of the package to North Sea stocks, the standard deviation could be estimated for most stocks with little change in the derived quantities, and one fit did not converge when it was released.
+The package's default `map` fixes the marginal standard deviation at its starting value in both models (`log_sigma_log_F` in ALSCL and `log_std_log_F` in ACL, stored on the log scale). Without a species preset, `create_parameters()` sets the standard deviation to 1 for ALSCL and 0.8 for ACL. For both models the presets use 0.8 for `"flatfish"`, 0.5 for `"tuna"` and 1 for `"krill"`. `YTF_example` has its own setting of 0.302.
 
-固定值是一项假定，所以应当把标准差释放后重新拟合一次作为检查。在拟合所用的 map 中用具名 `NULL` 释放它。输入列表在 `x$fit_config$acl` 中保存了 map 时，写 `cfg <- x$fit_config$acl; cfg$map["log_std_log_F"] <- list(NULL); run_acl(x, map = cfg$map)`（ALSCL 用 `x$fit_config$alscl` 中的 `log_sigma_log_F` 和 `run_alscl()`）。调用中给出的 map 会整体替换保存的 map，所以只有输入列表没有保存 map 时才能直接写 `map = list(log_std_log_F = NULL)`。然后比较两次拟合的目标函数、数值检查和种群估计（代码见[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-f-sd)）。估计结果有差别时，两次拟合都要报告。释放后的拟合通不过数值检查时，保留固定值，并说明数据不足以确定这个参数。
+这一默认设置保留了以往的拟合结果。[Stock 和 Miller (2021)](https://doi.org/10.1016/j.fishres.2021.105967) 用 WHAM 分析五个种群时发现，数据能在多大程度上支持过程方差的估计，取决于种群和模型。[Punt (2023，第 2.3 节)](https://doi.org/10.1016/j.fishres.2023.106642) 指出，同时估计过多随机过程时，部分方差可能被估计为零。因此应检查结果对固定值的敏感性。
 
-A fixed value is an assumption, so refit with the standard deviation estimated as a check. Release it with a named `NULL` in the map that the fit uses. For a bundle that stores a map in `x$fit_config$acl`, write `cfg <- x$fit_config$acl; cfg$map["log_std_log_F"] <- list(NULL); run_acl(x, map = cfg$map)` (for ALSCL, `log_sigma_log_F` in `x$fit_config$alscl` with `run_alscl()`). A map given in the call replaces the stored one, so `map = list(log_std_log_F = NULL)` alone is right only for a bundle without a stored map. Then compare the objective, the numerical checks and the population estimates of the two fits ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-f-sd) shows the code). Report both fits when the estimates differ. When the refit fails the numerical checks, keep the fixed value and report that the data did not determine this parameter.
+The default preserves earlier fits. How well the data support estimation of process variances depends on the stock and model, as [Stock and Miller (2021)](https://doi.org/10.1016/j.fishres.2021.105967) found in their WHAM analysis of five stocks. [Punt (2023, Section 2.3)](https://doi.org/10.1016/j.fishres.2023.106642) notes that estimating too many random processes can lead to estimates of zero for some variances. These findings motivate a sensitivity check.
+
+检查这项假定时，复制保存的 `map`，只把相应参数改为具名 `NULL`。ACL 先运行 `cfg <- x$fit_config$acl`，再运行 `cfg$map["log_std_log_F"] <- list(NULL)` 和 `run_acl(x, map = cfg$map)`。ALSCL 对应使用 `x$fit_config$alscl`、`log_sigma_log_F` 和 `run_alscl()`。调用时给出的 `map` 会整体替换已保存的设置，因此只写 `map = list(log_std_log_F = NULL)` 可能会取消其他约束。
+
+To test this assumption, copy the stored `map` and replace only the relevant entry with a named `NULL`. For ACL, use `cfg <- x$fit_config$acl`, then `cfg$map["log_std_log_F"] <- list(NULL)` and `run_acl(x, map = cfg$map)`. For ALSCL use `x$fit_config$alscl`, `log_sigma_log_F` and `run_alscl()`. A `map` in the call replaces the stored one. Supplying just `map = list(log_std_log_F = NULL)` can therefore remove other constraints.
+
+比较两次拟合的目标函数值、数值检查和种群估计（[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-f-sd)）。重新拟合未通过检查时，说明具体失败项，并检查初值、参数边界和模型假定。仅凭一次失败无法断定数据不足以估计该标准差。
+
+Compare the objective, numerical checks and stock estimates ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-f-sd)). If the refit fails, report the failed checks and examine starting values, bounds and model assumptions. A single failed fit does not establish that the data cannot determine the standard deviation.
 
 <a id="model-theory-difference-increment"></a>
 
 #### logistic 生长增量的两个体长 / Lengths of the logistic growth increment
 
-论文的式 6 把平均生长增量定义为体长的递减 logistic 函数，其中有两个体长 $`l_{50}`$ 和 $`l_{95}`$，分别是增量等于最大增量 50% 和 95% 时的体长。论文没有给出它们的取值。软件包把它们取在 $`0.5L_\infty`$ 和 $`0.05L_\infty`$（[生长转移矩阵](#model-theory-growth)）。按这两个取值，时间步为一年时，logistic 增量在体长为 0.05、0.5 和 0.95 $`L_\infty`$ 处等于 von Bertalanffy 增量 $`(L_\infty-L)(1-e^{-k})`$。在 0.05 和 0.5 $`L_\infty`$ 之间它大于 von Bertalanffy 增量（在 0.25 $`L_\infty`$ 处为最大增量的 84%，后者为 75%），在 0.5 和 0.95 $`L_\infty`$ 之间小于后者（在 0.75 $`L_\infty`$ 处为 16%，后者为 25%）。超过 0.95 $`L_\infty`$ 后它又大于后者，并且始终为正；在 $`L_\infty`$ 处仍有最大增量的 3.7%，而 von Bertalanffy 增量为零。因此个体会长到 $`L_\infty`$ 以上，$`L_\infty`$ 不是各年龄平均体长的渐近值。
+式 6 用 $`l_{50}`$ 和 $`l_{95}`$ 分别表示平均生长增量达到最大值 50% 和 95% 时的体长，论文没有给出两者的取值。软件包分别取 $`0.5L_\infty`$ 和 $`0.05L_\infty`$（[生长转移矩阵](#model-theory-growth)）。表 2 中与成熟度和调查可捕性有关的体长参数另有用途。
 
-Equation 6 of the paper defines the mean growth increment as a decreasing logistic function of length with two lengths, $`l_{50}`$ and $`l_{95}`$, at which the increment is 50% and 95% of its maximum. The paper gives no values for them. The package places them at $`0.5L_\infty`$ and $`0.05L_\infty`$ ([Growth transition matrix](#model-theory-growth)). With these values and an annual time step, the logistic increment equals the von Bertalanffy increment $`(L_\infty-L)(1-e^{-k})`$ at lengths of 0.05, 0.5 and 0.95 $`L_\infty`$. It is larger than the von Bertalanffy increment between 0.05 and 0.5 $`L_\infty`$ (84% against 75% of the maximum increment at 0.25 $`L_\infty`$) and smaller between 0.5 and 0.95 $`L_\infty`$ (16% against 25% at 0.75 $`L_\infty`$). Above 0.95 $`L_\infty`$ it is larger again and stays positive; at $`L_\infty`$ it is still 3.7% of its maximum, where the von Bertalanffy increment is zero. Fish therefore grow beyond $`L_\infty`$, and $`L_\infty`$ is not the asymptote of mean length at age.
+Equation 6 defines $`l_{50}`$ and $`l_{95}`$ as the lengths at which the mean growth increment is 50% and 95% of its maximum. The paper does not specify their values. The package uses $`0.5L_\infty`$ and $`0.05L_\infty`$ respectively ([Growth transition matrix](#model-theory-growth)). The maturity and survey catchability lengths in Table 2 serve different purposes.
+
+按公式计算时请留意指数的符号。第 1123 页式 6 后将最大增量印为 $`(1-e^{k})L_\infty`$。代入表 2 中正的 $`k`$ 会得到负值。软件包采用 $`(1-e^{-k})L_\infty`$，与 [Dong 等 (2025)](https://doi.org/10.3354/meps14923) 式 4 后的写法一致。
+
+Check the sign when implementing the equation. The text after Equation 6 on page 1123 prints $`(1-e^{k})L_\infty`$ for the maximum increment. This is negative for the positive $`k`$ values in Table 2. The package uses $`(1-e^{-k})L_\infty`$, as in [Dong et al. (2025)](https://doi.org/10.3354/meps14923) after Equation 4.
+
+时间步为一年时，体长达到 $`L_\infty`$ 的 5%、50% 和 95% 时，默认的 logistic 增量与 von Bertalanffy 增量 $`(L_\infty-L)(1-e^{-k})`$ 相等。体长达到 $`L_\infty`$ 的 25% 时，两种增量分别为最大增量的 84% 和 75%。达到 75% 时，两种增量分别为 16% 和 25%。在 $`L_\infty`$ 处，logistic 增量仍为最大值的 3.7%，而 von Bertalanffy 增量为零。采用 logistic 增量时，个体可以长到 $`L_\infty`$ 以上。
+
+With an annual time step, the default logistic increment equals the von Bertalanffy increment $`(L_\infty-L)(1-e^{-k})`$ at 5%, 50% and 95% of $`L_\infty`$. At 25% of $`L_\infty`$ the increments are 84% and 75% of the maximum, respectively. At 75% they are 16% and 25%. At $`L_\infty`$ the logistic increment is still 3.7% of its maximum, while the von Bertalanffy increment is zero. With logistic growth, fish can grow beyond $`L_\infty`$.
 
 论文选用 logistic 形式，是因为体长组高于 $`L_\infty`$ 时 von Bertalanffy 增量为负。软件包把这两个体长作为原始结构的一部分保留。对采用原始结构的 ALSCL 拟合，不要把 $`L_\infty`$ 和 $`k`$ 当作各年龄平均体长的 von Bertalanffy 曲线参数，也不要把它们与用年龄鉴定资料拟合的曲线或 ACL 拟合的参数相比较。应比较 `length_at_age()` 给出的各年龄平均体长（[评估工作流](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md#assessment-workflows-outputs)）。`structure = "von_bertalanffy"` 采用 von Bertalanffy 增量（[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)）。
 
@@ -521,9 +566,13 @@ The paper chose the logistic form because the von Bertalanffy increment is negat
 
 #### 增量乘以时间步长 / Multiplication of the increment by the time step
 
-论文中的 $`k`$ 按年给出，没有把增量换算到短于一年的时间步的公式。软件包把年增量乘以时间步长 $`\Delta t`$（`growth_step`）。时间步为一年时这没有任何影响。时间步短于一年时，一个时间步的增量带有因子 $`\Delta t(1-e^{-k})`$，而 $`k`$ 相同的 von Bertalanffy 曲线在一个时间步内走完到 $`L_\infty`$ 剩余距离的 $`1-e^{-k\Delta t}`$。$`k`$ 为每年 0.38、时间步为季度时，这两个值是 0.079 和 0.091，所以在两种年增量相等的体长上，软件包在一个季度内的增量小 13%。以 $`L_\infty`$ = 152 cm、体长 76 cm 的个体为例，在这个体长上两种年增量相等。一年之后，von Bertalanffy 曲线给出 100.0 cm。按软件包的增量走四个季度得到 95.9 cm（计算中不含增量的变异，也不分体长组）。后一个数更小，是因为每个季度的增量都按已经达到的体长计算。
+论文用季度时间步模拟大眼金枪鱼（第 2.3 节和表 2）。论文按年给出 $`k`$，没有规定如何将式 6 换算到更短的时间步。软件包默认将年增量乘以 $`\Delta t`$（`growth_step`），换算因子为 $`\Delta t(1-e^{-k})`$。von Bertalanffy 增量的对应因子为 $`1-e^{-k\Delta t}`$。
 
-The paper gives $`k`$ per year and has no equation that converts the increment to a time step shorter than one year. The package multiplies the annual increment by the time step $`\Delta t`$ (`growth_step`). With annual time steps this changes nothing. With shorter time steps, the increment of one step carries the factor $`\Delta t(1-e^{-k})`$, whereas a von Bertalanffy curve with the same $`k`$ closes the fraction $`1-e^{-k\Delta t}`$ of the distance to $`L_\infty`$ in one step. For $`k`$ = 0.38 per year and quarterly time steps the two values are 0.079 and 0.091, so at a length where the two annual increments are equal, the increment of the package in one quarter is 13% smaller. Take a fish of 76 cm with $`L_\infty`$ = 152 cm, a length at which the two annual increments are equal. After one year the von Bertalanffy curve gives 100.0 cm. Four quarterly steps of the package increment give 95.9 cm, in a calculation without variation of the increment and without length bins. The second figure is lower because each quarterly increment is calculated from the length already reached.
+The paper uses quarterly steps for bigeye tuna (Section 2.3 and Table 2). It gives $`k`$ per year but no rule for converting Equation 6 to a shorter time step. By default the package multiplies the annual increment by $`\Delta t`$ (`growth_step`). Its scaling factor is $`\Delta t(1-e^{-k})`$. The corresponding von Bertalanffy factor is $`1-e^{-k\Delta t}`$.
+
+当 $`k`$ 为每年 0.38、时间步为一个季度时，两个因子分别为 0.079 和 0.091。若起始体长为 76 cm，$`L_\infty=152`$ cm，两种年增量相等，但默认设置下第一季度的增量小 13%。每季度根据新的体长重新计算增量，四个季度后得到 95.9 cm，而 von Bertalanffy 曲线给出 100.0 cm。这里未考虑生长变异，也未划分体长组。
+
+For $`k=0.38`$ per year and quarterly steps the factors are 0.079 and 0.091. At a starting length of 76 cm with $`L_\infty=152`$ cm, the two annual increments agree, but the first quarterly increment is 13% smaller under the default. Recalculating the increment at each new length gives 95.9 cm after four quarters, compared with 100.0 cm on the von Bertalanffy curve. This example excludes growth variation and length binning.
 
 所以时间步短于一年时，原始结构的 $`k`$ 不是按年的 von Bertalanffy 生长率，不同时间步长的拟合得到的 $`k`$ 也不能相互比较。软件包把这一乘法作为原始结构的一部分保留。`structure = "von_bertalanffy"` 采用精确换算 $`1-e^{-k\Delta t}`$。
 
@@ -533,25 +582,45 @@ With time steps shorter than one year, $`k`$ of the original structure is theref
 
 #### 初始年龄别尾数的偏差 / Deviations of the initial numbers at age
 
-论文的式 11 把第一个时间步 $`a`$ 龄的尾数写成补充量乘以 $`\exp[-Z_{init}(a-1)]`$，再乘以各年龄之间相互独立的对数正态偏差，从第一个年龄组直到末组都是如此。软件包默认采用另一种形式，其中每个年龄组的对数尾数等于前一年龄组的对数尾数减去 `init_Z` 再加一个偏差，所以偏差沿年龄累积（[初始条件](#model-theory-initial)）。相互独立的偏差表示各世代的补充量不同，但随年龄的下降相同。累积的偏差表示较老年龄组共有的死亡历史；相邻两个年龄组之间的一个偏差会改变所有更老年龄组的尾数，对数尾数的方差随年龄增大。
+式 11 将第一个时间步第 $`a`$ 个年龄组的尾数写为补充量乘以 $`\exp[-Z_{init}(a-1)]`$，再乘以一个对数正态随机因子。正文说明各年龄组的偏差相互独立，首龄组和末组也包括在内。附录 S1B 的 ACL 同样在各年龄组引入乘性偏差。
 
-Equation 11 of the paper gives the numbers at age $`a`$ in the first time step as recruitment multiplied by $`\exp[-Z_{init}(a-1)]`$ and by a lognormal deviation that is independent among ages, for every age class from the first to the plus group. By default the package uses another form, in which the log numbers of each age class equal those of the previous age class minus `init_Z` plus a deviation, so the deviations accumulate over ages ([Initial conditions](#model-theory-initial)). Independent deviations represent cohorts that differ in their recruitment and share one decline with age. Accumulated deviations represent a mortality history that the older age classes share; a deviation between two age classes changes the numbers of all older age classes, and the variance of the log numbers increases with age.
+Equation 11 gives initial numbers in age class $`a`$ as recruitment times $`\exp[-Z_{init}(a-1)]`$ times a lognormal factor. The main text specifies independent deviations across ages, including the first class and the plus group. Appendix S1B also uses a multiplicative deviation at each age for ACL.
 
-`structure = list(initial_deviations = "independent")` 在 `run_acl()` 和 `run_alscl()` 中采用式 11 的形式，在 `sim_data()` 中通过 `pa$structure` 采用（[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)）。与式 11 一样，第一个年龄组也有偏差。采用这一形式时，拟合报告的第一个时间步的补充量（`Rec` 及其标准误）就是该时间步第一个年龄组的尾数，包含这个偏差，因此补充量序列、`plot_recruitment()`、`plot_SSB_Rec()`、`extract_estimates()` 和 `self_test()` 的真值都与模型实际使用的尾数一致。补充量偏差（dev_log_R）的概率密度不变，不包含这个偏差。论文没有说明这个偏差与同一时间步的补充量偏差是什么关系。默认的 `initial_plus_group = "single_cohort"` 下，末组遵循式 11。取论文中没有的 `"equilibrium"` 时，末组的偏差乘在所有更老世代之和上。
+软件包默认从前一年龄组的对数尾数中减去 `init_Z`，再加一个偏差，得到下一年龄组的对数尾数（[初始条件](#model-theory-initial)）。每个偏差会影响该年龄组和所有更老年龄组。因此，累积偏差带来的方差随年龄增大。
 
-`structure = list(initial_deviations = "independent")` gives the form of Equation 11 in `run_acl()` and `run_alscl()`, and in `sim_data()` through `pa$structure` ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)). As in the equation, the first age class also has a deviation. With this form the recruitment that the fit reports for the first time step (`Rec` and its standard error) is the number of the first age class in that step, this deviation included, so that the recruitment series, `plot_recruitment()`, `plot_SSB_Rec()`, `extract_estimates()` and the truth of `self_test()` agree with the numbers that drive the model. The density of the recruitment deviations (dev_log_R) is unchanged and does not include this deviation. The paper does not say how this deviation relates to the recruitment deviation of the same step. With the default `initial_plus_group = "single_cohort"` the plus group follows Equation 11. With `"equilibrium"`, which the paper does not have, the deviation of the plus group multiplies the sum of the older cohorts.
+By default the package calculates log numbers in each older age class from the preceding class, subtracts `init_Z` and adds a deviation ([Initial conditions](#model-theory-initial)). Each deviation therefore affects that age class and all older classes. The variance contributed by these deviations increases with age.
 
-一项模拟检验比较了两种形式。操作模型是 `initialize_params()` 的 `"flatfish"` 预设（年时间步、15 个年龄组、20 年），不设预热期，使调查的第一年就是初始尾数，初始偏差的标准差取 0.4 而不是 0.2。取 0.2 时，两种形式第一年的对数 SSB 之差的中位数为 0.24，与调查观测误差的标准差（0.2）相当；取 0.4 时为 0.48。每种形式各生成 20 组数据，补充量、F 和调查误差使用相同的随机数，再用两种形式分别拟合 ACL 和 ALSCL，生长固定为真值，初始偏差的标准差参与估计。估计模型的形式对 SSB 和补充量（全部年份和前五年）以及捕捞死亡率的绝对相对误差中位数的影响不超过 0.01。例外是 ALSCL 前五年的 SSB，ALSCL 的生长模型与年龄型操作模型不同，两种形式下其误差都在 0.12 到 0.15 之间。不论数据由哪种形式生成，初始偏差的标准差被估计为零（这时拟合不能通过数值检查）的比例，累积形式为 40% 到 55%，独立形式为 25% 到 30%。通过检查的拟合低估了这个标准差（相对误差中位数 -0.03 到 -0.61）。两种形式的固定效应参数相同，但对两种操作模型的数据，目标函数（负对数边际似然）都在 75% 到 80% 的数据组中选择独立形式，差值的中位数为 0.2 到 0.7，因此它不能识别生成数据的形式。
+在 `run_acl()` 或 `run_alscl()` 中设置 `structure = list(initial_deviations = "independent")` 可采用相互独立的初始偏差。`sim_data()` 通过 `pa$structure` 设置（[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)）。搭配默认的 `initial_plus_group = "single_cohort"` 时，末组按式 11 计算。选用 `"equilibrium"` 时，末组的偏差乘在较老世代的尾数之和上。
 
-A simulation test compared the two forms. The operating model was the `"flatfish"` preset of `initialize_params()` (annual time steps, 15 age classes, 20 years) without burn-in, so that the first survey year holds the initial numbers, and with a standard deviation of the initial deviations of 0.4 instead of 0.2. With 0.2, the log SSB of the first year differed between the two forms by a median of 0.24, about the standard deviation of the survey observation error (0.2); with 0.4 it differed by 0.48. Twenty data sets were generated with each form, with the same random numbers for recruitment, F and survey error, and ACL and ALSCL were fitted with each form, with growth fixed at its true values and the standard deviation of the initial deviations estimated. The form of the estimation model changed the median absolute relative error by 0.01 or less for SSB and recruitment, over all years and over the first five years, and for the fishing mortality rate. The exception was SSB of the first five years in ALSCL, whose growth model differs from that of the age-based operating model. Its error was 0.12 to 0.15 with either form. The standard deviation of the initial deviations was estimated at zero, which fails the numerical checks, in 40% to 55% of the fits with the cumulative form and in 25% to 30% with the independent form, whichever form generated the data. The fits that passed underestimated it (median relative error -0.03 to -0.61). Both forms have the same fixed-effect parameters, yet the objective (the negative log marginal likelihood) chose the independent form for 75% to 80% of the data sets from either operating model, by a median of 0.2 to 0.7 units, so it did not identify the form that generated the data.
+To use independent deviations in `run_acl()` or `run_alscl()`, set `structure = list(initial_deviations = "independent")`. In `sim_data()`, use `pa$structure` ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)). The default `initial_plus_group = "single_cohort"` follows Equation 11 with this option. With `"equilibrium"` the deviation instead multiplies the sum over older cohorts.
 
-对三个北海种群重新拟合的结果与模拟一致。此前用本软件包拟合挪威长臂鳕（*Trisopterus esmarkii*）和欧洲黄盖鲽（*Limanda limanda*）时，这个标准差曾被估计为零，因此固定为 0.05。在这个固定值下，独立形式使挪威长臂鳕的目标函数值变化 0.01（715.035 对 715.049），欧洲黄盖鲽变化 0.15（337.056 对 337.209）。估计这个标准差时，两个种群在累积形式下都估计为零。在独立形式下欧洲黄盖鲽仍为零；挪威长臂鳕估计为 0.40，拟合通过数值检查，目标函数值低 0.27，前五年的 SSB 变化 1.6%，补充量变化 -2.2%。1983 到 2002 年的牙鳕在两种形式下都估计了这个标准差（累积 1.22，独立 1.05），独立形式的目标函数值低 5.5（240.10 对 245.56）；前五年和最后五年的 SSB 和补充量变化都小于 2%。
+采用独立偏差时，第一步的补充量（`Rec`）包含首龄组的初始偏差。补充量标准误、`plot_recruitment()`、`plot_SSB_Rec()`、`extract_estimates()` 和 `self_test()` 中的补充量真值均沿用这一定义。计算 `dev_log_R` 的概率密度时不包含这项初始偏差。论文没有说明它与同一时间步的补充量偏差有何关系。
 
-Refits of three North Sea stocks agree with the simulation. In earlier fits of the package to Norway pout (*Trisopterus esmarkii*) and dab (*Limanda limanda*), the standard deviation was fixed at 0.05 because it had been estimated at zero. With this fixed value the independent form changed the objective by 0.01 units for Norway pout (715.035 against 715.049) and by 0.15 units for dab (337.056 against 337.209). With the standard deviation estimated, it went to zero under the cumulative form for both stocks. Under the independent form it went to zero again for dab, whereas for Norway pout it was estimated at 0.40, the fit passed the numerical checks and its objective was 0.27 units lower; SSB of the first five years changed by 1.6% and recruitment by -2.2%. For whiting from 1983 to 2002 the standard deviation was estimated under both forms (1.22 cumulative, 1.05 independent), and the independent form had an objective 5.5 units lower (240.10 against 245.56); SSB and recruitment changed by less than 2% in the first and the last five years.
+In this configuration, first-step recruitment (`Rec`) includes the first age class's initial deviation. Its standard error, `plot_recruitment()`, `plot_SSB_Rec()`, `extract_estimates()` and the true recruitment in `self_test()` use the same definition. This initial deviation does not enter the density of `dev_log_R`. The paper does not specify its relationship to the recruitment deviation in the same time step.
 
-软件包保留累积形式为默认，这样已有的拟合结果可以重现。这项模拟只覆盖一个预设、一个标准差取值和每个操作模型 20 组数据。在这种情形下，形式对 SSB、补充量和 F 的影响很小，但改变了初始偏差的标准差被估计为零的频率。这个标准差被估计为零时，用 `initial_deviations = "independent"` 重新拟合，比较两个拟合的目标函数值、数值检查和最初几年的估计值，两者不同时都要报告。软件包的 `init_Z` 和累积形式下初始偏差的标准差，与式 11 中的 $`Z_{init}`$ 和标准差不是同一个量，取用论文中的数值时要注意这一点。
+**软件包模拟试验。** 这项单独的试验使用 `initialize_params()` 的 `"flatfish"` 预设，设 15 个年龄组、20 个年度时间步，不设预热期。初始偏差的标准差设为 0.4。两种形式各生成 20 组数据，补充量、F 和调查误差使用相同的随机数。ACL 和 ALSCL 均采用两种形式分别拟合，生长参数固定为真值，初始偏差的标准差参与估计。
 
-The package keeps the cumulative form as the default, so that existing fits are reproduced. The simulation covers one preset, one value of the standard deviation and 20 data sets per operating model. In that case the form mattered little for SSB, recruitment and F, but it changed how often the standard deviation of the initial deviations was estimated at zero. When this standard deviation is estimated at zero, refit with `initial_deviations = "independent"`, compare the objectives, the numerical checks and the estimates of the first years of both fits, and report both when they differ. `init_Z` and the standard deviation of the cumulative form are not the same quantities as $`Z_{init}`$ and the standard deviation in Equation 11, so do not take values for them from the paper without this in mind.
+**Package simulation.** A separate test used the `"flatfish"` preset in `initialize_params()` with 15 age classes, 20 annual steps and no burn-in. The standard deviation of the initial deviations was set to 0.4. Each form generated 20 data sets with matching draws for recruitment, F and survey error. Both ACL and ALSCL were fitted under each form with growth fixed at the true values and the standard deviation of the initial deviations estimated.
+
+改变拟合中的初始偏差形式时，补充量、F 和大多数 SSB 比较中的绝对相对误差中位数变化不超过 0.01。ALSCL 前五年的 SSB 误差在 0.12 至 0.15 之间。操作模型按年龄描述生长，这一点与 ALSCL 不同。
+
+Changing the form in the fit changed the median absolute relative error by at most 0.01 for recruitment, F and most SSB comparisons. For SSB in the first five years of ALSCL, errors ranged from 0.12 to 0.15. The operating model used age-based growth, unlike ALSCL.
+
+初始偏差标准差估计为零的拟合，累积形式占 40% 至 55%，独立形式占 25% 至 30%。这些拟合未通过数值检查。无论用哪种形式生成数据，都有 75% 至 80% 的数据组在采用独立形式拟合时得到较低的负对数边际似然。在这项试验中，仅凭较低的目标函数值无法可靠判断生成数据时采用了哪种形式。
+
+The standard deviation estimate reached zero in 40% to 55% of cumulative fits and 25% to 30% of independent fits. Those fits failed the numerical checks. The negative log marginal likelihood was lower for the independent form in 75% to 80% of data sets under either operating model. In this test, the lower objective did not reliably identify which form generated the data.
+
+**北海种群重新拟合。** 初始偏差的标准差固定为 0.05 时，改用独立形式使挪威长臂鳕（*Trisopterus esmarkii*）和欧洲黄盖鲽（*Limanda limanda*）的目标函数值分别变化 0.01 和 0.15。估计该标准差时，累积形式下两个种群均估计为零，独立形式下欧洲黄盖鲽仍为零。挪威长臂鳕采用独立形式时估计为 0.40，拟合通过数值检查。目标函数值降低 0.27，前五年的 SSB 增加 1.6%，补充量减少 2.2%。
+
+**North Sea refits.** With the standard deviation fixed at 0.05, switching to independent deviations changed the objective by 0.01 for Norway pout (*Trisopterus esmarkii*) and 0.15 for dab (*Limanda limanda*). When estimated, the standard deviation reached zero for both stocks under the cumulative form and for dab under the independent form. For Norway pout the independent form gave an estimate of 0.40 and passed the numerical checks. The objective decreased by 0.27, SSB in the first five years increased by 1.6% and recruitment decreased by 2.2%.
+
+对 1983 至 2002 年的牙鳕，累积形式和独立形式估计的标准差分别为 1.22 和 1.05。改用独立形式后，目标函数值从 245.56 降至 240.10。前五年和最后五年的 SSB 和补充量变化都小于 2%。
+
+For whiting in 1983-2002, the estimated standard deviation was 1.22 with cumulative deviations and 1.05 with independent deviations. The objective fell from 245.56 to 240.10. SSB and recruitment changed by less than 2% in the first and last five years.
+
+**拟合时如何检查。** 软件包默认保留累积形式，以便重现以往的拟合。这项模拟仅涵盖一个预设、一个标准差取值和每个操作模型 20 组数据。如果估计的标准差为零，改用独立形式重新拟合，比较数值检查、目标函数值和最初几年的估计值，报告有实际意义的差异。解读 `init_Z` 和标准差时需说明采用了哪种初始条件。
+
+**What to check.** The cumulative form remains the default for compatibility with earlier fits. The simulation covered one preset, one standard deviation and 20 data sets per operating model. If the estimated standard deviation reaches zero, refit with independent deviations. Compare numerical checks, objectives and estimates for the first few years. Report material differences. Interpret `init_Z` and the standard deviation in the context of the chosen initial conditions.
 
 <a id="model-theory-matrices"></a>
 
@@ -559,19 +628,25 @@ The package keeps the cumulative form as the default, so that existing fits are 
 
 ```r
 # b 为 ALSCL 拟合对象 / b is an ALSCL fit
+pla <- b$report$pla
 G <- b$report$G
+range(colSums(pla))
 range(colSums(G))
-stopifnot(all(G >= 0), max(abs(colSums(G) - 1)) < 1e-8)
+stopifnot(
+  all(pla >= 0), max(abs(colSums(pla) - 1)) < 1e-8,
+  all(G >= 0), max(abs(colSums(G) - 1)) < 1e-8,
+  all(G[upper.tri(G)] == 0)
+)
 ```
 
 | 矩阵 / Matrix | 含义 / Meaning | 检查 / Check |
 |---|---|---|
-| `pla` | 给定年龄的体长分布；模拟器中的方向随模型而异 / Length given age; simulator orientation varies | 先检查方向 / Check orientation |
-| `G` | 给定源体长组（列）时目的体长组（行）的概率 / Destination row conditional on source column | 非负、列和为 1、不缩短 / Nonnegative, normalized, no shrinkage |
+| `pla` | 给定年龄组（列）时各体长组（行）的概率 / Length bin (row) given age class (column) | 非负，每列之和为 1 / Nonnegative with column sums of 1 |
+| `G` | 给定起始体长组（列）时各目标体长组（行）的概率 / Destination bin (row) given starting bin (column) | 非负，每列之和为 1，对角线上方均为零（体长不缩短） / Nonnegative with column sums of 1 and zeros above the diagonal (no shrinkage) |
 
-`range(colSums(G))` 应打印两个在舍入误差内等于 1 的值，`stopifnot()` 静默返回。若它停止，说明保存的矩阵不满足这些性质；使用 `b` 之前先读它的数值检查。`plot_pla()` 画的是年龄-体长概率。下面是金枪鱼案例 ALSCL 拟合的生长转移矩阵，显示留在原组和进入较大组的概率：
+两次计算的最小值和最大值都应在舍入误差内等于 1。所有检查通过时，`stopifnot()` 不输出信息。若运行中止，先检查 `b` 的数值诊断，再解读拟合结果。用 `plot_pla()` 可以查看各年龄组的体长分布。下面的金枪鱼案例中，`G` 的每一列表示留在原体长组或进入更大体长组的概率。
 
-`range(colSums(G))` should print two values equal to 1 within rounding, and `stopifnot()` returns silently. A stop means the stored matrix fails these properties; read the numerical checks of `b` before using it. `plot_pla()` shows the age-length probabilities. The tuna ALSCL growth matrix below shows the probabilities of staying in a bin or advancing to larger bins:
+Both ranges should be 1 to 1 within rounding error. `stopifnot()` returns silently if all checks pass. If it stops, inspect the numerical checks for `b` before interpreting the fit. Use `plot_pla()` to inspect the length distribution at age. In the tuna example below, each column of `G` shows the probabilities of staying in the same bin or growing into larger bins.
 
 ![金枪鱼案例的生长转移矩阵 / Growth transition matrix of the tuna case](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/cases/tuna_growth_transition.png?raw=true&v=ab8d2f1f4b9c)
 
@@ -610,9 +685,9 @@ Ages use the stated step. Growth k is annual; M and F are instantaneous rates pe
 <a id="chapter-03"></a>
 ## 03 准备调查数据 · Prepare your survey data
 
-本页把你的调查观测整理成 `run_acl(x)` 和 `run_alscl(x)` 可以接受的输入列表 `x`，并在第一次拟合前检查它。你需要已安装的软件包（[安装 ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)）、每个时间步（年，或季度、月等更短的时间步）的体长别调查尾数、体长别平均体重和成熟比例，以及第 4 步列出的本种群生物学数值。
+本页将调查数据整理成 `run_acl(x)` 和 `run_alscl(x)` 使用的输入列表 `x`，并在拟合前检查数据。请先[安装 ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)，准备各体长组在每个时间步的调查指数、平均体重和成熟比例。第 4 步列出还需提供的种群生物学参数。
 
-On this page you turn your survey observations into an input bundle `x` that `run_acl(x)` and `run_alscl(x)` accept, and you check it before the first fit. You need the package installed ([Install ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)), your survey numbers at length for each time step (years, or shorter steps such as quarters or months), mean weight and maturity at length, and the biological values of your stock listed in step 4.
+Prepare an input bundle `x` for `run_acl(x)` and `run_alscl(x)` and check it before fitting. [Install ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start) and gather the survey index, mean weight and proportion mature by length and time step. Step 4 lists the biological inputs for your stock.
 
 | 步骤 / Step | 完成后得到什么 / What you will have afterwards |
 |---|---|
@@ -626,9 +701,19 @@ On this page you turn your survey observations into an input bundle `x` that `ru
 
 ### 1. 排好三张匹配的表 / Lay out three matching tables
 
-两个模型读取布局相同的三张表：调查指数表 `data.CatL`（每个体长组、每个时间步调查捕到的尾数）、体重表 `data.wgt`（每个体长组、每个时间步一尾鱼的平均体重）和成熟比例表 `data.mat`（成熟个体比例）。行是体长组，列是时间步，三张表顺序相同。下载[示例工作簿](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/data/ALSCL_Data_Entry_Example.xlsx)，留一份副本，再把其中的数值换成你的数据。
+下载[示例工作簿](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/data/ALSCL_Data_Entry_Example.xlsx)，在副本中把数值替换为你的数据。每行是一个体长组，每列是一个时间步，三张表的排列顺序必须一致。
 
-Both models read three tables with the same layout: the survey index table `data.CatL` (numbers of fish caught by the survey in each length bin and time step), the weight table `data.wgt` (mean weight of one fish in each bin and time step) and the maturity table `data.mat` (proportion mature). The rows are the length bins and the columns are the time steps, in the same order in all three tables. Download the [example workbook](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/data/ALSCL_Data_Entry_Example.xlsx), keep a copy, and replace its values with yours.
+Download the [example workbook](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/data/ALSCL_Data_Entry_Example.xlsx) and replace the values in a copy. Keep the length bins in rows and the time steps in columns, in the same order in all three tables.
+
+| 表名 / Table | 每个单元格填什么 / What to enter in each cell |
+|---|---|
+| `data.CatL` | 体长别调查尾数或标准化指数，如每网次尾数 / Survey numbers at length or a standardized index, such as numbers per tow |
+| `data.wgt` | 单尾平均体重 / Mean weight of one fish |
+| `data.mat` | 成熟个体比例，取值为 0 到 1 / Proportion of fish that are mature, from 0 to 1 |
+
+无论使用 Excel 工作簿还是三个 CSV 文件，都按以下格式填写。
+
+Use the same layout for an Excel workbook or three CSV files.
 
 | 位置 / Location | 规则 / Rule |
 |---|---|
@@ -647,9 +732,17 @@ Under the three headings below, each table of the example is shown in full; the 
 
 #### 调查指数表 data.CatL / Survey index table data.CatL
 
-填入体长别调查尾数，或经一致标准化的指数（例如每网次尾数），可以有小数。模型输出的尺度就是这个指数的尺度。使用默认的 logistic 曲线时，调查可捕性对大个体上升到固定的最大值 1，模型不估计可捕性的比例系数。因此，只有当指数本身是体长别绝对丰度估计（例如按扫海面积扩展到种群分布区的尾数）时，丰度、生物量、产卵生物量、补充量和渔获量才是绝对估计。使用每网次尾数这类相对指数时，这些量是以指数单位表示的相对值，坐标轴也应这样标注。捕捞死亡率不受指数尺度影响。某个体长组在某个时间步没有观测时，单元格留空或写 `NA`；不要用 0、短横线或 `<1` 表示未知。0 表示调查在该体长组确实没有捕到。
+整段调查序列应采用一致的标准化方法，数值可以有小数。若调查确实在某体长组没有捕到鱼，填 0。若该组没有观测，单元格留空或填 `NA`，不要用短横线、`<1` 或 0 代替缺失值。
 
-Enter the survey numbers at length, or a consistently standardized index of them (for example numbers per tow). Decimals are fine. The model outputs are on the scale of this index. With the default logistic curve, survey catchability rises to a fixed maximum of 1 for large fish, and no catchability scale is estimated. Abundance, biomass, spawning stock biomass (SSB), recruitment and catch are therefore absolute estimates only when the index is an absolute abundance estimate at length, such as swept-area numbers expanded to the stock area. With a relative index such as numbers per tow, read them as relative values in the units of the index and label the axes accordingly. Fishing mortality rates do not depend on the scale of the index. Leave a cell blank, or write `NA`, when that bin was not observed in that time step; do not write 0, a dash or `<1` for an unknown value. A 0 means the survey observed nothing in that bin.
+Use the same standardization throughout the survey series. Decimal values are valid. A zero means the survey sampled the bin and caught no fish. For an unobserved bin, leave the cell blank or enter `NA`. Avoid a dash, `<1` or a zero for missing data.
+
+**标注图轴前，先确认指数的尺度。** 若使用每网次尾数等相对指数，丰度、生物量、产卵生物量（SSB）、补充量和渔获量都应按相对值报告。默认 logistic 曲线在大体长处趋近于 1，两个模型都不估计可捕性的整体比例系数。
+
+**Check the scale before labelling plots.** With an index such as numbers per tow, report abundance, biomass, spawning stock biomass (SSB), recruitment and catch on a relative scale. The default logistic catchability approaches 1 for large fish. The models do not estimate an overall catchability multiplier.
+
+要报告绝对值，调查指数和可捕性必须经过校准，能够反映种群的绝对丰度。例如，按扫海面积将调查结果扩展到种群分布区时，还要考虑调查网具的可捕性。把所有指数值乘以同一个常数会改变丰度的尺度，捕捞死亡率仍按原时间单位表示。
+
+Absolute estimates require an index and catchability calibrated to stock abundance. For example, when expanding a swept-area survey to the stock area, account for the catchability of the survey gear. Multiplying every index value by the same constant changes the abundance scale but leaves fishing mortality rates on the same time scale.
 
 | LengthBin | 2000 | 2001 | 2002 | 2003 | 2004 | 2005 | 2006 | 2007 | 2008 | 2009 | 2010 | 2011 | 2012 | 2013 | 2014 | 2015 | 2016 | 2017 | 2018 | 2019 |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -772,9 +865,13 @@ The models advance the population one time step at a time, and `growth_step` is 
 | 某个体长组在某个时间步没有观测 / One bin not observed in one time step | 该调查单元格留空 / Leave that survey cell blank |
 | 记录到的零值 / A recorded zero | 保留 0；在第 4 步决定零值按缺失处理（默认 `zero_action = "missing"`）还是终止拟合（`"error"`） / Keep the 0; decide in step 4 whether zeros are treated as missing (`zero_action = "missing"`, the default) or stop the fit (`"error"`) |
 
-提供体长组中点（`len_mid`，每行一个）和组间内部边界（`len_border`，比行数少一个）。等宽组的中点可用行标签，内部边界位于相邻中点之间；不等宽组则填写调查设计使用的边界。行标签是间距不等的单个数值而又没有提供 `len_border` 时，拟合把边界设在相邻标签的中点并给出警告。行标签也可以写成 `7-9` 这样的区间，其中的连接号可以是连字符、短破折号（en dash）或减号；这时第一个和最后一个标签可以是开口的，例如 `<7` 和 `>49`。缺少 `len_mid` 或 `len_border` 时，拟合从这些标签取得缺少的值；除非两者都已提供，各区间必须首尾相接、中间没有空隙。
+每个体长组提供一个中点（`len_mid`），每两个相邻体长组之间提供一个内部分界值（`len_border`）。等距中点之间的分界值取两者的平均值。其他情况请提供调查设计采用的分界值。如果各组的数值标签间距不等，又未提供 `len_border`，模型会取相邻标签的平均值并给出警告。
 
-Supply length-bin midpoints (`len_mid`, one per row) and internal boundaries (`len_border`, one fewer than the rows). For equal-width bins, midpoints are the row labels and internal boundaries are halfway between them. Otherwise supply the boundaries used in your survey design. When the labels are single numbers with unequal spacing and `len_border` is missing, the fit sets the boundaries halfway between adjacent labels and gives a warning. Labels can also be intervals such as `7-9`, written with a hyphen, an en dash or a minus sign; the first and the last label can then be open, such as `<7` and `>49`. The fit takes a missing `len_mid` or `len_border` from such labels, and unless both are supplied the intervals must join without gaps.
+Supply one midpoint per length bin (`len_mid`) and one internal boundary between adjacent bins (`len_border`). With equally spaced midpoints, the internal boundaries lie halfway between them. Otherwise give the boundaries used in the survey. For unevenly spaced numeric labels, omitting `len_border` makes the model use the halfway points and issue a warning.
+
+也可以用 `7-9` 这样的区间作标签，连接符可用连字符、短破折号或减号。首尾两组可用 `<7` 和 `>49` 这样的开口组。模型根据区间标签补齐缺少的 `len_mid` 或 `len_border`。除非两者都已提供，否则相邻区间必须连续。
+
+You can also label bins with intervals such as `7-9`, using a hyphen, an en dash or a minus sign. Open ends such as `<7` and `>49` are allowed for the first and last bins. The model uses these labels to fill in a missing `len_mid` or `len_border`. Unless you supply both, adjacent intervals must meet without gaps.
 
 <a id="data-preparation-import"></a>
 
@@ -843,7 +940,7 @@ In the age-length probability calculation, the first and last bins absorb the no
 |---|---|---|
 | `rec.age` | 模型中最小年龄组的年龄（年） / Age of the youngest age class in the model, in years | 鱼首次出现在调查中的年龄 / Age at which fish first appear in the survey |
 | `nage` | 年龄组数，最后一组包括达到或超过该组起始年龄的个体 / Number of age classes, including the oldest (plus) group | 在年龄网格上选定末组起始年龄 A（年），取 `nage = 1 + (A - rec.age) / growth_step` / Choose the starting age A of the plus group on the age grid, in years. Set `nage = 1 + (A - rec.age) / growth_step` |
-| `M` | 每个时间步的自然死亡率，为一个数或下一小节中的其他形式 / Natural mortality rate per time step, as a single number or in one of the forms of the next subsection | 该种群已有公认的评估时，取评估所用的值。否则按最大年龄估计，年死亡率等于 5.4 除以最大年龄（年）（[Hamel 和 Cope 2022](https://doi.org/10.1016/j.fishres.2022.106477)）。季度时间步时把年值除以 4 / The value of an accepted assessment of the stock where there is one. Otherwise an estimate from maximum age, an annual rate of 5.4 divided by the maximum age in years ([Hamel and Cope 2022](https://doi.org/10.1016/j.fishres.2022.106477)). Divide an annual value by 4 for quarterly steps |
+| `M` | 每个时间步的自然死亡率，可采用下文列出的形式 / Natural mortality rate per time step, in one of the forms below | 优先采用该种群评估中的值。若最大年龄可靠，可用 5.40 除以最大年龄（年）估算年 M（[Hamel 和 Cope 2022](https://doi.org/10.1016/j.fishres.2022.106477)，式 7）。季度时间步将年率除以 4 / Use the stock assessment where available. With a reliable maximum age in years, one option for annual M is 5.40 divided by that age ([Hamel and Cope 2022](https://doi.org/10.1016/j.fishres.2022.106477), Eq. 7). Divide an annual rate by 4 for quarterly steps |
 | `sel_L50`、`sel_L95` / `sel_L50`, `sel_L95` | 调查可捕性达到其最大值的 50% 和 95% 时的体长；最大值固定为 1。给出 `survey_q` 时两者都不要给 / Lengths at which survey catchability reaches 50% and 95% of its maximum, which is fixed at 1. Leave both out when `survey_q` is supplied | 调查网具的校准资料或对比捕捞试验。借用外部曲线时，说明假设并检验结果对该曲线的敏感性。 / Calibration or comparative fishing trials for the survey gear. If borrowing a curve, document the assumption and test sensitivity to it. |
 | `survey_q`、`survey_q_age` / `survey_q`, `survey_q_age` | 可选。直接给出的体长别调查可捕性，以及年龄别调查可捕性乘数 / Optional. Survey catchability at length supplied directly, and a survey catchability multiplier by age class | 见下一小节 / Next subsection |
 | `growth_step` | 每个时间步的年数 / Years per time step | 第 2 步 / Step 2 |
@@ -882,25 +979,44 @@ x_dome <- prepare_alscl_data(tables, fit_args = list(
 check_alscl_data(x_dome, "acl")$valid
 ```
 
-`M` 有三种形式，由它的 `dim` 属性区分。一个数表示所有年龄、体长和时间步共用一个死亡率。每个年龄组一行的矩阵是按年龄的 M，每个时间步一列，或者只有一列并用于所有时间步，所以不随时间变化的年龄别 M 写作 `matrix(M_at_age, ncol = 1)`。没有维度的数值向量，每个体长组一个值，是按体长的 M。`run_alscl()` 接受这种形式，`run_acl()` 不接受，因为 ACL 只跟踪各年龄的尾数。所有数值都是每个时间步的死亡率。代码中的数字只用来演示这些形式。
+示例中的 `x_dome` 使用 `M_age` 和 `q_dome`。请确认 `check_alscl_data(x_dome, "acl")$valid` 返回 `TRUE`。向量 `M_length` 演示另一种仅适用于 ALSCL 的输入。所有 M 都是每个时间步的死亡率。
 
-`M` has three forms, and its `dim` attribute tells them apart. A single number is one rate for all ages, lengths and time steps. A matrix with one row per age class is M by age. It has one column per time step, or one column that is used for every time step, so M by age that is constant over time is `matrix(M_at_age, ncol = 1)`. A numeric vector without dimensions, with one value per length bin, is M by length. `run_alscl()` accepts it and `run_acl()` rejects it, because ACL follows numbers at age only. All values are rates per time step. The numbers in the block only show the forms.
+The example uses `M_age` and `q_dome`. Check that `check_alscl_data(x_dome, "acl")$valid` returns `TRUE`. The vector `M_length` illustrates a separate option for ALSCL. All M values are rates per time step.
 
-`lorenzen_M()` 按 `M_ref * (length / L_ref)^exponent` 返回按体长的 M。默认指数 -1 使 M 与体长成反比，这是 [Lorenzen 等 (2022)](https://doi.org/10.1016/j.fishres.2022.106327) 得到的种群内部 M 随体长的变化；[Lorenzen (2022)](https://doi.org/10.1016/j.fishres.2022.106454) 指出，体长小于渐近体长的约 20% 时会偏离这一关系。`M_ref` 是体长为 `L_ref` 时的死亡率，而文献中的单一 M 通常代表成鱼，所以 `L_ref` 应取成鱼的体长，数值来自年龄鉴定资料或文献。不要用模型估计的 `Linf`，否则所假定的 M 会依赖于使用它的那次拟合。`round(M_length, 2)` 对 6 cm 组给出 1.33，对 50 cm 组给出 0.16，所以拟合前要检查最小几个体长组的死亡率。
+| M 如何变化 / How M varies | 提供什么 / What to supply | 适用模型 / Models |
+|---|---|---|
+| 恒定 / Constant | 一个数 / One number | ACL 和 ALSCL / ACL and ALSCL |
+| 按年龄变化，各时间步相同 / By age, constant over time | 单列矩阵 `matrix(M_at_age, ncol = 1)` / A one-column matrix, `matrix(M_at_age, ncol = 1)` | ACL 和 ALSCL / ACL and ALSCL |
+| 按年龄和时间步变化 / By age and time step | 矩阵，每行一个年龄组，每列一个时间步 / A matrix with ages in rows and time steps in columns | ACL 和 ALSCL / ACL and ALSCL |
+| 按体长变化 / By length | 不带维度的数值向量，每个体长组一个值 / A numeric vector without dimensions, one value per length bin | 仅 ALSCL / ALSCL only |
 
-`lorenzen_M()` returns M by length as `M_ref * (length / L_ref)^exponent`. The default exponent of -1 makes M inversely proportional to length, which is the change of M with length within populations that [Lorenzen et al. (2022)](https://doi.org/10.1016/j.fishres.2022.106327) found; [Lorenzen (2022)](https://doi.org/10.1016/j.fishres.2022.106454) describes departures from it below about 20% of the asymptotic length. `M_ref` is the rate at `L_ref`, and a single M from the literature usually stands for adult fish, so take `L_ref` as a length of adult fish from age readings or the literature. Do not use the `Linf` estimated by the model, because the assumed M would then depend on the fit that uses it. `round(M_length, 2)` prints 1.33 for the 6 cm bin and 0.16 for the 50 cm bin, so check the rates of the smallest bins before fitting.
+**先检查小体长组的 M。** `lorenzen_M()` 按 `M_ref * (length / L_ref)^exponent` 计算。默认指数为 -1。若 40 cm 处的 M 为 0.2，则 6 cm 处为 1.33，50 cm 处为 0.16。如果 `M_ref` 代表成鱼，请用独立的成鱼体长资料确定 `L_ref`。若用本次拟合估计的 `Linf`，预先给定的 M 就会依赖本次拟合。
 
-`survey_q` 代替 `sel_L50` 和 `sel_L95`。它是每个体长组一个正值的向量；可捕性随时间变化时（例如调查网具更换之后），是每个体长组一行、每个时间步一列的矩阵。`survey_catchability()` 计算最大值为 1 的 logistic 曲线或穹顶形曲线。对穹顶形曲线，`L50_desc` 和 `L95_desc` 是下降段取 0.5 和 0.95 时的体长，`minimum` 是下降段对最大个体趋近的值。`survey_q_age` 是按年龄组的乘数，每个年龄组一个正值，例如年龄型评估对同一调查估计出的各年龄相对可捕性。同时给出 `survey_q` 和 `sel_L50` 或 `sel_L95` 会报错。对新的输入列表，`check_alscl_data()` 应返回 `TRUE`。
+**Check M at small lengths.** `lorenzen_M()` computes `M_ref * (length / L_ref)^exponent`. At the default exponent of -1, a rate of 0.2 at 40 cm gives 1.33 at 6 cm and 0.16 at 50 cm. If `M_ref` represents adults, choose `L_ref` from independent adult length data. Using the fitted `Linf` would make the assumed M depend on the fit.
 
-`survey_q` replaces `sel_L50` and `sel_L95`. It is a vector with one positive value per length bin, or a matrix with one row per length bin and one column per time step when catchability changed over time, for example after a change of survey gear. `survey_catchability()` computes a logistic curve or a dome-shaped curve with a maximum of 1. For the dome, `L50_desc` and `L95_desc` are the lengths at which the descending part is at 0.5 and 0.95, and `minimum` is the value that it approaches for the largest fish. `survey_q_age` is a multiplier by age class, with one positive value per age class, for example the relative catchability at age that an age-based assessment estimated for the same survey. Supplying `survey_q` together with `sel_L50` or `sel_L95` is an error. `check_alscl_data()` should return `TRUE` for the new bundle.
+默认指数近似反映了 [Lorenzen 等（2022）表 2](https://doi.org/10.1016/j.fishres.2022.106327) 所报告的种群内关系。体长不足渐近体长约 20% 的早期幼鱼可能偏离这一关系（[Lorenzen 2022，图 8](https://doi.org/10.1016/j.fishres.2022.106454)）。
+
+The default approximates the within-population relationship reported by [Lorenzen et al. (2022), Table 2](https://doi.org/10.1016/j.fishres.2022.106327). Young juveniles below about 20% of asymptotic length may depart from this relationship ([Lorenzen 2022, Fig. 8](https://doi.org/10.1016/j.fishres.2022.106454)).
+
+**选择调查可捕性的输入方式。** 使用 `sel_L50` 和 `sel_L95`，或单独提供 `survey_q`。两种方式混用会报错。`survey_q` 为每个体长组提供一个正值。若调查网具曾更换，可用矩阵，每行一个体长组，每列一个时间步。可选的 `survey_q_age` 给出各年龄组的可捕性乘数，每个年龄组一个正值。
+
+**Choose how to supply survey catchability.** Use either `sel_L50` and `sel_L95` or `survey_q`. Supplying both forms causes an error. Give `survey_q` one positive value per length bin. If gear changed, use a matrix with length bins in rows and time steps in columns. An optional `survey_q_age` multiplies catchability by age, with one positive value per age class.
+
+`survey_catchability()` 可计算 logistic 或穹顶形曲线。对穹顶形曲线，下降的 logistic 曲线在 `L95_desc` 处取 0.95，在 `L50_desc` 处取 0.5。本例设 `minimum = 0.2`，调整后的下降因子在 34 cm 处为 0.96，在 42 cm 处为 0.60。函数将该因子与上升曲线相乘，再把乘积的峰值缩放到 1。因此，这两个体长处返回的可捕性可以与 0.96 和 0.60 不同。
+
+`survey_catchability()` produces a logistic or dome-shaped curve. For a dome, the descending logistic curve equals 0.95 at `L95_desc` and 0.5 at `L50_desc`. With `minimum = 0.2`, the adjusted descending factor equals 0.96 at 34 cm and 0.60 at 42 cm in this example. The function multiplies this factor by the ascending curve and scales the product to a peak of 1. The returned values at these lengths can therefore differ from 0.96 and 0.60.
 
 若 `M` 或 `survey_q` 矩阵每个时间步一列，请对照 `names(x$data.CatL)[-1]` 检查 `colnames(M)` 或 `colnames(survey_q)`。只要有一列用数字标明时间，所有列名就都要和对应的时间步匹配。没有时间标签时，软件包按列序读取，请自行核对顺序。
 
 For a matrix of `M` or `survey_q` with one column per time step, compare `colnames(M)` or `colnames(survey_q)` with `names(x$data.CatL)[-1]`. If one column gives a numeric time, every column must match its time step. Without time labels the package uses column order, so check that order yourself.
 
-这些输入都是假定，拟合本身无法检验它们。调查指数提供的是总死亡率的信息，不能把它分成捕捞死亡率和自然死亡率；可捕性随体长或年龄下降而输入中没有给出时，拟合会把它当作更高的死亡率（[模型原理](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-survey)）。按年龄和时间步的 M 应来自独立的估计（例如多鱼种模型），可捕性的形状应来自对调查网具的研究或年龄鉴定资料。不要按拟合的目标函数来选择它们。记录每项输入的来源，并报告结果随它们的变化（[判断拟合是否可用](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics-sensitivity)）。
+仅凭相对调查指数，很难区分捕捞死亡率与自然死亡率。调查中大鱼少，可能是存活率低、可捕性低，或两者共同作用的结果（[模型原理](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-survey)）。
 
-These inputs are assumptions, and the fit cannot check them. The survey index informs the total mortality rate and not its split into fishing and natural mortality, and a catchability that declines with length or age is fitted as higher mortality when it is not supplied ([Model principles](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-survey)). Take M by age and time step from independent estimates, for example a multispecies model, and the shape of catchability from studies of the survey gear or from age readings. Do not choose them by the objective of the fit. Record the source of each input and report how the results change with it ([Judge whether a fit can be used](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics-sensitivity)).
+A relative survey index alone gives limited information on the split between fishing and natural mortality. Fewer large fish in the survey may reflect lower survival, lower catchability or both ([Model principles](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-survey)).
+
+请采用独立资料，例如用多鱼种评估确定各年龄组在各时间步的 M，用网具研究确定调查可捕性。记录每项输入的来源，并在报告估计结果前[比较不同合理假设的影响](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics-sensitivity)。
+
+Use independent evidence, such as a multispecies assessment for M by age and time step or gear studies for survey catchability. Record the source of each input and [compare plausible alternatives](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics-sensitivity) before reporting your estimates.
 
 <a id="data-preparation-check"></a>
 
@@ -1697,9 +1813,9 @@ fixed_index <- list(log_sigma_index = factor(NA))
 <a id="chapter-07"></a>
 ## 07 判断拟合是否可用 · Judge whether a fit can be used
 
-本页从四个方面检查一次拟合：优化器的数值检查、残差规律、与其他设置的比较，以及对固定值的敏感性。第 5 节列出检查随时间稳定性的两种方法及其页面。你需要[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)中的对象：输入列表 `x`、ACL 拟合 `a` 和 ALSCL 拟合 `b`。代码以 `b` 为例，对 `a` 用法相同。
+请准备[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)中的输入列表 `x`、ACL 拟合 `a` 和 ALSCL 拟合 `b`。先检查数值结果，再检查残差、比较拟合并改变固定输入。第 5 节介绍如何检查结果随时间的稳定性。单个模型的检查以 `b` 为例，换成 `a` 即可检查 ACL。
 
-On this page you check a fit from four sides: the numerical checks of the optimizer, the residual patterns, the comparison with other configurations, and the sensitivity to the fixed values. Section 5 names the two checks of stability over time and their pages. You need the objects of [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin): the bundle `x`, the ACL fit `a` and the ALSCL fit `b`. The code uses `b`; it works the same for `a`.
+Use the input bundle `x`, ACL fit `a` and ALSCL fit `b` from [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin). Start with the numerical checks, then examine residuals, compare fits and vary the fixed inputs. Section 5 covers stability over time. The examples use `b` for individual checks. You can repeat them with `a`.
 
 <a id="diagnostics-numerical"></a>
 
@@ -1714,20 +1830,40 @@ b$refinement$status
 b$start_diagnostics
 ```
 
-`diagnose_model()` 打印优化器原始收敛码、最大绝对梯度、Hessian 和协方差状态，以及参数边界检查。数值检查使用 0.001 的梯度阈值、Hessian 和协方差矩阵的正定性、边界检查，以及对实际上已到极限的参数的检查（见下一小节），不使用优化器原始收敛码。`b$diagnostics$issues` 列出全部诊断提示；拟合未通过检查且 `nlminb()` 以非零收敛码停止时，排在最前面的是该收敛码和 `nlminb()` 的消息。拟合通过检查而收敛码不为零时（例如 `nlminb()` 因达到迭代上限而停止，随后收尾优化达到了梯度容差），`b$diagnostics$notes` 给出收敛码和消息，并说明拟合为何通过检查。未设 `silent = TRUE` 的拟合把这条说明作为“Fit note”打印出来，`summary()` 在其检查表下方、`diagnose_model()` 在其检查结果末尾把它作为“Note”打印出来。`high_correlations` 列出估计相关系数绝对值至少为 0.95 的参数对，包括负相关；应结合剖面、更多初值或敏感性分析检查这些参数的可辨识性。`b$refinement` 记录收尾优化的 Newton 步（满足梯度准则时 `status = "gradient_tolerance"`），`b$start_diagnostics` 记录每个初值的目标函数值。对 `b` 而言，`issues` 和 `notes` 都为空（`character(0)`），`high_correlations` 没有行，收尾状态为 `"gradient_tolerance"`，`start_diagnostics` 只有一行，因为这次拟合只用了一个初值。
+**先看 `b$diagnostics$numerical_ok`。** 要通过数值检查，最大绝对梯度必须有限且小于 0.001，Hessian 矩阵和协方差矩阵都必须正定。参数触及边界或实际上已接近极限，也会使检查不通过。
 
-`diagnose_model()` prints the raw optimizer code, maximum absolute gradient, Hessian and covariance status, and parameter-boundary checks. The numerical checks use a gradient threshold of 0.001, positive-definite Hessian and covariance matrices, the boundary checks and the check for parameters at their limit in practice (next subsection); they do not use the raw optimizer code. `b$diagnostics$issues` lists all diagnostic flags; when a fit fails the checks and `nlminb()` stopped with a nonzero code, the code and the message of `nlminb()` come first. When a fit passes the checks although the code is nonzero, for example because `nlminb()` stopped at its iteration limit and the optimizer refinement then reached its gradient tolerance, `b$diagnostics$notes` gives the code and the message and says why the fit passes. A fit made without `silent = TRUE` prints this note as a "Fit note", `summary()` prints it as a "Note" below its table of the checks, and `diagnose_model()` prints it as a "Note" at the end of its checks. `high_correlations` lists parameter pairs with an absolute estimated correlation of at least 0.95, including negative correlations. These pairs warrant checking parameter identifiability with profiles, additional starts or sensitivity analyses. `b$refinement` records the Newton steps of the optimizer refinement (`status = "gradient_tolerance"` when that criterion was met), and `b$start_diagnostics` records the objective for each start. For `b` the lists of issues and notes are empty (`character(0)`), `high_correlations` has no rows, the status is `"gradient_tolerance"` and `start_diagnostics` has one row, because the fit used one start.
+**Read `b$diagnostics$numerical_ok` first.** To pass, the maximum absolute gradient must be finite and below 0.001, and the Hessian and covariance matrices must be positive definite. A parameter at a bound or effectively at its limit also causes the fit to fail.
 
-检查未通过时，每次只改一处：增加初值（`nstarts = 4`），检查参数尺度和边界，并用剖面考察难以确定的参数。有依据时再固定某个参数，或让各组共用 F（`F_structure = "year"`），方法见[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting)。在第 3 步比较修改后的拟合与原拟合。通过数值检查不能确认唯一解、全局最优解、参数可辨识性或模型适用性。单个初值可能停在通过全部检查的局部最优，所以用于报告的结果请运行多个初值并加大 `start_spread`，再读 `b$start_summary`（[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-optimizer)）。[Carvalho 等（2021）第 2.1 节](https://repository.library.noaa.gov/view/noaa/32687/noaa_32687_DS1.pdf)解释了为何需要结合多项诊断。
+`diagnose_model()` 打印这些检查结果和 `nlminb()` 的原始收敛码。仅凭收敛码无法判断检查是否通过。例如，`nlminb()` 达到迭代上限后停止，后续的 Newton 步仍可能把梯度降到容差之内。
 
-When a check fails, change one thing at a time: run more starts (`nstarts = 4`), inspect parameter scales and bounds, and use profiles to investigate poorly determined parameters. If the evidence supports it, fix a parameter or share F across groups (`F_structure = "year"`), as described in [Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting). Compare the revised fit with the original in step 3. Passing the numerical checks does not establish a unique or global optimum, parameter identifiability or an adequate model. A single start can stop at a local optimum that passes every check, so for results that will be reported run several starts with a wider `start_spread` and read `b$start_summary` ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-optimizer)). [Carvalho et al. (2021), section 2.1](https://repository.library.noaa.gov/view/noaa/32687/noaa_32687_DS1.pdf) explains why several diagnostics are needed.
+`diagnose_model()` prints these checks and the original `nlminb()` code. The code alone does not determine the outcome. For example, `nlminb()` may stop at its iteration limit and subsequent Newton steps may bring the gradient below tolerance.
+
+| 查看位置 / Where to look | 需要核对的内容 / What to check |
+|---|---|
+| `b$diagnostics$issues` | 逐条查看诊断提示。若检查未通过且优化器收敛码非零，首条会给出收敛码和消息。 / Review every flag. If a fit fails with a nonzero optimizer code, the code and message come first. |
+| `b$diagnostics$notes` | 若检查通过但收敛码非零，可在这里或 `summary(b)` 中查看原因。 / If the fit passes with a nonzero code, read the explanation here or in `summary(b)`. |
+| `b$diagnostics$high_correlations` | 查看估计相关系数绝对值至少为 0.95 的参数对。仅有强相关不会导致检查不通过。 / Check parameter pairs with an absolute estimated correlation of at least 0.95. Strong correlations alone do not cause failure. |
+| `b$refinement$status` | `"gradient_tolerance"` 表示收尾优化达到了更严格的梯度容差 1 × 10⁻⁶。 / `"gradient_tolerance"` means the refinement reached its stricter gradient target of 1 × 10⁻⁶. |
+| `b$start_diagnostics` | 比较不同初值下的目标函数值。 / Compare the objective values across starts. |
+
+本例中，`b` 的 `issues` 和 `notes` 都为空，`high_correlations` 没有记录，收尾状态为 `"gradient_tolerance"`。示例仅用了一组初值，所以 `start_diagnostics` 只有一行。
+
+For `b`, `issues` and `notes` are empty, `high_correlations` has no rows and the refinement status is `"gradient_tolerance"`. There is only one row in `start_diagnostics` because the example used one start.
+
+**若检查未通过**，每次只改一项设置。可以增加初值组数（`nstarts = 4`），检查参数尺度和边界，用似然剖面考察难以确定的参数。有依据时再固定某个参数，或让各组在同一时间步共用 F（`F_structure = "year"`）。具体做法见[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting)，然后按第 3 步比较拟合结果。
+
+**If a check fails**, change one setting at a time. Try more starts (`nstarts = 4`), check scales and bounds, and use likelihood profiles for poorly determined parameters. With supporting evidence, fix a parameter or share F across groups within each time step (`F_structure = "year"`). See [Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting) and compare the fits in step 3.
+
+**即使检查通过**，也可能只找到了局部最优解，或仍有参数难以辨识。报告结果前，请使用多组初值、加大 `start_spread`，再查看 `b$start_summary`（[优化器设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-optimizer)）。[Carvalho 等（2021）第 2.1 节](https://repository.library.noaa.gov/view/noaa/32687/noaa_32687_DS1.pdf)解释了为何需要结合多项诊断。
+
+**If a fit passes**, it can still be a local optimum or have poorly identified parameters. Before reporting results, use several starts with a wider `start_spread` and read `b$start_summary` ([optimizer settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-optimizer)). [Carvalho et al. (2021), section 2.1](https://repository.library.noaa.gov/view/noaa/32687/noaa_32687_DS1.pdf) explain why several diagnostics are needed.
 
 <a id="diagnostics-limits"></a>
 
 #### 已到极限的参数、处理建议和合理性提示 / Parameters at their limit, advice and plausibility notes
 
 ```r
-# 未通过检查的拟合：释放 F 在年龄间的相关系数，它的估计值走到 1 / A fit that fails: the correlation of F across ages is released and runs to 1
+# 估计 F 在年龄间的相关系数。本例中的估计值接近 1。 / Estimate the correlation of F across ages. The estimate approaches 1.
 cfg <- x$fit_config$acl
 cfg$map["logit_log_F_a"] <- list(NULL)
 a_limit <- run_acl(x, map = cfg$map, silent = TRUE)
@@ -1742,24 +1878,56 @@ a_note$diagnostics$plausibility$note
 a_note$diagnostics$check_thresholds
 ```
 
-参数可以在没有碰到优化器边界的情况下到达极限，即它在优化器尺度上走得很远，自然尺度上的值已等于极限值。数值检查判这样的拟合不通过，与停在边界上的拟合一样。检查三种情形。`log_t0` 低于 -10（ALSCL）表示 `t0` 等于下限 `t0_lower`。标准差或变异系数（`cv_len`，以及 ALSCL 的 `cv_grow`）的对数低于 -9 表示方差被估计为零。logit 相关系数的绝对值大于 15 表示相关系数落在取值范围的端点。`diagnostics$limit_parameters` 列出这些参数的估计值和自然尺度上的值，`diagnostics$issues` 中也会点名。代码块的第一次拟合中，F 在年龄间的相关系数在 logit 尺度上估计为 19.1，即相关系数为 1，`numerical_ok` 为 `FALSE`。这次拟合的协方差矩阵也不正定。
+**参数接近极限。** 在 `a_limit` 中，F 在年龄间的相关系数在 logit 尺度上的估计值为 19.1，换算后非常接近 1。该拟合的协方差矩阵也未通过正定性检查，因此 `numerical_ok` 为 `FALSE`。
 
-A parameter can be at its limit without reaching an optimizer bound, when it runs so far on the optimizer scale that its natural value equals the limit. The numerical checks fail such a fit, as it fails a fit that stopped at a bound. Three cases are checked. `log_t0` below -10 (ALSCL) means that `t0` equals its lower limit `t0_lower`. The logarithm of a standard deviation, or of a coefficient of variation (`cv_len`, and `cv_grow` of ALSCL), below -9 means a variance estimated at zero. A logit correlation with an absolute value above 15 means a correlation at the end of its range. `diagnostics$limit_parameters` lists these parameters with their estimates and natural values, and `diagnostics$issues` names them. In the first fit of the block the correlation of F across ages is estimated at 19.1 on the logit scale, a correlation of 1, and `numerical_ok` is `FALSE`. The covariance matrix of this fit is also not positive definite.
+**A parameter near its limit.** In `a_limit` the estimated correlation of F across ages is 19.1 on the logit scale, which corresponds to a correlation very close to 1. The covariance matrix also fails the positive-definiteness check. Here `numerical_ok` is `FALSE`.
 
-`diagnostics$advice` 给出处理建议，拟合的提示信息和 `summary()` 都会显示它。参数估计在边界上，说明数据或模型结构可能有问题；检查收敛时，第一步就是找出这样的参数（[Carvalho 等 2021](https://doi.org/10.1016/j.fishres.2021.105959)）。实际上已到极限的参数属于同一种情形，只是没有碰到边界。方差被估计为零不应解释为该过程没有变异；通常的做法是固定或去掉这个参数。所以建议用 `map` 把该参数固定在有依据的值上，然后重新拟合。有两种情形另有办法。相关系数为零时，`structure = list(correlation_range = "symmetric")` 使零成为取值范围内部的值（[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-correlation-range)）；`t0` 等于 `t0_lower` 时，调低 `t0_lower` 可以允许更小的 `t0`。建议还涉及两类上界。ACL 有五个参数的默认上界低于 ALSCL，拟合停在其中之一时，建议用 `bounds = "wide"` 重新拟合（[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-starts)）；`t0` 停在上界时，建议会说明这个上界的含义。
+即使参数没有触及优化器边界，换算到自然尺度后也可能已接近极限。`diagnostics$limit_parameters` 列出两种尺度上的值。除了自然尺度上的边界检查，软件包还检查下列变换后的值。
 
-`diagnostics$advice` says what to do, and the messages of the fit and `summary()` show it. A parameter estimated at a bound indicates a possible problem with the data or the model structure, and looking for such parameters is the first step of a convergence check ([Carvalho et al. 2021](https://doi.org/10.1016/j.fishres.2021.105959)). A parameter at its limit in practice is the same case without a bound. A variance estimated at zero should not be read as absence of variation; the usual practice is to fix or remove the parameter. The advice is therefore to fix the parameter with `map` at a value you can justify and to refit. Two cases have a further option. For a correlation at zero, `structure = list(correlation_range = "symmetric")` makes zero an interior value ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-correlation-range)), and for `t0` at `t0_lower`, a lower `t0_lower` allows a smaller `t0`. The advice also covers two upper bounds. An ACL fit that stops at one of the five default upper bounds that are below those of ALSCL is told to refit with `bounds = "wide"` ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-starts)), and a fit in which `t0` stops at its upper bound is told what that bound means.
+A parameter can approach a limit on its natural scale before reaching an optimizer bound. `diagnostics$limit_parameters` reports both scales. The package checks the following transformed values as well as natural-scale boundaries.
 
-合理性提示针对这样的估计值：拟合通过了数值检查，但估计值的大小说明输入需要核查。它们不改变 `numerical_ok`。四项检查见下表。除补充个体的平均体长外，这些检查只针对被估计的参数，因为用 `map` 固定的值是假定，不是拟合的结果。代码块的第二次拟合中，`M = 0.5` 高于估计的初始总死亡率（每个时间步 0.49），所以拟合通过检查并带有一条提示。
+| 优化器尺度上的参数 / Parameter on the optimizer scale | 阈值的含义 / What the threshold means |
+|---|---|
+| ALSCL 的 `log_t0` 低于 -10 / `log_t0` below -10 in ALSCL | `t0` 高出 `t0_lower` 不到 0.00005 年。 / `t0` is less than 0.00005 years above `t0_lower`. |
+| 标准差或变异系数的对数低于 -9 / Log standard deviation or log coefficient of variation below -9 | 标准差或变异系数小于 0.00013。 / The standard deviation or coefficient of variation is below 0.00013. |
+| 相关系数经 logit 变换后的绝对值大于 15 / Absolute logit correlation above 15 | 相关系数非常接近取值范围的某一端。 / The correlation is very close to one end of its range. |
 
-Plausibility notes concern estimates that pass the numerical checks but have values that call for a check of the inputs. They do not change `numerical_ok`. The four checks are in the table. Except for the mean length of recruits, they apply to estimated parameters only, because a value fixed with `map` is an assumption and not a result of the fit. In the second fit of the block, `M = 0.5` is above the estimated initial total mortality rate of 0.49 per time step, so the fit passes and carries one note.
+在自然尺度上，相关系数与任一端点的距离不超过 0.0001，或标准差、变异系数不超过 0.0001，也会触发边界检查。
+
+The natural-scale check also flags correlations within 0.0001 of either endpoint and standard deviations or coefficients of variation of 0.0001 or less.
+
+**如何处理。** 请查看 `diagnostics$advice` 或 `summary()`。参数停在边界上可能提示数据或模型结构有问题（[Carvalho 等 2021](https://doi.org/10.1016/j.fishres.2021.105959)）。仅凭很小的方差估计值，无法断定该过程没有变异。
+
+**What to try.** Read `diagnostics$advice` or `summary()`. A boundary estimate can indicate problems with the data or model structure ([Carvalho et al. 2021](https://doi.org/10.1016/j.fishres.2021.105959)). A small variance estimate alone does not establish that the process has no variation.
+
+- 若有独立资料支持某个固定值，用 `map` 固定该参数后重新拟合。
+- 若相关系数接近下限 0，且负相关在生物学上合理，可用 `structure = list(correlation_range = "symmetric")` [允许负相关](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-correlation-range)。
+- 若 `t0` 接近 `t0_lower`，可考虑调低下限。若触及上界，请核对该值对应的补充个体平均体长。
+- ACL 有五个参数的默认上界低于 ALSCL。若拟合停在其中之一，请核对[参数边界](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-starts)，再考虑使用 `bounds = "wide"`。
+
+- If independent evidence supports a fixed value, set it with `map` and refit.
+- For a correlation near the lower limit of 0, [allow negative correlations](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-correlation-range) with `structure = list(correlation_range = "symmetric")` if appropriate.
+- If `t0` is close to `t0_lower`, consider lowering that limit. If it reaches the upper bound, check the implied mean length of recruits.
+- ACL has five default upper bounds below those of ALSCL. If a fit stops at one of them, review the [bounds](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-starts) and consider `bounds = "wide"`.
+
+**通过检查但带有合理性提示。** 在 `a_note` 中，`M = 0.5` 高于估计的初始总死亡率（每个时间步 0.49）。这次拟合通过了数值检查，但仍需核对输入。
+
+**A fit with a plausibility note.** In `a_note`, `M = 0.5` exceeds the estimated initial total mortality rate of 0.49 per time step. The fit passes the numerical checks but warrants a review of the inputs.
+
+下表中的四类提示均不改变 `numerical_ok`。除补充个体的平均体长外，这些检查只针对由模型估计的参数。
+
+The four notes below leave `numerical_ok` unchanged. Except for the mean length of recruits, these checks apply only to estimated parameters.
 
 | 检查 / Check | 何时给出提示 / A note is given when | 应核查什么 / What to examine |
 |---|---|---|
 | `recruit_length` | 由 `Linf`、`k`、`t0` 和 `rec.age` 算出的补充个体平均体长，比第二个体长组的下界低两个体长组宽度以上 / The mean length of recruits, calculated from `Linf`, `k`, `t0` and `rec.age`, lies more than two length-bin widths below the lower border of the second length bin | `rec.age` 是否为调查指数中最小个体的年龄，以及生长参数 / Whether `rec.age` is the age of the smallest fish in the survey index, and the growth parameters |
 | `observation_sd` | 对数尺度上观测误差标准差的估计值大于 0.9 / The estimated standard deviation of the observation error on the log scale is above 0.9 | 残差，以及生长和调查可捕性的设置 / The residuals, and the settings for growth and survey catchability |
-| `growth_cv` | 年龄别体长的变异系数（`cv_len`）或生长增量的变异系数（`cv_grow`，ALSCL）的估计值大于 0.3。Stock Synthesis 手册中 `cv_len` 的示例范围是 0.10 到 0.25；`cv_grow` 没有已发表的范围 / An estimated coefficient of variation of length at age (`cv_len`) or of the growth increment (`cv_grow`, ALSCL) is above 0.3. The example range of `cv_len` in the Stock Synthesis manual is 0.10 to 0.25; no published range is known for `cv_grow` | 用年龄鉴定资料核对拟合的各年龄体长（[评估工作流](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md#assessment-workflows-outputs)），或把该参数固定在由年龄鉴定资料得到的值上 / Fitted length at age against age readings ([Assessment workflows](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md#assessment-workflows-outputs)), or fix the parameter at a value from age readings |
+| `growth_cv` | 年龄别体长的变异系数（`cv_len`）或生长增量的变异系数（ALSCL 的 `cv_grow`）估计值大于 0.3 / The estimated coefficient of variation of length at age (`cv_len`) or growth increment (`cv_grow` in ALSCL) exceeds 0.3 | 用[独立的年龄鉴定资料](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md#assessment-workflows-outputs)核对拟合的年龄别体长。有资料支持时再固定该参数。 / Compare fitted length at age with [independent age data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md#assessment-workflows-outputs). Fix the parameter only if those data support a value. |
 | `initial_Z` | 估计的初始总死亡率低于最小的自然死亡率 / The estimated initial total mortality rate is below the smallest natural mortality rate | `M`、调查可捕性，以及第一个时间步之前补充量是否在下降 / `M`, the survey catchability, and whether recruitment decreased before the first time step |
+
+`cv_len` 提示中提到的 0.10 到 0.25，来自 [Stock Synthesis 3.30.26 手册第 8.5.10 节](https://nmfs-ost.github.io/ss3-doc/SS330_User_Manual_release.html#read-biology-parameters)示例中低龄鱼和高龄鱼的参数上下界。该范围仅适用于这个示例。请用本种群的年龄鉴定资料判断拟合的年龄别体长变异是否合理。
+
+The 0.10 to 0.25 range mentioned in the `cv_len` note comes from the example parameter bounds for young and old fish in the [Stock Synthesis 3.30.26 manual, section 8.5.10](https://nmfs-ost.github.io/ss3-doc/SS330_User_Manual_release.html#read-biology-parameters). These bounds apply to that example. Use age data for your stock to assess whether its fitted variation in length is plausible.
 
 阈值保存在 `diagnostics$check_thresholds` 中。它们是本软件包选定的筛查值，并非取自文献。`diagnose_model()` 报告已到极限的参数个数和提示条数，`summarize_simulations()` 把参数到达极限计入失败原因。保存的拟合保留拟合时存下的检查结论。
 
@@ -1779,9 +1947,23 @@ checks$plots$qq
 checks$lag_correlations
 ```
 
-残差是观测的对数调查指数减去拟合值。`facet_by = "year"` 按年份分面画残差随体长的变化；`facet_by = "length"` 按体长组分面画残差随时间的变化。`check_fit()` 用标准化残差绘制三种视图：时间乘体长的热图，用于寻找持续同号或有规律的偏差；滞后 1 到 `max_lag` 个模型时间步的相关系数，用于检查时间依赖；正态分位数-分位数图，用于将残差分布与正态参照分布比较。该图的直线是 1:1 线（y = x），服从标准正态分布 N(0,1) 的残差会落在这条线上。即使模型设定正确，标准化条件残差的标准差也小于 1，因为拟合的过程偏差吸收了一部分观测误差。从 ACL 和 ALSCL 对 `YTF_example` 的拟合模拟数据并重新拟合 48 次，其中 47 次通过数值检查，这 47 次的标准化条件残差的标准差都小于 1（0.94 到 0.98）。脚本 [scripts/residual_sd_refits.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/residual_sd_refits.R) 运行这些重新拟合，[docs/results/residual-sd-refits.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/residual-sd-refits.csv) 记录每次重新拟合是否通过数值检查及其标准化残差的标准差。由于标准差小于 1，两端的点会略微落在参考线内侧，不要把这一斜率解读为误差分布尾部偏轻或离散不足。偏斜或单侧重尾仍值得检查。
+残差等于调查指数观测值的对数减去拟合值的对数。用 `facet_by = "year"` 查看各年内残差随体长的变化，用 `facet_by = "length"` 查看各体长组内残差随时间的变化。
 
-The residual is the observed log survey index minus the fitted one. `facet_by = "year"` plots residuals against length within each year; `facet_by = "length"` plots them against time within each length bin. `check_fit()` uses standardized residuals in three views: a time-by-length heatmap to locate persistent signs or patterns, correlations at lags from one to `max_lag` model time steps to examine temporal dependence, and a normal quantile-quantile plot to compare the residual distribution with a normal reference. The straight line of that plot is the line of equality, which residuals with the standard normal distribution, N(0,1), would follow. Standardized conditional residuals have a standard deviation below 1 even when the model is correct, because the fitted process deviations absorb part of the observation error. In 48 refits to data simulated from fits of ACL and ALSCL to `YTF_example`, 47 passed the numerical checks, and in each of these 47 the standard deviation of the standardized conditional residuals was below 1 (0.94 to 0.98). The script [scripts/residual_sd_refits.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/residual_sd_refits.R) runs these refits, and [docs/results/residual-sd-refits.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/residual-sd-refits.csv) records, for each refit, whether it passed the numerical checks and the standard deviation of its standardized residuals. Because the standard deviation is below 1, expect the points to lie slightly inside the line at both tails, and do not read that slope as evidence of a light-tailed or under-dispersed error distribution. Skewness or a single heavy tail remains worth examining.
+The residual is the observed log survey index minus the fitted log index. Use `facet_by = "year"` to check the pattern across lengths within each year. Use `facet_by = "length"` to check the pattern over time within each length bin.
+
+| `check_fit()` 的图 / Plot from `check_fit()` | 标准化残差中应关注的特征 / What to look for in the standardized residuals |
+|---|---|
+| `heatmap` | 不同体长组和时间步中是否有成片的正残差或负残差 / Patches of positive or negative residuals across length bins and time steps |
+| `lag` | 滞后 1 到 `max_lag` 个时间步的相关系数 / Correlations at lags of one to `max_lag` time steps |
+| `qq` | 相对于标准正态分布的偏离，尤其是不对称或单侧厚尾 / Departures from the standard normal reference, especially asymmetry or a single heavy tail |
+
+**解读分位数图时要注意。** 对角线表示两个分位数相等。即使按拟合模型生成数据，标准化条件残差的标准差也可能小于 1，因为拟合的过程偏差吸收了部分观测误差。此时两端的点都可能略向直线内侧偏移。
+
+**Read the quantile-quantile plot with care.** The diagonal is the line of equality. Standardized conditional residuals can have a standard deviation below 1 even under the fitted model because the fitted process deviations absorb some observation error. Both tails may then lie slightly inside the line.
+
+根据 ACL 和 ALSCL 对 `YTF_example` 的拟合结果模拟数据，再拟合 48 次，其中 47 次通过数值检查。这 47 次的残差标准差介于 0.94 和 0.98 之间。详见[重新拟合脚本](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/residual_sd_refits.R)和[逐次拟合结果](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/residual-sd-refits.csv)。
+
+Of 48 refits to data simulated from ACL and ALSCL fits to `YTF_example`, 47 passed the numerical checks. Their residual standard deviations ranged from 0.94 to 0.98. See the [refitting script](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/residual_sd_refits.R) and [results for individual refits](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/residual-sd-refits.csv).
 
 根据这些规律选择需要检验的假设。最小体长组中的规律可提示检查调查可捕性（`sel_L50`、`sel_L95`）的敏感性；斜向规律可提示检查生长与世代动态。这两种规律都不能唯一确定原因，短滞后相关本身也不能证明缺少年份效应。残差以拟合的过程偏差为条件，这些图没有校准的显著性阈值。解释生物学原因前，应比较不同假设。
 
@@ -1802,21 +1984,46 @@ plot_compare_residuals(a, b, x$data.CatL)
 plot_compare_ts(a, b, quantities = c("SSB", "Rec"), se = TRUE)
 ```
 
-`compare_models()` 适用于同一观测的任意两次拟合，可以是 ACL 对 ALSCL，也可以是同一模型的两种设置，例如某个参数固定与释放。它先核对两次拟合使用了同一张调查表（`data_verified`），再比较 AIC、BIC 和 `fit_metrics` 中的拟合统计量。`fit_metrics` 以完整精度保存每次拟合的七个统计量，打印的表保留 4 位有效数字。其中 `SD_log_resid` 是对数残差相对其均值的样本标准差，不是估计的观测误差标准差。`preferred` 只在两次拟合都合格（`eligible`）且两个 AIC 相差至少 2 时给出 AIC 较低的模型。两次拟合都通过数值检查，并且使用相同的过程偏差 map（`dev_log_R`、`dev_log_F`、`dev_log_N0`）、相同的 M、相同的体长别调查可捕性（`survey_q`，或 `sel_L50` 和 `sel_L95`）和相同的 `survey_q_age` 时，才算合格。无论 map 如何，目标函数都保留完整过程偏差数组的密度，而调查指数不提供 M 和调查可捕性的信息，所以 AIC 不能在这些设置不同的拟合之间做选择。
+用 `compare_models()` 比较对同一批观测拟合的 ACL 与 ALSCL，或同一模型的两种设置。先看 `comparison$comparison`。
 
-`compare_models()` works for any two fits of the same observations, ACL against ALSCL or two configurations of one model, such as a parameter fixed and released. It first verifies that both fits used the same survey table (`data_verified`), then compares AIC, BIC and the fit statistics in `fit_metrics`, which holds seven statistics of each fit at full precision. The printed table rounds them to four significant digits. One of them, `SD_log_resid`, is the sample standard deviation of the log residuals about their mean, not the estimated standard deviation of the observation error. The `preferred` entry names the model with the lower AIC only when both fits are eligible (`eligible`) and the two AIC values differ by at least 2. Both fits are eligible when they passed the numerical checks and use the same maps of the process deviations (`dev_log_R`, `dev_log_F`, `dev_log_N0`), the same M, the same survey catchability at length (`survey_q`, or `sel_L50` and `sel_L95`) and the same `survey_q_age`. The objective keeps the density of the complete arrays of process deviations whatever the map, and the survey index does not inform M or survey catchability, so AIC cannot choose between fits that differ in these settings.
+Use `compare_models()` to compare ACL and ALSCL or two configurations of the same model fitted to the same observations. Read `comparison$comparison` first.
+
+| 字段 / Field | 如何解读 / How to interpret it |
+|---|---|
+| `data_verified` | 是否已确认两个拟合使用相同的调查观测。 / Both fits used the same survey observations. |
+| `eligible` | 两个拟合是否都通过数值检查，且软件包能确认它们的假设可比。 / Both fits passed the numerical checks and the package could verify that their assumptions are comparable. |
+| `delta_aic` | 第二个拟合的 AIC 减去第一个拟合的 AIC。差为正时，第一个拟合的 AIC 较低。 / AIC of the second fit minus AIC of the first. A positive difference means the first fit has a lower AIC. |
+| `preferred` | 两个拟合都符合比较条件且 AIC 相差至少 2 时，给出 AIC 较低的拟合。 / The fit with the lower AIC when both fits are eligible and their AIC values differ by at least 2. |
+
+请确保 `dev_log_R`、`dev_log_F` 和 `dev_log_N0` 的 `map` 设置相同。两次拟合还应使用相同的 M、体长别调查可捕性（`survey_q` 或 `sel_L50` 和 `sel_L95`）及 `survey_q_age`。若要考察 M 或调查可捕性假设的影响，请做[敏感性分析](#diagnostics-sensitivity)。
+
+Compare fits with matching maps for `dev_log_R`, `dev_log_F` and `dev_log_N0`. Keep M, survey catchability at length (`survey_q` or `sel_L50` and `sel_L95`) and `survey_q_age` the same. Use [sensitivity analysis](#diagnostics-sensitivity) to assess different assumptions about M or survey catchability.
 
 若 map 固定了某些过程偏差，或让多个偏差取相同值，两次拟合还须对该过程使用相同的标准差和实际参与计算的相关系数。否则，即使两次拟合预测的调查指数相同，该过程的概率密度也可能使 AIC 不同。若某个过程的偏差均未受限，Laplace 近似会将这些偏差积分掉，因此可以用 AIC 比较固定和估计该过程标准差或相关系数的拟合。
 
 If a map fixes deviations or ties them to a common value, both fits must use the same standard deviation and the same active correlations for that process. Otherwise its density can change AIC even when both fits predict the same survey index. When all deviations of a process are free, AIC can compare its fixed and estimated standard deviations or correlations because the Laplace approximation integrates out those deviations.
 
-某次拟合未通过检查，或两次拟合的这些设置不同时，`preferred` 留空，AIC 和 BIC 照常报告，`issues` 说明原因。没有保存 `recipe` 的拟合也不给出优选，因为读不出它的设置。两次拟合都合格但 AIC 之差小于 2 时，`preferred` 同样留空，而 `issues` 为空。函数会打印 AIC 差别很小的提示，差值见 `comparison$summary` 的 `Delta AIC` 行。`comparison$comparison` 还记录 `delta_aic`（第二个模型的 AIC 减去第一个模型的 AIC）、`aic_threshold`（2）和 `reason`，后者说明没有给出优选的原因。差值小于 2 并不说明两个模型等价。用比较结果在统计上可比的设置之间做选择；AIC 较低并不能让固定值或结构不适合该种群的模型变得可用。
+**若 `preferred` 为空**，请查看 `reason` 和 `issues`。检查未通过、假设不可比或缺少 `recipe` 时，即使列出了 AIC 和 BIC，也不会推荐模型。若两个拟合可比而 AIC 相差不足 2，`issues` 为空。差异小并不能证明两个模型等价。
 
-When a fit failed a check or the fits differ in one of these settings, `preferred` stays empty, AIC and BIC are still reported, and `issues` says why. A fit without a stored `recipe` gives no preference either, because its settings cannot be read. When the fits are eligible but the AIC difference is below 2, `preferred` also stays empty and `issues` is empty. The function prints that the AIC values show little separation, and the `Delta AIC` row of `comparison$summary` gives the difference. `comparison$comparison` also records `delta_aic` (the AIC of the second model minus that of the first), `aic_threshold` (2) and `reason`, which states why no preference was given. A difference below 2 does not show that the models are equivalent. Use the comparison to choose between statistically comparable configurations; a lower AIC does not make a model with unsuitable fixed values or structure usable.
+**If `preferred` is empty**, read `reason` and `issues`. A failed check, incompatible assumptions or a missing `recipe` prevents a preference even though AIC and BIC are reported. When eligible fits differ by less than 2 AIC units, `issues` is empty. A small difference does not establish equivalence.
 
-有三张表比较两次拟合的估计结果。`comparison$length_at_age` 给出两次拟合各年龄的平均体长（对各时间步取平均），每个模型一列。两次拟合的调查可捕性都可用时，`Basis` 为 `"survey"`（体长别尾数乘以体长别调查可捕性），否则为 `"population"`。生长的比较看这张表。`comparison$growth` 把参数 `Linf`、`k`、`t0`、`cv_len`、`cv_grow`（ALSCL）和观测误差的标准差按模型各列成一组行，列名为 `Model`、`Parameter`、`Estimate` 和 `Meaning`。参数不并排放置，因为在 ACL 中 `Linf`、`k` 和 `t0` 是各年龄平均体长的 von Bertalanffy 曲线参数，在 ALSCL 中它们决定体长别生长增量和补充个体的平均体长（[模型原理](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-difference-increment)）。`comparison$correlation` 对产卵生物量、补充量、生物量和丰度给出两条序列之间的相关系数，以及 `Ratio_Mean`，即第二次拟合的均值除以第一次拟合的均值。渔获尾数和渔获重量按相对于各自均值的值比较，见 `CN (relative)` 和 `CB (relative)` 两行。只给出相关系数，因为只拟合调查指数时渔获量的水平无法确定。
+`comparison$summary` 列出 AIC 差值。`comparison$fit_metrics` 保留七项拟合统计量的完整精度，打印表格显示四位有效数字。`SD_log_resid` 是对数残差围绕其均值的样本标准差。观测误差的标准差是另一个模型参数。
 
-Three tables compare the estimates of the two fits. `comparison$length_at_age` holds the mean length at age of both fits, averaged over the time steps, with one column per model. `Basis` is `"survey"` (numbers at length multiplied by survey catchability at length) when the survey catchability of both fits is available, and `"population"` otherwise. This table is the comparison of growth. `comparison$growth` lists the parameters `Linf`, `k`, `t0`, `cv_len`, `cv_grow` (ALSCL) and the standard deviation of the observation error in a separate block of rows for each model, with the columns `Model`, `Parameter`, `Estimate` and `Meaning`. The parameters are not placed side by side, because `Linf`, `k` and `t0` are the parameters of a von Bertalanffy curve of mean length at age in ACL and set the growth increment at length and the mean length of recruits in ALSCL ([Model principles](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-difference-increment)). `comparison$correlation` gives, for spawning stock biomass (SSB), recruitment, biomass and abundance, the correlation between the two series and `Ratio_Mean`, the mean of the second fit divided by that of the first. Catch in numbers and in weight are compared relative to their means, in the rows `CN (relative)` and `CB (relative)`. Only the correlation is given, because a fit to a survey index does not determine the level of catch.
+Read `comparison$summary` for the AIC difference and `comparison$fit_metrics` for seven fit statistics at full precision. The printed table uses four significant digits. `SD_log_resid` measures the sample standard deviation of log residuals about their mean. The observation error standard deviation is a separate model parameter.
+
+| 表格 / Table | 比较什么 / What to compare |
+|---|---|
+| `comparison$length_at_age` | 各年龄的平均体长，按时间步取平均。两次拟合均有调查可捕性信息时，`Basis` 为 `"survey"`，否则为 `"population"`。 / Mean length at each age averaged across time steps. `Basis` is `"survey"` when catchability is available for both fits and `"population"` otherwise. |
+| `comparison$growth` | 各模型的 `Linf`、`k`、`t0`、`cv_len`、`cv_grow`（仅 ALSCL）和观测误差标准差。 / Each model's `Linf`, `k`, `t0`, `cv_len`, `cv_grow` (ALSCL only) and observation error standard deviation. |
+| `comparison$correlation` | 比较两次拟合的产卵生物量（SSB）、补充量、生物量和丰度序列的相关性。`Ratio_Mean` 是第二次拟合的均值除以第一次拟合的均值。 / Correlations between the two series for spawning stock biomass (SSB), recruitment, biomass and abundance. `Ratio_Mean` divides the second fit's mean by the first fit's mean. |
+
+比较生长时请看年龄别体长。在 ACL 中，`Linf`、`k` 和 `t0` 决定年龄别平均体长的 von Bertalanffy 生长曲线。在 ALSCL 中，这些参数决定各体长的生长增量和补充个体的平均体长（[模型原理](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-difference-increment)）。
+
+Use length at age to compare growth. In ACL, `Linf`, `k` and `t0` define a von Bertalanffy curve for mean length at age. In ALSCL, they determine growth increments at length and mean length at recruitment ([Model principles](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-difference-increment)).
+
+渔获尾数和渔获重量对应的 `CN (relative)` 与 `CB (relative)` 两行仅报告相关系数。仅凭相对调查指数无法确定渔获量的绝对水平。
+
+For catch in numbers and weight, `CN (relative)` and `CB (relative)` report correlations only. A relative survey index alone cannot establish the absolute level of catch.
 
 比较时请提供两次拟合共同使用的调查表。`compare_models()` 逐格把每个正的调查指数与两次拟合的观测核对，相对容差为 10⁻¹²；两者不一致时，它在给出优选之前停止。
 
@@ -1847,17 +2054,35 @@ tapply(ssb$estimate, ssb$scenario, mean)
 tapply(ssb$estimate, ssb$scenario, function(v) v[length(v)] / mean(v))
 ```
 
-固定输入（自然死亡率 `M`、调查可捕性、固定的生长参数）决定估计值的尺度。`fit_scenarios()` 在若干有名称的改动下重新拟合同一观测，返回每次拟合的状态和按情景整理的估计值表，可以看出 `M` 在有依据的范围内变化时，最后一年的产卵生物量变动多少。先看 `status`；未通过数值检查的情景保留在表中并加以标记。[评估工作流](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md)继续介绍似然剖面和投影。
+`fit_scenarios()` 按各情景给定的输入重新拟合同一批观测。比较估计值前先查看 `status`。未通过数值检查的情景仍保留在表中，并带有标记。第一个例子比较三种 `M` 取值下最后一年的 SSB。似然剖面和预测见[评估工作流](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md)。
 
-The fixed inputs (natural mortality `M`, survey catchability, fixed growth parameters) set the scale of the estimates. `fit_scenarios()` refits the same observations under named changes and returns every fit's status and a table of estimates by scenario, so you can see how much SSB in the last year moves when `M` varies over its supported range. Read `status` first; a scenario that failed the numerical checks stays in the table, flagged. [Assessment workflows](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md) continues with likelihood profiles and projections.
+`fit_scenarios()` refits the same observations under each set of fixed inputs. Read `status` before comparing estimates. A scenario that fails the numerical checks remains in the table with a flag. The first example compares SSB in the last year under three values of `M`. [Assessment workflows](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md) covers likelihood profiles and projections.
 
-情景可以把 `M` 换成它的任何一种形式，也可以用 `survey_q` 代替 logistic 调查可捕性；因为输入列表里存有 `sel_L50` 和 `sel_L95`，这样的情景要把它们设为 `NULL`。每项输入的变动范围应根据它的来源确定。按最大年龄估计的 M，估计式的一个标准差（对数尺度上 0.31）相当于把 M 乘以 0.73 和 1.36（[Hamel 和 Cope 2022](https://doi.org/10.1016/j.fishres.2022.106477)）。穹顶形调查可捕性会压低估计的死亡率，并与 M 相互混淆，所以每次都要同时运行 logistic 曲线的情景。
+**选择 M 的变化范围。** 示例以 0.20 为参考值，另选 0.15 和 0.25 演示敏感性分析。根据最大年龄估计 M 时，[Hamel 和 Cope（2022）](https://doi.org/10.1016/j.fishres.2022.106477)建议为年 M 设定对数正态先验分布，中位数为 5.40 除以最大年龄（年）。他们假设一半残差方差来自原始 M 的估计误差，据此得到 M 的自然对数的先验标准差为 0.31。
 
-A scenario can change `M` to any of its forms and can replace the logistic survey catchability with `survey_q`; the scenario then sets `sel_L50` and `sel_L95` to `NULL`, because the bundle stores them. Choose the range of each input from its source. For an M from maximum age, one standard deviation of the estimator (0.31 on the log scale) corresponds to M multiplied by 0.73 and by 1.36 ([Hamel and Cope 2022](https://doi.org/10.1016/j.fishres.2022.106477)). A dome-shaped survey catchability lowers the estimated mortality and is confounded with M, so always run the logistic curve next to it.
+**Choose a range for M.** The example uses 0.15 and 0.25 as illustrative alternatives to 0.20. For a maximum-age estimate, [Hamel and Cope (2022)](https://doi.org/10.1016/j.fishres.2022.106477) proposed a lognormal prior for annual M with a median of 5.40 divided by maximum age in years. They attributed half the residual variance to error in the original M estimates, giving a standard deviation of 0.31 for the natural logarithm of M.
 
-与趋势相比，F 和种群数量的水平更依赖这些输入。在代码块的第二部分，F 对各年龄和各年份的均值在参考拟合中为 0.32，最小两个年龄组的 M 调高后为 0.28，使用穹顶形曲线后为 0.12；产卵生物量的均值分别为 57、57 和 141。最后一年的产卵生物量与其多年均值之比分别为 1.33、1.34 和 1.19。调查指数提供的是总死亡率和相对数量的信息，不能确定总死亡率在 F 和 M 之间的划分，也不能确定可捕性的水平（[模型原理](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-survey)）。报告趋势和总死亡率时给出它们在各情景下的范围；给出 F 的水平时，同时说明它所依赖的 M 和调查可捕性。
+按该先验，在自然对数尺度上向下和向上各取一个标准差，相当于将中位数分别乘以 0.73 和 1.36。若中位数为 0.20，对应的值约为 0.147 和 0.273。两个模型都使用各情景给定的 M，不会自动应用这一先验。
 
-The level of F and of stock size depends on these inputs more than the trends do. In the second part of the block, the mean F over ages and years is 0.32 in the reference fit, 0.28 with a higher M for the two youngest age classes and 0.12 with the dome, and mean SSB is 57, 57 and 141. SSB in the last year relative to its mean over the years is 1.33, 1.34 and 1.19. The survey index informs the total mortality rate and relative numbers; it does not inform the split of mortality into F and M or the level of catchability ([Model principles](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-survey)). Report trends and the total mortality rate with their range over the scenarios, and give a level of F only together with the M and survey catchability that it depends on.
+Under this prior, one log standard deviation below and above the median corresponds to multiplying it by 0.73 and 1.36. With a median of 0.20 this gives about 0.147 and 0.273. The models use the M supplied in each scenario. They do not apply this prior automatically.
+
+**比较调查可捕性曲线。** 第二个例子在穹顶形曲线情景中用 `survey_q` 代替 logistic 曲线。请将 `sel_L50` 和 `sel_L95` 设为 `NULL`，清除输入列表中保存的这两个值，再与使用 logistic 曲线的参考拟合比较。估计值变化的方向和幅度取决于数据与假设。
+
+**Compare survey catchability curves.** The second example replaces the logistic curve with `survey_q` in the dome scenario. Set `sel_L50` and `sel_L95` to `NULL` to remove the values stored in the bundle. Compare the result with the logistic reference fit. The direction and size of the change depend on the data and assumptions.
+
+在这个 ACL 例子中，各年龄和年份的平均 F 以及平均 SSB 都随可捕性曲线的假设而变。最后一列将最后一年的 SSB 与同一情景的多年平均值比较。
+
+In this ACL example, mean F across ages and years and mean SSB both depend on the assumed curve. The final column compares SSB in the last year with the mean for the same scenario.
+
+| 情景 / Scenario | 平均 F / Mean F | 平均 SSB / Mean SSB | 末年 SSB / 平均 SSB / Last SSB / mean SSB |
+|---|---|---|---|
+| 参考拟合 / Reference | 0.32 | 57 | 1.33 |
+| 提高最年轻两个年龄组的 M / Higher M for the two youngest ages | 0.28 | 57 | 1.34 |
+| 穹顶形调查可捕性 / Dome-shaped survey catchability | 0.12 | 141 | 1.19 |
+
+仅凭调查指数，难以区分 F 和 M 对总死亡率的贡献，也难以确定可捕性的整体水平（[模型原理](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-survey)）。报告 F 时，请同时说明采用的假设，并列出各情景下的趋势和总死亡率。
+
+A survey index gives limited information about the split between F and M or the overall level of catchability ([Model principles](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-survey)). Report the assumptions behind each F estimate and show how trends and total mortality vary across scenarios.
 
 <a id="diagnostics-stability"></a>
 
@@ -2450,9 +2675,21 @@ plot_fishing_mortality(b, type = "age", se = TRUE)
 
 [![ALSCL 各时间步的年龄别捕捞死亡率 / ALSCL fishing mortality at age by time step](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ALSCL_age.png?raw=true&v=1df50950520b)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/F_ALSCL_age.png?raw=true&v=1df50950520b)
 
-ALSCL 先把同一年龄组各体长组的存活尾数相加，再除以该年龄组的期初尾数，得到存活比例。年龄别捕捞死亡率为 `FA = -log(存活比例) - M`。每个面板显示一个时间步的估计值和近似 95% 区间。本图用 `se = TRUE` 绘制，因此只显示带有标准误的单元格：末组之前的年龄（1 到 14 龄）和最后一个时间步之前的各时间步（2000 到 2018 年）。这些就是 `report$FA` 中的单元格，`report$ZA` 保存对应的年龄别总死亡率。不带区间（`se = FALSE`）时，函数还绘制末组（“15+”）和最后一个时间步，这些值按同一公式由报告的体长和年龄别尾数（`report$NLA`）和体长别总死亡率（`report$ZL`）算出。最后一个时间步的 F 由 F 过程预测，没有观测为它提供信息，所以不带区间时该时间步的面板画成虚线。`extract_estimates(b, "FA")` 返回每个年龄和每个时间步的年龄别 F，末组和最后一个时间步的标准误为 `NA`。
+ALSCL 将同一年龄组各体长组的存活尾数相加，再除以该年龄组的期初尾数，得到存活比例。本例中 M 为常数，年龄别捕捞死亡率为 `FA = -log(存活比例) - M`。
 
-For each age class, ALSCL sums the numbers surviving across length bins and divides by the number present at the start of the step. Fishing mortality at age is `FA = -log(survival proportion) - M`. Each panel shows the estimates and approximate 95% intervals for one time step. The figure is drawn with `se = TRUE`, so it shows the cells that have standard errors: the ages before the plus group (ages 1 to 14) and the time steps before the last (2000 to 2018). These are the cells of `report$FA`, and `report$ZA` holds the matching total mortality at age. Without intervals (`se = FALSE`) the function also draws the plus group ("15+") and the last time step, which it computes from the reported numbers at length and age (`report$NLA`) and total mortality at length (`report$ZL`) with the same formula. F in the last time step is predicted by the F process; no observation informs it, so without intervals its panel is drawn dashed. `extract_estimates(b, "FA")` returns F at age for every age and time step; its standard errors are `NA` for the plus group and the last time step.
+每个面板显示一个时间步。设置 `se = TRUE` 时，图中显示 2000 至 2018 年 1 至 14 龄的估计值及近似 95% 区间。它们对应 `report$FA` 中有标准误的单元格。`report$ZA` 保存相应的年龄别总死亡率。
+
+设置 `se = FALSE` 时，图中还显示末组（15+）和最后一个时间步。M 为常数时，函数用体长和年龄别尾数（`report$NLA`）及体长别总死亡率（`report$ZL`）补算这些值。拟合报告含有 `report$M_LAY` 时，函数使用 `report$NLA`、体长别捕捞死亡率（`report$FL`）和按体长、年龄及时间步给出的自然死亡率（`report$M_LAY`）。计算年龄别 F 时，从该年龄组的总死亡率中减去按各体长组尾数加权的平均 M。
+
+最后一个面板用虚线表示 F 过程的预测值，因为没有后续调查观测这一时间步的存活情况。`extract_estimates(b, "FA")` 返回所有年龄和时间步的估计值，末组和最后一个时间步的标准误为 `NA`。
+
+For each age, ALSCL divides the total number surviving across lengths by the number present at the start of the step. With constant M, as in this example, `FA = -log(survival proportion) - M`.
+
+Each panel shows one time step. With `se = TRUE`, the figure shows ages 1 to 14 in 2000 to 2018 with approximate 95% intervals. These are the cells of `report$FA` that have standard errors. `report$ZA` holds the corresponding total mortality at age.
+
+With `se = FALSE`, the plot also shows the plus group (15+) and the last time step. For constant M, the function fills these cells using numbers at length and age (`report$NLA`) and total mortality at length (`report$ZL`). When the fit includes `report$M_LAY`, it uses `report$NLA`, fishing mortality at length (`report$FL`) and natural mortality by length, age and time step (`report$M_LAY`). It subtracts the mean M at each age, weighted by numbers at length, from total mortality at that age.
+
+The dashed line in the final panel marks a prediction from the F process. No subsequent survey observes survival through that step. `extract_estimates(b, "FA")` returns every age and time step, with `NA` standard errors for the plus group and the final step.
 
 [参数及默认值 / Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_fishing_mortality)
 
@@ -2836,9 +3073,17 @@ plot_compare_F_ts(a, b, method = "apical",
 
 [![每个时间步的最大捕捞死亡率 / Maximum fishing mortality by time step](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F_apical.png?raw=true&v=e2fdf2f309a1)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F_apical.png?raw=true&v=e2fdf2f309a1)
 
-每个时间步内，ACL 取各年龄组捕捞死亡率的最大值，ALSCL 取各体长组的最大值，即最大 F（apical F）。图中每个点对应该模型在该时间步估计 F 最高的组。最后一个时间步（2019 年）的 F 是没有调查观测提供信息的预测值，所以通向它的一段画成点线，该时间步的点为空心，图注说明了这一点。即使针对同一种群，年龄组最大值与体长组最大值也未必相同，因为年龄别 F 汇总了各体长的存活；这时应读两条线的时间变化，不要比较水平。`basis = "age"` 对两次拟合都汇总年龄别 F，只用两者共有的拟合年龄和时间步。ALSCL 的年龄别 F 覆盖每个年龄（包括末组）和每个时间步。末组和最后一个时间步的值不在拟合报告中，由函数按同一公式从报告的体长和年龄别尾数（`report$NLA`）和体长别总死亡率（`report$ZL`）算出。不含体长和年龄别尾数的结果（例如手工构造的列表）没有末组一行，也没有最后一个时间步的值，这时比较不含 ACL 的末组和最后一个时间步。F 是每个时间步的瞬时率，所以两次拟合的时间步长必须相同，不同时函数会停止。季度拟合得到每季度的瞬时率，纵轴标签注明捕捞死亡率的时间基准。[BAM 模型中的最大 F，式（14b）](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11)。
+设置 `method = "apical"` 时，每个点代表一个时间步内最大的 F。默认情况下，ACL 取各年龄组的最大值，ALSCL 取各体长组的最大值。年龄别 F 综合了各体长组的存活情况，因此即使针对同一种群，两个最大值也可能不同。此时宜比较变化趋势。点线和空心点标出最后一个时间步（2019 年），这一年的 F 由 F 过程预测。参见 [BAM 模型中的 apical F，式 14b](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11)。
 
-Apical F is the maximum fishing mortality rate across age classes in ACL or across length bins in ALSCL within each time step. The height of each point therefore refers to the group with the highest estimated F in that model and time step. F in the last time step, 2019, is a prediction that no survey observation informs, so the segment into it is dotted and its points are open, as the caption says. An age-group maximum and a length-bin maximum need not be equal, even for the same population, because age-specific F combines survival across lengths. Read the time pattern of such a pair, not the difference in level. `basis = "age"` summarizes F at age for both fits over the fitted ages and time steps that both have. ALSCL F at age covers every age, including the plus group, and every time step. The values for the plus group and the last time step are not in the fitted report; the function computes them from the reported numbers at length and age (`report$NLA`) and total mortality at length (`report$ZL`) with the same formula. A result without numbers at length and age, for example a hand-made list, has no plus-group row and no value for the last time step, and the comparison then leaves out the ACL plus group and the last time step. The two fits must have the same time step, because F is a rate per time step, and the function stops when the steps differ. Quarterly fits give quarterly rates, and the y-axis label states the time basis of the rate. [Apical F in the BAM model, eq. 14b](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11).
+设置 `basis = "age"` 可按两个拟合共有的年龄组和时间步比较年龄别 F。对于 ALSCL，函数会补算末组和最后一个时间步的 F。M 为常数时，使用体长和年龄别尾数（`report$NLA`）和体长别总死亡率（`report$ZL`）。拟合报告含有 `report$M_LAY` 时，使用 `report$NLA`、体长别捕捞死亡率（`report$FL`）和按体长、年龄及时间步给出的自然死亡率（`report$M_LAY`）。如果缺少 `report$NLA`，两条序列都会排除末组和最后一个时间步。
+
+F 是每个模型时间步的瞬时率。两个拟合的时间步长必须相同，否则函数会停止。按季度拟合时，纵轴显示每季度的瞬时率。
+
+With `method = "apical"`, each point is the maximum F within one time step. By default, ACL takes the maximum over ages and ALSCL over length bins. Since F at age combines survival across lengths, the maxima can differ even for the same stock. Compare their trends. The dotted segment and open points mark 2019, the last step, where the F process supplies a prediction. See [apical F in the BAM model, Equation 14b](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11).
+
+Use `basis = "age"` to compare F over ages and time steps shared by both fits. For ALSCL, the function fills in the plus group and final time step. With constant M it uses numbers at length and age (`report$NLA`) and total mortality at length (`report$ZL`). If `report$M_LAY` is present, it uses `report$NLA`, fishing mortality at length (`report$FL`) and natural mortality by length, age and time step (`report$M_LAY`). Without `report$NLA`, the comparison omits the plus group and last step from both series.
+
+F is an instantaneous rate per model time step. The two fits must use the same step length or the function stops. For quarterly fits the vertical axis shows quarterly rates.
 
 [参数及默认值 / Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_compare_F_ts)
 
@@ -4866,7 +5111,7 @@ plot_compare_F_ts (model1, model2, model1_name = NULL, model2_name = NULL, metho
 | `line_size` | `NULL` | 线宽；NULL 使用全局 compare_line_size 设置。 | Numeric or NULL. Line width. NULL uses the global compare_line_size setting. |
 | `...` | 可选 / optional | 旧参数名 linewidth（即 line_size），仍可使用，但会给出警告。 | The former argument name linewidth (for line_size), accepted with a warning. |
 | `point_size` | `NULL` | 点的大小；NULL 使用全局 compare_point_size 设置，它为 NULL 时使用 point_size（默认 2.5）。 | Numeric or NULL. Point size. NULL uses the global compare_point_size setting, or point_size (default 2.5) when that is NULL. |
-| `basis` | `c("native", "age")` | 汇总 F 时所用的组别。"native"（默认）使用各模型估计的 F 矩阵，ACL 为年龄别 F，ALSCL 为体长别 F。"age" 对两个拟合都使用年龄别 F（ACL 的 `report$F` 和 ALSCL 推算的 `report$FA`），只汇总两者共有的拟合年龄和时间步。拟合结果含有体长和年龄别尾数（`report$NLA`）时，ALSCL 的年龄别 F 覆盖每个年龄（包括末组）和每个时间步；否则没有末组一行，也没有最后一个时间步的值，比较时不含 ACL 的末组和最后一个时间步。两个拟合的时间步长须相同。不区分大小写。 | Character. The groups over which F is summarized. "native" (default) uses the F matrix that each model estimates, F at age for ACL and F at length for ALSCL. "age" uses F at age for both fits (`report$F` for ACL and the derived `report$FA` for ALSCL) and summarizes only the fitted ages and the time steps present in both fits. ALSCL F at age covers every age, including the plus group, and every time step when the fit holds numbers at length and age (`report$NLA`); otherwise it has no plus-group row and no value for the last time step, and the comparison leaves out the ACL plus group and the last time step. The two fits must have the same time step. Letter case does not matter. |
+| `basis` | `c("native", "age")` | 汇总 F 时所用的组别。"native"（默认）使用各模型估计的 F 矩阵，ACL 为年龄别 F，ALSCL 为体长别 F。"age" 对两个拟合都使用年龄别 F（ACL 的 `report$F` 和 ALSCL 推算的 `report$FA`），只汇总两者共有的拟合年龄和时间步。函数为 ALSCL 补算末组和最后一个时间步的年龄别 F。M 为常数时，函数使用体长和年龄别尾数（`report$NLA`）和体长别总死亡率（`report$ZL`）补算年龄别 F。报告含有 `report$M_LAY` 时，使用 `report$NLA`、体长别捕捞死亡率（`report$FL`）和按体长、年龄及时间步给出的自然死亡率（`report$M_LAY`）。若缺少所需数据，两个拟合均排除末组和最后一个时间步。两个拟合的时间步长须相同。不区分大小写。 | Character. The groups over which F is summarized. "native" (default) uses the F matrix that each model estimates, F at age for ACL and F at length for ALSCL. "age" uses F at age for both fits (`report$F` for ACL and the derived `report$FA` for ALSCL) and summarizes only the fitted ages and the time steps present in both fits. For ALSCL the function fills in the plus group and last time step. For constant M, the function completes F at age using numbers at length and age (`report$NLA`) and total mortality at length (`report$ZL`). If `report$M_LAY` is present, it uses `report$NLA`, fishing mortality at length (`report$FL`) and natural mortality by length, age and time step (`report$M_LAY`). Without the required inputs, it excludes the plus group and last time step from both series. The two fits must have the same time step. Letter case does not matter. |
 | `title` | `NULL` | NULL（默认）画默认标题；FALSE、NA 或 "" 不画标题；字符串按原样画出。默认标题和 show_title 设置见 `acl_theme_set()`。 | NULL (default) draws the default title, FALSE, NA or "" draws no title, and a character string draws that string; see `acl_theme_set()` for the default titles and the show_title setting. |
 
 **返回 / Returns:** ggplot 对象，可继续调整样式，或用 `acl_save_plot()` 保存。
@@ -5320,17 +5565,17 @@ plot_fishing_mortality (model_result, line_size = NULL, line_color = NULL, line_
 
 A ggplot object; with `return_data = TRUE`, a list with the plot `plot` and the plotted data `data`, in which the logical column extrapolated marks the predicted time steps.
 
-`type = "year"` 绘制 F 随时间的变化，ACL 每个年龄组一个面板，ALSCL 每个体长组一个面板；`type = "age"` 绘制年龄别 F，每个时间步一个面板；`type = "length"`（ALSCL）以体长组中点 `len_mid` 为横轴绘制 F，每个时间步一个面板。ACL 按年龄估计 F，没有体长别 F，因此 ACL 的 `type = "length"` 绘制年龄别 F 并给出警告。ALSCL 的年龄别 F 等于一个年龄组在该时间步存活比例的负对数减去自然死亡率。各组共享 F（`F_structure = "year"`）时，每组的序列相同，`type = "year"` 只画一个面板，ACL 标为 "All age classes"，ALSCL 标为 "All length bins"，返回的数据仍包含每一组。
+`type = "year"` 绘制 F 随时间的变化，ACL 每个年龄组一个面板，ALSCL 每个体长组一个面板；`type = "age"` 绘制年龄别 F，每个时间步一个面板；`type = "length"`（ALSCL）以体长组中点 `len_mid` 为横轴绘制 F，每个时间步一个面板。ACL 按年龄估计 F，没有体长别 F，因此 ACL 的 `type = "length"` 绘制年龄别 F 并给出警告。ALSCL 计算年龄别 F 时，从该年龄组存活比例的负对数中减去平均自然死亡率。平均值以该年龄组在时间步开始时各体长组的尾数为权重。各组共享 F（`F_structure = "year"`）时，每组的序列相同，`type = "year"` 只画一个面板，ACL 标为 "All age classes"，ALSCL 标为 "All length bins"，返回的数据仍包含每一组。
 
-`type = "year"` draws F over time with one panel per age class (ACL) or length bin (ALSCL); `type = "age"` draws F at age with one panel per time step; `type = "length"` (ALSCL) draws F against the length-bin midpoints `len_mid` with one panel per time step. ACL estimates F by age and has no F at length, so for ACL `type = "length"` draws F at age with a warning. ALSCL calculates F at age as the negative log of the proportion of an age class that survives the time step, minus natural mortality. When F is shared across groups (`F_structure = "year"`), every group has the same series, and `type = "year"` draws one panel, labelled "All age classes" for ACL and "All length bins" for ALSCL; the returned data still hold every group.
+`type = "year"` draws F over time with one panel per age class (ACL) or length bin (ALSCL); `type = "age"` draws F at age with one panel per time step; `type = "length"` (ALSCL) draws F against the length-bin midpoints `len_mid` with one panel per time step. ACL estimates F by age and has no F at length, so for ACL `type = "length"` draws F at age with a warning. ALSCL calculates F at age by subtracting mean natural mortality from the negative log of the survival proportion at that age. It weights natural mortality by the number in each length bin at the start of the step. When F is shared across groups (`F_structure = "year"`), every group has the same series, and `type = "year"` draws one panel, labelled "All age classes" for ACL and "All length bins" for ALSCL; the returned data still hold every group.
 
 F 是每个模型时间步的瞬时率，年度拟合为每年，季度拟合为每季度，默认纵轴标签注明这一点，例如 "Fishing mortality rate (per year)"。年龄坐标轴和年龄面板使用 `model_result$age` 中的拟合年龄，有无区间都按年龄顺序排列。ACL 拟合的最大年龄组是末组，用加号标出，例如面板标题 "Age 15+" 或刻度标签 "15+"。保存时没有年龄元数据的结果按组序号绘制，未指定标签时年龄轴标为 "Age bin"。`return_data = TRUE` 且 `type = "age"` 时，数据在 `AgeGroup` 中保留组序号，并在 `Age` 中给出拟合年龄。
 
 F is an instantaneous rate per model time step, per year for annual fits and per quarter for quarterly fits; the default y-axis label states this, for example "Fishing mortality rate (per year)". Age axes and age panels use the fitted ages in `model_result$age` and keep age order with or without intervals. The oldest age class of an ACL fit is the plus group, marked with a plus sign, for example the panel title "Age 15+" or the tick label "15+". Results saved without age metadata are plotted against group positions, and their age axis is labelled "Age bin" unless a label is given. With `return_data = TRUE` and `type = "age"`, the data keep the group position in `AgeGroup` and add the fitted age in `Age`.
 
-ALSCL 的 `type = "age"` 不带区间时，绘制每个年龄（包括末组）和每个时间步的年龄别 F。拟合报告（`report$FA`）包含末组之前的年龄和最后一个时间步之前的各时间步，并带有标准误；其余单元格按同一公式由报告的体长和年龄别尾数（`report$NLA`）和体长别总死亡率（`report$ZL`）算出，没有标准误。因此 `se = TRUE` 时该图只绘制末组之前的年龄和最后一个时间步之前的各时间步。不含体长和年龄别尾数的结果（例如手工构造的列表）只绘制报告中的单元格。最后一个时间步的 F 由 F 过程预测，没有观测为它提供信息；从最后一个有调查观测的时间步起，每个时间步的 F 也是如此。图中这些时间步画成虚线，横轴为时间（`type = "year"`）时每个时间步画一个空心点，并在图注中说明；`return_data = TRUE` 返回的数据在 extrapolated 列中标出这些时间步。
+ALSCL 的 `type = "age"` 不带区间时，绘制每个年龄（包括末组）和每个时间步的年龄别 F。拟合报告（`report$FA`）包含末组之前的年龄和最后一个时间步之前的各时间步，并带有标准误。M 为常数时，函数使用体长和年龄别尾数（`report$NLA`）和体长别总死亡率（`report$ZL`）补算年龄别 F。报告含有 `report$M_LAY` 时，使用 `report$NLA`、体长别捕捞死亡率（`report$FL`）和按体长、年龄及时间步给出的自然死亡率（`report$M_LAY`）。补算的单元格没有标准误。因此 `se = TRUE` 时该图只绘制末组之前的年龄和最后一个时间步之前的各时间步。不含体长和年龄别尾数的结果（例如手工构造的列表）只绘制报告中的单元格。最后一个时间步的 F 由 F 过程预测，没有观测为它提供信息；从最后一个有调查观测的时间步起，每个时间步的 F 也是如此。图中这些时间步画成虚线，横轴为时间（`type = "year"`）时每个时间步画一个空心点，并在图注中说明；`return_data = TRUE` 返回的数据在 extrapolated 列中标出这些时间步。
 
-For ALSCL, `type = "age"` without intervals shows F at every age, including the plus group, and every time step. The fitted report (`report$FA`) holds the ages before the plus group and the time steps before the last, with standard errors. The other cells are calculated with the same formula from the reported numbers at length and age (`report$NLA`) and the total mortality at length (`report$ZL`), and they have no standard errors. With `se = TRUE` this plot therefore shows only the ages before the plus group and the time steps before the last. A result without numbers at length and age, for example a hand-made list, is drawn with the reported cells only. F in the last time step is predicted by the F process and is not informed by observations, and neither is F in every time step from the last one with a survey observation on. The plot draws these time steps with dashed lines, with an open point at each of them when the x axis is time (`type = "year"`), and says so in a caption, and the data returned with `return_data = TRUE` mark them in the column extrapolated.
+For ALSCL, `type = "age"` without intervals shows F at every age, including the plus group, and every time step. The fitted report (`report$FA`) holds the ages before the plus group and the time steps before the last, with standard errors. For constant M, the function completes F at age using numbers at length and age (`report$NLA`) and total mortality at length (`report$ZL`). If `report$M_LAY` is present, it uses `report$NLA`, fishing mortality at length (`report$FL`) and natural mortality by length, age and time step (`report$M_LAY`). The additional cells have no standard errors. With `se = TRUE` this plot therefore shows only the ages before the plus group and the time steps before the last. A result without numbers at length and age, for example a hand-made list, is drawn with the reported cells only. F in the last time step is predicted by the F process and is not informed by observations, and neither is F in every time step from the last one with a survey observation on. The plot draws these time steps with dashed lines, with an open point at each of them when the x axis is time (`type = "year"`), and says so in a caption, and the data returned with `return_data = TRUE` mark them in the column extrapolated.
 
 `se = TRUE` 时，每个绘制的单元格都需要有限的估计值和有限、非负的标准误，表不完整时报错；只画估计值时请用 `se = FALSE`。默认区间为对数正态区间（见 `interval`）。只有一个估计值的面板画成点；`se = TRUE` 时其区间画成误差线，因为只经过一个点的区间带没有可见宽度。点取线条的颜色，误差线取区间的颜色。
 
@@ -6565,9 +6810,9 @@ A failed restart does not replace an actual successful pass when the objective v
 
 A single start can stop at a local optimum that passes every numerical check, particularly for the growth parameters of ALSCL. The checks in `diagnostics` concern the solution found and do not show whether a better optimum exists. A fit with one start (`nstarts = 1`, the default) therefore gives a message unless `silent = TRUE`; `fit_scenarios()`, and `hindcast_model()` and `self_test()` with `silent = FALSE`, give it once per call, and `retro_model()`, `profile_model()` and `sim_model()` do not give it. For results that will be reported, use at least three starts (`nstarts = 3` or more) with a wider `start_spread` (for example 0.5) and compare the objectives in `start_diagnostics`.
 
-`diagnostics` 中的数值检查使用梯度、Hessian、协方差矩阵和边界，不使用优化器的原始代码，后者单独报告（`convergence_code`）。检查结论 `diagnostics$numerical_ok` 要求最大绝对梯度小于 0.001、Hessian 和协方差矩阵正定、没有参数碰到优化器边界或自然尺度边界，也没有参数实际上已到极限，所以收尾优化达到很小梯度的拟合在代码不为零时也能通过。这时 `diagnostics$notes` 给出 `nlminb()` 的代码和消息，并说明拟合为何通过；未设 `silent = TRUE` 的拟合把这条说明显示为 "Fit note: ..."，`summary()` 和 `diagnose_model()` 把它打印为 "Note: ..."，`summary()` 打印在数值检查表的下方。未通过检查的拟合则把代码和消息列为 `diagnostics$issues` 的第一项。数值检查还查找实际上已到极限、但没有碰到边界的参数，即 `log_t0` 低于 -10（ALSCL；这时 t0 等于 `t0_lower`）、标准差或变异系数（`cv_len`，以及 ALSCL 的 `cv_grow`）的对数低于 -9（方差为零），以及 logit 相关系数的绝对值大于 15（相关系数落在取值范围的端点）。这样的拟合与停在边界上的拟合一样通不过检查（`numerical_ok = FALSE`）。`diagnostics$limit_parameters` 列出这些参数及其自然尺度上的值，`diagnostics$at_limit` 指出是否存在这样的参数，`diagnostics$advice` 给出处理建议，即用 `map` 把该参数固定在选定的值上并重新拟合，相关系数为零时也可改用 `structure = list(correlation_range = "symmetric")`。`diagnostics$plausibility` 列出不改变检查结论的合理性提示。补充个体的平均体长比第二个体长组的下界低两个体长组宽度以上，对数尺度上观测误差标准差的估计值大于 0.9，年龄别体长的变异系数（cv_len）或生长增量的变异系数（cv_grow，ALSCL）的估计值大于 0.3（Stock Synthesis 手册中 cv_len 的示例范围是 0.10 到 0.25），或估计的初始总死亡率低于最小的自然死亡率时，都会给出提示。除补充个体的平均体长外，这些提示只针对被估计的参数，不针对用 `map` 固定的值。阈值保存在 `diagnostics$check_thresholds` 中。拟合的提示信息和 `summary()` 显示这些建议和合理性提示；`summary()` 的结果在有内容时包含 advice 和 plausibility 两个元素，以及保存优化器代码说明的 notes 元素。保存的拟合结果保留保存时的检查结论。
+`diagnostics` 中的数值检查使用梯度、Hessian、协方差矩阵和边界，不使用优化器的原始代码，后者单独报告（`convergence_code`）。检查结论 `diagnostics$numerical_ok` 要求最大绝对梯度小于 0.001、Hessian 和协方差矩阵正定、没有参数碰到优化器边界或自然尺度边界，也没有参数实际上已到极限，所以收尾优化达到很小梯度的拟合在代码不为零时也能通过。这时 `diagnostics$notes` 给出 `nlminb()` 的代码和消息，并说明拟合为何通过；未设 `silent = TRUE` 的拟合把这条说明显示为 "Fit note: ..."，`summary()` 和 `diagnose_model()` 把它打印为 "Note: ..."，`summary()` 打印在数值检查表的下方。未通过检查的拟合则把代码和消息列为 `diagnostics$issues` 的第一项。数值检查还查找实际上已到极限、但没有碰到边界的参数，即 `log_t0` 低于 -10（ALSCL；这时 t0 等于 `t0_lower`）、标准差或变异系数（`cv_len`，以及 ALSCL 的 `cv_grow`）的对数低于 -9（方差为零），以及 logit 相关系数的绝对值大于 15（相关系数落在取值范围的端点）。这样的拟合与停在边界上的拟合一样通不过检查（`numerical_ok = FALSE`）。`diagnostics$limit_parameters` 列出这些参数及其自然尺度上的值，`diagnostics$at_limit` 指出是否存在这样的参数，`diagnostics$advice` 给出处理建议，即用 `map` 把该参数固定在选定的值上并重新拟合，相关系数为零时也可改用 `structure = list(correlation_range = "symmetric")`。`diagnostics$plausibility` 列出不改变检查结论的合理性提示。补充个体的平均体长比第二个体长组的下界低两个体长组宽度以上，对数尺度上观测误差标准差的估计值大于 0.9，年龄别体长的变异系数（cv_len）或生长增量的变异系数（cv_grow，ALSCL）的估计值大于 0.3（本包用于提示复查的阈值），或估计的初始总死亡率低于最小的自然死亡率时，都会给出提示。除补充个体的平均体长外，这些提示只针对被估计的参数，不针对用 `map` 固定的值。阈值保存在 `diagnostics$check_thresholds` 中。拟合的提示信息和 `summary()` 显示这些建议和合理性提示；`summary()` 的结果在有内容时包含 advice 和 plausibility 两个元素，以及保存优化器代码说明的 notes 元素。保存的拟合结果保留保存时的检查结论。
 
-The numerical checks in `diagnostics` use the gradient, the Hessian, the covariance matrix and the bounds, not the raw optimizer code, which is reported separately (`convergence_code`). Their verdict, `diagnostics$numerical_ok`, requires a maximum absolute gradient below 0.001, positive-definite Hessian and covariance matrices, no parameter at an optimizer bound or at a natural-scale boundary and no parameter at its limit in practice, so a fit whose refinement reaches a small gradient passes with a nonzero code. `diagnostics$notes` then gives the code and the message of `nlminb()` and says why the fit passes; a fit run without `silent = TRUE` prints this note as "Fit note: ...", and `summary()` and `diagnose_model()` print it as "Note: ...", `summary()` below the table of the numerical checks. For a fit that fails the checks the code and the message are the first entry of `diagnostics$issues`. The checks also look for parameters that are at their limit in practice although they have not reached a bound. These are `log_t0` below -10 (ALSCL; t0 then equals `t0_lower`), the logarithm of a standard deviation or of a coefficient of variation (`cv_len`, and `cv_grow` of ALSCL) below -9 (a variance of zero) and a logit correlation with an absolute value above 15 (a correlation at the end of its range). Such a fit fails the checks (`numerical_ok = FALSE`), as a fit that stopped at a bound does. `diagnostics$limit_parameters` lists these parameters with their values on the natural scale, `diagnostics$at_limit` says whether there is one, and `diagnostics$advice` says what to do, which is to fix the parameter with `map` at a chosen value and refit or, for a correlation at zero, to use `structure = list(correlation_range = "symmetric")`. `diagnostics$plausibility` lists notes that do not change the verdict of the checks. A note is given when the mean length of recruits lies more than two length-bin widths below the lower border of the second length bin, when the estimated standard deviation of the observation error on the log scale is above 0.9, when an estimated coefficient of variation of length at age (cv_len) or of the growth increment (cv_grow, ALSCL) is above 0.3 (the example range of cv_len in the Stock Synthesis manual is 0.10 to 0.25), or when the estimated initial total mortality rate is below the smallest natural mortality rate. Except for the mean length of recruits, the notes concern estimated parameters only, not values fixed with `map`. The thresholds are stored in `diagnostics$check_thresholds`. The messages of a fit and `summary()` show the advice and the plausibility notes; the result of `summary()` holds them as advice and plausibility, and the note on the optimizer code as notes, when there are any. A saved fit keeps the verdict stored with it.
+The numerical checks in `diagnostics` use the gradient, the Hessian, the covariance matrix and the bounds, not the raw optimizer code, which is reported separately (`convergence_code`). Their verdict, `diagnostics$numerical_ok`, requires a maximum absolute gradient below 0.001, positive-definite Hessian and covariance matrices, no parameter at an optimizer bound or at a natural-scale boundary and no parameter at its limit in practice, so a fit whose refinement reaches a small gradient passes with a nonzero code. `diagnostics$notes` then gives the code and the message of `nlminb()` and says why the fit passes; a fit run without `silent = TRUE` prints this note as "Fit note: ...", and `summary()` and `diagnose_model()` print it as "Note: ...", `summary()` below the table of the numerical checks. For a fit that fails the checks the code and the message are the first entry of `diagnostics$issues`. The checks also look for parameters that are at their limit in practice although they have not reached a bound. These are `log_t0` below -10 (ALSCL; t0 then equals `t0_lower`), the logarithm of a standard deviation or of a coefficient of variation (`cv_len`, and `cv_grow` of ALSCL) below -9 (a variance of zero) and a logit correlation with an absolute value above 15 (a correlation at the end of its range). Such a fit fails the checks (`numerical_ok = FALSE`), as a fit that stopped at a bound does. `diagnostics$limit_parameters` lists these parameters with their values on the natural scale, `diagnostics$at_limit` says whether there is one, and `diagnostics$advice` says what to do, which is to fix the parameter with `map` at a chosen value and refit or, for a correlation at zero, to use `structure = list(correlation_range = "symmetric")`. `diagnostics$plausibility` lists notes that do not change the verdict of the checks. A note is given when the mean length of recruits lies more than two length-bin widths below the lower border of the second length bin, when the estimated standard deviation of the observation error on the log scale is above 0.9, when an estimated coefficient of variation of length at age (cv_len) or of the growth increment (cv_grow, ALSCL) is above 0.3 (a screening threshold in this package), or when the estimated initial total mortality rate is below the smallest natural mortality rate. Except for the mean length of recruits, the notes concern estimated parameters only, not values fixed with `map`. The thresholds are stored in `diagnostics$check_thresholds`. The messages of a fit and `summary()` show the advice and the plausibility notes; the result of `summary()` holds them as advice and plausibility, and the note on the optimizer code as notes, when there are any. A saved fit keeps the verdict stored with it.
 
 M 按年龄和时间步给出时，年龄别总死亡率（`Z`）等于 F 加上该年龄、该时间步的 M，存活和渔获方程都用这个值。init_Z 的默认初值使用第一个时间步 M 的中位数。以矩阵给出的常数、与 logistic 曲线相同的 `survey_q`、各列相同的 `survey_q` 矩阵，或全为 1 的 `survey_q_age`，给出的拟合与默认输入的拟合只相差舍入误差。M 是一项假定。调查指数提供总死亡率的信息，不能把它分成捕捞死亡率和自然死亡率，所以 M 的误差直接进入 F，拟合的目标函数不能作为选择 M 的依据。只有在有独立估计（例如多鱼种模型）时才给出按年龄和时间步的 M。`survey_q` 和 `survey_q_age` 是同一类假定。可捕性随体长或年龄下降而没有给出时，拟合会把它当作更高的死亡率。使用了这些形式的拟合，`summary()` 显示 `Fixed inputs` 一行，`summary()` 的结果中有 inputs 元素。
 
@@ -6673,9 +6918,9 @@ With `growth_transition = "midpoint"` every fish of a length bin grows from the 
 
 A single start can stop at a local optimum that passes every numerical check, particularly for the growth parameters of ALSCL. The checks in `diagnostics` concern the solution found and do not show whether a better optimum exists. A fit with one start (`nstarts = 1`, the default) therefore gives a message unless `silent = TRUE`; `fit_scenarios()`, and `hindcast_model()` and `self_test()` with `silent = FALSE`, give it once per call, and `retro_model()`, `profile_model()` and `sim_model()` do not give it. For results that will be reported, use at least three starts (`nstarts = 3` or more) with a wider `start_spread` (for example 0.5) and compare the objectives in `start_diagnostics`.
 
-`diagnostics` 中的数值检查使用梯度、Hessian、协方差矩阵和边界，不使用优化器的原始代码，后者单独报告（`convergence_code`）。检查结论 `diagnostics$numerical_ok` 要求最大绝对梯度小于 0.001、Hessian 和协方差矩阵正定、没有参数碰到优化器边界或自然尺度边界，也没有参数实际上已到极限，所以收尾优化达到很小梯度的拟合在代码不为零时也能通过。这时 `diagnostics$notes` 给出 `nlminb()` 的代码和消息，并说明拟合为何通过；未设 `silent = TRUE` 的拟合把这条说明显示为 "Fit note: ..."，`summary()` 和 `diagnose_model()` 把它打印为 "Note: ..."，`summary()` 打印在数值检查表的下方。未通过检查的拟合则把代码和消息列为 `diagnostics$issues` 的第一项。数值检查还查找实际上已到极限、但没有碰到边界的参数，即 `log_t0` 低于 -10（ALSCL；这时 t0 等于 `t0_lower`）、标准差或变异系数（`cv_len`，以及 ALSCL 的 `cv_grow`）的对数低于 -9（方差为零），以及 logit 相关系数的绝对值大于 15（相关系数落在取值范围的端点）。这样的拟合与停在边界上的拟合一样通不过检查（`numerical_ok = FALSE`）。`diagnostics$limit_parameters` 列出这些参数及其自然尺度上的值，`diagnostics$at_limit` 指出是否存在这样的参数，`diagnostics$advice` 给出处理建议，即用 `map` 把该参数固定在选定的值上并重新拟合，相关系数为零时也可改用 `structure = list(correlation_range = "symmetric")`。`diagnostics$plausibility` 列出不改变检查结论的合理性提示。补充个体的平均体长比第二个体长组的下界低两个体长组宽度以上，对数尺度上观测误差标准差的估计值大于 0.9，年龄别体长的变异系数（cv_len）或生长增量的变异系数（cv_grow，ALSCL）的估计值大于 0.3（Stock Synthesis 手册中 cv_len 的示例范围是 0.10 到 0.25），或估计的初始总死亡率低于最小的自然死亡率时，都会给出提示。除补充个体的平均体长外，这些提示只针对被估计的参数，不针对用 `map` 固定的值。阈值保存在 `diagnostics$check_thresholds` 中。拟合的提示信息和 `summary()` 显示这些建议和合理性提示；`summary()` 的结果在有内容时包含 advice 和 plausibility 两个元素，以及保存优化器代码说明的 notes 元素。保存的拟合结果保留保存时的检查结论。
+`diagnostics` 中的数值检查使用梯度、Hessian、协方差矩阵和边界，不使用优化器的原始代码，后者单独报告（`convergence_code`）。检查结论 `diagnostics$numerical_ok` 要求最大绝对梯度小于 0.001、Hessian 和协方差矩阵正定、没有参数碰到优化器边界或自然尺度边界，也没有参数实际上已到极限，所以收尾优化达到很小梯度的拟合在代码不为零时也能通过。这时 `diagnostics$notes` 给出 `nlminb()` 的代码和消息，并说明拟合为何通过；未设 `silent = TRUE` 的拟合把这条说明显示为 "Fit note: ..."，`summary()` 和 `diagnose_model()` 把它打印为 "Note: ..."，`summary()` 打印在数值检查表的下方。未通过检查的拟合则把代码和消息列为 `diagnostics$issues` 的第一项。数值检查还查找实际上已到极限、但没有碰到边界的参数，即 `log_t0` 低于 -10（ALSCL；这时 t0 等于 `t0_lower`）、标准差或变异系数（`cv_len`，以及 ALSCL 的 `cv_grow`）的对数低于 -9（方差为零），以及 logit 相关系数的绝对值大于 15（相关系数落在取值范围的端点）。这样的拟合与停在边界上的拟合一样通不过检查（`numerical_ok = FALSE`）。`diagnostics$limit_parameters` 列出这些参数及其自然尺度上的值，`diagnostics$at_limit` 指出是否存在这样的参数，`diagnostics$advice` 给出处理建议，即用 `map` 把该参数固定在选定的值上并重新拟合，相关系数为零时也可改用 `structure = list(correlation_range = "symmetric")`。`diagnostics$plausibility` 列出不改变检查结论的合理性提示。补充个体的平均体长比第二个体长组的下界低两个体长组宽度以上，对数尺度上观测误差标准差的估计值大于 0.9，年龄别体长的变异系数（cv_len）或生长增量的变异系数（cv_grow，ALSCL）的估计值大于 0.3（本包用于提示复查的阈值），或估计的初始总死亡率低于最小的自然死亡率时，都会给出提示。除补充个体的平均体长外，这些提示只针对被估计的参数，不针对用 `map` 固定的值。阈值保存在 `diagnostics$check_thresholds` 中。拟合的提示信息和 `summary()` 显示这些建议和合理性提示；`summary()` 的结果在有内容时包含 advice 和 plausibility 两个元素，以及保存优化器代码说明的 notes 元素。保存的拟合结果保留保存时的检查结论。
 
-The numerical checks in `diagnostics` use the gradient, the Hessian, the covariance matrix and the bounds, not the raw optimizer code, which is reported separately (`convergence_code`). Their verdict, `diagnostics$numerical_ok`, requires a maximum absolute gradient below 0.001, positive-definite Hessian and covariance matrices, no parameter at an optimizer bound or at a natural-scale boundary and no parameter at its limit in practice, so a fit whose refinement reaches a small gradient passes with a nonzero code. `diagnostics$notes` then gives the code and the message of `nlminb()` and says why the fit passes; a fit run without `silent = TRUE` prints this note as "Fit note: ...", and `summary()` and `diagnose_model()` print it as "Note: ...", `summary()` below the table of the numerical checks. For a fit that fails the checks the code and the message are the first entry of `diagnostics$issues`. The checks also look for parameters that are at their limit in practice although they have not reached a bound. These are `log_t0` below -10 (ALSCL; t0 then equals `t0_lower`), the logarithm of a standard deviation or of a coefficient of variation (`cv_len`, and `cv_grow` of ALSCL) below -9 (a variance of zero) and a logit correlation with an absolute value above 15 (a correlation at the end of its range). Such a fit fails the checks (`numerical_ok = FALSE`), as a fit that stopped at a bound does. `diagnostics$limit_parameters` lists these parameters with their values on the natural scale, `diagnostics$at_limit` says whether there is one, and `diagnostics$advice` says what to do, which is to fix the parameter with `map` at a chosen value and refit or, for a correlation at zero, to use `structure = list(correlation_range = "symmetric")`. `diagnostics$plausibility` lists notes that do not change the verdict of the checks. A note is given when the mean length of recruits lies more than two length-bin widths below the lower border of the second length bin, when the estimated standard deviation of the observation error on the log scale is above 0.9, when an estimated coefficient of variation of length at age (cv_len) or of the growth increment (cv_grow, ALSCL) is above 0.3 (the example range of cv_len in the Stock Synthesis manual is 0.10 to 0.25), or when the estimated initial total mortality rate is below the smallest natural mortality rate. Except for the mean length of recruits, the notes concern estimated parameters only, not values fixed with `map`. The thresholds are stored in `diagnostics$check_thresholds`. The messages of a fit and `summary()` show the advice and the plausibility notes; the result of `summary()` holds them as advice and plausibility, and the note on the optimizer code as notes, when there are any. A saved fit keeps the verdict stored with it.
+The numerical checks in `diagnostics` use the gradient, the Hessian, the covariance matrix and the bounds, not the raw optimizer code, which is reported separately (`convergence_code`). Their verdict, `diagnostics$numerical_ok`, requires a maximum absolute gradient below 0.001, positive-definite Hessian and covariance matrices, no parameter at an optimizer bound or at a natural-scale boundary and no parameter at its limit in practice, so a fit whose refinement reaches a small gradient passes with a nonzero code. `diagnostics$notes` then gives the code and the message of `nlminb()` and says why the fit passes; a fit run without `silent = TRUE` prints this note as "Fit note: ...", and `summary()` and `diagnose_model()` print it as "Note: ...", `summary()` below the table of the numerical checks. For a fit that fails the checks the code and the message are the first entry of `diagnostics$issues`. The checks also look for parameters that are at their limit in practice although they have not reached a bound. These are `log_t0` below -10 (ALSCL; t0 then equals `t0_lower`), the logarithm of a standard deviation or of a coefficient of variation (`cv_len`, and `cv_grow` of ALSCL) below -9 (a variance of zero) and a logit correlation with an absolute value above 15 (a correlation at the end of its range). Such a fit fails the checks (`numerical_ok = FALSE`), as a fit that stopped at a bound does. `diagnostics$limit_parameters` lists these parameters with their values on the natural scale, `diagnostics$at_limit` says whether there is one, and `diagnostics$advice` says what to do, which is to fix the parameter with `map` at a chosen value and refit or, for a correlation at zero, to use `structure = list(correlation_range = "symmetric")`. `diagnostics$plausibility` lists notes that do not change the verdict of the checks. A note is given when the mean length of recruits lies more than two length-bin widths below the lower border of the second length bin, when the estimated standard deviation of the observation error on the log scale is above 0.9, when an estimated coefficient of variation of length at age (cv_len) or of the growth increment (cv_grow, ALSCL) is above 0.3 (a screening threshold in this package), or when the estimated initial total mortality rate is below the smallest natural mortality rate. Except for the mean length of recruits, the notes concern estimated parameters only, not values fixed with `map`. The thresholds are stored in `diagnostics$check_thresholds`. The messages of a fit and `summary()` show the advice and the plausibility notes; the result of `summary()` holds them as advice and plausibility, and the note on the optimizer code as notes, when there are any. A saved fit keeps the verdict stored with it.
 
 M 按年龄和时间步或按体长给出时，存活、渔获方程以及年龄别总死亡率（Z）和 F 都用它代替单一的死亡率。在末组中，从前一年龄组进入的个体和原来就在末组的个体各自使用本年龄组的 M。这时有两个报告量需要定义，因为同一年龄的个体体长不同，同一体长的个体年龄也不同。年龄别 F（`FA`）等于年龄别 Z 减去 M 在各体长上的平均值，以该年龄的体长别尾数为权重。体长别 Z（`ZL`）等于体长别 F 加上 M 在各年龄上的平均值，以该体长的年龄别尾数为权重；它是一个汇总量，不是任何一个年龄实际经历的死亡率。报告中的 `M_LAY`（体长乘年龄乘时间步）保存所用的死亡率。init_Z 的默认初值使用第一个时间步 M 的中位数。以非标量形式给出的常数、与 logistic 曲线相同的 `survey_q`、各列相同的 `survey_q` 矩阵，或全为 1 的 `survey_q_age`，给出的拟合与默认输入的拟合只相差舍入误差。M、`survey_q` 和 `survey_q_age` 都是假定。调查指数不能把总死亡率分成捕捞死亡率和自然死亡率，也不能确定调查可捕性的水平和下降段，所以拟合的目标函数不能作为选择它们的依据。使用了这些形式的拟合，`summary()` 显示 `Fixed inputs` 一行，`summary()` 的结果中有 inputs 元素。
 
@@ -7138,7 +7383,7 @@ A long data frame with the columns quantity, report_name, year, age, length, len
 
 最后一个时间步的 F 没有观测提供信息。某个时间步的调查指数反映该时间步开始时的丰度，而这个丰度只取决于之前各时间步的 F。因此报告的最后一个时间步的 F（F 和 FL）是由前一个时间步按一阶自回归（AR(1)）过程得到的预测，其标准误反映 F 过程，而不是数据。最后一个时间步的渔获尾数（CN、CNA、CNL、CNLA）和渔获重量（CB、CBA、CBL、CBLA）是有数据支持的丰度与这一预测 F 的乘积。这些行的 extrapolated 为 TRUE，ALSCL 年龄别 F（FA）在最后一个时间步的各行也是如此。最后几个时间步没有正的调查观测时，从最后一个有观测的时间步起 F 和渔获量都是预测，此后各时间步的其他量（SSB、B、N、Rec 以及按年龄和按体长的量）也是预测；这些行的 extrapolated 都为 TRUE。
 
-ALSCL 的 FA 覆盖每个年龄组（包括末组）和每个时间步。拟合报告（`fit$report$FA`）只含末组之前的年龄组和最后一个时间步之前的时间步，并带有标准误；其余单元格按同一公式由报告的体长和年龄别尾数（`fit$report$NLA`）和体长别总死亡率（`fit$report$ZL`）算出，标准误为 NA。这些单元格在拟合之后计算，因为在模型模板内计算会使拟合值在舍入的水平上改变。不含体长和年龄别尾数的结果（例如手工构造的列表）只返回报告中的单元格。
+ALSCL 的 FA 覆盖每个年龄组（包括末组）和每个时间步。拟合报告（`fit$report$FA`）只含末组之前的年龄组和最后一个时间步之前的时间步，并带有标准误。M 为常数时，函数使用体长和年龄别尾数（`fit$report$NLA`）和体长别总死亡率（`fit$report$ZL`）补算年龄别 F。报告含有 `fit$report$M_LAY` 时，使用 `fit$report$NLA`、体长别捕捞死亡率（`fit$report$FL`）和按体长、年龄及时间步给出的自然死亡率（`fit$report$M_LAY`）。补算的单元格的标准误为 `NA`。这些单元格在拟合之后计算，因为在模型模板内计算会使拟合值在舍入的水平上改变。不含体长和年龄别尾数的结果（例如手工构造的列表）只返回报告中的单元格。
 
 年龄别尾数也可用 N_at_age 请求，它是 NA 的别名。标签为 "NA" 的表写入 CSV 文件后，用 `read.csv()` 的默认设置读回时，"NA" 会被读成缺失值，标签因此丢失；请使用 N_at_age，或在读取时设 `na.strings = ""`。拟合报告中的矩阵是 `fit$report[["NA"]]`，因为 NA 是 R 的保留字，所以要用双方括号。
 
@@ -7148,7 +7393,7 @@ Estimates come from `fit$report`. Standard errors come from the rows of `fit$est
 
 No observation informs F in the last time step. The survey index of a time step measures abundance at its start, and that abundance depends on F in earlier time steps only. The reported F of the last time step (F and FL) is therefore the first-order autoregressive (AR(1)) prediction from the time step before, and its standard error reflects the F process, not the data. Catch in number (CN, CNA, CNL, CNLA) and catch in weight (CB, CBA, CBL, CBLA) of the last time step are the product of an abundance that the data inform and this predicted F. These rows have extrapolated = TRUE, as do the rows of ALSCL F at age (FA) in the last time step. When the last time steps have no positive survey observation, F and catch are predictions from the last time step with an observation onwards, and every other quantity (SSB, B, N, Rec and the quantities at age and at length) is a prediction in the time steps after it; all these rows have extrapolated = TRUE.
 
-For ALSCL, FA covers every age class, including the plus group, and every time step. The fitted report (`fit$report$FA`) holds the age classes before the plus group and the time steps before the last, with standard errors. The other cells are calculated by the same formula from the reported numbers at length and age (`fit$report$NLA`) and total mortality at length (`fit$report$ZL`), and their standard errors are NA. They are calculated after fitting, because calculating them in the model template would change the fitted values at the level of rounding. A result without numbers at length and age, for example a hand-made list, returns the reported cells only.
+For ALSCL, FA covers every age class, including the plus group, and every time step. The fitted report (`fit$report$FA`) holds the age classes before the plus group and the time steps before the last, with standard errors. For constant M, the function completes F at age using numbers at length and age (`fit$report$NLA`) and total mortality at length (`fit$report$ZL`). If `fit$report$M_LAY` is present, it uses `fit$report$NLA`, fishing mortality at length (`fit$report$FL`) and natural mortality by length, age and time step (`fit$report$M_LAY`). The additional cells have `NA` standard errors. They are calculated after fitting, because calculating them in the model template would change the fitted values at the level of rounding. A result without numbers at length and age, for example a hand-made list, returns the reported cells only.
 
 Numbers at age can also be requested as N_at_age, an alias of NA. A table with the label "NA" loses that label when it is written to a CSV file and read back with the default settings of `read.csv()`, which read "NA" as a missing value; use N_at_age, or `na.strings = ""` when reading. In the fitted report the matrix is `fit$report[["NA"]]`, with double brackets because NA is a reserved word in R.
 
@@ -7908,15 +8153,27 @@ lorenzen_M (length, M_ref, L_ref, exponent = -1)
 | `length` | `必填 / required` | 需要计算 M 的体长，必须为正，通常是模型各体长组的中点，单位与 L_ref 相同。 | Positive lengths at which M is wanted, usually the midpoints of the length bins of the model, in the unit of L_ref. |
 | `M_ref` | `必填 / required` | 参考体长 L_ref 处的自然死亡率。用于模型时，它是每个模型时间步的死亡率（季度时间步时为年死亡率除以 4）。 | Natural mortality rate at the reference length L_ref. For use in a model it is a rate per model time step (for quarterly time steps, the annual rate divided by 4). |
 | `L_ref` | `必填 / required` | M 等于 M_ref 时的参考体长，必须为正。 | Positive reference length at which M equals M_ref. |
-| `exponent` | `-1` | 体长的指数。默认值 -1 是 Lorenzen (2022) 和 Lorenzen 等 (2022) 得到的种群内部 M 随体长变化的指数。 | Exponent of length. The default -1 is the value that Lorenzen (2022) and Lorenzen et al. (2022) found for the change of M with length within a population. |
+| `exponent` | `-1` | 体长的幂指数。默认值 -1 假设同一种群内 M 与体长成反比。 | Exponent of length. The default -1 assumes that M is inversely proportional to length within a population. |
 
 **返回 / Returns:** 数值向量，`length` 的每个元素对应一个自然死亡率，单位与 `M_ref` 相同。
 
 A numeric vector with one natural mortality rate per element of `length`, in the unit of `M_ref`.
 
-函数按 `M_ref * (length / L_ref)^exponent` 由参考体长处的死亡率算出各体长的自然死亡率（M）。指数取默认值 -1 时，M 与体长成反比。结果可以作为 `M` 传给 `run_alscl()`，后者把每个体长组一个值的数值向量当作按体长的 M。`M_ref` 是 `L_ref` 处的死亡率，不是各体长上的平均值。文献中的单一死亡率或由最大年龄估计的死亡率通常代表成鱼，所以 `L_ref` 应取成鱼的体长，数值来自模型之外的资料，例如由年龄鉴定资料得到的成熟个体平均体长。不要用模型估计的渐近体长（Linf），否则所假定的 M 会依赖于使用它的那次拟合。曲线只通过乘积 `M_ref * L_ref^(-exponent)` 依赖 `M_ref` 和 `L_ref`，所以敏感性分析只需改变其中一个。指数为负时小体长处的 M 很大，拟合前要检查最小几个体长组的死亡率。Lorenzen (2022) 指出，在体长小于渐近体长约 20% 的早期幼鱼阶段会偏离反比关系。调查指数提供的是总死亡率的信息，不能把它分成捕捞死亡率和自然死亡率。按体长的 M 与单一的 M 一样是一项假定，拟合的目标函数不能作为在两者之间选择的依据。
+在各体长组中点按 `M_ref * (length / L_ref)^exponent` 计算自然死亡率，把所得向量作为 `M` 传给 `run_alscl()`。ACL 可以使用常数或按年龄给出的矩阵，不能使用按体长给出的向量。
 
-The function computes a natural mortality rate (M) for each length as `M_ref * (length / L_ref)^exponent`, from the rate at a reference length. With the default exponent of -1 the rate is inversely proportional to length. The result can be passed as `M` to `run_alscl()`, which reads a numeric vector with one value per length bin as M by length. `M_ref` is the rate at `L_ref`, not a mean over lengths. A single rate from the literature or from a maximum-age estimator usually stands for adult fish, so `L_ref` should be a length of adult fish. Take it from data outside the model, for example the mean length of mature fish from age readings. Do not use the asymptotic length (Linf) estimated by the model, because the assumed M would then depend on the fit that uses it. The curve depends on `M_ref` and `L_ref` only through the product `M_ref * L_ref^(-exponent)`, so a sensitivity analysis needs to vary only one of them. With a negative exponent M at small lengths is large, so check the rates of the smallest length bins before fitting. Lorenzen (2022) describes departures from the inverse relation in early juveniles, below about 20 percent of the asymptotic length. The survey index informs total mortality, not its split into fishing and natural mortality. M by length is an assumption like a single M, and the objective of a fit is not a basis for choosing between them.
+`M_ref` 是体长为 `L_ref` 时的自然死亡率。如果外部估计代表成鱼，可用独立样本中成熟个体的平均体长作为参考体长。仅凭最大年龄估计的 M 无法确定参考体长。若使用本次拟合估计的渐近体长，预先给定的 M 就会依赖这次拟合。
+
+默认指数为 -1，此时 M 与体长成反比。Lorenzen 等（2022，表 2）用合并数据估得各种群共用的种群内幂指数为 -0.97。拟合前请检查最小几个体长组的 M。这些体长组的 M 可能很高，体长不足渐近体长约 20% 的早期幼鱼也可能偏离反比关系（Lorenzen 2022，图 8）。
+
+指数固定时，`M_ref * L_ref^(-exponent)` 决定曲线的整体水平。做敏感性分析时，每次改变其中一个输入即可。仅凭调查指数，很难区分总死亡率中的捕捞死亡率和自然死亡率。请比较不同合理假设下的结果，并用独立资料说明选取 M 的依据。
+
+Calculate `M_ref * (length / L_ref)^exponent` at each length-bin midpoint. Pass the resulting vector as `M` to `run_alscl()`. ACL accepts a constant rate or a matrix by age, but cannot use a vector by length.
+
+Choose `M_ref` for fish of length `L_ref`. If an external estimate represents adults, use an independently measured adult length, such as the mean length of mature fish. A maximum-age estimate alone does not specify a reference length. Using the asymptotic length from the same fit would make the assumed M depend on that fit.
+
+The default exponent of -1 makes M inversely proportional to length. Lorenzen et al. (2022, Table 2) estimated a common within-population exponent of -0.97 in their combined data. Check the smallest bins before fitting. M can be large there, and young juveniles below about 20 percent of asymptotic length may depart from the inverse relationship (Lorenzen 2022, Fig. 8).
+
+For a fixed exponent, `M_ref * L_ref^(-exponent)` sets the scale of the curve. Vary one of these two inputs at a time. The survey index alone gives limited information on how total mortality divides between fishing and natural mortality. Compare the results under plausible alternatives and justify the choice of M with independent data.
 
 文献 / References: Lorenzen, K. (2022). Size- and age-dependent natural mortality in fish populations: Biology, models, implications, and a generalized length-inverse mortality paradigm. Fisheries Research, 255, 106454. [doi:10.1016/j.fishres.2022.106454](https://doi.org/10.1016/j.fishres.2022.106454). Lorenzen, K., Camp, E. V., and Garlock, T. M. (2022). Natural mortality and body size in fish populations. Fisheries Research, 252, 106327. [doi:10.1016/j.fishres.2022.106327](https://doi.org/10.1016/j.fishres.2022.106327).
 
@@ -7947,17 +8204,33 @@ survey_catchability (length, shape = c("logistic", "dome"), L50, L95, L50_desc =
 | `shape` | `c("logistic", "dome")` | "logistic" 的可捕性随体长上升到 1；"dome" 的可捕性随体长上升到 1，对更大的个体再下降。不区分大小写。 | With "logistic" catchability increases with length to 1; with "dome" it increases with length, reaches 1 and decreases for larger fish. Letter case does not matter. |
 | `L50` | `必填 / required` | 上升段 logistic 曲线取 0.5 时的体长，须小于 L95；含义与 `run_alscl()` 的 sel_L50 相同。 | Lengths at which the ascending logistic curve is 0.5 and 0.95, with L50 below L95. They have the meaning of sel_L50 and sel_L95 in `run_alscl()`. |
 | `L95` | `必填 / required` | 上升段 logistic 曲线取 0.95 时的体长；含义与 `run_alscl()` 的 sel_L95 相同。 | Lengths at which the ascending logistic curve is 0.5 and 0.95, with L50 below L95. They have the meaning of sel_L50 and sel_L95 in `run_alscl()`. |
-| `L50_desc` | `NULL` | 仅用于穹顶形。下降段 logistic 曲线取 0.5 时的体长，即可捕性下降到一半的位置，须大于 L50 和 L95_desc。 | Dome only. Lengths at which the descending logistic curve is 0.5 and 0.95, with L95_desc below L50_desc. The decline therefore starts near L95_desc and is halfway at L50_desc. L50_desc must be above L50. |
-| `L95_desc` | `NULL` | 仅用于穹顶形。下降段 logistic 曲线取 0.95 时的体长，须小于 L50_desc；下降大致从这里开始。 | Dome only. Lengths at which the descending logistic curve is 0.5 and 0.95, with L95_desc below L50_desc. The decline therefore starts near L95_desc and is halfway at L50_desc. L50_desc must be above L50. |
-| `minimum` | `0` | 仅用于穹顶形。下降段对最大体长趋近的值（缩放之前），在 0 和 1 之间，不含 1。默认 0 使可捕性下降到接近零。取正值时，下降段等于 `minimum + (1 - minimum)` 乘以下降的 logistic 曲线，所以 L50_desc 是 1 与 minimum 中间值对应的体长。 | Dome only. Value between 0 and 1 (1 excluded) that the descending curve approaches for the largest lengths, before scaling. The default 0 lets catchability decline towards zero. With a positive value the descending curve is `minimum + (1 - minimum)` times the descending logistic curve, so L50_desc is the length halfway between 1 and minimum. |
+| `L50_desc` | `NULL` | 仅用于穹顶形。下降的 logistic 曲线在计入 `minimum` 前取 0.5 的体长，须大于 `L95_desc` 和 `L50`。 | For a dome, the length where the descending logistic curve equals 0.5 before adjustment for `minimum`. Must exceed both `L95_desc` and `L50`. |
+| `L95_desc` | `NULL` | 仅用于穹顶形。下降的 logistic 曲线在计入 `minimum` 前取 0.95 的体长，须小于 `L50_desc`。 | For a dome, the length where the descending logistic curve equals 0.95 before adjustment for `minimum`. Must be below `L50_desc`. |
+| `minimum` | `0` | 仅用于穹顶形。缩放峰值前下降因子的下渐近值，取值大于或等于 0 且小于 1。 | Lower asymptote of the descending factor before peak scaling. For a dome, use a value from 0 up to but excluding 1. |
 
 **返回 / Returns:** 数值向量，`length` 的每个元素对应一个调查可捕性。"logistic" 给出的值与 `run_alscl()` 中 `sel_L50 = L50`、`sel_L95 = L95` 给出的值相同。"dome" 是上升段与下降段的乘积除以该乘积在所有体长上的最大值，所以曲线的最大值为 1；`length` 中没有元素落在峰值处时，返回的最大值小于 1。
 
 A numeric vector with one survey catchability per element of `length`. For "logistic" it holds the values that `sel_L50 = L50` and `sel_L95 = L95` give in `run_alscl()`. For "dome" it is the product of the ascending and the descending curve, divided by the maximum of that product over all lengths, so the curve has a maximum of 1. The largest returned value is below 1 when no element of `length` lies at the peak.
 
-调查可捕性是模型把体长别尾数换算成调查指数期望值时所乘的系数，结果可以作为 `survey_q` 传给 `run_acl()` 和 `run_alscl()`。它是 ACL 和 ALSCL 的输入，模型不估计它。只用调查数据时，它的水平估计不出来，因为调查指数只给出相对数量；可捕性随体长的下降也不能由调查指数估计，因为它与死亡率相互混淆（Cook 2013）。调查中大个体少，可能是它们已经死亡，也可能是网具捕不到它们。同样，随年龄增大而下降的选择性与自然死亡率不能同时估计（Thompson 1994）。因此，对捕不好大个体的网具给定 logistic 曲线时，模型会估计出更高的死亡率。曲线的形状应来自对调查网具的研究（例如 Fraser 等 2007 对北海国际底拖网调查所用 GOV 拖网的研究）或年龄资料，不要来自拟合本身，并报告结果随它的变化。`survey_q` 必须为正，所以 `minimum = 0` 的穹顶形曲线在最大体长处按双精度已等于零时不能使用，这时请设一个小的 `minimum`。调查可捕性随时间变化时（例如调查网具更换之后），先对使用同一网具的各段年份各算一个向量，再把它们合并成每个时间步一列的矩阵（见示例）。
+把曲线作为 `survey_q` 传给 `run_acl()` 或 `run_alscl()`。两个模型都用给定的可捕性把体长别尾数换算为调查指数的期望值，拟合时不估计这条曲线。
 
-Survey catchability is the factor by which the models multiply numbers at length to obtain the expected survey index, and the result can be passed as `survey_q` to `run_acl()` and `run_alscl()`. It is an input of ACL and ALSCL, and the models do not estimate it. With survey data alone its level cannot be estimated, because the survey index gives relative numbers only. A decline of catchability with length cannot be estimated from the survey index either, because it is confounded with mortality (Cook 2013). Fewer large fish in the survey can mean that they died or that the gear does not catch them. In the same way, a selectivity that declines at older ages and the natural mortality rate cannot both be estimated (Thompson 1994). A model that is given a logistic curve for a gear that catches large fish poorly therefore estimates a higher mortality rate. Take the shape from studies of the survey gear (for example Fraser et al. 2007 for the GOV trawl of the North Sea International Bottom Trawl Survey) or from age data, not from the fit, and report how the results change with it. `survey_q` must be positive, so a dome with `minimum = 0` cannot be used when it reaches zero in double precision at the largest lengths; set a small `minimum` in that case. For a survey catchability that changes over time, for example after a change of survey gear, compute one vector for each span of years with the same gear and bind the vectors into a matrix with one column per time step (see the example).
+对穹顶形曲线，记下降的 logistic 曲线为 `D`，则下降因子为 `minimum + (1 - minimum) * D`。设 `minimum = 0.2` 时，下降因子在 `L95_desc` 处为 0.96，在 `L50_desc` 处为 0.60。函数将下降因子与上升曲线相乘，再把乘积的峰值缩放到 1。因此，这两个体长处返回的可捕性可以与 0.96 和 0.60 不同。
+
+调查中大鱼少，可能是存活下来的大鱼少，也可能是网具捕获大鱼的效率低。仅凭相对调查指数可能难以区分这两种影响（Cook 2013）。Thompson（1994）在一个特定的年龄结构模型中证明，自然死亡率与一个选择性参数无法同时唯一确定。
+
+请参考相应网具、物种和调查季节的独立资料，例如 Fraser 等（2007）对北海调查拖网的研究。比较几条有依据的曲线，报告死亡率和生物量估计如何随之变化。
+
+`survey_q` 的每个值都必须为正。如果下降段尾部因数值精度而变为零，请先核对体长。有网具资料支持时，可将 `minimum` 设为较小的正值。若中途更换调查网具，按网具分别计算向量，再合并为每个时间步一列的矩阵。
+
+Pass the curve as `survey_q` to `run_acl()` or `run_alscl()`. Both models use the supplied catchability to convert numbers at length to an expected survey index. Neither model estimates this curve.
+
+For a dome, let `D` be the descending logistic curve. The descending factor is `minimum + (1 - minimum) * D`. With `minimum = 0.2`, this factor is 0.96 at `L95_desc` and 0.60 at `L50_desc`. The function then multiplies it by the ascending curve and scales the product to a peak of 1. The returned catchability at those lengths can therefore differ from 0.96 and 0.60.
+
+A survey may record few large fish because fewer survived or because the gear catches them less efficiently. A relative survey index alone may not distinguish these effects (Cook 2013). Thompson (1994) showed that natural mortality and a selectivity parameter could not be estimated jointly in a particular age-based model.
+
+Use independent evidence for the gear, species and season, such as the North Sea trawl study by Fraser et al. (2007). Compare plausible curves and report how they affect estimates of mortality and biomass.
+
+All values of `survey_q` must be positive. If the descending tail rounds to zero, check the lengths and consider a small positive `minimum` if supported by gear data. If the survey gear changes, compute a vector for each gear and combine the vectors into a matrix with one column per time step.
 
 文献 / References: Cook, R. M. (2013). A fish stock assessment model using survey data when estimates of catch are unreliable. Fisheries Research, 143, 1-11. [doi:10.1016/j.fishres.2013.01.003](https://doi.org/10.1016/j.fishres.2013.01.003). Fraser, H. M., Greenstreet, S. P. R., and Piet, G. J. (2007). Taking account of catchability in groundfish survey trawls: implications for estimating demersal fish biomass. ICES Journal of Marine Science, 64, 1800-1819. [doi:10.1093/icesjms/fsm145](https://doi.org/10.1093/icesjms/fsm145). Thompson, G. G. (1994). Confounding of gear selectivity and the natural mortality rate in cases where the former is a nonmonotone function of age. Canadian Journal of Fisheries and Aquatic Sciences, 51, 2654-2664. [doi:10.1139/f94-265](https://doi.org/10.1139/f94-265).
 
@@ -7968,7 +8241,7 @@ mid <- seq(6, 50, 2)
 # 示例设置的 logistic 曲线（sel_L50 = 15，sel_L95 = 20） / The logistic curve of the example settings (sel_L50 = 15, sel_L95 = 20)
 logistic <- survey_catchability(mid, "logistic", L50 = 15, L95 = 20)
 round(logistic, 3)
-# 穹顶形：上升段相同，下降段约从 34 cm 开始，42 cm 处降到一半，最终趋于 0.2 / A dome: the same ascending curve and a descending curve that starts to decline near 34 cm, is halfway at 42 cm and levels off at 0.2
+# 乘以上升曲线并缩放前，下降因子在 34 cm 和 42 cm 处分别为 0.96 和 0.60。 / Before multiplication and scaling, the descending factor is 0.96 at 34 cm and 0.60 at 42 cm.
 dome <- survey_catchability(mid, "dome", L50 = 15, L95 = 20,
                             L50_desc = 42, L95_desc = 34, minimum = 0.2)
 round(dome, 3)
@@ -8077,9 +8350,11 @@ head(relative_catch(a, years = a$year[1:10]))
 ```
 
 <a id="chapter-15"></a>
-## 15 复现结果与排除故障 · Reproduce results and fix problems
+## 15 复现、故障排查与文献来源 · Reproducibility, troubleshooting and sources
 
 [使用指南 / User guide](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md) · [首页 / Home](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/README.md)
+
+[方法与数据来源 / Methods and data sources](#sources)
 
 ## 复现结果与排除故障 / Reproduce results and fix problems
 
@@ -8269,6 +8544,85 @@ Error messages are quoted as the package prints them.
 | 从拟合模型模拟调查数据，或检验对留出时间步的预测 / Simulate from the fit or test predictions of withheld time steps | [模型能重现观测并预测留出时间步吗？](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/MODEL_VALIDATION.md) / [Can the fitted model reproduce observations and predict withheld time steps?](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/MODEL_VALIDATION.md) |
 | 比较情景、做参数剖面和投影 / Compare scenarios, profile a parameter, project forward | [评估工作流](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md) / [Assessment workflows](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md) |
 
+<a id="sources"></a>
+### 方法与数据来源 / Methods and data sources
+
+在这里可以按计算步骤查找出处。[模型方程](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#theory)说明软件包如何实现各项假设。报告评估结果时，请另外列出为所研究种群选定的输入值和约束条件。
+
+Use this guide to trace a calculation to its source. The [model equations](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#theory) describe how the package implements each assumption. When reporting an assessment, identify the inputs and constraints you chose for your stock.
+
+<a id="sources-models"></a>
+
+#### 种群模型与生长 / Population models and growth
+
+[Zhang 和 Cadigan（2022）](https://doi.org/10.1111/faf.12673)在第 2.1 节介绍 ALSCL，在附录 S1B 介绍 ACL。可对照式 6–8 和式 11 核对生长、过程变异和初始年龄别尾数。本包默认逐龄累积初始偏差，论文为各年龄分别设置偏差。
+
+[Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673) describe ALSCL in section 2.1 and ACL in Appendix S1B. Compare equations 6-8 and 11 with the package settings for growth, process variation and initial numbers at age. The default initial deviations in the package accumulate across ages. The paper specifies separate deviations by age.
+
+[Dong 等（2025）](https://doi.org/10.3354/meps14923)假设捕捞死亡率可忽略，对南极磷虾的总死亡率（Z）建模，见式 5 和[补充材料 Text S1](https://www.int-res.com/articles/suppl/m769p001_supp.pdf)。用本包拟合时，需要给定自然死亡率（M），由模型估计捕捞死亡率（F）。
+
+[Dong et al. (2025)](https://doi.org/10.3354/meps14923) modelled total mortality (Z) in Antarctic krill, assuming negligible fishing mortality. See equation 5 and [supplementary Text S1](https://www.int-res.com/articles/suppl/m769p001_supp.pdf). In an ALSCL package fit, you supply natural mortality (M) and estimate fishing mortality (F).
+
+[Francis（1988）](https://doi.org/10.1139/f88-115)区分了生长增量和已知年龄个体的体长。对照两个模型与调查中的年龄鉴定资料时，可用 `length_at_age(fit, "survey")` 返回的平均体长。[FAO 生长章节](https://www.fao.org/4/x5685e/x5685e03.htm)将 t₀ 定义为理论上体长为零时的年龄。
+
+[Francis (1988)](https://doi.org/10.1139/f88-115) distinguishes growth increments from lengths measured at known ages. To compare ACL and ALSCL with fish aged in the survey, use the means from `length_at_age(fit, "survey")`. The [FAO growth chapter](https://www.fao.org/4/x5685e/x5685e03.htm) defines t₀ as the theoretical age at zero length.
+
+<a id="sources-mortality"></a>
+
+#### 自然死亡率 / Natural mortality
+
+[Lorenzen（2022）](https://doi.org/10.1016/j.fishres.2022.106454)第 4.2 节讨论了 M 与体长近似成反比的适用条件。[Lorenzen 等（2022）](https://doi.org/10.1016/j.fishres.2022.106327)表 2 对合并资料拟合了种群间截距不同的模型，估计的双对数共同斜率为 −0.97。`lorenzen_M()` 的默认指数 −1 是近似值。请检查最小体长组对应的死亡率。
+
+[Lorenzen (2022)](https://doi.org/10.1016/j.fishres.2022.106454), section 4.2, discusses when M varies approximately inversely with length. [Lorenzen et al. (2022)](https://doi.org/10.1016/j.fishres.2022.106327), table 2, estimate a common log-log slope of −0.97 in the pooled data with a separate intercept for each population. The default exponent of −1 in `lorenzen_M()` is an approximation. Check the implied rates for the smallest fish.
+
+[Then 等（2015）](https://doi.org/10.1093/icesjms/fsu136)表 3 给出用最大年龄（年）估计年自然死亡率的经验公式。[Hamel 和 Cope（2022）](https://doi.org/10.1016/j.fishres.2022.106477)式 7 提出对数正态先验，中位数为 5.40 除以最大年龄。文中的 0.31 是在特定估计误差假设下建议采用的 log M 先验标准差。
+
+[Then et al. (2015)](https://doi.org/10.1093/icesjms/fsu136), table 3, give an empirical estimate of annual M from maximum age in years. [Hamel and Cope (2022)](https://doi.org/10.1016/j.fishres.2022.106477), equation 7, propose a lognormal prior with median 5.40 divided by maximum age. Their value of 0.31 describes the proposed standard deviation of log M under an assumption about estimation error.
+
+<a id="sources-survey"></a>
+
+#### 调查可捕性与捕捞死亡率 / Survey catchability and fishing mortality
+
+[Cook（2013）](https://doi.org/10.1016/j.fishres.2013.01.003)讨论了先验和约束如何影响基于调查指数的推断。[Thompson（1994）](https://doi.org/10.1139/f94-265)说明在一种特定的年龄别选择性模型中，自然死亡率与曲线形状可能相互混淆。使用体长资料时，可通过敏感性分析比较不同的合理可捕性曲线。
+
+[Cook (2013)](https://doi.org/10.1016/j.fishres.2013.01.003) discusses how priors and constraints affect inference from survey indices. [Thompson (1994)](https://doi.org/10.1139/f94-265) shows how natural mortality and the shape of a particular age-based selectivity curve can be confounded. In a length-based analysis, compare plausible catchability curves in a sensitivity analysis.
+
+[Fraser 等（2007）](https://doi.org/10.1093/icesjms/fsm145)图 2 和附录给出北海**第三季度**调查中可捕性与体长的关系。[第一季度牙鳕案例](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-north-sea-whiting)的曲线上升段采用 10 和 14 cm 两个假设值。
+
+[Fraser et al. (2007)](https://doi.org/10.1093/icesjms/fsm145), figure 2 and the appendix, describe length-dependent catchability for the North Sea survey in **quarter 3**. In the [quarter 1 whiting case](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-north-sea-whiting), the two lengths on the rising limb, 10 and 14 cm, are assumptions.
+
+[Williams 和 Shertzer（2015）](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11)式 14a–15 给出年龄组间最大 F 的定义和 Baranov 渔获方程。绘制 ALSCL 的体长别 F 时，最大值取自各体长组。比较峰值前应核对分组方式。渔获量、上岸量和丢弃量的区别见 [FAO 第 3.1.1 节](https://www.fao.org/4/x8923e/X8923E03.htm)。
+
+[Williams and Shertzer (2015)](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11), equations 14a-15, define apical F across ages and give the Baranov catch equation. ALSCL plots take the maximum across length bins for length-specific F. Check the grouping before comparing peaks. See [FAO section 3.1.1](https://www.fao.org/4/x8923e/X8923E03.htm) for the distinction between catch, landings and discards.
+
+<a id="sources-validation"></a>
+
+#### 拟合与验证 / Fitting and validation
+
+[Subbey（2018）](https://doi.org/10.1093/icesjms/fsy044)解释了多个起点为何可能到达同一局部极小值。[Punt（2023）](https://doi.org/10.1016/j.fishres.2023.106642)第 2.3 节讨论了过程方差估计不精确的问题。请检查梯度、曲率和参数边界，再改变不确定的固定输入，比较结果。
+
+[Subbey (2018)](https://doi.org/10.1093/icesjms/fsy044) explains why several starts can reach the same local minimum. [Punt (2023)](https://doi.org/10.1016/j.fishres.2023.106642), section 2.3, discusses imprecise estimates of process variance. Inspect the gradient, curvature and bounds, then vary uncertain fixed inputs.
+
+[Deroba 等（2015）](https://doi.org/10.1093/icesjms/fst237)和 [Stock 与 Miller（2021）](https://doi.org/10.1016/j.fishres.2021.105967)（后者第 2.3 节）介绍了模拟检验。`self_test()` 用同一模型生成和拟合数据，检验在该模型假设成立时能否恢复真值。若要检验生成模型不同的情形，需另做模拟。
+
+[Deroba et al. (2015)](https://doi.org/10.1093/icesjms/fst237) and [Stock and Miller (2021)](https://doi.org/10.1016/j.fishres.2021.105967), section 2.3 of the latter, describe simulation tests. With `self_test()` the same model generates and fits the data. The test measures recovery under those assumptions. A separate test can examine a different generating model.
+
+[Carvalho 等（2021）](https://doi.org/10.1016/j.fishres.2021.105959)第 2.1–2.4 节讨论了模型诊断与预测。[预测检验案例](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/MODEL_VALIDATION.md)中，`hindcast_model()` 在对数尺度上比较模型预测与[朴素预测](https://otexts.com/fppcn/toolbox.html)，后者沿用各体长组在训练期的最后一次正观测。
+
+[Carvalho et al. (2021)](https://doi.org/10.1016/j.fishres.2021.105959), sections 2.1-2.4, discuss model diagnostics and prediction. In the [validation example](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/MODEL_VALIDATION.md), `hindcast_model()` compares predictions on a log scale against a [naïve forecast](https://otexts.com/fpp3/toolbox.html) that repeats the last positive training observation in each length bin.
+
+<a id="sources-data"></a>
+
+#### 案例数据 / Example datasets
+
+[黄尾鲽](https://www.fisheries.noaa.gov/species/yellowtail-flounder)示例使用**模拟观测**。实测调查指数见[北海牙鳕案例](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-north-sea-whiting)。[ICES WGNSSK（2026）第 22 章](https://doi.org/10.17895/ices.pub.32676345.v2)表 22.14 和 22.15 分别给出年龄别成熟比例与自然死亡率。[第 22488 号评估](https://standardgraphs.ices.dk/ViewSourceData.aspx?key=22488)提供用于比较的年度序列。
+
+The [yellowtail flounder](https://www.fisheries.noaa.gov/species/yellowtail-flounder) example uses **simulated** observations. For measured survey indices, see the [North Sea whiting case](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-north-sea-whiting). [ICES WGNSSK (2026), chapter 22](https://doi.org/10.17895/ices.pub.32676345.v2), tables 22.14 and 22.15, give maturity and natural mortality by age. [Assessment 22488](https://standardgraphs.ices.dk/ViewSourceData.aspx?key=22488) supplies the annual comparison series.
+
+数据引用、提取日期、年龄分组及处理方法见 [ICES 数据政策（2025）](https://doi.org/10.17895/ices.pub.8883)和[数据来源记录](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/data-raw/whiting_example/SOURCE.txt)。示例拟合由软件包作者完成。
+
+Consult the [ICES Data Policy (2025)](https://doi.org/10.17895/ices.pub.8883) and the [data record](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/data-raw/whiting_example/SOURCE.txt) for attribution, extraction dates, age groups and transformations. The fitted examples are analyses by the package authors.
+
 <a id="chapter-16"></a>
 ## 16 评估工作流 · Assessment workflows
 
@@ -8349,9 +8703,21 @@ tail(catch, 3)
 
 Three functions return quantities that a source outside the model can check: mean length at age against age readings, spawning stock biomass (SSB) with the maturity ogive of an age-based assessment, and the trend of catch against reported catch. They work on a fit and on a saved fit.
 
-`length_at_age()` 按两种口径返回每个年龄组和时间步的平均体长及其标准差：种群中的（`"population"`），以及调查所见的（`"survey"`），后者把体长别尾数乘以拟合所用的体长别调查可捕性。与同一调查所捕个体的年龄鉴定资料比较时，用调查口径。本例最后一年 1 龄的平均体长，种群口径为 10.7 cm，调查口径为 12.8 cm，因为调查很少捕到该年龄中最小的个体；5 龄时两种口径一致。ALSCL 拟合由各时间步的体长和年龄别尾数算出这些值。ACL 拟合由年龄-体长概率矩阵算出，该矩阵在各时间步相同。每个体长组以组中点代表。因此，某个年龄组有很大一部分落在第一个或最后一个体长组时，平均体长会被拉向该组的中点，标准差偏小。10 龄的 49.5 cm 就很接近最后一组的中点 50 cm。把 ALSCL 拟合的生长与年龄鉴定资料比较时，用这些平均体长，不要用 `Linf` 和 `k`，因为由生长增量估计的生长参数与由年龄-体长资料估计的生长参数含义不同（[Francis 1988](https://doi.org/10.1139/f88-115)；[模型原理](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-difference-increment)）。
+`length_at_age()` 返回各年龄在各时间步的平均体长及其标准差。查看整个种群时用 `"population"`。与同一调查中做过年龄鉴定的鱼比较时用 `"survey"`，此时各体长组的尾数按调查可捕性加权。
 
-`length_at_age()` returns the mean and standard deviation of length for each age class and time step on two bases: in the population (`"population"`), and as the survey sees it (`"survey"`), with numbers at length multiplied by the survey catchability at length used in the fit. Compare the survey basis with mean length at age from age readings of fish caught in the same survey. Here the mean length of age 1 in the last year is 10.7 cm in the population and 12.8 cm on the survey basis, because the survey catches few of the smallest fish of that age; at age 5 the two bases agree. An ALSCL fit gives the values from its numbers at length and age in each time step. An ACL fit gives them from its age-length probability matrix, which is the same in every time step. Each length bin enters with its midpoint. Where a large share of an age class lies in the first or the last length bin, the mean is therefore drawn toward the midpoint of that bin and the standard deviation is too small. The value of 49.5 cm at age 10 is close to 50 cm, the midpoint of the last bin. Compare the growth of an ALSCL fit with age readings through these means and not through `Linf` and `k`, because growth parameters estimated from growth increments and from age-length data have different meanings ([Francis 1988](https://doi.org/10.1139/f88-115); [Model principles](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-difference-increment)).
+`length_at_age()` returns the mean and standard deviation of length at each age and time step. Use `"population"` for the whole stock. Use `"survey"` for comparison with fish aged in the same survey. This weights numbers at length by survey catchability.
+
+在示例最后一年，1 龄鱼在种群中的平均体长为 10.7 cm，在调查中为 12.8 cm。调查捕到的 1 龄小个体相对较少。到 5 龄时，两种平均体长一致。
+
+In the last year of the example, the mean length at age 1 is 10.7 cm in the population and 12.8 cm in the survey. The survey catches relatively few small fish of that age. At age 5, the two means agree.
+
+**检查首尾体长组。** 计算时用组中点代表组内所有个体。10 龄鱼的平均体长为 49.5 cm，接近最后一组的中点 50 cm。如果大量个体落在无下限的首组或无上限的末组，估计的平均值会向该组中点偏移，标准差也可能低估实际离散程度。
+
+**Check the end bins.** Each fish is represented by its bin midpoint. At age 10, the mean of 49.5 cm is close to the last midpoint of 50 cm. When many fish fall in an open end bin, the estimated mean is drawn toward its midpoint and the standard deviation can understate the spread.
+
+**比较同一年龄的平均体长。** ACL 在各时间步使用同一张年龄与体长的概率矩阵。ALSCL 则根据每个时间步的年龄别和体长别尾数计算平均体长。[Francis（1988）](https://doi.org/10.1139/f88-115)解释了拟合生长增量与拟合年龄别体长的区别。[模型方程](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-difference-increment)说明了直接比较两个模型拟合的 `Linf` 和 `k` 为何可能产生误导。
+
+**Compare lengths at the same age.** ACL uses a single age-length probability matrix across time steps. ALSCL derives the means from numbers at age and length in each time step. [Francis (1988)](https://doi.org/10.1139/f88-115) explains the distinction between fitting growth increments and length at age. The [model equations](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-difference-increment) show why comparing the two fitted `Linf` and `k` values directly can be misleading.
 
 `ssb_at_age()` 把各年龄组的生物量乘以年龄别成熟比例后求和，得到产卵生物量，并同时给出 `SSB_model`，即模型按拟合时给定的体长别成熟比例算出的产卵生物量。`maturity` 是每个年龄组一个值的向量，或按年龄组和时间步的矩阵；`weight` 可以给出各年龄的平均体重。要比较的评估按年龄别成熟比例定义产卵生物量时，用这个函数。两条序列都在模型生物量的尺度上，而这个尺度取决于给定的调查可捕性，所以比较趋势，不比较水平。本例两条对数序列的相关系数为 0.999。
 
@@ -8768,9 +9134,21 @@ head(alscl_validation$predictions)
 
 ![留出的调查指数与模型预测及朴素预测 / Withheld survey indices and model and persistence predictions](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/workflows/hindcast-predictions.png?raw=true&v=697563a60502)
 
-图中 6、28 和 50 cm 三个体长组各占一行，两个模型各占一列，比较 2018 和 2019 年留出的对数调查指数（“Observed”）和两种预测。朴素预测（[朴素方法](https://otexts.com/fppcn/toolbox.html)），即图中的“Last observed value”，对每个体长组沿用训练期内最近一次大于零的调查观测值。模型预测（图中的“Model prediction”）先将补充量和 F 的末期对数偏差分别乘以各自 AR(1) 相关系数的预测步数次方，再按种群方程推进数量。各体长组的预测尾数乘以预先指定的调查可捕性，得到这条种群轨迹下原尺度调查指数的条件中位数。计算生物量时沿用训练末期的体重和成熟比例。这些点预测固定参数，并将未来过程扰动设为零。请只用训练期资料选择固定值和初值，并对同一起点、预测期和观测比较模型。
+图中 6、28 和 50 cm 三个体长组各占一行，两个模型各占一列，比较 2018 和 2019 年留出的对数调查指数（“Observed”）和两种预测。
 
-The figure has one row for each of the length bins 6, 28 and 50 cm and one column for each model, and compares the withheld log survey index ("Observed") of 2018 and 2019 with two predictions. The naive forecast ([naive method](https://otexts.com/fpp3/toolbox.html)), "Last observed value" in the figure, repeats the latest positive training observation in that bin. For the "Model prediction", the model advances the population using the fitted AR(1) paths for log recruitment and log F deviations (the last deviation times phi raised to the forecast horizon). On this path, predicted numbers at each length multiplied by the specified survey catchability give the median survey index on the original scale. The last training weights and maturity are reused for biomass. These point predictions hold parameters fixed and omit future process innovations. Choose fixed values and starting values using training data only, and compare models on the same forecast origins, horizons and observations.
+The figure has one row for each of the length bins 6, 28 and 50 cm and one column for each model, and compares the withheld log survey index ("Observed") of 2018 and 2019 with two predictions.
+
+朴素预测（[朴素方法](https://otexts.com/fppcn/toolbox.html)），即图中的“Last observed value”，对每个体长组沿用训练期内最近一次大于零的调查观测值。
+
+The naive forecast ([naive method](https://otexts.com/fpp3/toolbox.html)), "Last observed value" in the figure, repeats the latest positive training observation in that bin.
+
+模型预测（图中的“Model prediction”）先将补充量和 F 的末期对数偏差分别乘以各自 AR(1) 相关系数的预测步数次方，再按种群方程推进数量。各体长组的预测尾数乘以预先指定的调查可捕性，得到这条种群轨迹下原尺度调查指数的条件中位数。计算生物量时沿用训练末期的体重和成熟比例。
+
+For the "Model prediction", the model advances the population using the fitted AR(1) paths for log recruitment and log F deviations (the last deviation times phi raised to the forecast horizon). On this path, predicted numbers at each length multiplied by the specified survey catchability give the median survey index on the original scale. The last training weights and maturity are reused for biomass.
+
+这些点预测固定参数，并将未来过程扰动设为零。请只用训练期资料选择固定值和初值，并对同一起点、预测期和观测比较模型。
+
+These point predictions hold parameters fixed and omit future process innovations. Choose fixed values and starting values using training data only, and compare models on the same forecast origins, horizons and observations.
 
 <a id="case-model-validation-section-5"></a>
 
@@ -8796,6 +9174,10 @@ Scores use natural-log survey indices; zero and missing withheld observations ar
 | ACL | 46 | 0.097 | 0.081 | 0.42 |
 | ALSCL | 46 | 0.22 | 0.18 | 0.95 |
 | 朴素预测 / Persistence | 46 | 0.17 | 0.15 | 0.74 |
+
+**怎样读对数 MASE？** 每个体长组分别计算训练期相邻两期对数指数之差的绝对值，再取平均作为分母。只有两期观测都为正的相邻数据对才参与计算。分母缺失或为零时，该组对应的观测不计入这项评分。小于 1 反映的是预测误差与训练期历史变化的比较。要判断模型是否优于朴素预测，应比较同一批留出观测上的两项得分。这里 ALSCL 为 0.95，朴素预测为 0.74，朴素预测的误差更小。
+
+**How to read log MASE.** For each length bin, the scale is the mean absolute change in the log index between adjacent training periods with two positive observations. Cells with a missing or zero scale are omitted from this score. A value below 1 compares the forecast error with past changes in the training data. To judge whether the model improves on persistence, compare the two scores on the same held-out observations. Here ALSCL scores 0.95 and persistence 0.74, so persistence has the smaller error.
 
 在这份模拟数据、教学 map 和两个起点下，ACL 的预测好于朴素预测，ALSCL 不如朴素预测。四个训练拟合都通过了数值检查，所以这一差异不是拟合失败造成的。这组数据来自年龄型操作模型，其生长结构就是 ACL 的生长结构（[ACL 与 ALSCL 的评估结果有什么不同？](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-compare-assessments-fit)），而且两个检验时间步给不出模型的一般排序。
 
@@ -8855,9 +9237,17 @@ again <- simulate_fit(saved, nsim = 1, seed = 20261101,
 
 ## 如何拟合自己的调查数据？ / How do I fit my own survey data?
 
-本页带你从 CSV 或 Excel 文件中的三张调查表出发，得到 ACL 和 ALSCL 两个拟合好的模型，以及它们的数值检查、图和保存的结果。本页按照脚本 [fit_own_data_example.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/fit_own_data_example.R) 展开，该脚本用内附的教学数据完整运行一遍，然后你把其中的数值换成自己的。你需要已安装 ALSCL 2.5.0 或更高版本（[安装 ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)）、按[准备调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#excel)排好的三张表，以及你的种群的生物学数值（`rec.age`、`nage`、`M`、`sel_L50`、`sel_L95`、`growth_step`、`len_mid`、`len_border`），[该页第 4 步](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#data-preparation-bundle)逐项解释了它们。
+用同一份调查资料拟合 ACL 和 ALSCL，检查估计结果并保存。需要 [ALSCL 2.5.0 或更高版本](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)。
 
-On this page you go from three survey tables in CSV or Excel files to two fitted models, ACL and ALSCL, with their numerical checks, plots and saved results. The page follows the script [fit_own_data_example.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/fit_own_data_example.R), which runs the whole sequence on the bundled teaching data; you then replace its values with yours. You need ALSCL 2.5.0 or later installed ([Install ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)), your tables laid out as in [Prepare your survey data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#excel), and the biological values of your stock (`rec.age`, `nage`, `M`, `sel_L50`, `sel_L95`, `growth_step`, `len_mid`, `len_border`), which [step 4 of that page](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#data-preparation-bundle) explains one by one.
+Fit ACL and ALSCL to the same survey, check the estimates and save the results. You need [ALSCL 2.5.0 or later](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start).
+
+**先试跑示例。** 从仓库根目录按[第 3 步](#case-fit-survey-run)运行[完整脚本](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/fit_own_data_example.R)。脚本读取随仓库提供的模拟数据，无需创建 `my_data` 文件夹。
+
+**Try it with the example files.** Start at [step 3](#case-fit-survey-run) from the repository root. The [complete script](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/fit_own_data_example.R) uses simulated data. No folder called `my_data` is needed for that example.
+
+**直接用自己的文件。** 将下方的 `my_data` 换成存放[三张调查表](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#excel)的文件夹路径。如果使用 Excel，把读取 CSV 的一行改成 `read_survey_excel("my_survey.xlsx")` 并填入工作簿的实际路径。下方数值来自教学示例，拟合前请按自己的资料核对[生物学参数和体长分组](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#data-preparation-bundle)。
+
+**Use your own files.** Replace `my_data` below with the folder containing your [three survey tables](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#excel). For an Excel workbook, replace the CSV call with `read_survey_excel("my_survey.xlsx")` and use your own path. Check the [biological inputs and length bins](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#data-preparation-bundle) before fitting. The numbers below describe the teaching example.
 
 <a id="case-fit-survey-bundle"></a>
 
@@ -8872,6 +9262,7 @@ x <- prepare_alscl_data(tables, fit_args = list(
 check <- check_alscl_data(x, "acl")
 check$valid
 check$summary
+check_alscl_data(x, "alscl")$valid
 ```
 
 两个模型都读取输入列表 `x`，其中有调查指数表 `data.CatL`、体重表 `data.wgt` 和成熟比例表 `data.mat`，行是体长组，列是时间步；再加上 `x$fit_args` 中描述你的种群和调查的设置。`read_survey_csv()` 从一个文件夹读取三个文件，`read_survey_excel()` 读取一个工作簿中的三张工作表；表格布局、时间网格以及空白和零值的处理见[准备调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#excel)。这些设置是模型照原样使用的输入；请为你的种群逐项提供，并记下来源。代码中的数值是教学数据的设置。
@@ -9054,17 +9445,34 @@ writeLines(capture.output(sessionInfo()), file.path(output_dir, "sessionInfo.txt
 # b <- run_alscl(x)
 ```
 
-脚本运行时会打印两个模型的 `check$summary`；教学数据显示 23 个体长组、20 个时间步、460 个正观测、没有零值和空白，以及 10 个（ACL）或 13 个（ALSCL）自由标量参数。随后 `diagnose_model()` 打印每个拟合的数值检查，第 5 步会解释。在记录运行（[own-data-example-checks.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/own-data-example-checks.csv)）中，两个拟合的收敛码都是 0，Hessian 正定，没有参数落在边界上，最大梯度分别为 3.3 × 10⁻⁹（ACL）和 2.3 × 10⁻⁹（ALSCL）。脚本保存的两张图如下：
+**输入检查。** 两个模型都使用 23 个体长组和 20 个时间步，共 460 个正观测，没有零值或缺失值。教学示例中，ACL 估计 10 个标量参数，ALSCL 估计 13 个。
 
-While the script runs, `check$summary` is printed for both models; with the teaching data it shows 23 length bins, 20 time steps, 460 positive observations, no zeros or blanks, and 10 (ACL) or 13 (ALSCL) free scalar parameters. `diagnose_model()` then prints the numerical checks of each fit, which step 5 explains. In the recorded run ([own-data-example-checks.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/own-data-example-checks.csv)) both fits ended with convergence code 0, a positive definite Hessian, no parameter on a bound and maximum gradients of 3.3 × 10⁻⁹ (ACL) and 2.3 × 10⁻⁹ (ALSCL). The script saved these two figures:
+**What the input check prints.** Both models use 23 length bins and 20 time steps, with 460 positive observations and no zeros or missing values. The teaching setup estimates 10 scalar parameters in ACL and 13 in ALSCL.
+
+**拟合检查。** [示例运行记录](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/own-data-example-checks.csv)显示，两个模型的收敛码均为 0，Hessian 均正定，没有参数达到边界。最大绝对梯度分别为 3.3 × 10⁻⁹（ACL）和 2.3 × 10⁻⁹（ALSCL）。
+
+**What the fit diagnostics show.** In the [recorded run](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/own-data-example-checks.csv), both models returned code 0. Both Hessians were positive definite and no parameter reached a bound. The maximum absolute gradients were 3.3 × 10⁻⁹ (ACL) and 2.3 × 10⁻⁹ (ALSCL).
+
+```r
+a$diagnostics$high_correlations
+b$diagnostics$high_correlations
+```
+
+**为什么还要看相关性？** 两次拟合中，`log_vbk` 和 `log_Linf` 估计值的相关系数都约为 −0.994。较大的生长系数可以抵消较小的渐近体长带来的影响，因此调查资料可能难以分别估准这两个参数。报告结果前，建议用已有的年龄鉴定资料核对预测的年龄别体长，并从多个初值重新拟合。
+
+**Why the correlation matters.** Both fits give a correlation of about −0.994 between the estimates of `log_vbk` and `log_Linf`. A larger growth coefficient can offset a smaller asymptotic length, so the survey may give limited information about each parameter separately. Compare predicted lengths at age with available age readings and repeat the fit from several starting values before reporting results.
 
 ![完整示例的 ALSCL 逐年残差 / ALSCL residuals by year from the complete example](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/own-data-example/residuals.png?raw=true&v=4aa66c29172a)
 
 ![完整示例的 ALSCL 产卵生物量 / ALSCL spawning stock biomass from the complete example](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/own-data-example/SSB.png?raw=true&v=1963570196f0)
 
-结合数值检查查看残差规律，并将区间宽度解释为给定假设下的条件精度。产卵生物量区间较窄本身不能证明模型适用；固定输入的不确定性没有包含在该区间中。若脚本提示“This example requires ALSCL >= 2.5.0”，安装当前版本（[安装 ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)）；若找不到 `scripts/plot_helpers.R` 或 `docs/data`，说明 R 运行在仓库根目录之外；若 `check_alscl_data()` 报错，第 1 步解释了这些信息；若拟合结束时出现“Review fit diagnostics”警告，第 5 步说明要改什么。
+即使数值检查通过，也要查看残差。产卵生物量区间将固定输入视为已知，单凭区间宽度无法判断模型对数据的拟合程度。
 
-Inspect residual patterns together with the numerical checks, and interpret interval widths as conditional precision under the stated assumptions. A narrow SSB interval alone does not establish model adequacy; fixed inputs do not contribute uncertainty to it. If the script reports "This example requires ALSCL >= 2.5.0", install the current version ([Install ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)); if it fails to find `scripts/plot_helpers.R` or `docs/data`, R is running outside the repository root; if `check_alscl_data()` reports an error, step 1 explains the messages; if a fit ends with the warning "Review fit diagnostics", step 5 says what to change.
+Check the residuals even if the numerical checks pass. The SSB interval treats the fixed inputs as known. Its width alone cannot tell you whether the model fits the data well.
+
+**如果脚本中断**，先核对[软件包版本](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)，并从仓库根目录运行，让 R 能找到 `scripts/plot_helpers.R` 和 `docs/data`。如果是输入错误，请回到[第 1 步](#case-fit-survey-bundle)。如果拟合给出警告，请查看[第 5 步](#case-fit-survey-fit)。
+
+**If the script stops**, check the [package version](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start) and run it from the repository root so that R can find `scripts/plot_helpers.R` and `docs/data`. For an input error, return to [step 1](#case-fit-survey-bundle). For a fit warning, use [step 5](#case-fit-survey-fit).
 
 <a id="case-fit-survey-replace"></a>
 
@@ -9198,9 +9606,21 @@ In the [record of this retrospective analysis on the teaching data](https://gith
 <a id="case-north-sea-whiting"></a>
 ### 真实调查数据的拟合结果，哪些可以用？ / What can a fit to a real survey be used for?
 
-本页用一组真实的调查指数拟合 ALSCL 和 ACL，数据是 1983 至 2026 年北海牙鳕（*Merlangius merlangus*）的调查指数，然后把拟合结果与两类没有进入拟合的资料对比：同一调查的年龄鉴定资料，以及国际海洋考察理事会（ICES）对该种群的评估。读完本页，你会知道只用调查数据的拟合有哪些输出与这两类资料一致，哪些输出取决于固定的输入。你需要已安装 ALSCL（[安装 ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)），并了解[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)中的数值检查。完整序列每个初值约需 10 分钟，所以第 1 步先用一段较短的序列。本页按照脚本 [whiting_case.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case.R) 和 [whiting_case_report.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case_report.R) 展开，这些脚本的计算结果列在 [numbers.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/whiting-case/numbers.csv) 中。
+本例用 1983 至 2026 年北海牙鳕（*Merlangius merlangus*）的调查指数拟合 ALSCL 和 ACL。两种模型都能反映产卵生物量和补充量的部分变化，但捕捞死亡率的估计对自然死亡率和调查可捕性的假设很敏感。
 
-On this page you fit ALSCL and ACL to a real survey index, that of whiting (*Merlangius merlangus*) in the North Sea from 1983 to 2026, and compare the fits with two sources that they do not use: age readings from the same survey and the assessment of the stock by the International Council for the Exploration of the Sea (ICES). At the end you know which outputs of a fit to survey data alone agree with those sources and which follow from the fixed inputs. You need ALSCL installed ([Install ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)) and the numerical checks explained in [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin). One start on the complete series takes about 10 minutes, so step 1 uses a short series. The page follows the scripts [whiting_case.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case.R) and [whiting_case_report.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case_report.R), and the results from those scripts are listed in [numbers.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/whiting-case/numbers.csv).
+Fit ALSCL and ACL to the North Sea whiting (*Merlangius merlangus*) survey index for 1983 to 2026. Both fits track some of the changes in spawning stock biomass and recruitment. Their estimates of fishing mortality depend strongly on the assumed natural mortality and survey catchability.
+
+我们用年龄鉴定资料和国际海洋考察理事会（ICES）的种群评估结果，检查两种模型在哪些方面与这些资料一致。两项比较都涉及拟合所用的第一季度调查，因此只能检验一致性，不能独立验证估计是否准确。
+
+Use age readings and the assessment by the International Council for the Exploration of the Sea (ICES) to check where the fits agree or differ. Both comparisons draw on the same first-quarter survey as the fits. They help assess consistency but cannot establish accuracy independently.
+
+请先[安装 ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)，并熟悉[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)中的数值检查。完整序列每组初值约需 10 分钟，所以第 1 步先用较短的序列。
+
+First [install ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start) and review the numerical checks in [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin). One start on the full series took about 10 minutes, so step 1 uses a shorter series.
+
+运行 [whiting_case.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case.R) 和 [whiting_case_report.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case_report.R) 可复现分析。各项结果见 [numbers.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/whiting-case/numbers.csv)。
+
+The scripts [whiting_case.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case.R) and [whiting_case_report.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case_report.R) reproduce the analysis. See [numbers.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/whiting-case/numbers.csv) for the recorded results.
 
 <a id="case-north-sea-whiting-quick"></a>
 
@@ -9253,25 +9673,33 @@ x$provenance$settings
 x$provenance$citation
 ```
 
-指数来自北海国际底拖网调查（NS-IBTS）第一季度在圆鱼区 1 至 7 用 GOV（Grande Ouverture Verticale）底拖网完成的网次，数据取自 ICES 的拖网调查数据库（DATRAS）。按体长的单位努力渔获量（每拖网小时的尾数）先在每个 ICES 统计方格内平均，再在方格间平均。`x$provenance` 记录了这些规则、下载日期、引用格式和许可（CC BY 4.0），`?whiting_example` 给出同样的信息。
+第一季度的北海国际底拖网调查（NS-IBTS）记录来自 [ICES 拖网调查数据库（DATRAS）](https://datras.ices.dk/)。本例采用调查分区（roundfish areas）1 至 7 中网具登记为 GOV（Grande Ouverture Verticale）底拖网的网次。
 
-The index comes from the quarter 1 hauls of the North Sea International Bottom Trawl Survey (NS-IBTS) made with the GOV (Grande Ouverture Verticale) bottom trawl in roundfish areas 1 to 7, as held in the ICES Database of Trawl Surveys (DATRAS). Catch per unit effort by length, in number of fish per hour of trawling, was averaged within each ICES statistical rectangle and then across rectangles. `x$provenance` records these rules, the download dates, the citations and the licence (CC BY 4.0); `?whiting_example` gives the same information.
+The [ICES Database of Trawl Surveys (DATRAS)](https://datras.ices.dk/) provides the first-quarter records for the North Sea International Bottom Trawl Survey (NS-IBTS). We used hauls recorded as GOV (Grande Ouverture Verticale) bottom trawls in roundfish areas 1 to 7.
 
-这组数据有一些拟合无法消除的局限。数据只来自一个调查的一个季度，没有渔获量数据进入拟合。DATRAS 的数据产品缺少 2009 年的 63 个有效网次和 2012 年的 56 个有效网次，这两年的指数由较少的网次算出（见 `x$survey_coverage` 的 `hauls_missing` 列）。该调查从 2025 年开始更换新网具，2025 和 2026 年的指数没有区分用新网具完成的网次。各体长的体重和成熟比例在所有年份都用同一条曲线。指数是各网次的简单平均，而 ICES 的评估使用基于模型的指数，并且并入了其他调查。
+按年份和 1 cm 体长组，先在每个 ICES 统计方格内计算各网次每小时渔获尾数的平均值，未捕到牙鳕的网次记为零。再对方格均值求平均，**每个有调查记录的方格权重相同**。最后将同一体长组内各 1 cm 分组的指数相加。数据来源、提取日期及这些公开数据适用的 CC BY 4.0 许可见 `x$provenance` 和 `?whiting_example`。
 
-The data have limits that a fit cannot remove. They come from one survey in one quarter, and no catch data enter the fit. The DATRAS product lacks 63 valid hauls of 2009 and 56 of 2012, so the index of these two years rests on fewer hauls (`hauls_missing` in `x$survey_coverage`). The survey started to change to a new trawl in 2025, and the index of 2025 and 2026 does not separate the hauls made with it. Weight and maturity at length are one curve each for all years. The index is a plain mean of the hauls, whereas the ICES assessment uses a model-based index that includes other surveys.
+For each year and 1-cm length class, average the number of fish caught per hour across hauls within each ICES statistical rectangle. Include zero catches. Then average those means, giving **each sampled rectangle equal weight**. Sum over the length classes in each bin. For sources, extraction dates and the CC BY 4.0 licence covering these public data, see `x$provenance` and `?whiting_example`.
 
-两个模型都按给定值使用下表中的输入。只有调查数据时，按体长的调查可捕性和资源数量的尺度都无法估计，只有假定自然死亡率 M 的取值，才能把捕捞死亡率和自然死亡率分开（[Zhang 和 Cadigan 2022](https://doi.org/10.1111/faf.12673)）。请像 `x$provenance$settings` 那样记下每项输入的来源。
+拟合只用一项调查的一个季度，未纳入商业渔获量。以所有分区和网具为统计范围，DATRAS 的单位努力渔获量数据在 2009 年的 398 个有效网次中缺少 63 个，2012 年的 389 个中缺少 56 个。`x$survey_coverage$hauls_missing` 记录的是按分区和网具筛选前的全调查缺失网次数。
 
-Both models use the inputs in the following table as given. With survey data alone, survey catchability at length and the scale of stock numbers cannot be estimated, and fishing mortality can be separated from natural mortality only by assuming a value of the natural mortality rate M ([Zhang and Cadigan 2022](https://doi.org/10.1111/faf.12673)). Record the source of each input, as `x$provenance$settings` does.
+The fits use one quarter of one survey and no commercial catch data. Across all areas and gears, the DATRAS catch-per-hour product lacks 63 of 398 valid hauls in 2009 and 56 of 389 in 2012. These counts in `x$survey_coverage$hauls_missing` refer to the full survey before filtering for area and gear.
+
+调查从 2025 年起更换拖网。2025 和 2026 年的指数没有单独区分使用新网具的网次。各年还采用相同的体长体重关系和体长成熟曲线。
+
+The survey began changing trawls in 2025. The index for 2025 and 2026 does not separate hauls made with the new trawl. We also use the same weight and maturity curves in every year.
+
+两个模型都拟合分体长组的调查指数。指数的大小同时受资源尾数和可捕性影响。为了估计捕捞死亡率（F），本例在每次拟合时都给定自然死亡率（M）和调查可捕性曲线（[Zhang and Cadigan 2022](https://doi.org/10.1111/faf.12673)）。`x$provenance$settings` 记录了这些设置的依据。
+
+Both models fit the survey index at length. Its scale depends on both abundance and catchability. To estimate fishing mortality (F), we specify a natural mortality rate (M) and a survey catchability curve for each fit ([Zhang and Cadigan 2022](https://doi.org/10.1111/faf.12673)). Record the basis for these choices in `x$provenance$settings`.
 
 | 输入 / Input | 取值 / Value | 怎样确定 / How it was chosen |
 |---|---|---|
 | 体长组 / Length bins | 2 cm，标签 9 至 43 / 2 cm, labelled 9 to 43 | 在 1、2、5 cm 中，取能使指数中间 98% 的范围不超过 24 组的最小宽度；第一组和最后一组分别包含所有更小和更大的鱼 / The smallest of 1, 2 and 5 cm with which the central 98% of the index spans at most 24 bins; the first and the last bin hold all smaller and all larger fish |
 | `rec.age`、`nage` / `rec.age`, `nage` | 1、10 / 1, 10 | 1 龄是第一季度指数中最小的年龄；取 10 个年龄组时，最后一组（末组）在只有 M 的情况下约含一个世代的 1% / Age 1 is the youngest age in the quarter 1 index; with 10 age classes the last one, a plus group, holds about 1% of a cohort under M alone |
-| `M` | 每年 0.50 / 0.50 per year | 4.899 × tmax^-0.916（[Then et al. 2015](https://doi.org/10.1093/icesjms/fsu136)），年龄鉴定资料中的最大年龄 tmax 为 12 龄 / 4.899 × tmax^-0.916 ([Then et al. 2015](https://doi.org/10.1093/icesjms/fsu136)), with a maximum age tmax of 12 years in the age readings |
-| `sel_L50`、`sel_L95` / `sel_L50`, `sel_L95` | 10 cm、14 cm / 10 cm, 14 cm | 假设值。第 7 步取自 Fraser et al. (2007) 的按体长可捕性针对第三季度，不含小体长处的信息 / An assumption. The catchability at length that step 7 takes from Fraser et al. (2007) is for quarter 3 and has no information on small lengths |
-| `cv_len`（各龄体长的变异系数） / `cv_len`, the coefficient of variation of length at age | 固定为 0.15 / fixed at 0.15 | 年龄鉴定资料中 1 至 3 龄体长的变异系数为 0.148 / The coefficient of variation of length at ages 1 to 3 in the age readings is 0.148 |
+| `M` | 每年 0.50 / 0.50 per year | 采用 [Then et al. (2015)](https://doi.org/10.1093/icesjms/fsu136) 的公式 4.899 × `tmax^(-0.916)`。本例约定只考虑至少有 3 条年龄鉴定记录的年龄，取其中最大值 12 岁作为 tmax / We used 4.899 × `tmax^(-0.916)` ([Then et al. 2015](https://doi.org/10.1093/icesjms/fsu136)). For this example we chose tmax = 12 years, the oldest age with at least three readings |
+| `sel_L50`, `sel_L95` | 10 cm、14 cm / 10 cm, 14 cm | 本例假设第一季度相对可捕性在这两个体长处分别升至 50% 和 95%。第 7 步保留这一假设 / We assume first-quarter relative catchability rises to 50% and 95% at these lengths. Step 7 keeps this assumption |
+| `cv_len`（各龄体长的变异系数） / `cv_len`, coefficient of variation of length at age | 固定为 0.15 / Fixed at 0.15 | 根据年龄鉴定资料计算的 1 至 3 龄各龄体长变异系数的均值为 0.148 / The mean of the coefficients for ages 1 to 3 was 0.148 in the age readings |
 | 生长参数 Linf（渐近体长）、k（生长率系数）和 t0（体长为零时的年龄） / Growth parameters Linf (asymptotic length), k (growth rate coefficient) and t0 (age at zero length) | 估计 / estimated | 初值来自年龄鉴定资料；`t0_lower = -2` 使 ALSCL 的 t0 可以为负 / Starting values from the age readings; `t0_lower = -2` lets the t0 of ALSCL be negative |
 
 ![北海牙鳕各年、各体长组的调查指数 / Survey index of North Sea whiting by year and length bin](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/whiting-case/index.png?raw=true&v=49cdcf96c58a)
@@ -9297,19 +9725,27 @@ plot_residuals(b, facet_by = "length", facet_ncol = 6)
 
 `nstarts = 5` runs five starts from different starting values, and `ncores = 5` runs them in parallel. `start_spread = 0.5` is the standard deviation of the normal deviates that are added to the starting values of the second and later starts, on the scale of the optimizer; the default is 0.15. The fit keeps the start with the lowest objective.
 
-五个初值中有四个得到 722.59。另一个停在 755.72，此时生长增量的变异系数 cv_grow 位于下界 0.01。如果只用这一个初值，拟合返回的就是这个解，并因参数落在边界上而不能通过数值检查，但单次拟合中没有任何信息提示还有目标函数值更低的解。`b$diagnostics$issues` 报告“starts converged to different optima”（各初值收敛到不同的解），被保留的初值 `numerical_ok` 为 `TRUE`。`advice` 给出检查未通过时的处理建议，`plausibility` 列出取值不合理但不会使检查失败的估计值，这里两者都为空。这次拟合在五个核上用了 17 分钟。
+四组初值得到的目标函数值均为 722.59。另一组停在 755.72，生长增量的变异系数 cv_grow 落在下界 0.01，这个解无法通过数值检查。五组初值用五个核并行计算共需 17 分钟。
 
-Four of the five starts ended at 722.59. One start stopped at 755.72, with the coefficient of variation of the growth increment, cv_grow, at its lower bound of 0.01. A fit with that start alone would have returned this solution and failed the numerical checks for the parameter on its bound, but nothing in a single fit shows that a solution with a lower objective exists. `b$diagnostics$issues` reports "starts converged to different optima", and `numerical_ok` is `TRUE` for the start that was kept. `advice`, which says what to do when a check fails, and `plausibility`, which lists estimates with implausible values that do not fail the checks, are both empty. The fit took 17 minutes on five cores.
+Four starts reached 722.59. The fifth stopped at 755.72 with the coefficient of variation of the growth increment, cv_grow, at its lower bound of 0.01. This last solution would have failed the numerical checks. The five starts took 17 minutes on five cores.
 
-各初值的结果不一致时，拟合保留目标函数值最低的解。请查看 `b$start_summary$agree_with_best`，确认不止一个初值到达该解；如果只有一个，就增加初值。`advice` 不为空时，按其中的建议修改并重新拟合，第 4 步对 ACL 就是这样做的。
+`b$diagnostics$issues` 中的 “starts converged to different optima” 表示不同初值得到的解存在分歧。最终保留的解通过了数值检查（`numerical_ok` 为 `TRUE`）。`advice` 和 `plausibility` 均为空。
 
-When the starts disagree, the fit keeps the lowest objective. Check in `b$start_summary$agree_with_best` that more than one start reached it, and add starts if only one did. When `advice` is not empty, do what it says and refit, as step 4 does for ACL.
+The message “starts converged to different optima” in `b$diagnostics$issues` refers to the differences among starts. The retained solution passed the checks (`numerical_ok` was `TRUE`). Both `advice` and `plausibility` were empty.
+
+用 `b$start_summary$agree_with_best` 查看有几组初值达到最低目标函数值。如果只有一组，建议增加初值组数。多组初值得到相同的解说明可以重复得到该解，仍不能证明这是全局最优解。若 `advice` 列出建议，重新拟合前请先查看，做法见第 4 步。
+
+Check `b$start_summary$agree_with_best`. If only one start reached the lowest objective, try more starts. Agreement makes the solution more reproducible but cannot establish a global minimum. Read any entries in `advice` before refitting, as in step 4.
 
 ![ALSCL 各体长组调查指数的对数残差 / Residuals of the log survey index by length bin, ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/whiting-case/residuals.png?raw=true&v=3e93b7817e78)
 
-每个面板是一个体长组各年的对数指数残差。有几个体长组的残差多年保持同一符号。标签为 9 cm 的组为正（均值 0.53），23 至 29 cm 为正（均值 0.27），13 至 17 cm 为负（均值 -0.40）。同一年相邻体长组残差的平均相关系数为 0.54，而模型假定观测误差相互独立。数值检查不检验这两种情形。它们都说明模型没有反映指数的某些特征，这次拟合的标准误很可能偏小。
+几个体长组的残差连续多年同号。9 cm 组的平均残差为 0.53，23 至 29 cm 各组为 0.27，13 至 17 cm 各组为 -0.40。
 
-Each panel shows the residuals of the log index of one length bin over the years. In several bins they keep the same sign for many years. They are positive in the bin labelled 9 cm (mean 0.53) and from 23 to 29 cm (mean 0.27), and negative from 13 to 17 cm (mean -0.40). Residuals of neighbouring length bins in the same year have a mean correlation of 0.54, whereas the model assumes independent observation errors. The numerical checks test neither pattern. Both mean that the model misses features of the index, and the standard errors of this fit are probably too small.
+Several length bins show runs of residuals with the same sign. Mean residuals were 0.53 at 9 cm, 0.27 for 23 to 29 cm and -0.40 for 13 to 17 cm.
+
+同一年相邻体长组残差的平均相关系数为 0.54，而模型假定观测误差相互独立。数值检查不检验这些残差特征，报告的标准误可能低估实际的不确定性。
+
+In the same year, residuals in neighbouring bins had a mean correlation of 0.54. The model assumes independent observation errors. The numerical checks do not assess these patterns, and the reported standard errors may understate uncertainty.
 
 <a id="case-north-sea-whiting-acl"></a>
 
@@ -9338,9 +9774,9 @@ The second call follows the advice with a standard deviation of exp(-3) = 0.05. 
 
 One plausibility note stayed in both ACL fits. The initial total mortality rate was estimated at 0.34 per year, below the assumed M of 0.5. The numbers at age of 1983 then decline with age more slowly than natural mortality alone would give, which can come from the assumed M, from the assumed survey catchability, or from recruitment that decreased in the years before 1983. The note does not change the verdict of the checks; report it with the fit. ALSCL estimated 0.88 per year.
 
-ALSCL 的目标函数值较低，为 722.59，ACL 为 736.96；估计的标量参数分别为 13 个和 9 个。目标函数值不能说明哪个模型对种群的描述更好。第 5、6 步用没有进入拟合的数据来对比这两次拟合。
+ALSCL 估计了 13 个标量参数，目标函数值为 722.59。重新拟合的 ACL 估计了 9 个，目标函数值为 736.96。仅凭目标函数值较低，不能判断哪个模型更好地描述了种群。第 5、6 步分别与调查的年龄鉴定资料和 ICES 评估结果对照。
 
-ALSCL has the lower objective, 722.59 against 736.96, with 13 against 9 estimated scalar parameters. The objective does not show which model describes the stock better. Steps 5 and 6 compare both fits with data that they did not use.
+The ALSCL objective was 722.59 with 13 estimated scalar parameters. The refitted ACL objective was 736.96 with 9. The lower objective alone cannot establish which model describes the stock better. Steps 5 and 6 compare the fits with survey age readings and the ICES assessment.
 
 <a id="case-north-sea-whiting-growth"></a>
 
@@ -9355,13 +9791,21 @@ readings <- subset(x$age_readings$length_at_age, period == "1983-2026")
 round(cbind(readings = readings$mean_length, ALSCL = by_age(b), ACL = by_age(a2)), 1)
 ```
 
-`x$age_readings$length_at_age` 是由同一调查的年龄鉴定资料得到的各龄平均体长，这些资料没有进入拟合。耳石是按体长组采集的，所以读过年龄的鱼不是渔获的随机样本，直接对它们的体长按年龄求平均会有偏差。因此这张表是用年龄-体长换算表算出的。对每一年，把每个 1 cm 体长组中读过年龄的鱼的各龄比例乘以该体长组的调查指数。结果是调查所见的各龄平均体长，与之对应的模型输出是 `length_at_age(fit, "survey")`，其中体长别尾数乘以了调查可捕性。代码对各年取平均，并输出 1 至 10 龄的结果；模型的 10 龄是末组，下表没有列出。
+调查按体长组采集耳石。直接对鉴定过年龄的鱼求平均体长，得到的结果可能偏离调查渔获物的均值。计算 `x$age_readings$length_at_age` 时，先用当年的年龄体长换算表，将每个 1 cm 体长组的指数乘以各龄比例。再以分配给各龄的指数为权重，计算各龄的体长组中值加权平均数。
 
-`x$age_readings$length_at_age` holds the mean length at age from the age readings of the same survey, which do not enter the fit. Otoliths are collected by length class, so the aged fish are not a random sample of the catch, and a plain mean of their lengths at age is biased. The table was therefore computed with an age-length key. For each year, the proportion at age among the fish aged in each 1-cm class was multiplied by the survey index of that class. The result is the mean length at age as the survey sees it, and the matching model output is `length_at_age(fit, "survey")`, in which numbers at length are multiplied by survey catchability. The code averages it over the years and prints ages 1 to 10; age 10 is a plus group in the model and is left out of the table below.
+The survey collects otoliths by length class. A simple mean across aged fish can therefore misrepresent the survey catch. To calculate `x$age_readings$length_at_age`, first multiply each 1-cm class index by the proportions at age in that year's age-length key. Use those indices as weights for the length midpoints at each age.
 
-比较生长时要用各龄平均体长，不要用生长参数。在 ACL 中，Linf、k 和 t0 描述的是各龄平均体长的 von Bertalanffy 曲线。在 ALSCL 中，Linf 和 k 决定各体长的生长增量，并与 t0 一起决定补充群体的平均体长。ALSCL 估计的 Linf 为 53.1 cm、k 为每年 0.17，ACL 为 33.9 cm 和每年 0.43。
+对应的模型输出为 `length_at_age(fit, "survey")`，计算时按调查可捕性对各体长组尾数加权。似然函数使用体长组指数，年龄鉴定资料则参与了 M、`cv_len` 和生长参数初值的确定，因此这里检验的是结果的一致性。
 
-Compare growth through mean length at age and not through the growth parameters. In ACL, Linf, k and t0 describe a von Bertalanffy curve of mean length at age. In ALSCL, Linf and k set the growth increment at length and, with t0, the mean length of recruits. ALSCL estimated Linf at 53.1 cm and k at 0.17 per year, ACL at 33.9 cm and 0.43 per year.
+Compare with `length_at_age(fit, "survey")`, which weights numbers at length by survey catchability. The likelihood uses the index at length. The age readings helped set M, `cv_len` and the growth starting values, so this comparison checks consistency.
+
+代码对模型估计值取全部 44 年的平均值。年龄鉴定资料只纳入该年龄至少有 5 尾鱼完成年龄鉴定的年份。1 至 6 龄各有 44 年，7、8、9 龄分别只有 43、36、21 年。模型把 10 龄及以上合为一组，因此下表不列 10 龄。
+
+The code averages fitted values over all 44 years. For the age readings, a year counts only if at least five fish of that age were aged. Ages 1 to 6 have 44 years each, ages 7, 8 and 9 have 43, 36 and 21. The table omits age 10 because the model pools ages 10 and older.
+
+比较两种模型的生长结果时，宜用各龄平均体长。ACL 的 Linf、k 和 t0 描述各龄平均体长的 von Bertalanffy 生长曲线。ALSCL 的 Linf 和 k 决定不同体长下的生长增量，并与 t0 共同决定补充群体的平均体长。两种模型中参数的作用不同，解读 Linf（ALSCL 为 53.1 cm，ACL 为 33.9 cm）和 k（分别为每年 0.17 和 0.43）时要考虑这一点。
+
+Use mean length at age to compare growth. In ACL, Linf, k and t0 describe the von Bertalanffy curve for mean length at age. In ALSCL, Linf and k determine growth increments at length and, with t0, the mean length of recruits. These different roles matter when interpreting Linf (53.1 cm for ALSCL and 33.9 cm for ACL) and k (0.17 and 0.43 per year).
 
 | 年龄（龄） / Age (years) | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -9375,9 +9819,13 @@ Compare growth through mean length at age and not through the growth parameters.
 
 ALSCL lies within 1.3 cm of the age readings at ages 1 to 4. From age 5 it lies above them, by 1.5 cm at age 5 and by 7.7 cm at age 9. ACL lies 0.9 to 2.0 cm below the age readings at every age and follows their shape. Both models lie more than 1 cm below the age readings at ages 1 and 2.
 
-体长指数中只有最小的几个年龄形成分开的峰。较大年龄的体长相互重叠，指数中大鱼少，既可能是因为鱼长得慢，也可能是因为大鱼死得快。只有体长数据时，无法把大龄鱼的生长和按体长的死亡率分开。在这两次拟合中，ALSCL 让大龄鱼长到更大的体长，并估计出更高的 2 至 5 龄捕捞死亡率（第 6 步），ACL 则估计出较低的渐近体长；从 6 龄起，年龄鉴定资料与 ACL 更接近。年龄鉴定资料本身也随时间变化，而两个模型都不允许这种变化。5 龄的平均体长在各个年代之间为 30.2 至 33.5 cm。ALSCL 的 1 至 4 龄平均体长可以使用，不要把它的 Linf 或更大年龄的体长当作生长的估计值。
+大龄鱼的体长分布相互重叠。生长缓慢或大鱼死亡率高，都可能导致调查中大鱼较少。本例中，ALSCL 估计的大龄鱼体长和 2 至 5 龄捕捞死亡率都较高（第 6 步）。从 6 龄起，ACL 的平均体长更接近年龄鉴定资料的结果。
 
-In a length index only the youngest ages form separate peaks. The lengths of older ages overlap, and few large fish in the index can mean that fish grow slowly or that large fish die fast. Length data alone do not separate the growth of older fish from mortality at length. In these fits ALSCL lets old fish grow to larger lengths and estimates a higher fishing mortality at ages 2 to 5 (step 6), whereas ACL estimates a lower asymptotic length; the age readings agree better with ACL from age 6. The age readings also change over time, which neither model allows. Mean length at age 5 ranges from 30.2 to 33.5 cm among the decades. Use the mean lengths of ALSCL at ages 1 to 4, and do not read its Linf or its lengths at older ages as estimates of growth.
+Lengths overlap among older ages. Slow growth or high mortality of larger fish can both lead to few large fish in the survey. Here ALSCL estimates greater lengths at older ages and higher fishing mortality at ages 2 to 5 (step 6). From age 6, the ACL means are closer to the age readings.
+
+不同年代的 5 龄平均体长介于 30.2 和 33.5 cm 之间。两个模型在整个时期都采用同一组生长参数。就本例而言，年龄鉴定资料对 ALSCL 估计的 1 至 4 龄平均体长支持较强。解释大龄鱼的差异时，还应考虑可用年龄鉴定资料覆盖的年份较少。
+
+Mean length at age 5 ranges from 30.2 to 33.5 cm across decades. Both models use the same growth parameters throughout the series. For these data the readings support the ALSCL means most clearly at ages 1 to 4. Differences at older ages also need to be interpreted in light of the fewer years with age readings.
 
 <a id="case-north-sea-whiting-assessment"></a>
 
@@ -9395,9 +9843,17 @@ keep <- !catch$extrapolated
 cor(log(catch$catch_weight[keep]), log(at(ices$catch)[keep]))
 ```
 
-`x$ices$assessment` 是 ICES 2026 年对第 4 亚区和 7.d 区（北海和英吉利海峡东部）牙鳕的评估（[ICES 2026](https://doi.org/10.17895/ices.pub.32676345)）给出的产卵生物量（SSB）、补充量、2 至 5 龄平均捕捞死亡率（F）和渔获量。该评估使用各龄渔获量、第一和第三季度的调查指数以及按年龄和年份变化的自然死亡率，所以它是外部的对照，不是真值。拟合得到的 SSB 和补充量以调查指数为单位，所以只比较趋势，这里用对数值的相关系数。拟合的补充量是第一季度的 1 龄鱼，评估的补充量是 0 龄鱼，所以代码把评估序列错开一年。`ssb_at_age()` 用评估的各龄成熟比例重新计算 SSB（6 龄及以上合为一组，1991-2021 以外的年份取最近的年份），`relative_catch()` 返回模型渔获量除以其均值后的序列。
+[ICES 2026 年评估](https://standardgraphs.ices.dk/ViewSourceData.aspx?key=22488)覆盖北海和英吉利海峡东部（第 4 亚区和 7.d 区）的牙鳕，使用分年龄渔获量及用模型估计的第一和第三季度调查指数。第一季度的调查资料与本例重叠（[ICES 2026，第 22.5 节](https://doi.org/10.17895/ices.pub.32676345.v2)）。
 
-`x$ices$assessment` holds spawning stock biomass (SSB), recruitment, the mean fishing mortality rate (F) at ages 2 to 5 and catch from the ICES assessment of 2026 of whiting in Subarea 4 and Division 7.d, the North Sea and the eastern English Channel ([ICES 2026](https://doi.org/10.17895/ices.pub.32676345)). That assessment uses catch at age, survey indices for quarters 1 and 3 and a natural mortality rate by age and year, so it is an external comparison and not a true value. SSB and recruitment of a fit are in the unit of the survey index, so compare trends, here as the correlation of the logarithms. Recruitment of the fits is at age 1 in quarter 1 and that of the assessment at age 0, so the code shifts the assessment by one year. `ssb_at_age()` recomputes SSB with the maturity at age of the assessment (ages 6 and older in one group, years outside 1991-2021 taken from the nearest year), and `relative_catch()` returns the catch of the model divided by its mean.
+The [2026 ICES assessment](https://standardgraphs.ices.dk/ViewSourceData.aspx?key=22488) covers whiting in the North Sea and eastern English Channel (Subarea 4 and Division 7.d). It uses catch at age and model-based indices for quarters 1 and 3. The first-quarter survey overlaps with ours ([ICES 2026, section 22.5](https://doi.org/10.17895/ices.pub.32676345.v2)).
+
+`x$ices$assessment` 中，产卵生物量（SSB）和渔获量以吨计，0 龄补充量以千尾计，F 为每年 2 至 5 龄的平均捕捞死亡率。调查拟合得到的 SSB 和补充量是相对值，这里用对数序列的相关系数比较趋势。为对齐同一世代，调查当年的 1 龄补充量对应 ICES 前一年的 0 龄补充量。
+
+In `x$ices$assessment`, spawning stock biomass (SSB) and catch are in tonnes, recruitment at age 0 is in thousands of fish and F is the annual mean rate across ages 2 to 5. The survey fits estimate SSB and recruitment on a relative scale. Compare trends by correlating the log series. Match age 1 in each survey year to age 0 in the previous ICES year.
+
+`ssb_at_age()` 用 ICES 各龄成熟比例（表 22.14）重算 SSB。6 龄起采用 6 龄及以上合并组的值，1991 至 2021 年以外的年份取最近可用年份的值。`relative_catch()` 将拟合渔获量除以 1983 至 2025 年的均值。ICES 未列出 2026 年的渔获量和 F，比较这两项时跳过该年。
+
+`ssb_at_age()` recalculates SSB with ICES maturity at age (Table 22.14). Use the 6+ value from age 6 onwards and the nearest available year outside 1991 to 2021. `relative_catch()` divides fitted catch by its mean for 1983 to 2025. Exclude 2026 from the catch and F comparisons because ICES reports neither for that year.
 
 | 与评估的对比 / Comparison with the assessment | ALSCL | ACL | ICES |
 |---|---|---|---|
@@ -9415,23 +9871,31 @@ SSB 和补充量的趋势与评估部分一致，ALSCL 的相关系数为 0.67 �
 
 The trends of SSB and recruitment agree in part with the assessment, with correlations of 0.67 to 0.74 for ALSCL. SSB is lowest in 2006 in the ALSCL fit and in 2009 in the assessment, and rises afterwards in both. The two differ in the recent level. Mean SSB of 2017-2026 divided by that of 1983-1992 is 0.87 for ALSCL and 1.22 for the assessment. The maturity at age of the assessment in place of maturity at length changes the correlation by less than 0.01.
 
-F 的水平不能比较。ALSCL 的 F 在三个时期都高于评估，2000 年以后约为评估的两倍，两个序列的秩相关系数为 0.31。ACL 的 F 在前两个时期更接近评估，在最后一个时期低于评估。只用调查数据拟合时，总死亡率是在假定的调查可捕性下由指数中各世代的下降估计的，F 等于总死亡率减去假定的 M。因此 F 的水平以及渔获量的水平都取决于固定的输入，第 7 步给出变化的幅度。
+ALSCL 估计的 F 在三个时期都高于 ICES，2000 年以后约为 ICES 的两倍。两个序列的秩相关系数为 0.31。ACL 的结果在前两个时期更接近 ICES，在最后一个时期低于 ICES。
 
-The level of F cannot be compared. F of ALSCL is above that of the assessment in all three periods and about twice as high after 2000, and the rank correlation between the two series is 0.31. F of ACL lies closer to that of the assessment in the first two periods and below it in the last. In a fit to survey data alone, total mortality is estimated from the decline of cohorts in the index under the assumed survey catchability, and F is total mortality minus the assumed M. The level of F, and with it the level of catch, therefore follows from the fixed inputs; step 7 shows by how much.
+ALSCL estimates higher F than ICES in every period, about twice as high after 2000. The rank correlation is 0.31. ACL is closer to ICES in the first two periods and lower in the last.
 
-调查数据能够提供的，是一个世代的指数从一年到下一年的下降率，即调查所见的总死亡率。下表给出它在 2 至 5 龄上的均值：由年龄鉴定资料的各龄指数（`x$age_readings$index_at_age`）计算的值，由每次拟合对应的各龄指数计算的值，以及评估的 F 与 M 之和。年龄鉴定资料的各龄指数是用年龄-体长换算表把调查指数分到各龄得到的，与拟合使用同一份调查数据，所以这一对比检验的是每次拟合怎样把指数分到各龄。
+总死亡率的估计取决于假定的调查可捕性。总死亡率减去假定的 M 得到 F。第 7 步检验 F 对这两项假设的敏感性。
 
-What the survey does inform is the rate at which the index of a cohort declines from one year to the next, the apparent total mortality rate from the survey. The table gives its mean over ages 2 to 5, calculated from the index at age of the age readings (`x$age_readings$index_at_age`) and from the index at age that each fit implies, next to the sum of F and M of the assessment. The index at age of the age readings is the survey index divided among ages with the age-length key, so it shares the survey data with the fits, and the comparison tests how each fit divides the index among ages.
+The estimate of total mortality depends on the assumed survey catchability. Subtracting the assumed M gives F. Step 7 shows how sensitive F is to these choices.
 
-| 时期 / Period | 年龄鉴定资料 / Age readings | ALSCL | ACL | 评估的 F + M / Assessment, F + M |
+要看同一世代的调查指数下降多快，用第 t 年 a 龄的指数除以第 t + 1 年 a + 1 龄的指数，再将比值取自然对数，对 2 至 5 龄和表中所列的起始年份求平均。前三项估计分别用年龄体长换算表推算的各龄指数（`x$age_readings$index_at_age`）和两种模型拟合的各龄指数计算，反映不同方法怎样把同一调查的信息分配到各龄。
+
+To measure how fast each cohort declines in the survey, divide its index at age a in year t by its index at age a + 1 in year t + 1. Average the natural logs of these ratios over starting ages 2 to 5 and the starting years shown below. The first three estimates use the age-length key (`x$age_readings$index_at_age`) or the fitted indices at age. They show how each method assigns the same survey information to ages.
+
+最后一列将 ICES 资料中 2 至 5 龄的平均 F 和平均 M 相加。最后一行的 F 覆盖 2013 至 2025 年，而 M 表只到 2022 年。两者涵盖的年份不同，因此 0.73 仅供粗略比较。
+
+The last column adds the available ICES means of F and M for ages 2 to 5. For the last row, F covers 2013 to 2025 and the M table covers only 2013 to 2022. Treat 0.73 as an approximate comparison across those different periods.
+
+| 起始年份 / Starting years | 年龄鉴定资料 / Age readings | ALSCL | ACL | ICES 平均 F 加平均 M / Mean ICES F + mean ICES M |
 |---|---|---|---|---|
 | 1983-1999 | 1.05 | 1.12 | 1.07 | 1.03 |
 | 2000-2012 | 0.78 | 0.94 | 0.81 | 0.76 |
 | 2013-2025 | 0.95 | 0.86 | 0.62 | 0.73 |
 
-ALSCL 在每个时期与年龄鉴定资料的差别都在每年 0.17 以内。ACL 在前两个时期的差别在每年 0.04 以内，在最后一个时期降到 0.62，而年龄鉴定资料给出 0.95。只有当调查可捕性不随年龄变化时，调查所见的下降率才等于种群的总死亡率；评估对其第一季度指数的每个年龄分别估计可捕性。
+ALSCL 在各时期与年龄鉴定资料推算值的差别都在每年 0.17 以内。ACL 在前两个时期的差别在每年 0.04 以内，最后一个时期则降至 0.62，年龄鉴定资料推算值为 0.95。若同一世代的调查可捕性随年龄而变化，指数下降率就可能偏离种群的总死亡率。
 
-ALSCL stays within 0.17 per year of the age readings in every period. ACL lies within 0.04 per year in the first two periods and falls to 0.62 in the last, where the age readings give 0.95. The apparent rate equals the total mortality rate of the stock only where survey catchability does not change with age; the assessment estimates a separate catchability at each age for its quarter 1 index.
+ALSCL is within 0.17 per year of the age readings in every period. ACL is within 0.04 per year in the first two periods but falls to 0.62 in the last, compared with 0.95 from the age readings. Changes in catchability as a cohort ages can make this apparent decline differ from the stock's total mortality rate.
 
 <a id="case-north-sea-whiting-sensitivity"></a>
 
@@ -9448,13 +9912,21 @@ b_q <- run_alscl(x, survey_q = q_dome, sel_L50 = NULL, sel_L95 = NULL,
                  nstarts = 3, ncores = 3, start_spread = 0.5)
 ```
 
-第一次拟合把常数 M 换成评估取自多物种模型的按年龄和年份变化的自然死亡率（`x$ices$M`，[ICES 2026](https://doi.org/10.17895/ices.pub.32676345) 的输入表）。这时 `M` 是一个矩阵，每个年龄组一行，每个时间步一列。6 至 10 龄取表中最大年龄组的值，2023-2026 年取 2022 年的值。各年的均值在 1 龄为每年 1.18，2 龄为 0.66，6 龄及以上为 0.40。
+**改变自然死亡率。** 用 `x$ices$M` 中多物种模型估计的分年龄、分年份的自然死亡率替代固定的 M（[ICES 2026，表 22.15](https://doi.org/10.17895/ices.pub.32676345.v2)）。矩阵每个年龄组一行，每年一列。6 至 10 龄取 6 龄及以上合并组的值。1983 至 2022 年的平均 M 在 1 龄为每年 1.18，2 龄为 0.66，6 龄及以上为 0.40。
 
-The first fit replaces the constant M by the natural mortality rate by age and year that the assessment takes from a multispecies model (`x$ices$M`, the input table of [ICES 2026](https://doi.org/10.17895/ices.pub.32676345)). `M` is then a matrix with one row per age class and one column per time step. Ages 6 to 10 take the value of the oldest group of the table and 2023-2026 take the values of 2022. The mean over the years is 1.18 per year at age 1, 0.66 at age 2 and 0.40 for ages 6 and older.
+**Vary natural mortality.** Replace constant M with the multispecies estimates in `x$ices$M` ([ICES 2026, Table 22.15](https://doi.org/10.17895/ices.pub.32676345.v2)). The matrix has one row per age class and one column per year. Use the 6+ values for ages 6 to 10. Over 1983 to 2022, mean M was 1.18 per year at age 1, 0.66 at age 2 and 0.40 at ages 6 and older.
 
-第二次拟合把 logistic 形式的调查可捕性换成对大鱼下降的曲线。[Fraser et al. (2007)](https://doi.org/10.1093/icesjms/fsm145) 估计了 GOV 拖网对牙鳕按体长的可捕性，21 cm 及以下为常数，22 至 37 cm 线性下降，38 cm 起约为该常数水平的 0.22。他们的曲线针对第三季度的调查，并且以当时的评估结果为基准，所以只能提供形状。该文给 21 cm 及以下的鱼统一赋了一个值，所以曲线不含小体长处上升段的信息，这里上升段仍取 10 和 14 cm。`survey_catchability()` 取 `"dome"` 时构造这样的曲线，下降从 `L95_desc` 附近开始，在 `L50_desc` 处降到一半，最后停在 `minimum`。`survey_q` 取代 `sel_L50` 和 `sel_L95`，这两个参数必须设为 `NULL`。
+本例的敏感性分析将 2022 年的值沿用至 2026 年。ICES 则在种群评估模型（SAM）中用高斯马尔可夫随机场推算后续年份的 M（第 22.5.5 节）。
 
-The second fit replaces the logistic survey catchability by a curve that declines for large fish. [Fraser et al. (2007)](https://doi.org/10.1093/icesjms/fsm145) estimated the catchability of the GOV trawl at length for whiting, which was constant up to 21 cm, declined linearly from 22 to 37 cm and was about 0.22 of the constant level from 38 cm. Their curve is for the quarter 3 survey and is scaled to the assessment of that time, so it gives the shape only. The paper assigned one value to all fish up to 21 cm, so the curve has no information on the increase at small lengths, which stays at 10 and 14 cm here. `survey_catchability()` with `"dome"` builds such a curve, in which the decline starts near `L95_desc`, is halfway at `L50_desc` and ends at `minimum`. `survey_q` takes the place of `sel_L50` and `sel_L95`, which must be `NULL`.
+For this sensitivity fit we repeated the 2022 values in 2023 to 2026. ICES projects M in the stock assessment model (SAM) using a Gaussian Markov random field (section 22.5.5).
+
+**降低大鱼的调查可捕性。** [Fraser et al. (2007)](https://doi.org/10.1093/icesjms/fsm145) 的附录给出 GOV 拖网在**第三季度**对牙鳕的分段可捕性曲线。21 cm 及以下为常数，22 至 37 cm 线性下降，38 cm 起保持在初始水平的约 0.224 倍。
+
+**Reduce catchability for large fish.** The appendix of [Fraser et al. (2007)](https://doi.org/10.1093/icesjms/fsm145) gives a piecewise curve for whiting caught by the GOV trawl in **quarter 3**. Catchability is constant up to 21 cm, declines linearly from 22 to 37 cm and levels off from 38 cm at about 0.224 of the initial value.
+
+本例为**第一季度**设定一条平滑的双 logistic 曲线，用于敏感性分析。上升段保留本例假定的 10 和 14 cm。下降段取 `L95_desc = 22`、`L50_desc = 29.5` 和 `minimum = 0.22`，近似描述较大体长处的变化。这些参数是本例的情景设置。`survey_catchability()` 将曲线的峰值归一化为 1。指定 `survey_q` 时，需将 `sel_L50` 和 `sel_L95` 均设为 `NULL`。
+
+For **quarter 1** we use a smooth double-logistic curve as a sensitivity scenario. The rising limb retains the assumed 10 and 14 cm settings. For the declining limb we chose `L95_desc = 22`, `L50_desc = 29.5` and `minimum = 0.22` to approximate the shape for larger fish. These are scenario settings. `survey_catchability()` normalizes the curve to a peak of 1. When supplying `survey_q`, set `sel_L50` and `sel_L95` to `NULL`.
 
 ![主拟合与两次敏感性拟合中按体长的调查可捕性和各龄自然死亡率 / Survey catchability at length and natural mortality rate at age in the main fit and in the two sensitivity fits](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/whiting-case/sensitivity_inputs.png?raw=true&v=489a3f6a502d)
 
@@ -9473,13 +9945,21 @@ The second fit replaces the logistic survey catchability by a curve that decline
 
 ![主拟合与两次敏感性拟合的产卵生物量、补充量和平均捕捞死亡率 / Spawning stock biomass, recruitment and mean fishing mortality rate in the main fit and in the two sensitivity fits](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/whiting-case/sensitivity_results.png?raw=true&v=57b61f3dcc00)
 
-两次敏感性拟合都通过了数值检查。SSB 和补充量的趋势几乎不变。它们与主拟合的相关系数都不低于 0.97。水平则发生变化。M 按年龄变化时 1 龄鱼死亡更多，补充量是主拟合的 1.48 倍；可捕性随体长下降时调查捕到的大鱼比例更小，SSB 是主拟合的 1.66 倍。2013-2025 年 2 至 5 龄的平均 F 在三次拟合中分别为每年 0.36、0.28 和 0.08，评估为 0.18。7 龄平均体长仍比年龄鉴定资料大 4 至 5 cm，所以这两项输入都不能消除大龄鱼体长的差别。
+两次敏感性分析的拟合均通过数值检查。SSB 和补充量的对数序列与主拟合的相关系数均不低于 0.97，但均值变化较大。M 按年龄和年份变化时，平均补充量为主拟合的 1.48 倍。降低大鱼的可捕性时，平均 SSB 为主拟合的 1.66 倍。
 
-Both sensitivity fits passed the numerical checks. The trends of SSB and recruitment hardly change. Their correlations with the main fit are 0.97 or higher. The levels change. Recruitment is 1.48 times that of the main fit with M by age, in which more fish of age 1 die, and SSB is 1.66 times that of the main fit with the declining catchability, in which the survey catches a smaller share of the large fish. Mean F at ages 2 to 5 in 2013-2025 is 0.36, 0.28 and 0.08 per year in the three fits, against 0.18 in the assessment. Mean length at age 7 stays 4 to 5 cm above the age readings in all three fits, so neither input removes the difference at older ages.
+Both sensitivity fits passed the numerical checks. The log series for SSB and recruitment each have correlations of at least 0.97 with the main fit. Their means changed substantially. With M varying by age and year, mean recruitment was 1.48 times the main estimate. With lower catchability of large fish, mean SSB was 1.66 times the main estimate.
 
-两次敏感性拟合的目标函数值都更高，分别高 135 和 30。不要用目标函数值来选择 M 或调查可捕性的形状。只有调查数据时，自然死亡率、渔业的选择性和调查可捕性可能相互混淆，要得到唯一的解，必须对其中一项或几项作出假设（[Cook 2013](https://doi.org/10.1016/j.fishres.2013.01.003)）。[Zhang 和 Cadigan (2022)](https://doi.org/10.1111/faf.12673) 把模型的 F 估计称为绝对估计，该文没有考察 M 或调查可捕性形状设错的情形。这一步的三次拟合说明，F 的水平只在所假定的 M 和调查可捕性下成立。
+2013 至 2025 年，三次拟合中 2 至 5 龄平均 F 分别为每年 0.36、0.28 和 0.08，ICES 评估值为 0.18。三次拟合的 7 龄平均体长均比年龄鉴定资料的均值高 4 至 5 cm。
 
-The objective is higher in both sensitivity fits, by 135 and by 30. Do not choose M or the shape of survey catchability by the objective. With survey data alone, the natural mortality rate, the selectivity of the fishery and survey catchability may be confounded, and a unique solution needs an assumption about one or more of them ([Cook 2013](https://doi.org/10.1016/j.fishres.2013.01.003)). [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673) describe the F estimates of the model as absolute, and their paper does not examine a wrong M or a wrong shape of survey catchability. The three fits of this step show that the level of F holds only for the M and the survey catchability that were assumed.
+For 2013 to 2025, mean F at ages 2 to 5 was 0.36, 0.28 and 0.08 per year in the three fits, compared with 0.18 in the ICES assessment. Mean length at age 7 remained 4 to 5 cm above the age readings in all three fits.
+
+两次拟合的目标函数值分别增加了 135 和 30。仅用调查数据时，自然死亡率、渔业选择性和调查可捕性的影响可能相互混淆（[Cook 2013](https://doi.org/10.1016/j.fishres.2013.01.003)）。选择 M 和可捕性曲线时，应结合生物学和调查资料。
+
+The objectives increased by 135 and 30. Survey data alone may confound natural mortality, fishery selectivity and survey catchability ([Cook 2013](https://doi.org/10.1016/j.fishres.2013.01.003)). Use biological and survey evidence when choosing M and the catchability curve.
+
+[Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673) 在绝对尺度上给出 F。本例中 F 的估计范围说明，报告 F 时应同时交代对 M 和调查可捕性的假设。
+
+[Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673) express F on an absolute scale. The range of estimates here shows why a reported F should include the assumptions about M and survey catchability.
 
 <a id="case-north-sea-whiting-use"></a>
 
@@ -9493,20 +9973,24 @@ tail(relative_catch(b), 3)
 save_assessment(b, "whiting_alscl.rds")
 ```
 
-`extract_estimates()` 返回 SSB 和补充量及其区间；`relative_catch()` 返回模型渔获量除以其均值后的序列，最后一年没有观测提供信息，其 `extrapolated` 为 `TRUE`；`save_assessment()` 把拟合结果写入文件，供以后的会话使用。下表列出本页的核对对这组指数支持哪些用法。对你自己的数据要重新做这些核对，同样的输出未必能通过。
+`extract_estimates()` 返回 SSB、补充量及其区间。`relative_catch()` 将各年的渔获量除以均值。由于缺少下一年的调查观测，最后一年的渔获量标为 `extrapolated = TRUE`。`save_assessment()` 可将拟合结果存入文件。
 
-`extract_estimates()` returns SSB and recruitment with their intervals, `relative_catch()` the catch of the model divided by its mean, with `extrapolated = TRUE` for the last year, which no observation informs, and `save_assessment()` writes the fit to a file for later sessions. The table lists what the checks of this page support for this index. Repeat the checks for your own data; the same outputs need not pass them.
+`extract_estimates()` returns SSB and recruitment with intervals. `relative_catch()` divides catch by its mean. The last year's catch has `extrapolated = TRUE` because there is no subsequent survey observation. `save_assessment()` saves the fit for later use.
+
+下表总结 ALSCL 主拟合结果的适用范围。若改用其他调查资料，解读结果前请重新进行这些检查。
+
+The table summarizes the main ALSCL fit. Repeat the checks before interpreting results for another survey.
 
 | 输出 / Output | 用法 / Use | 本页的依据 / Basis on this page |
 |---|---|---|
-| 各年补充量 / Recruitment by year | 趋势 / Trend | 与年龄鉴定资料 1 龄指数的相关系数为 0.77，与评估的相关系数为 0.67；第 7 步三次拟合之间的相关系数不低于 0.99 / Correlation of 0.77 with the index at age 1 of the age readings and of 0.67 with the assessment; correlation of 0.99 or higher among the three fits of step 7 |
+| 各年补充量 / Recruitment by year | 趋势 / Trend | 1 龄调查指数的对数值在模型拟合与年龄体长换算表推算之间的相关系数为 0.77。补充量对数值与 ICES 的相关系数为 0.67，第 7 步三次拟合之间不低于 0.99 / The fitted and age-key estimates of the log survey index at age 1 correlate at 0.77. Log recruitment correlates at 0.67 with ICES and at least 0.99 among the three fits in step 7 |
 | 产卵生物量 / SSB | 趋势，作为相对序列 / Trend, as a relative series | 与评估的相关系数为 0.74，三次拟合之间不低于 0.97 / Correlation of 0.74 with the assessment and of 0.97 or higher among the three fits |
 | 1 至 4 龄平均体长 / Mean length at ages 1 to 4 | 调查所见的值 / As the survey sees it | 与年龄鉴定资料的差别在 1.3 cm 以内 / Within 1.3 cm of the age readings |
 | 2 至 5 龄调查所见的总死亡率 / Apparent total mortality rate from the survey, ages 2 to 5 | 作为指数的下降率，不作为种群的总死亡率 / As a rate of decline of the index, not as the total mortality rate of the stock | 每个时期与年龄鉴定资料的差别都在每年 0.17 以内 / Within 0.17 per year of the age readings in each period |
 | F 和渔获量的水平 / Level of F and of catch | 不要使用 / Do not use | F 等于总死亡率减去假定的 M；2013-2025 年三次拟合的 F 为每年 0.08 至 0.36 / F is total mortality minus the assumed M; 0.08 to 0.36 per year in 2013-2025 among the three fits |
-| SSB 和补充量的水平 / Level of SSB and of recruitment | 不要使用 / Do not use | 以调查指数为单位；换用第 7 步的输入后分别变为 1.66 倍和 1.48 倍 / In the unit of the survey index; they change by factors of 1.66 and 1.48 with the inputs of step 7 |
-| Linf 和 5 龄及以上的平均体长 / Linf and mean length at ages 5 and older | 不要当作生长的估计值 / Do not use as growth estimates | 比年龄鉴定资料大 1.5 至 7.7 cm / 1.5 to 7.7 cm above the age readings |
-| 标准误和区间 / Standard errors and intervals | 作为不确定性的下限 / As lower limits of the uncertainty | 不包含固定输入的不确定性，相邻体长组的残差相关（0.54） / They leave out the uncertainty of the fixed inputs, and residuals of neighbouring length bins are correlated (0.54) |
+| SSB 和补充量的绝对水平 / Absolute SSB and recruitment | 报告相对序列 / Report as relative series | 调查提供的是相对尺度。第 7 步中平均 SSB 和平均补充量最高分别为主拟合的 1.66 倍和 1.48 倍 / The survey supplies a relative scale. In step 7 mean SSB reached 1.66 times the main estimate and mean recruitment 1.48 times |
+| Linf 和 5 龄及以上的平均体长 / Linf and mean length from age 5 | 谨慎解读生长结果 / Interpret growth cautiously | 5 至 9 龄的拟合平均体长比年龄鉴定资料推算的均值高 1.5 至 7.7 cm / At ages 5 to 9 the fitted means exceed the age-reading means by 1.5 to 7.7 cm |
+| 标准误和区间 / Standard errors and intervals | 仅反映给定输入和误差模型下的不确定性 / Conditional on the fixed inputs and error model | 计算未考虑固定输入的不确定性。相邻体长组残差的相关性（0.54）也可能影响精度 / They exclude uncertainty in the fixed inputs. Correlated residuals in neighbouring bins (0.54) may also affect precision |
 
 <a id="case-north-sea-whiting-next"></a>
 
