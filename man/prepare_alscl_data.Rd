@@ -32,7 +32,8 @@ nage, M, and either sel_L50 and sel_L95 or survey_q. M can be a single
 number, a matrix by age and time step or, for ALSCL, a vector by length;
 survey_q can be a vector by length or a matrix by length and time step;
 survey_q_age is an optional survey catchability multiplier by age. See
-\code{\link[=run_alscl]{run_alscl()}} for these forms. Keep the three tables outside this list.
+\code{\link[=run_alscl]{run_alscl()}} for these forms and for the column names of the matrices
+by time step. Keep the three tables outside this list.
 The ALSCL arguments len_lower and len_upper are deprecated; they cannot
 change a fit, ACL fits ignore them, and they will be removed. A setting
 that only one model takes (bounds for ACL, t0_lower for ALSCL) can be
@@ -68,8 +69,11 @@ Only the three tables, fit_args and fit_config are fitting settings. A
 fitting argument stored at the top level of the returned list, for example
 \code{x$M <- 0.3} or \code{x$map <- ...}, is not used, and fitting warns about it.
 Store such a setting in \code{x$fit_args} or \code{x$fit_config$acl} or
-\code{x$fit_config$alscl}. A top-level \code{parameters} entry is not reported:
-example bundles such as YTF_example keep their simulation settings there.
+\code{x$fit_config$alscl}. A top-level \code{parameters} entry is not used either.
+Fitting warns about it only when all its names are parameters of the
+model, as listed by \code{\link[=create_parameters]{create_parameters()}}, because example bundles such
+as YTF_example keep their simulation settings there. Put starting values
+in \code{x$fit_config$acl$parameters} or \code{x$fit_config$alscl$parameters}.
 }
 \examples{
 x <- prepare_alscl_data(YTF_example[c("data.CatL", "data.wgt", "data.mat")],

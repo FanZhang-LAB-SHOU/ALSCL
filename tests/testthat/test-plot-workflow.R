@@ -43,6 +43,18 @@ test_that("comparison plots use the diagnostic observation mask and metrics", {
                "Model 1 does not match data.CatL: nonfinite predictions")
 })
 
+# The drawn F lines: the estimated and the predicted part (2.5.4) of each line
+# together, without the point that both parts share, by panel and x.
+plot_workflow_lines <- function(p) {
+  built <- ggplot2::ggplot_build(p)
+  index <- which(vapply(p$layers, function(l) inherits(l$geom, "GeomLine"), logical(1)))
+  lines <- unique(do.call(rbind, lapply(built$data[index], `[`, c("PANEL", "x", "y"))))
+  lines[order(lines$PANEL, lines$x), , drop = FALSE]
+}
+plot_workflow_layer <- function(p, geom) {
+  ggplot2::ggplot_build(p)$data[[which(vapply(p$layers, function(l) inherits(l$geom, geom), logical(1)))[1L]]]
+}
+
 test_that("length fishing-mortality plots use actual midpoints and facet by year", {
   model <- plot_workflow_fixture()
   out <- plot_fishing_mortality(model, type = "length", return_data = TRUE)
@@ -51,8 +63,8 @@ test_that("length fishing-mortality plots use actual midpoints and facet by year
   expect_equal(out$data$F, as.numeric(model$report$FL))
   built <- ggplot2::ggplot_build(out$plot)
   expect_equal(as.character(built$layout$layout$Period), ALSCL:::.acl_time_labels(model$year))
-  expect_equal(built$data[[1L]]$x, rep(model$len_mid, 2L))
-  expect_equal(built$data[[1L]]$y, as.numeric(model$report$FL))
+  expect_equal(plot_workflow_lines(out$plot)$x, rep(model$len_mid, 2L))
+  expect_equal(plot_workflow_lines(out$plot)$y, as.numeric(model$report$FL))
   expect_equal(out$plot$labels$x, "Length")
 
   for (se_type in c("ribbon", "errorbar")) {
@@ -66,9 +78,10 @@ test_that("length fishing-mortality plots use actual midpoints and facet by year
     expect_equal(out$data$upper, model$est_std[, "Estimate"] * exp(1.96 * cv), ignore_attr = TRUE)
     built <- ggplot2::ggplot_build(out$plot)
     expect_equal(as.character(built$layout$layout$Period), ALSCL:::.acl_time_labels(model$year))
-    expect_equal(built$data[[2L]]$x, rep(model$len_mid, 2L))
-    expect_equal(built$data[[2L]]$ymin, out$data$lower)
-    expect_equal(built$data[[2L]]$ymax, out$data$upper)
+    interval <- plot_workflow_layer(out$plot, if (se_type == "ribbon") "GeomRibbon" else "GeomErrorbar")
+    expect_equal(interval$x, rep(model$len_mid, 2L))
+    expect_equal(interval$ymin, out$data$lower)
+    expect_equal(interval$ymax, out$data$upper)
   }
 })
 
@@ -78,19 +91,29 @@ test_that("year fishing-mortality plots preserve time axes and length facets", {
     out <- plot_fishing_mortality(model, type = "year", se = se, return_data = TRUE)
     built <- ggplot2::ggplot_build(out$plot)
     expect_equal(length(unique(built$layout$layout$Group)), 3L)
-    expect_equal(built$data[[1L]]$x, rep(model$year, 3L))
-    expect_equal(built$data[[1L]]$y, as.numeric(t(model$report$FL)))
+    expect_equal(plot_workflow_lines(out$plot)$x, rep(model$year, 3L))
+    expect_equal(plot_workflow_lines(out$plot)$y, as.numeric(t(model$report$FL)))
     expect_equal(out$plot$labels$x, "Year")
   }
 })
 
 test_that("length plots reject incomplete outputs and identify the legacy ACL alias", {
   model <- plot_workflow_fixture()
-  model$len_mid <- NULL
-  expect_error(plot_fishing_mortality(model, type = "length"), "finite numeric len_mid")
+  for (midpoints in list(NULL, matrix(model$len_mid))) {
+    model$len_mid <- midpoints
+    expect_error(plot_fishing_mortality(model, type = "length"),
+                 paste("model_result$len_mid must give a finite midpoint for each of the 3 length bins to draw F",
+                       "against length (type = \"length\"); use the len_mid that run_alscl() stored in the fit."),
+                 fixed = TRUE)
+  }
   model <- plot_workflow_fixture()
-  model$est_std <- model$est_std[-1L, , drop = FALSE]
-  expect_error(plot_fishing_mortality(model, type = "length", se = TRUE), "one FL estimate")
+  ss <- model$est_std
+  for (incomplete in list(NULL, ss[-1L, , drop = FALSE], ss[, "Estimate", drop = FALSE])) {
+    model$est_std <- incomplete
+    expect_error(plot_fishing_mortality(model, type = "length", se = TRUE),
+                 "Standard errors for 'FL' are unavailable or incomplete in this model output. Use se = FALSE to draw estimates only.",
+                 fixed = TRUE)
+  }
   model$report$F <- model$report$FL
   model$report$FL <- NULL
   expect_warning(out <- plot_fishing_mortality(model, type = "length", return_data = TRUE),

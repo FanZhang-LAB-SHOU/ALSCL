@@ -62,10 +62,10 @@ USER_GUIDE = [
 DOCUMENTS = [
     ('ASSESSMENT_WORKFLOWS.md', ('评估工作流', 'Assessment workflows'), ['assessment-workflows']),
     ('MODEL_VALIDATION.md', ('模型模拟与预测验证', 'Model simulation and prediction checks'), ['case-model-validation']),
-    ('CASE_STUDIES.md', ('年度与季度案例', 'Annual and quarterly cases'), ['case-studies']),
-    ('PLOT_STYLE.md', ('配色、标签与导出', 'Colors, labels and export'), ['plot-customization']),
+    ('CASE_STUDIES.md', ('年度与季度时间步', 'Annual and quarterly time steps'), ['case-studies']),
+    ('PLOT_STYLE.md', ('配色与导出', 'Colors and export'), ['plot-customization']),
     ('SPEED_GUIDE.md', ('速度设置', 'Speed settings'), ['speed']),
-    ('ADVANCED_WORKFLOWS.md', ('复现与故障处理', 'Reproducibility and troubleshooting'), ['reproducibility']),
+    ('ADVANCED_WORKFLOWS.md', ('复现、故障排查与文献来源', 'Reproducibility, troubleshooting and sources'), ['reproducibility', 'sources']),
     ('CASES.md', ('应用案例', 'Worked cases'), ['case-fit-survey', 'case-north-sea-whiting',
      'case-compare-assessments', 'case-retrospective-bias', 'case-sensitivity-projection',
      'case-simulate-survey']),
@@ -542,7 +542,8 @@ def build_user_guide():
             '[English](https://fanzhang-lab-shou.github.io/ALSCL/) · [简体中文](https://fanzhang-lab-shou.github.io/ALSCL/zh/).\n\n'
             '[首页 / Home](../README.md) · [函数参考 / Function reference](FUNCTION_REFERENCE.md) · '
             '[图谱 / Gallery](PLOT_GALLERY.md) · [评估工作流 / Assessment workflows](ASSESSMENT_WORKFLOWS.md) · '
-            '[模型验证 / Model validation](MODEL_VALIDATION.md) · [应用案例 / Worked cases](CASES.md)\n\n'
+            '[模型验证 / Model validation](MODEL_VALIDATION.md) · [应用案例 / Worked cases](CASES.md) · '
+            '[方法与数据来源 / Methods and data sources](ADVANCED_WORKFLOWS.md#sources)\n\n'
             '## 目录 / Contents\n\n' + '\n'.join(toc) + '\n\n')
     write_output(DOCS / 'USER_GUIDE.md', head + '\n\n'.join(bodies) + '\n')
 
@@ -550,7 +551,8 @@ def build_user_guide():
 def build_documents():
     for name, (zh, en), slugs in DOCUMENTS:
         body = section(slugs)
-        body = re.sub(r'^## ', '## ', body, count=1, flags=re.M)
+        if 'sources' in slugs:
+            body = '[方法与数据来源 / Methods and data sources](#sources)\n\n' + body
         text = f'# {zh} / {en}\n\n{GENERATED}\n\n[使用指南 / User guide](USER_GUIDE.md) · [首页 / Home](../README.md)\n\n' + body + '\n'
         write_output(DOCS / name, text)
 

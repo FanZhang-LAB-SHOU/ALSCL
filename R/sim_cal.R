@@ -9,9 +9,9 @@
 #' @param params A list of parameters from \code{initialize_params()}.
 #'   Must contain \code{model_type} ("age_based" or "length_based") to
 #'   determine the matrix orientation and whether to build growth transitions.
-#'   Length midpoints must lie inside their bins, whose outer two are open;
-#'   the bins are checked again here, so a parameter list edited by hand
-#'   cannot skip the check.
+#'   Each midpoint must lie inside its length bin. The two outer bins are
+#'   open. `t0` must be below the recruitment age `rec.age`. These checks also
+#'   apply to a parameter list edited by hand.
 #'   Fishing selectivity is `params$sel_type = "flat"` or `"dome"`. For
 #'   a dome, set `sel_L50_asc < sel_L95_asc` for the ascending length curve
 #'   and `sel_L50_desc > sel_L95_desc` for the descending length curve.
@@ -279,6 +279,18 @@ sim_cal <- function(params) {
     stats::pnorm(upper, mean, sd) - stats::pnorm(lower, mean, sd))
 }
 
+# The survey catchability curve of the simulation must increase with length.
+# sim_model() rejects the replicates of a decreasing curve only when it fits
+# them (see .acl_simulation_catchability()), so initialize_params() and
+# sim_cal() check the parameter list before any data are simulated.
+.acl_survey_catchability_lengths <- function(params) {
+  for (name in c("q_surv_L50", "q_surv_L95")) .acl_scalar(params[[name]], name)
+  if (params$q_surv_L95 <= params$q_surv_L50)
+    stop("q_surv_L95 must be greater than q_surv_L50; sim_model() cannot fit replicates with a ",
+         "decreasing survey catchability curve.", call. = FALSE)
+  invisible(params)
+}
+
 # Record only inputs that determine the biological arrays or their time scale.
 # Process scales, simulation duration, burn-in, labels and output controls can
 # change without rebuilding biology. Defaults match the simulation engines.
@@ -304,6 +316,15 @@ sim_cal <- function(params) {
     stop("sel_type must be 'flat' or 'dome'.", call. = FALSE)
   fields <- c("Linf", "vbk", "t0", "cv_L", "a", "b", "mat_L50", "mat_L95",
               "q_surv_L50", "q_surv_L95")
+  # Checked here, and not only by VB_func(), so that a message names vbk and
+  # not k, the argument of VB_func().
+  .acl_scalar(params$Linf, "Linf", 0, TRUE)
+  .acl_scalar(params$vbk, "vbk", 0, TRUE)
+  .acl_scalar(params$t0, "t0")
+  if (params$t0 >= rec_age || params$t0 >= ages[1L])
+    stop("Set t0 below the recruitment age rec.age so that recruits have positive mean length.",
+         call. = FALSE)
+  .acl_survey_catchability_lengths(params)
   if (model_type == "length_based") fields <- c(fields, "cv_inc")
   if (sel_type == "dome") {
     limbs <- c("sel_L50_asc", "sel_L95_asc", "sel_L50_desc", "sel_L95_desc")

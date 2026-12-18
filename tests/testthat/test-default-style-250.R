@@ -322,7 +322,10 @@ test_that("the stock, recruitment, catch and F plots of an ACL fit have the form
   # Catch: bars for the total, lines at age in the catch colour.
   look <- style_look(plot_catch(fit, se = TRUE))
   expect_identical(look$layers[[1L]], layer("GeomCol", character(0), default_colors$catch, logical(0)))
-  expect_identical(look$layers[[2L]]$geom, "GeomErrorbar")
+  # The predicted catch of the last time step: a light bar with a dashed
+  # outline (2.5.4).
+  expect_identical(look$layers[[2L]], layer("GeomCol", default_colors$catch, default_colors$catch, 0.35))
+  expect_identical(look$layers[[3L]]$geom, "GeomErrorbar")
   default_panel(look, default_colors$catch)
   look <- style_look(plot_catch(fit, type = "CNA"))
   expect_identical(look$layers[[1L]], layer("GeomLine", default_colors$catch))
@@ -334,8 +337,9 @@ test_that("the stock, recruitment, catch and F plots of an ACL fit have the form
     expect_identical(look$layers[[1L]], layer("GeomLine", default_colors$F))
     default_panel(look, default_colors$F)
   }
-  expect_identical(style_look(plot_fishing_mortality(fit, se = TRUE))$layers[[2L]],
-                   layer("GeomRibbon", character(0), default_colors$F, 0.3))
+  # The dashed line of the predicted last time step comes before the band (2.5.4).
+  expect_identical(style_look(plot_fishing_mortality(fit, se = TRUE))$layers[2:3],
+                   list(layer("GeomLine", default_colors$F), layer("GeomRibbon", character(0), default_colors$F, 0.3)))
   # Deviations take the colour of their quantity; their axis is not forced to zero.
   expect_identical(style_look(plot_deviance(fit))$layers[[1L]], layer("GeomLine", default_colors$recruitment))
   dev_F <- style_look(plot_deviance(fit, type = "F", se = TRUE))
@@ -396,7 +400,10 @@ test_that("the stock, catch and F plots of an ALSCL fit and the comparison plots
   # Comparisons: the two models in compare_colors, bands with compare_se_alpha.
   look <- style_look(plot_compare_ts(acl, alscl, se = TRUE))
   expect_identical(look$layers[[1L]], layer("GeomLine", c(default_colors$primary, default_colors$accent)))
-  expect_identical(look$layers[[2L]], layer("GeomRibbon", character(0), c(default_colors$primary, default_colors$accent), 0.25))
+  # Predicted catch: a dotted line and open points (2.5.4).
+  expect_identical(look$layers[2:3], list(layer("GeomLine", c(default_colors$primary, default_colors$accent)),
+    layer("GeomPoint", c(default_colors$primary, default_colors$accent), "white")))
+  expect_identical(look$layers[[4L]], layer("GeomRibbon", character(0), c(default_colors$primary, default_colors$accent), 0.25))
   expect_identical(look$title, list(hjust = 0, face = "bold", colour = "black"))
   # Five quantities fill three columns; the legend sits in the empty cell.
   expect_identical(look$legend, "inside")
@@ -494,18 +501,27 @@ test_that("the classic style reproduces the look of 2.4.5", {
   }
   line <- layer("GeomLine", primary, NULL, logical(0))
   band <- layer("GeomRibbon", character(0), primary, 0.2)
+  open <- layer("GeomPoint", primary, "white", logical(0))
   retro_colours <- c("#00A087FF", "#3C5488FF", "#4DBBD5FF", "#E64B35FF")
   cases <- list(
     SSB = list(plot_SSB(acl, se = TRUE), expected(list(line, band), c(28.6644, 89.6711))),
     recruitment = list(plot_recruitment(acl, se = TRUE), expected(list(line, band), c(179.945, 697.349))),
     recruitment_line = list(plot_recruitment(acl), expected(list(line), c(201.093, 643.539))),
-    catch = list(plot_catch(acl), expected(list(line), c(127.41, 259.225))),
-    F = list(plot_fishing_mortality(acl), expected(list(line), c(0.247267, 0.508372))),
+    # Since 2.5.4 the predicted last time step of catch and F is a dashed
+    # line of its own with an open point, and predicted catch in a
+    # comparison a dotted line with open points; the points give the y axes
+    # of facets room for points.
+    catch = list(plot_catch(acl), expected(list(line, line, open), c(127.41, 259.225))),
+    F = list(plot_fishing_mortality(acl), expected(list(line, line, open), c(0.235528, 0.52011),
+      y_expand = rep(c((2.5 * ggplot2::.pt / 72 / 2 + 0.06) / 1.1, 0), 2L))),
     compare_ts = list(plot_compare_ts(acl, alscl, se = TRUE), expected(list(
       layer("GeomLine", c(primary, accent), NULL, logical(0)),
-      layer("GeomRibbon", character(0), c(primary, accent), 0.15)), c(28.6644, 89.6711),
+      layer("GeomLine", c(primary, accent), NULL, logical(0)),
+      layer("GeomPoint", c(primary, accent), "white", logical(0)),
+      layer("GeomRibbon", character(0), c(primary, accent), 0.15)), c(25.9217, 92.4138),
       strip = list(background = "#D9D9D9FF", face = "bold", hjust = 0.5), legend = "inside",
-      scales = c("colour", "fill", "linetype", "x", "y"))),
+      scales = c("colour", "fill", "linetype", "x", "y"),
+      y_expand = rep(c((2.5 * ggplot2::.pt / 72 / 2 + 0.06) / 1.1, 0), 2L))),
     retro = list(plot_retro(style_retro_fixture()), expected(list(
       layer("GeomLine", retro_colours, NULL, logical(0)),
       layer("GeomPoint", retro_colours, character(0), logical(0)),

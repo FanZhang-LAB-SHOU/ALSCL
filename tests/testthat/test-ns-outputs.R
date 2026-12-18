@@ -79,7 +79,7 @@ test_that("length_at_age of an ALSCL fit equals a direct calculation from NLA", 
   expect_equal(one, out[out$basis == "population", ], ignore_attr = TRUE)
 })
 
-test_that("length_at_age of an ACL fit comes from its age-length key", {
+test_that("length_at_age of an ACL fit comes from its age-length probability matrix", {
   z <- ns_output_fits(); fit <- z$acl; key <- fit$report$pla
   out <- length_at_age(fit)
   mean_population <- colSums(key * z$mid)
@@ -172,7 +172,7 @@ test_that("ssb_at_age equals the model SSB for the biomass-weighted maturity at 
                colSums(ogive * c(1, 2, 3, 4) * r[["NA"]]), tolerance = 1e-12)
 })
 
-test_that("ssb_at_age computes ACL biomass at age from the age-length key", {
+test_that("ssb_at_age computes ACL biomass at age from the age-length probability matrix", {
   z <- ns_output_fits(); fit <- z$acl; r <- fit$report
   mean_weight <- t(r$pla) %*% z$weight
   biomass <- r[["NA"]] * mean_weight
@@ -240,7 +240,10 @@ test_that("relative_catch computes ACL catch in weight from catch at age", {
 
 test_that("compare_models lists growth parameters by model and compares mean length at age", {
   z <- ns_output_fits()
-  output <- capture.output(x <- compare_models(z$acl, z$alscl, z$input$data.CatL))
+  # The fixture fits fix the recruitment correlation at different values;
+  # AIC compares them, as nested models on the same marginal likelihood.
+  expect_no_warning(output <- capture.output(x <- compare_models(z$acl, z$alscl, z$input$data.CatL)))
+  expect_true(x$comparison$eligible)
   # One block of rows per model; no column places the two models side by side.
   expect_named(x$growth, c("Model", "Parameter", "Estimate", "Meaning"))
   expect_identical(x$growth$Parameter[x$growth$Model == "ACL"],
@@ -275,7 +278,7 @@ test_that("compare_models lists growth parameters by model and compares mean len
 
 test_that("compare_models compares catch as relative catch", {
   z <- ns_output_fits()
-  output <- capture.output(x <- compare_models(z$acl, z$alscl, z$input$data.CatL))
+  expect_no_warning(output <- capture.output(x <- compare_models(z$acl, z$alscl, z$input$data.CatL)))
   expect_identical(x$correlation$Quantity,
                    c("SSB", "Rec", "B", "N", "CN (relative)", "CB (relative)"))
   catch <- x$correlation$Quantity %in% c("CN (relative)", "CB (relative)")
@@ -301,7 +304,8 @@ test_that("compare_models keeps its tables for results without growth or catch r
     convergence_code = 0L, converge = "converged", pdHess = TRUE, bound_hit = FALSE,
     gradient = 1e-8, max_abs_gradient = 1e-8,
     diagnostics = list(numerical_ok = TRUE, natural_boundary = FALSE, issues = character()))
-  output <- capture.output(x <- compare_models(m, m, d, "first", "second"))
+  expect_warning(output <- capture.output(x <- compare_models(m, m, d, "first", "second")),
+                 "could not be read from a stored recipe")
   expect_null(x$length_at_age)
   expect_identical(unique(x$growth$Model), c("first", "second"))
   expect_true(all(is.na(x$growth$Estimate)))
@@ -309,7 +313,8 @@ test_that("compare_models keeps its tables for results without growth or catch r
   expect_true(any(grepl("Not available", output, fixed = TRUE)))
   # Population basis when survey catchability is unavailable for one fit.
   z <- ns_output_fits(); bare <- z$alscl; bare$obj <- NULL; bare$recipe <- NULL
-  capture.output(x <- compare_models(z$acl, bare, z$input$data.CatL))
+  expect_warning(capture.output(x <- compare_models(z$acl, bare, z$input$data.CatL)),
+                 "could not be read from a stored recipe")
   expect_identical(unique(x$length_at_age$Basis), "population")
   expect_equal(x$length_at_age$ACL, as.numeric(colSums(z$acl$report$pla * z$mid)), tolerance = 1e-12)
 })

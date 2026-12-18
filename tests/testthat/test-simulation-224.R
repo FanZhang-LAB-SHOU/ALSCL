@@ -10,7 +10,8 @@ test_that("quick simulations realize the requested arithmetic mean F including z
     }
   }
   for (bad in list(2000 + (0:7) / 4, c(2000, 2002, 2003), c(2000, 2000), "2000")) {
-    expect_error(simulate_example_data(years = bad), "consecutive annual")
+    expect_error(simulate_example_data(years = bad), "years must be two or more consecutive years in increasing order",
+                 fixed = TRUE)
   }
   for (bad in list(-0.1, NA_real_, Inf, numeric(), c(0.1, 0.2), "0.3")) {
     expect_error(simulate_example_data(mean_F = bad), "mean_F")
@@ -70,7 +71,8 @@ test_that("simulation timing rejects fractional subscripts and invalid seeds", {
   changed$burn_in <- 1.1
   expect_error(sim_data(b, changed, iter_range = 1), "multiple of growth_step")
   for (bad in list(Inf, NA_real_, 2^31, 0.5, numeric())) {
-    expect_error(sim_data(b, p, iter_range = bad), "integer seeds")
+    expect_error(sim_data(b, p, iter_range = bad), "iter_range must contain distinct nonnegative integer replicate IDs.",
+                 fixed = TRUE)
   }
   for (bad in list(NA_real_, c(1, 2), 5)) {
     expect_error(sim_data(b, p, iter_range = 1:2, return_iter = bad), "return_iter")

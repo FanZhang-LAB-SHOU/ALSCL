@@ -104,7 +104,8 @@ on the log scale (default 0.2).}
 
 \item{q_surv_L50}{Numeric. Length at 50 percent survey catchability (default 15).}
 
-\item{q_surv_L95}{Numeric. Length at 95 percent survey catchability (default 20).}
+\item{q_surv_L95}{Numeric. Length at 95 percent survey catchability (default 20);
+must be greater than q_surv_L50.}
 
 \item{R_init}{Numeric. Initial recruitment (default 500).}
 

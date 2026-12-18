@@ -16,39 +16,37 @@ steps, the annual rate divided by 4).}
 
 \item{L_ref}{Positive reference length at which M equals \code{M_ref}.}
 
-\item{exponent}{Exponent of length. The default -1 is the value that
-Lorenzen (2022) and Lorenzen et al. (2022) found for the change of M
-with length within a population.}
+\item{exponent}{Exponent of length. The default -1 assumes that M is
+inversely proportional to length within a population.}
 }
 \value{
 A numeric vector with one natural mortality rate per element of
 \code{length}, in the unit of \code{M_ref}.
 }
 \description{
-Compute a natural mortality rate (M) for each length from the rate at a
-reference length: \code{M_ref * (length / L_ref)^exponent}. With the default
-exponent of -1 the rate is inversely proportional to length. The result
-can be passed as \code{M} to \code{\link[=run_alscl]{run_alscl()}}, which reads a numeric vector with
-one value per length bin as M by length.
+Compute \code{M_ref * (length / L_ref)^exponent} at each supplied length.
+Pass the resulting vector as \code{M} to \code{\link[=run_alscl]{run_alscl()}}. ACL accepts a constant
+rate or a matrix by age, but cannot use a vector by length.
 }
 \details{
-\code{M_ref} is the rate at \code{L_ref}, not a mean over lengths. A single
-rate from the literature or from a maximum-age estimator usually stands
-for adult fish, so \code{L_ref} should be a length of adult fish. Take it from
-data outside the model, for example the mean length of mature fish from
-age readings. Do not use the asymptotic length (Linf) estimated by the
-model, because the assumed M would then depend on the fit that uses it.
+Choose \code{M_ref} for fish of length \code{L_ref}. If an external
+estimate represents adults, use an independently measured adult length,
+such as the mean length of mature fish. A maximum-age estimate alone
+does not specify a reference length. Using the asymptotic length from
+the same fit would make the assumed M depend on that fit.
 
-The curve depends on \code{M_ref} and \code{L_ref} only through the product
-\code{M_ref * L_ref^(-exponent)}, so a sensitivity analysis needs to vary
-only one of them. With a negative exponent M at small lengths is large,
-so check the rates of the smallest length bins before fitting. Lorenzen
-(2022) describes departures from the inverse relation in early juveniles,
-below about 20 percent of the asymptotic length.
+The default exponent of -1 makes M inversely proportional to length.
+Lorenzen et al. (2022, Table 2) estimated a common within-population
+exponent of -0.97 in their combined data. Check the smallest bins
+before fitting. M can be large there, and young juveniles below about
+20 percent of asymptotic length may depart from the inverse
+relationship (Lorenzen 2022, Fig. 8).
 
-The survey index informs total mortality, not its split into fishing and
-natural mortality. M by length is an assumption like a single M, and
-the objective of a fit is not a basis for choosing between them.
+For a fixed exponent, \code{M_ref * L_ref^(-exponent)} sets the scale of the
+curve. Vary one of these two inputs at a time. The survey index alone
+gives limited information on how total mortality divides between
+fishing and natural mortality. Compare the results under plausible
+alternatives and justify the choice of M with independent data.
 }
 \examples{
 # Length-bin midpoints of the example data (cm) and an adult M of 0.2 per

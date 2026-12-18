@@ -60,8 +60,9 @@ utils::globalVariables(c("median_re", "low_re", "high_re", "Quantity", "Paramete
 #' @return A ggplot object (a patchwork for `what = "both"`), or a list with
 #'   `plot`, `series` and `parameters` (the plotted medians and percentiles,
 #'   in percent) when `return_data = TRUE`.
-#' @details The relative error is (estimate - truth) / truth, shown in
-#'   percent; the truth of each replicate is described in [self_test()].
+#' @details The relative error is (estimate - truth) / |truth|, shown in
+#'   percent, so a positive value is an overestimate whatever the sign of the
+#'   truth; the truth of each replicate is described in [self_test()].
 #'   Refits that fail the numerical checks are not drawn; the subtitle gives
 #'   the number of refits drawn. Parameters are on the natural scale of
 #'   [extract_parameters()]. The plot labels them in words, for example
@@ -180,8 +181,13 @@ plot_self_test <- function(x, what = c("both", "series", "parameters"), probs = 
       patchwork::plot_annotation(title = main, subtitle = paste(strwrap(subtitle, 100), collapse = "\n"),
                                  theme = .acl_annotation_theme("none", font_family, title_size, title_hjust))
   } else {
+    # The title and the subtitle start at the left edge of the figure, as in
+    # the figure of both parts. Long parameter names move the panel to the
+    # right, and a subtitle that starts at the panel would run past the right
+    # edge of the figure.
     p <- (if (is.null(p_series)) p_parameters else p_series) +
-      ggplot2::labs(title = main, subtitle = paste(strwrap(subtitle, 100), collapse = "\n"))
+      ggplot2::labs(title = main, subtitle = paste(strwrap(subtitle, 100), collapse = "\n")) +
+      ggplot2::theme(plot.title.position = "plot")
   }
   if (return_data) list(plot = p, series = series, parameters = parameters) else p
 }

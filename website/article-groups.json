@@ -91,7 +91,8 @@
       "zh": "保存分析设置、记录计算环境，并排查常见数据与编译问题。"
     },
     "articles": [
-      "reproducibility"
+      "reproducibility",
+      "sources"
     ]
   }
 ]

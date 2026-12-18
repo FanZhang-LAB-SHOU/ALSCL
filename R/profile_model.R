@@ -12,8 +12,12 @@
 #'   Letter case does not matter.
 #' @param values A nonempty vector of distinct finite grid values.
 #' @param scale Scale of values. "natural" uses exp for `log_*` and `mean_log_*`,
-#'   plogis for `logit_*` parameters and identity for t0. Parameter names always
-#'   remain the internal names. "internal" uses optimizer coordinates directly.
+#'   plogis for `logit_*` parameters and identity for t0. For a fit with
+#'   `correlation_range = "symmetric"`, the natural value of a `logit_*`
+#'   parameter is a correlation between -1 and 1 (2 * plogis - 1). For an
+#'   ALSCL fit, the natural value of log_t0 is t0 = t0_lower + exp(log_t0),
+#'   which must exceed `t0_lower`. Parameter names always remain the internal
+#'   names. "internal" uses optimizer coordinates directly.
 #'   Letter case does not matter.
 #' @param ncores Integer. Maximum number of socket workers, each fitting one
 #'   grid value. Each of these fits computes its standard errors with one
@@ -47,7 +51,11 @@ profile_model <- function(fit, parameter, values, scale = c("natural", "internal
                           ncores = 1) {
   scale <- .acl_match_choice(scale, partial = TRUE)
   ncores <- .acl_positive_integer(ncores, "ncores")
-  recipe <- fit$recipe
+  # Name a failure record or a result that holds several fits or none, and
+  # match the element name exactly (`fit$recipe` would find the element
+  # `recipes` of a hindcast result).
+  .acl_stop_if_failed(fit)
+  recipe <- if (is.list(fit)) fit[["recipe"]] else NULL
   if (!is.list(recipe) || !identical(recipe$schema_version, 1L) ||
       !is.list(recipe$args) || !is.character(recipe$model) || length(recipe$model) != 1L ||
       is.na(recipe$model) || !recipe$model %in% c("acl", "alscl"))

@@ -95,8 +95,11 @@ utils::globalVariables("survey_run")
 #' @param legend_text_size Numeric or NULL. Legend text size in pt; NULL uses
 #'   the global setting (default 10).
 #' @param x_breaks Numeric vector or NULL. Custom x-axis breaks, time steps with facet_by = "length", for example \code{seq(2000, 2020, by = 5)}, and lengths with facet_by = "year", for example \code{seq(10, 50, by = 10)}.
-#'   NULL inherits the global x_breaks setting when at least one of its values
-#'   lies on this axis; otherwise the breaks are chosen automatically. The
+#'   NULL inherits the global x_breaks setting on the time axis when at least
+#'   one of its values lies on the axis, and on the length axis when its
+#'   values on the axis span at least half of it (see [acl_theme_set()]);
+#'   otherwise the breaks are chosen automatically.
+#'   The
 #'   automatic number of breaks decreases as the number of facet columns
 #'   increases, and tick labels that would overprint are omitted.
 #' @param base_theme Character or NULL. Base ggplot2 theme name, for example
@@ -174,7 +177,8 @@ plot_CatL <- function(model_result, point_size = NULL, point_color = NULL, point
     len_label <- model_result$len_label
     if (length(len_label) != nrow(Elog_index) || anyNA(len_label) ||
         any(!nzchar(as.character(len_label))) || anyDuplicated(len_label))
-      stop("Length labels must identify every matrix row uniquely.", call. = FALSE)
+      stop("model_result$len_label must give each of the ", nrow(Elog_index), " length bins its own label; ",
+           "use the len_label that run_acl() or run_alscl() stored in the fit.", call. = FALSE)
     len_levels <- .acl_fix_len_labels(len_label)
     long_data <- function(value) data.frame(
       LengthGroup = factor(rep(len_levels, ncol(value)), levels = len_levels),
@@ -199,6 +203,8 @@ plot_CatL <- function(model_result, point_size = NULL, point_color = NULL, point
       .acl_series_theme()
 
     p <- .acl_tidy_axes(p)
+    # A key long enough for the line type of the fitted line.
+    p <- .acl_dashed_key(p, line_type, guides = "colour")
     if (return_data) {
       return(list(plot = p, data1 = Elog_index_long,data2=logN_at_len_long))
     } else {
@@ -249,7 +255,7 @@ plot_CatL <- function(model_result, point_size = NULL, point_color = NULL, point
       ggplot2::facet_wrap(~year, scales = .acl_facet_scales(facet_scales), ncol = facet_ncol) +
       ggplot2::labs(x = if (!is.null(xlab)) xlab else .acl_lab("x", "length"), y = ylab, title = .acl_plot_title(title, "CatL_by_year")) +
       .acl_scale_x(x_breaks, n_breaks = .acl_facet_n_breaks(length(year), facet_ncol, budget = 20),
-                   values = len_mid, check_overlap = TRUE) +
+                   values = len_mid, check_overlap = TRUE, axis = "length") +
       .acl_base_theme(font_family, title_size, axis_title_size, axis_text_size, strip_text_size, legend_text_size, base_theme = base_theme, title_hjust = title_hjust) +
       .acl_series_theme()
 
@@ -260,6 +266,9 @@ plot_CatL <- function(model_result, point_size = NULL, point_color = NULL, point
         color = line_color2, fill = line_color2, alpha = line_alpha2)
     }
     p <- .acl_tidy_axes(p)
+    # Keys long enough for the line types of the observed and the fitted
+    # lines, with the widths of the legend.
+    p <- .acl_dashed_key(p, c(line_type2, line_type1), guides = "colour")
     if (return_data) {
       return(list(plot = p, data1 = df_long1, data2=df_long2))
     } else {

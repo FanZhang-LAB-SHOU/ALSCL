@@ -32,7 +32,7 @@ test_that("unavailable growth intervals preserve all estimate-only styling", {
   for (name in names(cases)) {
     expect_warning(fallback <- do.call(plot_VB,
       c(list(model_result = cases[[name]], se = TRUE), style)),
-      "drawing the estimate only")
+      "no interval is drawn")
     built <- ggplot2::ggplot_build(fallback)
     expect_equal(built$data, plain_built$data, info = name)
     expect_equal(fallback$labels, plain$labels, info = name)

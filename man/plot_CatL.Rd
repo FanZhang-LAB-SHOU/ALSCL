@@ -137,8 +137,11 @@ the global setting (default 10).}
 the global setting (default 10).}
 
 \item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks, time steps with facet_by = "length", for example \code{seq(2000, 2020, by = 5)}, and lengths with facet_by = "year", for example \code{seq(10, 50, by = 10)}.
-NULL inherits the global x_breaks setting when at least one of its values
-lies on this axis; otherwise the breaks are chosen automatically. The
+NULL inherits the global x_breaks setting on the time axis when at least
+one of its values lies on the axis, and on the length axis when its
+values on the axis span at least half of it (see \code{\link[=acl_theme_set]{acl_theme_set()}});
+otherwise the breaks are chosen automatically.
+The
 automatic number of breaks decreases as the number of facet columns
 increases, and tick labels that would overprint are omitted.}
 

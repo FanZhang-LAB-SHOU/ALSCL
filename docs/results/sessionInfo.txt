@@ -1,6 +1,6 @@
 R version 4.6.0 (2026-04-24)
 Platform: aarch64-apple-darwin23
-Running under: macOS 27.2
+Running under: macOS 27.2.1
 
 Matrix products: default
 BLAS:   /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRblas.0.dylib
@@ -16,7 +16,7 @@ attached base packages:
 [1] stats     graphics  grDevices utils     datasets  methods   base
 
 other attached packages:
-[1] patchwork_1.3.2 ggplot2_4.0.4   ALSCL_2.5.2
+[1] patchwork_1.3.2 ggplot2_4.0.4   ALSCL_2.5.4
 
 loaded via a namespace (and not attached):
  [1] Matrix_1.7-5        gtable_0.3.6        dplyr_1.2.1

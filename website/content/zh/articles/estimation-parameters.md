@@ -2,7 +2,7 @@
 
 本页列出两个模型的全部标量参数、它们到自然尺度的变换，以及一个预设的初值和边界。表中的键名就是 `parameters`、`parameters.L` 和 `parameters.U` 的条目名，都在优化器尺度上填写。
 
-|ACL 键名|ALSCL 键名|变换|含义|
+|ACL 键名|ALSCL 键名|到自然尺度的变换|含义|
 |---|---|---|---|
 | `log_init_Z` | `log_init_Z` | exp |用于构造初始年龄结构的总死亡率参数|
 | `log_std_log_N0` | `log_sigma_log_N0` | exp |初始各龄对数尾数偏差的标准差|
@@ -36,11 +36,11 @@ p$parameters.U$log_sigma_index <- log(0.5)
 fixed_index <- list(log_sigma_index = factor(NA))
 ```
 
-`create_parameters()` 返回所选模型和预设的三个列表。改初值或边界不改变参数是否被估计；`fixed_index` 这样的 `map` 条目才会固定它。随机效应 `dev_log_R`、`dev_log_F` 和 `dev_log_N0` 在上表中没有键名。`correlation_range` 和 `t0_lower` 的说明见[选择拟合设置](fitting-controls.html#correlation-range)。`create_parameters(model_type = "acl", bounds = "wide")` 返回的 ACL 列表中，有五个参数采用 ALSCL 的边界（[选择拟合设置](fitting-controls.html#starts)）。在采用原始结构的 ALSCL 中，`Linf` 和 `k` 决定体长别生长增量；两个模型中 F 过程和补充量过程的标准差都是边际标准差。这两点的说明见[模型原理](model-theory.html#paper-differences)。
+`create_parameters()` 返回所选模型和预设的三个列表。未给定时，拟合按数据设定 `mean_log_R` 和 `log_init_Z` 的初值，并按体长组设定 `Linf` 的初值和边界（ACL 只在默认值不适合体长组时这样做）；`inspect_parameters()` 显示拟合实际使用的值。传给拟合或存入输入列表的完整列表会替换这些值，所以只给出要修改的条目（[选择拟合设置](fitting-controls.html#starts)）。改初值或边界不改变参数是否被估计；`fixed_index` 这样的 `map` 条目才会固定它。随机效应 `dev_log_R`、`dev_log_F` 和 `dev_log_N0` 在上表中没有键名。`correlation_range` 和 `t0_lower` 的说明见[选择拟合设置](fitting-controls.html#correlation-range)。`create_parameters(model_type = "acl", bounds = "wide")` 返回的 ACL 列表中，有五个参数采用 ALSCL 的边界（[选择拟合设置](fitting-controls.html#starts)）。在采用原始结构的 ALSCL 中，`Linf` 和 `k` 决定体长别生长增量；两个模型中 F 过程和补充量过程的标准差都是边际标准差。这两点的说明见[模型原理](model-theory.html#paper-differences)。
 
 <h2 id="next">下一步</h2>
 
 | 想做什么 | 阅读 |
 |---|---|
 | 在输入列表中固定或释放参数 | [选择拟合设置](fitting-controls.html) |
-| 在完整脚本中查看默认固定项和解除方法 | [如何拟合自己的调查数据？](case-fit-survey.html) |
+| 在完整脚本中查看默认固定项和释放方法 | [如何拟合自己的调查数据？](case-fit-survey.html) |

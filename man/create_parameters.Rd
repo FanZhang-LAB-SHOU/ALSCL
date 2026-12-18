@@ -60,11 +60,31 @@ names matching the corresponding TMB model template.
 \description{
 Returns complete lists of starting values and lower and upper bounds of
 the scalar parameters of ACL or ALSCL, on the optimizer scale, for no
-preset or a species preset. Change the entries you have information about
-to match the biology and units of the assessment, and pass the lists to
-\code{\link[=run_acl]{run_acl()}} or \code{\link[=run_alscl]{run_alscl()}}.
+preset or a species preset. Use them to see the defaults and to choose
+values that match the biology and units of the assessment. A fit takes
+some starts from the data instead, and complete lists passed to
+\code{\link[=run_acl]{run_acl()}} or \code{\link[=run_alscl]{run_alscl()}} replace those starts; to change one start,
+give that entry only (see "Passing values to a fit" in Details).
 }
 \details{
+\subsection{Passing values to a fit}{
+
+A fit does not take every start from these lists. \code{\link[=run_acl]{run_acl()}} and
+\code{\link[=run_alscl]{run_alscl()}} take the starts of mean_log_R and log_init_Z from the data
+(the survey index and M), and the start and bounds of Linf from the length
+bins (always for ALSCL; for ACL when the defaults do not suit the bins);
+the Details of \code{\link[=run_acl]{run_acl()}} and \code{\link[=run_alscl]{run_alscl()}} give the rules. An input
+bundle such as \link{YTF_example} also stores starts in \code{fit_config} (for ACL
+in \code{x$fit_config$acl$parameters}). Passing the complete lists returned
+here in \code{parameters}, \code{parameters.L} and \code{parameters.U}, or storing them
+in \code{fit_config}, replaces all of these: the values taken from the data
+and the starts stored in the bundle. To change one start, assign that
+entry only, for example \code{x$fit_config$acl$parameters$log_Linf <- log(65)}
+for a bundle, or give \code{parameters = list(log_Linf = log(65))} when the fit
+is called with tables; the other starts keep the values stored in the
+bundle, the defaults or the values taken from the data.
+}
+
 \subsection{Species presets}{
 
 A species preset returns the starting values and bounds listed below.

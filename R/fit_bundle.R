@@ -2,7 +2,9 @@
 # fit_args is shared by both models, so a setting of fit_args that only the
 # other model takes (bounds for ACL; t0_lower for ALSCL) is left out with a
 # message, unless `quiet` (NULL: the resolved silent setting) is TRUE.
-.acl_bundle_args <- function(x, model, overrides = list(), quiet = NULL) {
+# `caller` is the name of the exported function that the user called; the
+# deprecation warning of len_lower and len_upper names it (NULL: no name).
+.acl_bundle_args <- function(x, model, overrides = list(), quiet = NULL, caller = NULL) {
   fun <- if (model == "acl") run_acl else run_alscl
   allowed <- names(formals(fun))
   other_only <- character()
@@ -28,21 +30,29 @@
     args <- x[intersect(tables, names(x))]
     # Only the tables, fit_args and fit_config of a structured bundle are
     # fitting settings. A top-level entry named like a fitting argument is
-    # most likely a setting in the wrong place. The top-level parameters entry
-    # is exempt: example bundles keep their simulation settings there.
+    # most likely a setting in the wrong place.
     every_argument <- union(names(formals(run_acl)), names(formals(run_alscl)))
     misplaced <- setdiff(intersect(names(x), every_argument), c(tables, "parameters"))
     if (length(misplaced))
       warning("x contains fit_args or fit_config, so these top-level entries are not used in fitting: ",
               paste(misplaced, collapse = ", "), ". Move them into x$fit_args or x$fit_config$",
               model, ".", call. = FALSE)
+    # A top-level parameters entry is not used either. Example bundles such
+    # as YTF_example keep their simulation settings there, so the entry is
+    # reported only when all its names are parameters of the model: then it
+    # holds starting values that a fit would drop.
+    top <- x[["parameters"]]
+    if (is.list(top) && length(top) && !is.null(names(top)) &&
+        all(names(top) %in% names(create_parameters(model)$parameters)))
+      warning("x$parameters is not used in fitting; put starting values in x$fit_config$",
+              model, "$parameters.", call. = FALSE)
     if ("fit_args" %in% names(x)) {
       shared <- validate(x[["fit_args"]], "x$fit_args")
       # fit_args is shared by both models. The deprecated ALSCL-only bin
       # bounds must not make the bundle unusable for ACL.
       bounds <- intersect(names(shared), c("len_lower", "len_upper"))
       if (model == "acl" && length(bounds)) {
-        .acl_deprecated_bin_bounds("run_acl")
+        .acl_deprecated_bin_bounds(caller)
         shared <- shared[setdiff(names(shared), bounds)]
       }
       # Settings that only the other model takes are left out (see above).
@@ -128,7 +138,7 @@
 .acl_fit_bundle <- function(x, model, call, frame) {
   explicit <- setdiff(names(as.list(call)[-1L]), "data.CatL")
   overrides <- mget(explicit, envir = frame, inherits = FALSE)
-  args <- .acl_bundle_args(x, model, overrides)
+  args <- .acl_bundle_args(x, model, overrides, caller = if (model == "acl") "run_acl" else "run_alscl")
   stored <- .acl_stored_parameters(x, model)
   .acl_replaced_parameters_note(.acl_replaced_parameters(stored$parameters, overrides, args$map),
                                 isTRUE(args$silent), stored$label)

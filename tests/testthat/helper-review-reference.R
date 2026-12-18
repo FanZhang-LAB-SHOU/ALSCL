@@ -96,7 +96,7 @@ ref_natural_parameters <- function(model, p) {
 }
 
 # ---------------------------------------------------------------------------
-# Length-at-age key (model_math.hpp, length_age_key)
+# Age-length probability matrix (model_math.hpp, length_age_key)
 # ---------------------------------------------------------------------------
 # Rows are length bins and columns are ages. Mean length at age follows the
 # von Bertalanffy curve and the standard deviation is cv_len times the mean.
@@ -168,10 +168,10 @@ ref_initial_numbers <- function(recruitment, init_Z, dev_log_N0) {
 }
 
 # ALSCL numbers at length and age in the first period: numbers at age spread
-# over length bins with the length-at-age key (ALSCL.cpp lines 144-146). The
-# growth matrix and the mortality rates are accepted but not used, so that a
-# structure that builds the first period from the dynamics has the same
-# signature.
+# over length bins with the age-length probability matrix (ALSCL.cpp lines
+# 144-146). The growth matrix and the mortality rates are accepted but not
+# used, so that a structure that builds the first period from the dynamics has
+# the same signature.
 ref_alscl_initial_state <- function(numbers_at_age, key, G = NULL, Z_at_length = NULL) {
   sweep(key, 2L, numbers_at_age, "*")
 }
@@ -218,8 +218,9 @@ ref_acl_dynamics <- function(data, p, key = ref_length_age_key,
 # ALSCL dynamics (ALSCL.cpp)
 # ---------------------------------------------------------------------------
 # Numbers are tracked by length bin, age and time step. Recruits enter with the
-# length-at-age key of the first age. Every other age survives at the
-# length-specific rate and then grows through G. The last age accumulates.
+# first column (first age) of the age-length probability matrix. Every other
+# age survives at the length-specific rate and then grows through G. The last
+# age accumulates.
 ref_alscl_dynamics <- function(data, p, key = ref_length_age_key,
                                growth = ref_growth_matrix,
                                initial_numbers = ref_initial_numbers,

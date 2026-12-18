@@ -31,8 +31,15 @@
 #'   (every replicate/time/truth/estimate pair, including failed or invalid fits),
 #'   conf_level (the confidence level used), summary_converged and failures.
 #'   Summary denominators distinguish attempted replicates, valid fits, valid
-#'   estimate pairs and usable intervals. Bias and RMSE use valid estimate pairs;
+#'   estimate pairs and usable intervals. In summary, bias is the mean of
+#'   estimate minus truth, in the units of the quantity; relative_bias is the
+#'   mean of (estimate - truth) / truth; rmse is the square root of the mean
+#'   of (estimate - truth)^2; coverage is the fraction of usable intervals
+#'   that contain the truth. Each is pooled over the replicates and the time
+#'   steps. Bias and RMSE use valid estimate pairs;
 #'   coverage uses only valid fits with available finite standard errors.
+#'   These are not the statistics of [self_test()], which reports the median
+#'   relative error, (estimate - truth) / |truth|, and its percentiles.
 #'   summary_converged repeats the statistics of summary for all converged
 #'   fits, whether or not they pass the numerical checks. failures counts
 #'   the replicates that fail the checks, by reason; n_replicates is the
@@ -119,6 +126,12 @@ summarize_simulations <- function(fits, truth, quantities = c("SSB", "Rec"), con
       stop("Truth quantity ", q, " must match the time coordinates as a finite numeric vector for ",
         id, call. = FALSE)
     if (!is.list(fit)) stop("Every fit must be a fitted result or error list.", call. = FALSE)
+    # The result of a workflow function holds several fits or none. It would
+    # otherwise count as a failed fit, for example through fit$error, which
+    # partially matches the element errors of a retrospective result.
+    kind <- .acl_result_kind(fit)
+    if (!is.null(kind))
+      stop("fits[[\"", id, "\"]] is ", kind, ", not one fit, and cannot be used here.", call. = FALSE)
     status <- .acl_fit_status(fit, error = fit$error)
     elapsed <- fit$elapsed
     if (!is.numeric(elapsed) || length(elapsed) != 1L || !is.finite(elapsed) || elapsed < 0) elapsed <- NA_real_

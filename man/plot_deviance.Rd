@@ -39,9 +39,12 @@ plot_deviance(
 \item{se}{Logical. Draw 95\% confidence intervals from the standard errors.
 Default FALSE.}
 
-\item{point_size}{Numeric or NULL. NULL inherits the global point_size setting (default 2.5).}
+\item{point_size}{Numeric or NULL. NULL inherits the global point_size
+setting (default 2.5). While that setting keeps its default value,
+facets of more than four panels draw smaller points.}
 
-\item{point_color}{Character. Color of the points. Default is "white".}
+\item{point_color}{Character. Fill color of the points, used by shapes 21
+to 25 (the outline is black). Default is "white".}
 
 \item{point_shape}{Numeric. Shape of the points. Default is 21.}
 

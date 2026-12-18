@@ -10,7 +10,7 @@
 #' The age-based operating model projects the numbers at age forward and
 #' converts them to numbers at length with the probability of length given
 #' age (pla); F depends on age. The length-based operating model projects
-#' the numbers by length and age, \code{nla[length, age]}, with the growth
+#' the numbers at length and age, \code{nla[length, age]}, with the growth
 #' transition matrix Gij; F depends on length, and the time steps can be
 #' quarters.
 #'
@@ -56,7 +56,11 @@
 #'   current parameters.
 #'   Process settings (including mortality, recruitment and observation error),
 #'   simulation duration and output controls can change without recalculating
-#'   biology. These checks run before creating files or drawing random numbers.
+#'   biology. When editing `params`, set `observation_error` to
+#'   `"independent"` (default) or `"shared_time"` and `random_numbers` to
+#'   `"sequential"` (default) or `"by_process"`. Use one full name for each
+#'   setting, in any letter case. These checks run before creating files or
+#'   drawing random numbers.
 #'   The initial numbers at age, in the first simulated year (before the
 #'   burn-in), are recruitment times exp(-init_Z (a - 1)) times a lognormal
 #'   deviation. With the default form the deviations accumulate over ages:
@@ -99,12 +103,12 @@ sim_data <- function(bio_vars, params, sim_year = NULL,
   if (!is.numeric(iter_range) || !length(iter_range) || any(!is.finite(iter_range)) ||
       any(iter_range < 0 | iter_range > .Machine$integer.max | iter_range != floor(iter_range)) ||
       anyDuplicated(iter_range))
-    stop("iter_range must contain distinct finite nonnegative integer seeds.")
+    stop("iter_range must contain distinct nonnegative integer replicate IDs.", call. = FALSE)
   # Determine model type from bio_vars (set by sim_cal).
   model_type <- if (!is.null(bio_vars$model_type)) bio_vars$model_type else "age_based"
   .acl_simulation_biology(bio_vars, params, model_type)
   .acl_simulation_biology_matches(bio_vars, params)
-  .acl_simulation_process(params, model_type)
+  params <- .acl_simulation_process(params, model_type)
   grid <- .acl_simulation_grid(params, sim_year, model_type)
   params$growth_step <- grid$step
   params$burn_in <- grid$burn_in
@@ -112,7 +116,7 @@ sim_data <- function(bio_vars, params, sim_year = NULL,
   if (is.null(return_iter)) return_iter <- max(iter_range)
   if (length(return_iter) != 1L || !is.numeric(return_iter) ||
       !is.finite(return_iter) || !(return_iter %in% iter_range))
-    stop("return_iter must identify one seed in iter_range.")
+    stop("return_iter must be NULL or one of the replicate IDs in iter_range.", call. = FALSE)
   dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
   # Each replicate sets its own seed; leave the caller's random-number stream
   # and generator settings as they were.
@@ -229,11 +233,6 @@ sim_data <- function(bio_vars, params, sim_year = NULL,
   obs_start <- grid$burn_steps + 1L
   obs_end   <- sim_year
   nyear_obs <- length(grid$years)
-
-  # Determine return iteration
-  if (is.null(return_iter)) return_iter <- max(iter_range)
-  if (!(return_iter %in% iter_range))
-    stop("return_iter = ", return_iter, " is not in iter_range")
 
   return_data <- NULL
   replicates <- list()
@@ -439,11 +438,6 @@ sim_data <- function(bio_vars, params, sim_year = NULL,
   obs_start <- grid$burn_steps + 1L
   obs_end   <- nstep
   nstep_obs <- length(grid$years)
-
-  # Determine return iteration
-  if (is.null(return_iter)) return_iter <- max(iter_range)
-  if (!(return_iter %in% iter_range))
-    stop("return_iter = ", return_iter, " is not in iter_range")
 
   return_data <- NULL
   replicates <- list()
@@ -695,15 +689,23 @@ sim_data <- function(bio_vars, params, sim_year = NULL,
     F_sd = 0.2, F_ar = 0.75, R_ar = 0.1)
   for (name in c("R_init", "F_mean", "F_sd"))
     .acl_scalar(params[[name]] %||% defaults[[name]], name, 0)
-  if (!is.null(params$random_numbers) && !(is.character(params$random_numbers) &&
-      length(params$random_numbers) == 1L && params$random_numbers %in% c("sequential", "by_process")))
-    stop("random_numbers must be \"sequential\" or \"by_process\".", call. = FALSE)
+  # A hand-edited list must select a single mode. Both simulation engines
+  # compare the stored values exactly, including any names on the strings.
+  modes <- list(observation_error = c("independent", "shared_time"),
+                random_numbers = c("sequential", "by_process"))
+  for (name in names(modes)) {
+    value <- params[[name]]
+    if (!is.null(value) && length(value) != 1L)
+      stop(name, " must be one value. Choose ", paste(modes[[name]], collapse = " or "), ".",
+           call. = FALSE)
+    params[[name]] <- .acl_match_choice(value, modes[[name]], name)
+  }
   for (name in c("F_ar", "R_ar")) {
     value <- .acl_scalar(params[[name]] %||% defaults[[name]], name)
     if (abs(value) >= 1)
       stop(name, " must be strictly between -1 and 1.", call. = FALSE)
   }
-  invisible(NULL)
+  invisible(params)
 }
 
 # Reject corrupted biological arrays before random draws or output writes.
@@ -816,7 +818,9 @@ sim_data <- function(bio_vars, params, sim_year = NULL,
 }
 
 # Validate simulator timing centrally so both operating models use the same grid.
-.acl_simulation_grid <- function(params, sim_year, model_type) {
+# `years_name` names the duration in messages: the argument sim_year of
+# sim_data(), or nyear for initialize_params().
+.acl_simulation_grid <- function(params, sim_year, model_type, years_name = "sim_year") {
   step <- params$growth_step
   if (is.null(step)) step <- if (model_type == "length_based") 0.25 else 1
   step <- .acl_scalar(step, "growth_step", 0, TRUE)
@@ -828,7 +832,7 @@ sim_data <- function(bio_vars, params, sim_year = NULL,
   if (is.null(burn)) burn <- if (model_type == "length_based") 95 else 80
   burn <- .acl_scalar(burn, "burn_in", 0)
   if (burn >= sim_year)
-    stop("burn_in must be smaller than sim_year.", call. = FALSE)
+    stop("burn_in must be smaller than ", years_name, ".", call. = FALSE)
   burn_steps <- burn / step
   if (abs(burn_steps - round(burn_steps)) > 1e-8)
     stop("burn_in must be an exact multiple of growth_step.", call. = FALSE)

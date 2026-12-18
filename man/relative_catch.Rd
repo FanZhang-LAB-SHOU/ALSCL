@@ -49,8 +49,8 @@ unless \code{years} excludes them.
 ALSCL reports catch in weight. For ACL it is calculated as catch in
 numbers at age multiplied by mean weight at age, where mean weight at age
 is the weight at length supplied to the fit averaged over the age-length
-key. For an ACL result with neither a live TMB object nor a stored
-recipe, the weights are unavailable and catch_weight is NA.
+probability matrix. For an ACL result with neither a live TMB object nor
+a stored recipe, the weights are unavailable and catch_weight is NA.
 }
 \examples{
 \donttest{

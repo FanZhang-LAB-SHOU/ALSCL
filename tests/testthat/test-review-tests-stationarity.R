@@ -7,8 +7,8 @@
 #   F03  the last age starts as one cohort and not as an accumulated plus
 #        group (ACL and ALSCL);
 #   F04  ALSCL spreads first-period numbers and recruits over length with the
-#        length-at-age key, and later steps move them with the growth matrix G,
-#        which gives a different length composition at age.
+#        age-length probability matrix, and later steps move them with the
+#        growth matrix G, which gives a different length composition at age.
 #
 # ref_stationarity_ratio() in helper-review-reference.R returns SSB in the
 # last time step divided by SSB in the first, from the R reference dynamics

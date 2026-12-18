@@ -58,9 +58,9 @@ pattern of such a pair, not the difference in level.
 \code{"age"} uses F at age for both fits: \code{report$F} for ACL and the
 derived \code{report$FA} for ALSCL. Only the fitted ages and the time
 steps present in both fits are summarized. ALSCL F at age covers every age
-and time step when the fit holds numbers at length and age; otherwise it
-has no plus-group row and no value for the last time step, and the
-comparison leaves out the ACL plus group and the last time step. The two
+and time step when the report contains the inputs described in
+\code{\link{extract_estimates}}. If these inputs are missing, the
+comparison omits the plus group and last time step in both fits. The two
 fits must have the same time step.
 Letter case does not matter.}
 
@@ -79,6 +79,13 @@ of two fits, on the same axes. F stays a rate per time step, so quarterly
 fits are not converted to annual rates. The y-axis label gives the time
 basis of the rate, and the caption states the groups that each summary
 covers.
+}
+\details{
+No survey observation informs F in the last time step, nor in
+any time step from the last one with a survey observation on, so F in
+these time steps is a prediction (see \code{\link[=extract_estimates]{extract_estimates()}}). They are
+drawn as dotted lines with open points, because the two models already
+differ by line type, and a caption says so.
 }
 \examples{
 \donttest{

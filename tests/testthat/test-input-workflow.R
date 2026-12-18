@@ -41,7 +41,8 @@ test_that("import validation catches actionable file and alignment failures", {
   expect_error(prepare_alscl_data(bad), "Maturity must be finite")
   bad <- tables; bad$data.CatL[[2]] <- as.character(bad$data.CatL[[2]])
   bad$data.CatL[[2]][1] <- "not measured"
-  expect_error(prepare_alscl_data(bad), "nonnumeric cell in time column 2000")
+  expect_error(prepare_alscl_data(bad),
+               "Not a number in length bin 0-20, time step 2000: \"not measured\"", fixed = TRUE)
   expect_error(prepare_alscl_data(tables, file = folder), "file is only used")
   expect_error(prepare_alscl_data(tables, format = "csv", file = folder), "cannot also supply")
   expect_error(prepare_alscl_data(tables, fit_args = list(ncore = 2)), "unknown arguments: ncore")

@@ -28,10 +28,13 @@ reference).}
 
 \item{model2}{The second fit (the alternative).}
 
-\item{quantities}{Character vector. Quantities to compare. Accepts: "SSB", "R" (or "Rec"),
-"B", "N", "CN", "CB". Default c("SSB","R","B","N","CN"), the
-quantities reported with uncertainty by both ACL and ALSCL. CB can be
-requested explicitly when both supplied results contain it.
+\item{quantities}{Character vector. Quantities to compare: "SSB"
+(spawning stock biomass), "R" or "Rec" (recruitment), "B" or "biomass"
+(total biomass), "N" or "abundance" (total abundance), "CN" or "catch"
+(catch in numbers) and "CB" (catch in weight). Default
+c("SSB","R","B","N","CN"), the quantities reported with uncertainty by
+both ACL and ALSCL. CB can be requested explicitly when both supplied
+results contain it.
 For F, use \code{plot_compare_F_ts()} and choose the group mean or the
 apical summary, because the fits report F by age or length, not as one
 series.
@@ -102,6 +105,15 @@ A model with one estimate in a panel is drawn as a point, with an error
 bar when se = TRUE. Models with multiple estimates retain lines and ribbons.
 With the global y_zero setting (TRUE under the default style) the y axis
 of every panel starts at zero.
+
+No survey observation informs F in the last time step, so catch (CN and
+CB) in that time step, and in every time step from the last one with a
+survey observation on, is a prediction (see \code{\link[=extract_estimates]{extract_estimates()}}), and
+so are SSB, recruitment, biomass and numbers in every time step after
+the last one with a survey observation.
+These time steps are drawn as dotted lines with open points, because the
+two models already differ by line type, and a caption says so. With
+return_data = TRUE the data mark them in the column extrapolated.
 }
 \examples{
 \donttest{
@@ -121,7 +133,7 @@ plot_compare_ts(fit_acl, fit_alscl, quantities = c("SSB", "R"), se = TRUE)
 # Colors for one call, followed by ggplot2 layers
 plot_compare_ts(fit_acl, fit_alscl,
   colors = c(ACL = "darkgreen", ALSCL = "orange")) +
-  ggplot2::theme(legend.position = "top") +
+  ggplot2::theme(legend.position = "top", legend.direction = "horizontal") +
   ggplot2::labs(title = "My Title")
 
 # Or set the style of all comparison plots, then restore the previous

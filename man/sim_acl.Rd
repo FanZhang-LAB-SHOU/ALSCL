@@ -63,7 +63,11 @@ replicate at a time; 1 (default) fits them one after the other.
 \item{train_times}{Positive integer. Number of optimizer passes from each
 start.}
 
-\item{control}{A named list of nlminb() control settings.}
+\item{control}{A named list of \code{nlminb()} control settings, as in
+\code{\link[=run_acl]{run_acl()}}: the package changes two defaults of \code{nlminb()},
+\code{iter.max = 2000} and \code{eval.max = 10000}; the other settings keep the
+\code{nlminb()} defaults, and a NULL entry restores the \code{nlminb()} default
+of that setting.}
 
 \item{F_structure}{Structure of fishing mortality (F). \code{"group_year"}
 (default) has F by age (ACL) or length bin (ALSCL) and time step, with
@@ -74,8 +78,13 @@ and the other default fixes still apply. With quarterly time steps the
 shared F is one value per quarter. Letter case does not matter.}
 
 \item{polish}{Logical. TRUE (default) finishes the selected fit with up to
-five Newton steps, each kept only when the Hessian is positive definite
-and the maximum gradient decreases; FALSE skips them. The Details of
+five Newton steps, and up to five more when the maximum absolute
+gradient is still 0.001 or more because a step could not be accepted or
+the five were used. A step is kept only when the Hessian is positive
+definite, the parameters stay within their bounds, the maximum absolute
+gradient decreases and the objective does not rise by more than
+1 x 10^-8, or, in the further five steps, by more than its working
+precision. FALSE skips them. The Details of
 \code{\link[=run_acl]{run_acl()}} list all conditions under "Starts, bounds and refinement".}
 
 \item{nstarts}{Positive integer. Number of independent starts for each

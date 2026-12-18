@@ -96,6 +96,11 @@ utils::globalVariables(c("AgeGroup", "LengthGroup", "Count", "number.age"))
 #'   The point uses the global point_size setting and the estimate's line color.
 #' @details With the global y_zero setting (TRUE under the default style) the
 #'   y axis of every panel starts at zero.
+#' @details Every time step after the last one with a survey observation is a
+#'   prediction (see [extract_estimates()]): the plot draws these time steps
+#'   as a dashed line with an open point at each of them, a caption says so,
+#'   and the data returned with return_data = TRUE mark them in the column
+#'   extrapolated.
 #' @return A ggplot object, or a list with plot and data (the plotted values)
 #'   when return_data = TRUE.
 #' @examples
@@ -244,6 +249,11 @@ plot_abundance <- function(model_result, line_size = NULL, line_color = NULL, li
     }
   }
 
+  # Every time step after the last one with a survey observation is a
+  # prediction (extract_estimates() marks it as extrapolated).
+  p$data$extrapolated <- .acl_predicted_state_times(model_result, p$data$Year)
+  data_out$extrapolated <- .acl_predicted_state_times(model_result, data_out$Year)
+
   title_key <- if (se) paste0(type, "_se") else if (type == "NA") "NA_" else type
   p <- p + ggplot2::labs(x = if (!is.null(xlab)) xlab else .acl_lab("x", "year"),
                          y = if (!is.null(ylab)) ylab else .acl_lab("y", "abundance"),
@@ -251,6 +261,8 @@ plot_abundance <- function(model_result, line_size = NULL, line_color = NULL, li
     .acl_scale_x(x_breaks, n_breaks = 5, values = Year, time = TRUE) + .acl_y_zero() + current_theme
 
   p <- .acl_show_singletons(p, intersect(c("AgeGroup", "LengthGroup"), names(p$data)))
+  p <- .acl_mark_predicted(p, "Year", intersect(c("AgeGroup", "LengthGroup"), names(p$data)),
+                            mark_points = "top")
 
   p <- .acl_tidy_axes(p)
   if (return_data) {

@@ -169,6 +169,14 @@ The point uses the global point_size setting and the estimate's line color.
 
 With the global y_zero setting (TRUE under the default style) the
 y axis of every panel starts at zero.
+
+No survey observation informs F in the last time step, so the
+catch of that time step, and of every time step from the last one with
+a survey observation on, is a prediction (see \code{\link[=extract_estimates]{extract_estimates()}}).
+The plot draws these time steps as a dashed line with an open point at
+each of them, or as light bars with a dashed outline, and a caption says
+so. The data returned with return_data = TRUE mark them in the column
+extrapolated.
 }
 \examples{
 \donttest{

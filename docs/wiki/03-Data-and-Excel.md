@@ -4,11 +4,11 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/02-Theory) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/04-Built-in-YTF)
 
-**ALSCL 2.5.3 · 简体中文 / English**
+**ALSCL 2.5.4 · 简体中文 / English**
 
-本页把你的调查观测整理成 `run_acl(x)` 和 `run_alscl(x)` 可以接受的输入列表 `x`，并在第一次拟合前检查它。你需要已安装的软件包（[安装 ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)）、按年或按季度的体长别调查尾数、体长别平均体重和成熟比例，以及第 4 步列出的本种群生物学数值。
+本页将调查数据整理成 `run_acl(x)` 和 `run_alscl(x)` 使用的输入列表 `x`，并在拟合前检查数据。请先[安装 ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)，准备各体长组在每个时间步的调查指数、平均体重和成熟比例。第 4 步列出还需提供的种群生物学参数。
 
-On this page you turn your survey observations into an input bundle `x` that `run_acl(x)` and `run_alscl(x)` accept, and you check it before the first fit. You need the package installed ([Install ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)), your survey numbers at length by year or quarter, mean weight and maturity at length, and the biological values of your stock listed in step 4.
+Prepare an input bundle `x` for `run_acl(x)` and `run_alscl(x)` and check it before fitting. [Install ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start) and gather the survey index, mean weight and proportion mature by length and time step. Step 4 lists the biological inputs for your stock.
 
 | 步骤 / Step | 完成后得到什么 / What you will have afterwards |
 |---|---|
@@ -22,16 +22,26 @@ On this page you turn your survey observations into an input bundle `x` that `ru
 
 ### 1. 排好三张匹配的表 / Lay out three matching tables
 
-两个模型读取布局相同的三张表：调查指数表 `data.CatL`（每个体长组、每个时间步调查捕到的尾数）、体重表 `data.wgt`（每个体长组、每个时间步一尾鱼的平均体重）和成熟比例表 `data.mat`（成熟个体比例）。行是体长组，列是时间步，三张表顺序相同。下载[示例工作簿](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/data/ALSCL_Data_Entry_Example.xlsx)，留一份副本，再把其中的数值换成你的数据。
+下载[示例工作簿](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/data/ALSCL_Data_Entry_Example.xlsx)，在副本中把数值替换为你的数据。每行是一个体长组，每列是一个时间步，三张表的排列顺序必须一致。
 
-Both models read three tables with the same layout: the survey index table `data.CatL` (numbers of fish caught by the survey in each length bin and time step), the weight table `data.wgt` (mean weight of one fish in each bin and time step) and the maturity table `data.mat` (proportion mature). The rows are the length bins and the columns are the time steps, in the same order in all three tables. Download the [example workbook](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/data/ALSCL_Data_Entry_Example.xlsx), keep a copy, and replace its values with yours.
+Download the [example workbook](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/data/ALSCL_Data_Entry_Example.xlsx) and replace the values in a copy. Keep the length bins in rows and the time steps in columns, in the same order in all three tables.
+
+| 表名 / Table | 每个单元格填什么 / What to enter in each cell |
+|---|---|
+| `data.CatL` | 体长别调查尾数或标准化指数，如每网次尾数 / Survey numbers at length or a standardized index, such as numbers per tow |
+| `data.wgt` | 单尾平均体重 / Mean weight of one fish |
+| `data.mat` | 成熟个体比例，取值为 0 到 1 / Proportion of fish that are mature, from 0 to 1 |
+
+无论使用 Excel 工作簿还是三个 CSV 文件，都按以下格式填写。
+
+Use the same layout for an Excel workbook or three CSV files.
 
 | 位置 / Location | 规则 / Rule |
 |---|---|
 | 工作表名 / Sheet names | 必须是 `data.CatL`、`data.wgt` 和 `data.mat`（或三个同名的 CSV 文件） / Exactly `data.CatL`, `data.wgt` and `data.mat` (or three CSV files with these names) |
 | A1 单元格 / Cell A1 | `LengthBin`；表头上方不要有标题行 / `LengthBin`; no title rows above the header |
 | A 列 / Column A | 每行一个体长组；示例用中点 6、8、...、50 cm / One length bin per row; the example uses the midpoints 6, 8, ..., 50 cm |
-| 第 1 行 / Row 1 | 递增的数值时间标签：年度为 2000、2001、...；季度为 2000、2000.25、2000.5、... / Increasing numeric time labels: 2000, 2001, ... for years; 2000, 2000.25, 2000.5, ... for quarters |
+| 第 1 行 / Row 1 | 递增的数值时间标签：年度为 2000、2001、...；季度为 2000、2000.25、2000.5、...。存为数字或文本，不要存为日期 / Increasing numeric time labels: 2000, 2001, ... for years; 2000, 2000.25, 2000.5, ... for quarters. Store them as numbers or text, not as dates |
 | 其他单元格 / Other cells | 每个体长组和时间步一个数字；表格内不放其他内容 / One number per bin and time step; nothing else inside the grid |
 | 三张表 / All three tables | 体长组、时间标签和顺序完全相同 / Identical bins, time labels and order |
 
@@ -43,9 +53,17 @@ Under the three headings below, each table of the example is shown in full; the 
 
 #### 调查指数表 data.CatL / Survey index table data.CatL
 
-填入体长别调查尾数，或经一致标准化的指数（例如每网次尾数），可以有小数。模型输出的尺度就是这个指数的尺度。使用默认的 logistic 曲线时，调查可捕性对大个体上升到固定的最大值 1，模型不估计可捕性的比例系数。因此，只有当指数本身是体长别绝对丰度估计（例如按扫海面积扩展到种群分布区的尾数）时，丰度、生物量、产卵生物量、补充量和渔获量才是绝对估计。使用每网次尾数这类相对指数时，这些量是以指数单位表示的相对值，坐标轴也应这样标注。捕捞死亡率不受指数尺度影响。某个体长组在某个时间步没有观测时，单元格留空或写 `NA`；不要用 0、短横线或 `<1` 表示未知。0 表示调查在该体长组确实没有捕到。
+整段调查序列应采用一致的标准化方法，数值可以有小数。若调查确实在某体长组没有捕到鱼，填 0。若该组没有观测，单元格留空或填 `NA`，不要用短横线、`<1` 或 0 代替缺失值。
 
-Enter the survey numbers at length, or a consistently standardized index of them (for example numbers per tow). Decimals are fine. The model outputs are on the scale of this index. With the default logistic curve, survey catchability rises to a fixed maximum of 1 for large fish, and no catchability scale is estimated. Abundance, biomass, spawning stock biomass (SSB), recruitment and catch are therefore absolute estimates only when the index is an absolute abundance estimate at length, such as swept-area numbers expanded to the stock area. With a relative index such as numbers per tow, read them as relative values in the units of the index and label the axes accordingly. Fishing mortality rates do not depend on the scale of the index. Leave a cell blank, or write `NA`, when that bin was not observed in that time step; do not write 0, a dash or `<1` for an unknown value. A 0 means the survey observed nothing in that bin.
+Use the same standardization throughout the survey series. Decimal values are valid. A zero means the survey sampled the bin and caught no fish. For an unobserved bin, leave the cell blank or enter `NA`. Avoid a dash, `<1` or a zero for missing data.
+
+**标注图轴前，先确认指数的尺度。** 若使用每网次尾数等相对指数，丰度、生物量、产卵生物量（SSB）、补充量和渔获量都应按相对值报告。默认 logistic 曲线在大体长处趋近于 1，两个模型都不估计可捕性的整体比例系数。
+
+**Check the scale before labelling plots.** With an index such as numbers per tow, report abundance, biomass, spawning stock biomass (SSB), recruitment and catch on a relative scale. The default logistic catchability approaches 1 for large fish. The models do not estimate an overall catchability multiplier.
+
+要报告绝对值，调查指数和可捕性必须经过校准，能够反映种群的绝对丰度。例如，按扫海面积将调查结果扩展到种群分布区时，还要考虑调查网具的可捕性。把所有指数值乘以同一个常数会改变丰度的尺度，捕捞死亡率仍按原时间单位表示。
+
+Absolute estimates require an index and catchability calibrated to stock abundance. For example, when expanding a swept-area survey to the stock area, account for the catchability of the survey gear. Multiplying every index value by the same constant changes the abundance scale but leaves fishing mortality rates on the same time scale.
 
 | LengthBin | 2000 | 2001 | 2002 | 2003 | 2004 | 2005 | 2006 | 2007 | 2008 | 2009 | 2010 | 2011 | 2012 | 2013 | 2014 | 2015 | 2016 | 2017 | 2018 | 2019 |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -157,9 +175,9 @@ Maturity table `data.mat` of the example data: proportion mature, from 0 to 1. T
 
 ### 2. 确定时间步并处理缺口 / Choose the time step and handle gaps
 
-模型逐个时间步推进种群，`growth_step` 是一个时间步的长度（年），年度调查为 1，季度调查为 0.25。相邻列标签之差必须恰好等于 `growth_step`，模型才知道两列之间过了多长时间。没有调查的时间步仍要保留为一列，调查单元格留空，体重和成熟比例照常填写；模型会把这一步当作未观测。
+模型逐个时间步推进种群，`growth_step` 是一个时间步的长度（年），年度调查为 1，季度调查为 0.25。时间标签必须落在从第一个标签开始、间距为 `growth_step` 的等间距网格上，模型才知道两列之间过了多长时间。与网格值相差不超过一个时间步百分之一的标签也被接受，并按网格值读取，因此月度标签（`growth_step = 1/12`）需要写到三位或更多小数，例如 2000.083；拟合结果的 `year` 元素保存的是网格值。没有调查的时间步仍要保留为一列，调查单元格留空，体重和成熟比例照常填写；模型会把这一步当作未观测。
 
-The models advance the population one time step at a time, and `growth_step` is the length of that step in years, 1 for annual surveys and 0.25 for quarterly surveys. Consecutive column labels must differ by exactly `growth_step`, so the models know how much time passed between two columns. A time step without a survey stays in the table as a column of blank survey cells with its weight and maturity filled in; the models then treat that step as unobserved.
+The models advance the population one time step at a time, and `growth_step` is the length of that step in years, 1 for annual surveys and 0.25 for quarterly surveys. The time labels must lie on the regular grid that starts at the first label and has the spacing `growth_step`, so the models know how much time passed between two columns. A label within one hundredth of a time step of the grid is accepted and read as the grid value, so monthly labels (`growth_step = 1/12`) need three or more decimals, for example 2000.083; a fit stores the grid values in its element `year`. A time step without a survey stays in the table as a column of blank survey cells with its weight and maturity filled in; the models then treat that step as unobserved.
 
 | 情况 / Situation | 如何填写 / What to enter |
 |---|---|
@@ -168,9 +186,13 @@ The models advance the population one time step at a time, and `growth_step` is 
 | 某个体长组在某个时间步没有观测 / One bin not observed in one time step | 该调查单元格留空 / Leave that survey cell blank |
 | 记录到的零值 / A recorded zero | 保留 0；在第 4 步决定零值按缺失处理（默认 `zero_action = "missing"`）还是终止拟合（`"error"`） / Keep the 0; decide in step 4 whether zeros are treated as missing (`zero_action = "missing"`, the default) or stop the fit (`"error"`) |
 
-提供体长组中点（`len_mid`，每行一个）和组间内部边界（`len_border`，比行数少一个）。等宽组的中点可用行标签，内部边界位于相邻中点之间；不等宽组则填写调查设计使用的边界。行标签是间距不等的单个数值而又没有提供 `len_border` 时，拟合把边界设在相邻标签的中点并给出警告。
+每个体长组提供一个中点（`len_mid`），每两个相邻体长组之间提供一个内部分界值（`len_border`）。等距中点之间的分界值取两者的平均值。其他情况请提供调查设计采用的分界值。如果各组的数值标签间距不等，又未提供 `len_border`，模型会取相邻标签的平均值并给出警告。
 
-Supply length-bin midpoints (`len_mid`, one per row) and internal boundaries (`len_border`, one fewer than the rows). For equal-width bins, midpoints are the row labels and internal boundaries are halfway between them. Otherwise supply the boundaries used in your survey design. When the labels are single numbers with unequal spacing and `len_border` is missing, the fit sets the boundaries halfway between adjacent labels and gives a warning.
+Supply one midpoint per length bin (`len_mid`) and one internal boundary between adjacent bins (`len_border`). With equally spaced midpoints, the internal boundaries lie halfway between them. Otherwise give the boundaries used in the survey. For unevenly spaced numeric labels, omitting `len_border` makes the model use the halfway points and issue a warning.
+
+也可以用 `7-9` 这样的区间作标签，连接符可用连字符、短破折号或减号。首尾两组可用 `<7` 和 `>49` 这样的开口组。模型根据区间标签补齐缺少的 `len_mid` 或 `len_border`。除非两者都已提供，否则相邻区间必须连续。
+
+You can also label bins with intervals such as `7-9`, using a hyphen, an en dash or a minus sign. Open ends such as `<7` and `>49` are allowed for the first and last bins. The model uses these labels to fill in a missing `len_mid` or `len_border`. Unless you supply both, adjacent intervals must meet without gaps.
 
 <a id="data-preparation-import"></a>
 
@@ -203,9 +225,17 @@ tables <- read_survey_csv("my_data")
 str(tables)
 ```
 
-`str(tables)` 应显示三张行列数相同的数据框，每张表第一列是体长标签。提示“nonnumeric cell in time column 2003”说明表格里有文本；“must match data.CatL length labels and time columns”说明某张表的行或列与其他表不同。单元格含 `#DIV/0!` 或 `#N/A` 这样的 Excel 错误值时，`read_survey_excel()` 也会停止，并指出工作表和单元格；只有空单元格和 `NA` 表示缺失。修改文件后重新读取。
+`str(tables)` 应显示三张行列数相同的数据框，每张表第一列是体长标签。表格无法读取时，提示信息会指出表、体长组或行，涉及单元格时还会给出时间步和单元格的值。例如 `Not a number in length bin 14, time step 2002: "1,234.5"` 说明表格里有文本；“must match data.CatL length labels and time columns”说明某张表的行或列与其他表不同。单元格含 `#DIV/0!` 或 `#N/A` 这样的 Excel 错误值时，`read_survey_excel()` 也会停止，并指出工作表和单元格；只有空单元格和 `NA` 表示缺失。工作表的表头行含日期时它同样会停止，因为 Excel 把日期存为天数（2000 年 1 月 1 日为 36526）。请把时间标签输入为数字，例如 2000 或 2000.25，并把这些单元格的格式设为数字或文本。`read_survey_csv()` 会去掉表格下方的空行和右侧的空列（表格旁的单元格带有格式时，电子表格程序会写出这样的行和列），但表格内部的空行仍是错误。它读取以逗号分隔、以句点作小数点的文件；文件以分号或制表符分隔时（有些语言区域的电子表格程序会这样保存），它会停止，提示信息会指出这个文件。修改文件后重新读取。
 
-`str(tables)` should show three data frames with the same number of rows and columns, the first column of each being the length labels. A message such as "nonnumeric cell in time column 2003" points to a text entry in the grid; "must match data.CatL length labels and time columns" means the rows or columns of one table differ from the others. `read_survey_excel()` also stops when a cell holds an Excel error value such as `#DIV/0!` or `#N/A`, and names the sheet and the cells; only blank cells and `NA` denote missing values. Fix the file and read it again.
+`str(tables)` should show three data frames with the same number of rows and columns, the first column of each being the length labels. When a table cannot be read, the message names the table and the length bin or row, and for a cell also the time step and the value. For example, `Not a number in length bin 14, time step 2002: "1,234.5"` points to a text entry in the grid, and "must match data.CatL length labels and time columns" means that the rows or columns of one table differ from the others. `read_survey_excel()` also stops when a cell holds an Excel error value such as `#DIV/0!` or `#N/A`, and names the sheet and the cells; only blank cells and `NA` denote missing values. It stops as well when the header row of a sheet holds dates, which Excel stores as day numbers (36526 for 1 January 2000). Enter the time labels as numbers, for example 2000 or 2000.25, and format these cells as numbers or text. `read_survey_csv()` drops empty rows below a table and empty columns to its right, which a spreadsheet program writes when cells next to the table carry formatting, but an empty row inside a table is an error. It reads files with commas as separators and points as decimal marks; for a file separated by semicolons or tabs, as spreadsheet programs write in some locales, it stops with a message that names the file. Fix the file and read it again.
+
+调查指数缺失时也要保留该时间步的字段。若表头为 `LengthBin,2001,2002,2003`，体长组 10 在 2002 年缺测，应写成 `10,1,,3` 或 `10,1,NA,3`。只写 `10,1,3` 无法判断缺哪一年，程序会停止并指出文件和行号。若末年缺测，保留行末逗号或填 `NA`。
+
+Keep one field for each time step, including missing observations. Under `LengthBin,2001,2002,2003`, write `10,1,,3` or `10,1,NA,3` when the 2002 survey value is missing. The row `10,1,3` is ambiguous, so the reader stops and identifies the file and row. If the last value is missing, keep the last comma or write `NA`.
+
+读取 `.xlsx` 或 `.xlsm` 文件时，若公式没有保存计算结果，程序也会停止。请在 Excel 中重新计算并保存工作簿，再导入。公式结果为 0 时会保留这个零值。若收到无法检查工作簿的警告，拟合前请逐一核对原表中的缺失单元格。
+
+For `.xlsx` and `.xlsm` files, a formula without a saved result also stops the import. Recalculate the workbook in Excel and save it, then read it again. A result of zero is valid. If the reader warns that it could not inspect the workbook, check missing cells against the original sheets before fitting.
 
 <a id="data-preparation-import-details"></a>
 
@@ -231,9 +261,9 @@ In the age-length probability calculation, the first and last bins absorb the no
 |---|---|---|
 | `rec.age` | 模型中最小年龄组的年龄（年） / Age of the youngest age class in the model, in years | 鱼首次出现在调查中的年龄 / Age at which fish first appear in the survey |
 | `nage` | 年龄组数，最后一组包括达到或超过该组起始年龄的个体 / Number of age classes, including the oldest (plus) group | 在年龄网格上选定末组起始年龄 A（年），取 `nage = 1 + (A - rec.age) / growth_step` / Choose the starting age A of the plus group on the age grid, in years. Set `nage = 1 + (A - rec.age) / growth_step` |
-| `M` | 每个时间步的自然死亡率，为一个数或下一小节中的其他形式 / Natural mortality rate per time step, as a single number or in one of the forms of the next subsection | 该种群已有公认的评估时，取评估所用的值。否则按最大年龄估计，年死亡率等于 5.4 除以最大年龄（年）（[Hamel 和 Cope 2022](https://doi.org/10.1016/j.fishres.2022.106477)）。季度时间步时把年值除以 4 / The value of an accepted assessment of the stock where there is one. Otherwise an estimate from maximum age, an annual rate of 5.4 divided by the maximum age in years ([Hamel and Cope 2022](https://doi.org/10.1016/j.fishres.2022.106477)). Divide an annual value by 4 for quarterly steps |
-| `sel_L50`、`sel_L95` / `sel_L50`, `sel_L95` | 调查可捕性达到其最大值的 50% 和 95% 时的体长；最大值固定为 1。给出 `survey_q` 时两者都不要给 / Lengths at which survey catchability reaches 50% and 95% of its maximum, which is fixed at 1. Leave both out when `survey_q` is supplied | 调查渔具的校准资料或对比捕捞试验。借用外部曲线时，说明假设并检验结果对该曲线的敏感性。 / Calibration or comparative fishing trials for the survey gear. If borrowing a curve, document the assumption and test sensitivity to it. |
-| `survey_q`、`survey_q_age` / `survey_q`, `survey_q_age` | 可选。直接给出的体长别调查可捕性，以及按年龄组的调查可捕性系数 / Optional. Survey catchability at length supplied directly, and a survey catchability multiplier by age class | 见下一小节 / Next subsection |
+| `M` | 每个时间步的自然死亡率，可采用下文列出的形式 / Natural mortality rate per time step, in one of the forms below | 优先采用该种群评估中的值。若最大年龄可靠，可用 5.40 除以最大年龄（年）估算年 M（[Hamel 和 Cope 2022](https://doi.org/10.1016/j.fishres.2022.106477)，式 7）。季度时间步将年率除以 4 / Use the stock assessment where available. With a reliable maximum age in years, one option for annual M is 5.40 divided by that age ([Hamel and Cope 2022](https://doi.org/10.1016/j.fishres.2022.106477), Eq. 7). Divide an annual rate by 4 for quarterly steps |
+| `sel_L50`、`sel_L95` / `sel_L50`, `sel_L95` | 调查可捕性达到其最大值的 50% 和 95% 时的体长；最大值固定为 1。给出 `survey_q` 时两者都不要给 / Lengths at which survey catchability reaches 50% and 95% of its maximum, which is fixed at 1. Leave both out when `survey_q` is supplied | 调查网具的校准资料或对比捕捞试验。借用外部曲线时，说明假设并检验结果对该曲线的敏感性。 / Calibration or comparative fishing trials for the survey gear. If borrowing a curve, document the assumption and test sensitivity to it. |
+| `survey_q`、`survey_q_age` / `survey_q`, `survey_q_age` | 可选。直接给出的体长别调查可捕性，以及年龄别调查可捕性乘数 / Optional. Survey catchability at length supplied directly, and a survey catchability multiplier by age class | 见下一小节 / Next subsection |
 | `growth_step` | 每个时间步的年数 / Years per time step | 第 2 步 / Step 2 |
 | `len_mid`、`len_border` / `len_mid`, `len_border` | 体长组中点和内部边界 / Bin midpoints and internal boundaries | 第 2 步 / Step 2 |
 | `zero_action` | 调查表中 0 的处理方式 / How a 0 in the survey table is treated | `"missing"`（默认）或 `"error"` / `"missing"` (default) or `"error"` |
@@ -245,9 +275,9 @@ x <- prepare_alscl_data(tables, fit_args = list(
 saveRDS(x, "my_bundle.rds")
 ```
 
-上面的数值是模拟示例的设置，请换成你的种群的值。`x` 是普通列表，用 `saveRDS()` 保存后可在以后的会话中用 `readRDS()` 读回。各模型的初值和 `map` 可以之后以 `fit_config` 的形式加入；没有时模型使用默认初值，并固定[拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting)中列出的参数。
+上面的数值是模拟示例的设置，请换成你的种群的值。`x` 是普通列表，用 `saveRDS()` 保存后可在以后的会话中用 `readRDS()` 读回。各模型的初值和 `map` 可以之后以 `fit_config` 的形式加入；没有时模型使用默认初值，并固定[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting)中列出的参数。
 
-The numbers above are the settings of the synthetic example; replace them with the values for your stock. `x` is a plain list, so `saveRDS()` keeps it for later sessions and `readRDS()` brings it back. Starting values and a `map` for each model can be added later as `fit_config`; without them the models use their default starting values and fix the parameters listed in [Fitting controls](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting).
+The numbers above are the settings of the synthetic example; replace them with the values for your stock. `x` is a plain list, so `saveRDS()` keeps it for later sessions and `readRDS()` brings it back. Starting values and a `map` for each model can be added later as `fit_config`; without them the models use their default starting values and fix the parameters listed in [Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting).
 
 <a id="data-preparation-mortality-catchability"></a>
 
@@ -270,21 +300,44 @@ x_dome <- prepare_alscl_data(tables, fit_args = list(
 check_alscl_data(x_dome, "acl")$valid
 ```
 
-`M` 有三种形式，由它的 `dim` 属性区分。一个数表示所有年龄、体长和时间步共用一个死亡率。每个年龄组一行的矩阵是按年龄的 M，每个时间步一列，或者只有一列并用于所有时间步，所以不随时间变化的年龄别 M 写作 `matrix(M_at_age, ncol = 1)`。没有维度的数值向量，每个体长组一个值，是按体长的 M。`run_alscl()` 接受这种形式，`run_acl()` 不接受，因为 ACL 只跟踪各年龄的尾数。所有数值都是每个时间步的死亡率。代码中的数字只用来演示这些形式。
+示例中的 `x_dome` 使用 `M_age` 和 `q_dome`。请确认 `check_alscl_data(x_dome, "acl")$valid` 返回 `TRUE`。向量 `M_length` 演示另一种仅适用于 ALSCL 的输入。所有 M 都是每个时间步的死亡率。
 
-`M` has three forms, and its `dim` attribute tells them apart. A single number is one rate for all ages, lengths and time steps. A matrix with one row per age class is M by age. It has one column per time step, or one column that is used for every time step, so M by age that is constant over time is `matrix(M_at_age, ncol = 1)`. A numeric vector without dimensions, with one value per length bin, is M by length. `run_alscl()` accepts it and `run_acl()` rejects it, because ACL follows numbers at age only. All values are rates per time step. The numbers in the block only show the forms.
+The example uses `M_age` and `q_dome`. Check that `check_alscl_data(x_dome, "acl")$valid` returns `TRUE`. The vector `M_length` illustrates a separate option for ALSCL. All M values are rates per time step.
 
-`lorenzen_M()` 按 `M_ref * (length / L_ref)^exponent` 返回按体长的 M。默认指数 -1 使 M 与体长成反比，这是 [Lorenzen 等 (2022)](https://doi.org/10.1016/j.fishres.2022.106327) 得到的种群内部 M 随体长的变化；[Lorenzen (2022)](https://doi.org/10.1016/j.fishres.2022.106454) 指出，体长小于渐近体长的约 20% 时会偏离这一关系。`M_ref` 是体长为 `L_ref` 时的死亡率，而文献中的单一 M 通常代表成鱼，所以 `L_ref` 应取成鱼的体长，数值来自年龄鉴定资料或文献。不要用模型估计的 `Linf`，否则所假定的 M 会依赖于使用它的那次拟合。`round(M_length, 2)` 对 6 cm 组给出 1.33，对 50 cm 组给出 0.16，所以拟合前要检查最小几个体长组的死亡率。
+| M 如何变化 / How M varies | 提供什么 / What to supply | 适用模型 / Models |
+|---|---|---|
+| 恒定 / Constant | 一个数 / One number | ACL 和 ALSCL / ACL and ALSCL |
+| 按年龄变化，各时间步相同 / By age, constant over time | 单列矩阵 `matrix(M_at_age, ncol = 1)` / A one-column matrix, `matrix(M_at_age, ncol = 1)` | ACL 和 ALSCL / ACL and ALSCL |
+| 按年龄和时间步变化 / By age and time step | 矩阵，每行一个年龄组，每列一个时间步 / A matrix with ages in rows and time steps in columns | ACL 和 ALSCL / ACL and ALSCL |
+| 按体长变化 / By length | 不带维度的数值向量，每个体长组一个值 / A numeric vector without dimensions, one value per length bin | 仅 ALSCL / ALSCL only |
 
-`lorenzen_M()` returns M by length as `M_ref * (length / L_ref)^exponent`. The default exponent of -1 makes M inversely proportional to length, which is the change of M with length within populations that [Lorenzen et al. (2022)](https://doi.org/10.1016/j.fishres.2022.106327) found; [Lorenzen (2022)](https://doi.org/10.1016/j.fishres.2022.106454) describes departures from it below about 20% of the asymptotic length. `M_ref` is the rate at `L_ref`, and a single M from the literature usually stands for adult fish, so take `L_ref` as a length of adult fish from age readings or the literature. Do not use the `Linf` estimated by the model, because the assumed M would then depend on the fit that uses it. `round(M_length, 2)` prints 1.33 for the 6 cm bin and 0.16 for the 50 cm bin, so check the rates of the smallest bins before fitting.
+**先检查小体长组的 M。** `lorenzen_M()` 按 `M_ref * (length / L_ref)^exponent` 计算。默认指数为 -1。若 40 cm 处的 M 为 0.2，则 6 cm 处为 1.33，50 cm 处为 0.16。如果 `M_ref` 代表成鱼，请用独立的成鱼体长资料确定 `L_ref`。若用本次拟合估计的 `Linf`，预先给定的 M 就会依赖本次拟合。
 
-`survey_q` 代替 `sel_L50` 和 `sel_L95`。它是每个体长组一个正值的向量；可捕性随时间变化时（例如调查网具更换之后），是每个体长组一行、每个时间步一列的矩阵。`survey_catchability()` 计算最大值为 1 的 logistic 曲线或穹顶形曲线。对穹顶形曲线，`L50_desc` 和 `L95_desc` 是下降段取 0.5 和 0.95 时的体长，`minimum` 是下降段对最大个体趋近的值。`survey_q_age` 是按年龄组的系数，每个年龄组一个正值，例如按年龄的评估对同一调查估计出的各年龄相对可捕性。同时给出 `survey_q` 和 `sel_L50` 或 `sel_L95` 会报错。对新的输入列表，`check_alscl_data()` 应返回 `TRUE`。
+**Check M at small lengths.** `lorenzen_M()` computes `M_ref * (length / L_ref)^exponent`. At the default exponent of -1, a rate of 0.2 at 40 cm gives 1.33 at 6 cm and 0.16 at 50 cm. If `M_ref` represents adults, choose `L_ref` from independent adult length data. Using the fitted `Linf` would make the assumed M depend on the fit.
 
-`survey_q` replaces `sel_L50` and `sel_L95`. It is a vector with one positive value per length bin, or a matrix with one row per length bin and one column per time step when catchability changed over time, for example after a change of survey gear. `survey_catchability()` computes a logistic curve or a dome-shaped curve with a maximum of 1. For the dome, `L50_desc` and `L95_desc` are the lengths at which the descending part is at 0.5 and 0.95, and `minimum` is the value that it approaches for the largest fish. `survey_q_age` is a multiplier by age class, with one positive value per age class, for example the relative catchability at age that an age-based assessment estimated for the same survey. Supplying `survey_q` together with `sel_L50` or `sel_L95` is an error. `check_alscl_data()` should return `TRUE` for the new bundle.
+默认指数近似反映了 [Lorenzen 等（2022）表 2](https://doi.org/10.1016/j.fishres.2022.106327) 所报告的种群内关系。体长不足渐近体长约 20% 的早期幼鱼可能偏离这一关系（[Lorenzen 2022，图 8](https://doi.org/10.1016/j.fishres.2022.106454)）。
 
-这些输入都是假定，拟合本身无法检验它们。调查指数提供的是总死亡率的信息，不能把它分成捕捞死亡率和自然死亡率；可捕性随体长或年龄下降而输入中没有给出时，拟合会把它当作更高的死亡率（[模型原理](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-survey)）。按年龄和时间步的 M 应来自独立的估计（例如多鱼种模型），可捕性的形状应来自对调查网具的研究或年龄资料。不要按拟合的目标函数来选择它们。记录每项输入的来源，并报告结果随它们的变化（[判断拟合是否可用](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics-sensitivity)）。
+The default approximates the within-population relationship reported by [Lorenzen et al. (2022), Table 2](https://doi.org/10.1016/j.fishres.2022.106327). Young juveniles below about 20% of asymptotic length may depart from this relationship ([Lorenzen 2022, Fig. 8](https://doi.org/10.1016/j.fishres.2022.106454)).
 
-These inputs are assumptions, and the fit cannot check them. The survey index informs the total mortality rate and not its split into fishing and natural mortality, and a catchability that declines with length or age is fitted as higher mortality when it is not supplied ([Model principles](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-survey)). Take M by age and time step from independent estimates, for example a multispecies model, and the shape of catchability from studies of the survey gear or from age data. Do not choose them by the objective of the fit. Record the source of each input and report how the results change with it ([Judge whether a fit can be used](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics-sensitivity)).
+**选择调查可捕性的输入方式。** 使用 `sel_L50` 和 `sel_L95`，或单独提供 `survey_q`。两种方式混用会报错。`survey_q` 为每个体长组提供一个正值。若调查网具曾更换，可用矩阵，每行一个体长组，每列一个时间步。可选的 `survey_q_age` 给出各年龄组的可捕性乘数，每个年龄组一个正值。
+
+**Choose how to supply survey catchability.** Use either `sel_L50` and `sel_L95` or `survey_q`. Supplying both forms causes an error. Give `survey_q` one positive value per length bin. If gear changed, use a matrix with length bins in rows and time steps in columns. An optional `survey_q_age` multiplies catchability by age, with one positive value per age class.
+
+`survey_catchability()` 可计算 logistic 或穹顶形曲线。对穹顶形曲线，下降的 logistic 曲线在 `L95_desc` 处取 0.95，在 `L50_desc` 处取 0.5。本例设 `minimum = 0.2`，调整后的下降因子在 34 cm 处为 0.96，在 42 cm 处为 0.60。函数将该因子与上升曲线相乘，再把乘积的峰值缩放到 1。因此，这两个体长处返回的可捕性可以与 0.96 和 0.60 不同。
+
+`survey_catchability()` produces a logistic or dome-shaped curve. For a dome, the descending logistic curve equals 0.95 at `L95_desc` and 0.5 at `L50_desc`. With `minimum = 0.2`, the adjusted descending factor equals 0.96 at 34 cm and 0.60 at 42 cm in this example. The function multiplies this factor by the ascending curve and scales the product to a peak of 1. The returned values at these lengths can therefore differ from 0.96 and 0.60.
+
+若 `M` 或 `survey_q` 矩阵每个时间步一列，请对照 `names(x$data.CatL)[-1]` 检查 `colnames(M)` 或 `colnames(survey_q)`。只要有一列用数字标明时间，所有列名就都要和对应的时间步匹配。没有时间标签时，软件包按列序读取，请自行核对顺序。
+
+For a matrix of `M` or `survey_q` with one column per time step, compare `colnames(M)` or `colnames(survey_q)` with `names(x$data.CatL)[-1]`. If one column gives a numeric time, every column must match its time step. Without time labels the package uses column order, so check that order yourself.
+
+仅凭相对调查指数，很难区分捕捞死亡率与自然死亡率。调查中大鱼少，可能是存活率低、可捕性低，或两者共同作用的结果（[模型原理](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-survey)）。
+
+A relative survey index alone gives limited information on the split between fishing and natural mortality. Fewer large fish in the survey may reflect lower survival, lower catchability or both ([Model principles](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-survey)).
+
+请采用独立资料，例如用多鱼种评估确定各年龄组在各时间步的 M，用网具研究确定调查可捕性。记录每项输入的来源，并在报告估计结果前[比较不同合理假设的影响](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics-sensitivity)。
+
+Use independent evidence, such as a multispecies assessment for M by age and time step or gear studies for survey catchability. Record the source of each input and [compare plausible alternatives](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics-sensitivity) before reporting your estimates.
 
 <a id="data-preparation-check"></a>
 
@@ -312,7 +365,7 @@ If `check$valid` is `FALSE`, the messages in `check$errors` name the table, colu
 
 ### 仓库脚本和兼容数据 / Repository script and compatibility data
 
-调用仓库中 `scripts/real_data_workflow.R` 的 `validate_survey_tables()` 或 `fit_survey_tables()` 的脚本仍可使用，该脚本的读取函数直接调用上面的包函数。软件包还附带 `example_data`，是三张 ALSCL 数据表（9 个体长组，2001-2021），物种、单位和体长组边界都没有记录；只用它试运行函数。
+调用仓库中 `scripts/real_data_workflow.R` 的 `validate_survey_tables()` 或 `fit_survey_tables()` 的脚本仍可使用，该脚本的读取函数直接调用上面的软件包函数。软件包还附带 `example_data`，是三张 ALSCL 数据表（9 个体长组，2001-2021），物种、单位和体长组边界都没有记录；只用它试运行函数。
 
 Scripts that call `validate_survey_tables()` or `fit_survey_tables()` from `scripts/real_data_workflow.R` in the repository still work; the script's readers call the package functions above. The package also ships `example_data`, three ALSCL tables with 9 bins and the years 2001-2021 whose species, units and bin boundaries are undocumented; use it only to try the functions.
 
@@ -323,8 +376,8 @@ Scripts that call `validate_survey_tables()` or `fit_survey_tables()` from `scri
 | 想做什么 / What you want to do | 阅读 / Read |
 |---|---|
 | 拟合输入列表并判断结果 / Fit the bundle and judge the result | [理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin) / [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin) |
-| 决定哪些参数固定、哪些估计，选择 F 结构 / Decide which parameters to fix or estimate, choose the F structure | [拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting) / [Fitting controls](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting) |
-| 跟着完整的实测数据示例从 CSV 做到保存结果 / Follow a complete own-data example from CSV to saved results | [如何拟合自己的调查数据？](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md) / [How do I fit my own survey data?](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md) |
+| 决定哪些参数固定、哪些估计，选择 F 结构 / Decide which parameters to fix or estimate, choose the F structure | [选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting) / [Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting) |
+| 跟着完整的自有数据示例从 CSV 做到保存结果 / Follow a complete own-data example from CSV to saved results | [如何拟合自己的调查数据？](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md) / [How do I fit my own survey data?](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md) |
 | 检查季度调查的时间网格 / Check the time grid of a quarterly survey | [年度与季度时间步](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASE_STUDIES.md) / [Annual and quarterly time steps](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASE_STUDIES.md) |
 
 ---

@@ -33,12 +33,13 @@ index_at_age: matrix of the survey index by year (rows) and age 1 to 10
 \item{ices}{List of three. M: natural mortality rate per year by age (rows
 1 to 5 and 6+) and year (columns 1983 to 2022). maturity: proportion
 mature by age and year (1991 to 2021). assessment: data frame with year
-(1982 to 2026), ssb (spawning stock biomass, t), recruitment_age0,
-f_ages_2_5 (mean fishing mortality rate at ages 2 to 5, per year) and
-catch (t).}
+(1982 to 2026), ssb (spawning stock biomass, t), recruitment_age0
+(thousands of fish), f_ages_2_5 (mean fishing mortality rate at ages 2
+to 5, per year) and catch (t). F and catch are missing for 2026.}
 \item{survey_coverage}{Data frame by year: hauls used, statistical
 rectangles, hauls_with_whiting, and hauls_missing, the number of valid
-hauls of the survey that the DATRAS product does not contain.}
+hauls missing from the DATRAS catch-per-hour product across all
+areas and gears.}
 \item{provenance}{Survey, gear, areas, rules used to build each table,
 source of each setting, download dates, citations and licence.}
 }
@@ -49,42 +50,40 @@ ICES Database of Trawl Surveys (DATRAS), extraction 12 November
 ICES, Copenhagen, Denmark. \url{https://datras.ices.dk}
 
 ICES Stock Assessment Database. Copenhagen, Denmark. ICES. Accessed 13
-November 2026. \url{https://standardgraphs.ices.dk}
+November 2026. Assessment key 22488.
+\url{https://standardgraphs.ices.dk/ViewSourceData.aspx?key=22488}
 
 ICES. 2026. Working Group on the Assessment of Demersal Stocks in the North
 Sea and Skagerrak (WGNSSK). ICES Scientific Reports. 08:43. 1647 pp.
-\doi{10.17895/ices.pub.32676345}
+\doi{10.17895/ices.pub.32676345.v2}
 
-The ICES data and publications are available under the Creative Commons
-Attribution 4.0 International licence (CC BY 4.0,
-\url{https://creativecommons.org/licenses/by/4.0/}; ICES Data Policy,
-\doi{10.17895/ices.pub.8883}). The tables of this data set were aggregated
-or transcribed from them by the authors of the package, are not ICES
-products and remain under CC BY 4.0. Results derived from them do not
-imply endorsement by ICES.
+The public ICES data and WGNSSK report used here are available under
+the Creative Commons Attribution 4.0 International licence (CC BY 4.0,
+\url{https://creativecommons.org/licenses/by/4.0/}). See the ICES Data
+Policy, \doi{10.17895/ices.pub.8883}. The package authors aggregated or
+transcribed these tables and distribute them under CC BY 4.0. ICES did
+not produce the derived tables. Their use implies no endorsement by ICES.
 }
 \usage{
 whiting_example
 }
 \description{
-A survey index by length and year for whiting (Merlangius merlangus) in the
-North Sea, built from the quarter 1 hauls of the North Sea International
-Bottom Trawl Survey (NS-IBTS), with weight and maturity at length, the
-settings of a fit of ACL and ALSCL, and three tables for checks that do not
-enter a fit: length and index at age from age readings, the natural
-mortality rate and maturity at age used in the assessment of the stock by
-the International Council for the Exploration of the Sea (ICES), and the
-results of that assessment. These are observations, not simulated data.
+The quarter 1 North Sea International Bottom Trawl Survey (NS-IBTS)
+provides a length index for whiting (Merlangius merlangus). The data set
+includes weight and maturity at length and settings for ACL and ALSCL.
+Compare the fits with age readings from the survey and with estimates
+from the International Council for the Exploration of the Sea (ICES).
+Both comparisons share data with the fits.
 }
 \details{
 \subsection{How the index was built}{
 
-The index uses the hauls of quarter 1 in IBTS roundfish areas 1 to 7 made
-with the GOV (Grande Ouverture Verticale) bottom trawl. Catch per
-unit effort by 1-cm length class of each haul, with zero for hauls without
-whiting, was averaged within each ICES statistical rectangle and then
-across rectangles. The index is a plain mean of the hauls; it is not the
-model-based index that the ICES assessment uses.
+The index uses quarter 1 hauls recorded as GOV (Grande Ouverture
+Verticale) bottom trawls in IBTS roundfish areas 1 to 7. For each year
+and 1-cm length class, average the catch per hour across hauls within
+each ICES statistical rectangle. Include zeros for hauls without whiting.
+Give each sampled rectangle equal weight when averaging those means,
+then sum over the length classes within each bin.
 }
 
 \subsection{Limits of the data}{
@@ -100,39 +99,48 @@ for all years.
 
 \subsection{Settings}{
 
-M, survey catchability and cv_len are fixed inputs, chosen as
-recorded in \code{provenance$settings}: M from the maximum age read (Then et al.
-2015), the number of age classes from M, cv_len from the age readings, and
-a logistic survey catchability that is an assumption. The survey index does
-not inform the level of M or of survey catchability. The growth parameters
-in \code{fit_config} are starting values; Linf, k and t0 are estimated.
+The age readings inform the settings in \code{provenance$settings}. We used
+12 years as the maximum age in the estimator of Then et al. (2015).
+This was the oldest age with at least three readings, a rule chosen
+for this example. We rounded M to 0.50 per year and used it to choose
+the number of age classes. The mean coefficient of variation of length
+at ages 1 to 3 was 0.148, so we fixed cv_len at 0.15. The readings also
+provided starting values for Linf, k and t0, which both models estimate.
+
+We assumed that relative survey catchability reaches 50 and 95 percent
+at 10 and 14 cm in quarter 1. Both fits use this curve and M as fixed
+inputs. The likelihood uses the index at length. The age tables provide
+a consistency check because they share survey data with the fits.
 }
 
 \subsection{Age readings}{
 
-Otoliths are collected by length class, so the aged fish
-are not a random sample of the catch and a plain mean of their lengths at
-age is biased towards large fish. For each year, the proportion at age
-among the fish aged in each 1-cm class (an age-length key) was multiplied
-by the survey index of that class. This gives the index at age and the mean
-and standard deviation of length at age as the survey sees them, which is
-the quantity that \code{length_at_age(fit, "survey")} returns for a fit.
-\code{length_at_age} holds the unweighted mean of the annual values over the
-years of a period with at least 5 aged fish of the age. Ages follow the
-ICES convention, in which age 1 is reached in the first quarter 1 after the
-year of hatching.
+The survey samples otoliths by length class. To account for that
+sampling, apply an annual age-length key to the survey index. Multiply
+the index of each 1-cm length class by the proportion at each age among
+fish aged in that class. Summing over length classes gives the index at
+age. Weighting the class midpoints by the resulting indices gives the
+mean and standard deviation of length at each age in the survey catch.
+Compare these with \code{length_at_age(fit, "survey")}.
+
+For each age and period, the table gives the unweighted mean of annual
+values for years with at least five aged fish at that age. Fish recorded
+as a plus group are excluded from the length summaries. Age 1 refers to
+the first quarter of the year after hatching.
 }
 
 \subsection{ICES tables}{
 
-\code{ices$M} and \code{ices$maturity} are the input tables of the
-assessment of whiting in Subarea 4 and Division 7.d (ICES 2026), with ages
-6 and older in one group; \code{ices$assessment} is the summary of that
-assessment. \code{ices$M} (1983 to 2022) and \code{ices$maturity} (1991 to 2021)
-were checked against Tables 22.15 and 22.14 of the whiting section of the
-report (ICES 2026) and equal them in every cell. The assessment uses catch
-data and several surveys, so it is an external comparison and not a true
-value.
+Tables 22.15 and 22.14 of ICES (2026) provide M (1983 to 2022) and
+maturity (1991 to 2021) for ages 1 to 5 and the 6+ group in this data
+set. All 240 values of M and 186 maturity proportions match the
+corresponding cells in the report.
+
+The 2026 ICES assessment of whiting in Subarea 4 and Division 7.d
+(whg.27.47d) uses catch at age and model-based survey indices for
+quarters 1 and 3. The quarter 1 data overlap with this example.
+Compare trends and align cohorts by matching recruitment at age 1
+with ICES recruitment at age 0 in the previous year.
 
 The script \code{data-raw/whiting_example.R} builds the object from the files in
 \verb{data-raw/whiting_example/}.

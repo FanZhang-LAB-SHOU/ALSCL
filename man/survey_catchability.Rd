@@ -27,17 +27,12 @@ Letter case does not matter.}
 0.95, with \code{L50} below \code{L95}. They have the meaning of \code{sel_L50} and
 \code{sel_L95} in \code{\link[=run_alscl]{run_alscl()}}.}
 
-\item{L50_desc, L95_desc}{Dome only. Lengths at which the descending
-logistic curve is 0.5 and 0.95, with \code{L95_desc} below \code{L50_desc}. The
-decline therefore starts near \code{L95_desc} and is halfway at \code{L50_desc}.
-\code{L50_desc} must be above \code{L50}.}
+\item{L50_desc, L95_desc}{For a dome, the lengths where the descending
+logistic curve equals 0.5 and 0.95 before adjustment for \code{minimum}.
+\code{L50_desc} must exceed both \code{L95_desc} and \code{L50}.}
 
-\item{minimum}{Dome only. Value between 0 and 1 (1 excluded) that the
-descending curve approaches for the largest lengths, before scaling. The
-default 0 lets catchability decline towards zero. With a positive value
-the descending curve is \code{minimum + (1 - minimum)} times the descending
-logistic curve, so \code{L50_desc} is the length halfway between 1 and
-\code{minimum}.}
+\item{minimum}{Lower asymptote of the descending factor before peak
+scaling. For a dome, use a value from 0 up to but excluding 1.}
 }
 \value{
 A numeric vector with one survey catchability per element of
@@ -54,35 +49,36 @@ logistic curve or as a dome-shaped curve. The result can be passed as
 \code{survey_q} to \code{\link[=run_acl]{run_acl()}} and \code{\link[=run_alscl]{run_alscl()}}.
 }
 \details{
-Survey catchability is an input of ACL and ALSCL. The models do
-not estimate it. With survey data alone its level cannot be estimated,
-because the survey index gives relative numbers only (Cook 2013). A
-decline of catchability with length cannot be estimated from the survey
-index either, because it is confounded with mortality (Cook 2013). Fewer
-large fish in the survey can mean that they died or that the gear does
-not catch them. In the same way, a selectivity that declines at older
-ages and the natural mortality rate cannot both be estimated
-(Thompson 1994). A model that is given a logistic curve for a gear that
-catches large fish poorly therefore estimates a higher mortality rate.
-Take the shape from studies of the survey gear (for example Fraser et
-al. 2007 for the GOV trawl of the North Sea International Bottom Trawl
-Survey) or from age data, not from the fit, and report how the results
-change with it.
+For a dome, let \code{D} be the descending logistic curve. The
+descending factor is \code{minimum + (1 - minimum) * D}.
+With \code{minimum = 0.2}, this factor is 0.96 at \code{L95_desc} and 0.60 at
+\code{L50_desc}. The function multiplies it by the ascending curve and scales the
+product to a peak of 1. The returned catchability at those lengths can
+therefore differ from 0.96 and 0.60.
 
-\code{survey_q} must be positive, so a dome with \code{minimum = 0} cannot be used
-when it reaches zero in double precision at the largest lengths; set a
-small \code{minimum} in that case. For a survey catchability that changes
-over time, for example after a change of survey gear, compute one vector
-for each gear and bind the vectors into a matrix with one column per
-time step (see the examples).
+A survey may record few large fish because fewer survived or because
+the gear catches them less efficiently. A relative survey index alone
+may not distinguish these effects (Cook 2013). Thompson (1994) showed
+that natural mortality and a selectivity parameter could not be
+estimated jointly in a particular age-based model.
+
+Use independent evidence for the gear, species and season, such as the
+North Sea trawl study by Fraser et al. (2007). Compare plausible curves
+and report how they affect estimates of mortality and biomass.
+
+All values of \code{survey_q} must be positive. If the descending tail
+rounds to zero, check the lengths and consider a small positive
+\code{minimum} if supported by gear data. If the survey gear changes,
+compute a vector for each gear and combine the vectors into a matrix
+with one column per time step.
 }
 \examples{
 mid <- YTF_example$fit_args$len_mid
 # The logistic curve of the example settings (sel_L50 = 15, sel_L95 = 20)
 round(survey_catchability(mid, "logistic", L50 = 15, L95 = 20), 3)
 
-# A dome with the same ascending curve and a descending curve that starts
-# to decline near 34 cm, is halfway at 42 cm and levels off at 0.2
+# Before multiplication and scaling, the descending factor is 0.96 at
+# 34 cm and 0.60 at 42 cm.
 dome <- survey_catchability(mid, "dome", L50 = 15, L95 = 20,
                             L50_desc = 42, L95_desc = 34, minimum = 0.2)
 round(dome, 3)

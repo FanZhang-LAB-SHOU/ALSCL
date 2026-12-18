@@ -23,8 +23,12 @@ Letter case does not matter.}
 \item{values}{A nonempty vector of distinct finite grid values.}
 
 \item{scale}{Scale of values. "natural" uses exp for \verb{log_*} and \verb{mean_log_*},
-plogis for \verb{logit_*} parameters and identity for t0. Parameter names always
-remain the internal names. "internal" uses optimizer coordinates directly.
+plogis for \verb{logit_*} parameters and identity for t0. For a fit with
+\code{correlation_range = "symmetric"}, the natural value of a \verb{logit_*}
+parameter is a correlation between -1 and 1 (2 * plogis - 1). For an
+ALSCL fit, the natural value of log_t0 is t0 = t0_lower + exp(log_t0),
+which must exceed \code{t0_lower}. Parameter names always remain the internal
+names. "internal" uses optimizer coordinates directly.
 Letter case does not matter.}
 
 \item{ncores}{Integer. Maximum number of socket workers, each fitting one

@@ -10,8 +10,8 @@
 #
 # The length-based operating model is compared with ALSCL at burn_in = 0 only.
 # With a burn-in the operating model's first observed state has grown through
-# Gij, while ALSCL starts from the length-at-age key (review finding F04), so
-# the two differ by construction.
+# Gij, while ALSCL starts from the age-length probability matrix (review
+# finding F04), so the two differ by construction.
 
 review_operating_model <- function(species, ..., seed = 7L) {
   folder <- withr::local_tempdir(.local_envir = parent.frame())

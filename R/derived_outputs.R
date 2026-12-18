@@ -48,33 +48,35 @@
        length_time = if (is.matrix(by_time) && nrow(by_time) == length(log_q)) exp(by_time) else NULL)
 }
 
-# Numbers by length bin, age class and time step (L x A x Y). ALSCL reports
+# Numbers at length and age in each time step (L x A x Y). ALSCL reports
 # this array. In ACL every age class has the same length distribution in all
-# time steps, so the array is the age-length key times numbers at age.
+# time steps, so the array is the age-length probability matrix times
+# numbers at age.
 .acl_numbers_length_age <- function(fit, info = .acl_derived_fit(fit)) {
   r <- fit$report
   A <- length(info$ages); Y <- length(info$years)
   if (info$model == "ALSCL") {
     numbers <- r$NLA
     if (!is.array(numbers) || length(dim(numbers)) != 3L || !is.numeric(numbers))
-      stop("The ALSCL report must contain numbers by length, age and time step (NLA).", call. = FALSE)
+      stop("The ALSCL report must contain numbers at length and age in each time step (NLA).", call. = FALSE)
   } else {
     key <- r$pla; at_age <- r[["NA"]]
     if (!is.matrix(key) || !is.numeric(key) || !is.matrix(at_age) || !is.numeric(at_age) ||
         ncol(key) != nrow(at_age))
-      stop("The ACL report must contain the age-length key (pla) and numbers at age (NA).", call. = FALSE)
+      stop("The ACL report must contain the age-length probability matrix (pla) and numbers at age (NA).",
+           call. = FALSE)
     numbers <- array(vapply(seq_len(ncol(at_age)), function(y)
       sweep(key, 2L, at_age[, y], "*"), key), c(nrow(key), ncol(key), ncol(at_age)))
   }
   if (!identical(dim(numbers)[2:3], c(A, Y)) || any(!is.finite(numbers)))
-    stop("Numbers by length, age and time step do not match the ages and time steps of fit, or are not finite.",
+    stop("The numbers at length and age do not match the ages and time steps of fit, or are not finite.",
          call. = FALSE)
   numbers
 }
 
 # Mean and standard deviation of length for each age class and time step
-# (A x Y matrices) from numbers by length, age and time step. Each length bin
-# is represented by its midpoint.
+# (A x Y matrices) from numbers at length and age in each time step. Each
+# length bin is represented by its midpoint.
 .acl_length_moments <- function(numbers, mid) {
   d <- dim(numbers)
   flat <- matrix(numbers, d[1L], d[2L] * d[3L])
@@ -86,7 +88,7 @@
   list(mean = matrix(average, d[2L], d[3L]), sd = matrix(sqrt(variance), d[2L], d[3L]))
 }
 
-# Numbers by length bin, age class and time step (L x A x Y) on one basis, and
+# Numbers at length and age in each time step (L x A x Y) on one basis, and
 # the length-bin midpoints. With basis = "survey" the numbers are multiplied
 # by the survey catchability of the fit.
 .acl_basis_numbers <- function(fit, basis, info = .acl_derived_fit(fit)) {
@@ -135,12 +137,13 @@
 #'   verdict of the numerical checks of the fit, the same that summary()
 #'   reports).
 #' @details For an ALSCL fit the quantities are calculated from the estimated
-#'   numbers by length bin, age class and time step (`fit$report$NLA`). For an
-#'   ACL fit they are calculated from the age-length key (`fit$report$pla`, the
-#'   probability of each length bin given age). ACL uses the same key in every
-#'   time step, so its values with `basis = "population"` do not change with
-#'   time; with `basis = "survey"` they change with time only when survey_q is
-#'   given as a matrix by length and time step. Each length bin is
+#'   numbers at length and age in each time step (`fit$report$NLA`). For an
+#'   ACL fit they are calculated from the age-length probability matrix
+#'   (`fit$report$pla`, the probability of each length bin given age). ACL
+#'   uses the same matrix in every time step, so its values with
+#'   `basis = "population"` do not change with time; with `basis = "survey"`
+#'   they change with time only when survey_q is given as a matrix by length
+#'   and time step. Each length bin is
 #'   represented by its midpoint, including the two open-ended outer bins.
 #'   The standard deviation is that of the bin midpoints weighted by numbers
 #'   and does not include the spread of lengths within a bin. Where a large
@@ -242,7 +245,8 @@ length_at_age <- function(fit, basis = c("survey", "population")) {
 }
 
 # Mean weight at age (A x Y) of an ACL fit: weight at length averaged over
-# the age-length key. NULL when the weights used in the fit are unavailable.
+# the age-length probability matrix. NULL when the weights used in the fit
+# are unavailable.
 .acl_weight_at_age <- function(fit) {
   key <- fit$report$pla; weight <- .acl_fit_data(fit)$weight
   if (!is.matrix(key) || !is.matrix(weight) || nrow(weight) != nrow(key)) return(NULL)
@@ -265,8 +269,9 @@ length_at_age <- function(fit, basis = c("survey", "population")) {
   }
   mean_weight <- .acl_weight_at_age(fit)
   if (!usable(at_age) || !usable(mean_weight))
-    stop("Biomass at age of this ACL fit is unavailable: it needs numbers at age, the age-length key and the weight at length ",
-         "used in the fit (a live TMB object or a stored recipe). Supply weight at age in weight.", call. = FALSE)
+    stop("Biomass at age of this ACL fit is unavailable: it needs numbers at age, the age-length ",
+         "probability matrix and the weight at length used in the fit (a live TMB object or a stored ",
+         "recipe). Supply weight at age in weight.", call. = FALSE)
   at_age * mean_weight
 }
 
@@ -295,7 +300,8 @@ length_at_age <- function(fit, basis = c("survey", "population")) {
 #' @details Biomass at age of an ALSCL fit is `fit$report$BA`. An ACL fit
 #'   does not report biomass at age. It is calculated as numbers at age
 #'   multiplied by mean weight at age, where mean weight at age is the weight
-#'   at length supplied to the fit averaged over the age-length key.
+#'   at length supplied to the fit averaged over the age-length probability
+#'   matrix.
 #'
 #'   The SSB of the model (`fit$report$SSB`) is the sum over length bins of
 #'   biomass at length multiplied by the proportion mature at length supplied
@@ -394,8 +400,8 @@ ssb_at_age <- function(fit, maturity, weight = NULL) {
 #'   ALSCL reports catch in weight. For ACL it is calculated as catch in
 #'   numbers at age multiplied by mean weight at age, where mean weight at age
 #'   is the weight at length supplied to the fit averaged over the age-length
-#'   key. For an ACL result with neither a live TMB object nor a stored
-#'   recipe, the weights are unavailable and catch_weight is NA.
+#'   probability matrix. For an ACL result with neither a live TMB object nor
+#'   a stored recipe, the weights are unavailable and catch_weight is NA.
 #' @seealso [length_at_age()], [ssb_at_age()], [plot_catch()].
 #' @examples
 #' \donttest{

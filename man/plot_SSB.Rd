@@ -99,8 +99,10 @@ the global setting (default 10).}
 the global setting (default 10).}
 
 \item{x_breaks}{Numeric vector or NULL. Custom x-axis breaks, for example \code{seq(2000, 2020, by = 5)} on a time axis.
-NULL inherits the global x_breaks setting when at least one of its values
-lies on this axis; otherwise the breaks are chosen automatically.}
+NULL inherits the global x_breaks setting on an axis of the kind its
+values fit: a time axis when at least one of them lies on the axis, an
+age or length axis when those on the axis span at least half of it
+(see \code{\link[=acl_theme_set]{acl_theme_set()}}); otherwise the breaks are chosen automatically.}
 
 \item{base_theme}{Character or NULL. Base ggplot2 theme name, for example
 "theme_bw"; NULL uses the global setting. Letter case does not matter.}
@@ -179,6 +181,13 @@ The point uses the global point_size setting and the estimate's line color.
 
 With the global y_zero setting (TRUE under the default style) the
 y axis of every panel starts at zero.
+
+Every time step after the last one with a survey observation is a
+prediction (see \code{\link[=extract_estimates]{extract_estimates()}}): the plot draws these time steps
+as a dashed line with an open point at each of them (a dotted line with
+\code{maturity_at_age}, whose series is dashed), a caption says so, and the
+data returned with return_data = TRUE mark them in the column
+extrapolated.
 }
 \examples{
 \donttest{

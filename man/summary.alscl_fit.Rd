@@ -45,11 +45,15 @@ the summary before you interpret the estimates of a fit.
 \details{
 The verdict of the numerical checks is computed once and is the
 same in the diagnostics row and in the parameter table. For a fit
-without stored diagnostics it is computed from the stored optimizer code,
-gradient, Hessian status and boundary status. A saved fit whose inputs do
-not pass the current input checks is still summarized; the parameter
-table then contains the estimated parameters only, and notes gives the
-reason.
+without stored diagnostics it is computed from the stored estimates,
+gradient, Hessian status, covariance matrix and boundary status. The
+verdict does not use the optimizer code: for a fit that passes the
+numerical checks with a nonzero code, notes gives the code and the
+message of \code{nlminb()} and says why the fit passes, as
+\code{diagnostics$notes} of the fit does. A saved fit whose inputs do not
+pass the current input checks is still summarized; the parameter table
+then contains the estimated parameters only, and notes gives the
+reason. print shows the notes below the table of the numerical checks.
 For an ALSCL fit in which growth stops below Linf under the midpoint
 growth transition, growth_check holds the message described in the
 Details of \code{\link[=run_alscl]{run_alscl()}}.

@@ -37,7 +37,8 @@ used in an age-based assessment of the same stock.
 Biomass at age of an ALSCL fit is \code{fit$report$BA}. An ACL fit
 does not report biomass at age. It is calculated as numbers at age
 multiplied by mean weight at age, where mean weight at age is the weight
-at length supplied to the fit averaged over the age-length key.
+at length supplied to the fit averaged over the age-length probability
+matrix.
 
 The SSB of the model (\code{fit$report$SSB}) is the sum over length bins of
 biomass at length multiplied by the proportion mature at length supplied

@@ -46,10 +46,11 @@ models, and the structure of ALSCL differs from that of the age-based
 operating model. The conditional fits show how the functions work; they
 do not show that the parameters are identifiable and do not reproduce the
 published study. The bundled survey was simulated with ALSCL 2.0.0. The
-source script
-\code{data-raw/YTF_example.R} reruns that design with the installed version
-of ALSCL and records it in \code{provenance$code_version}. Numerical changes
-in the simulator can affect the last digits of the generated survey indices.
+source script \code{data-raw/YTF_example.R} contains that simulation. It
+gives the same tables to within floating-point rounding, not bit for bit,
+when rerun with a later version of ALSCL. Running it as a script keeps the
+stored tables, \code{truth} and \code{parameters}, prints how a rebuild
+differs from them and leaves \code{provenance$code_version} at "2.0.0".
 }
 \examples{
 data(YTF_example)
@@ -64,8 +65,9 @@ plot_recruitment(fit, se = TRUE)
 }
 }
 \references{
-Zhang, F. and Cadigan, N. G. (2022). An age- and length-structured
-statistical catch-at-length model for hard-to-age fisheries stocks.
-Fish and Fisheries 23, 1121-1135. \doi{10.1111/faf.12673}.
+Zhang, F. and Cadigan, N. G. (2022). An age- and
+length-structured statistical catch-at-length model for hard-to-age
+fisheries stocks. Fish and Fisheries, 23(5), 1121-1135.
+\doi{10.1111/faf.12673}
 }
 \keyword{datasets}

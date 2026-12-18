@@ -34,7 +34,8 @@ is weighted by abundance, and F stays a rate per time step, also for
 quarterly data.
 Letter case does not matter.}
 
-\item{...}{Common overrides of the fitting arguments, applied before scenarios.}
+\item{...}{Common overrides of the fitting arguments, applied before
+scenarios. output = TRUE is not used; see Details.}
 }
 \value{
 A list with the named fits, without their TMB objects (including
@@ -52,13 +53,20 @@ Use it to show how the results depend on assumptions; it ranks no
 scenario and computes no likelihood profile (\code{\link[=profile_model]{profile_model()}}).
 }
 \details{
-Each scenario is fitted by one worker. When scenarios run on
-parallel workers (ncores greater than 1), each worker computes standard
-errors on one core. With ncores = 1 the standard errors use the session
-setting of alscl_speed(); the results are identical. Each
+Each scenario is fitted by one worker, with the fitting
+arguments ncores = 1, so that the starts of the scenario run one after
+the other, and output = FALSE, so that no tables or plots are saved. An
+ncores or output setting of a scenario, or an output setting of the
+common overrides, that differs from these values is not used and gives
+a warning; to save the output of one scenario, fit it with run_acl() or
+run_alscl() and output = TRUE. When scenarios run on parallel workers
+(the argument ncores of fit_scenarios() greater than 1), each worker
+computes standard errors on one core. With ncores = 1 the standard
+errors use the session setting of alscl_speed(); the results are
+identical. Each
 scenario runs the nstarts of the bundle or of the call; when neither sets
 it, one start is used, the rule of hindcast_model() and retro_model().
-Warnings are recorded in status.
+Warnings of the fits are recorded in status.
 The fits do not keep the TMB object of the session, also when they run
 one after the other; use refit_model() when the TMB object is needed.
 }

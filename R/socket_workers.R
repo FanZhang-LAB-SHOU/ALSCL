@@ -1,3 +1,25 @@
+# A failed start must not rerun the fits or change their number. In run_acl()
+# and run_alscl() the default nstarts follows ncores, so give the resolved
+# number of starts when suggesting a sequential retry.
+.acl_start_fit_workers <- function(ncores, ..., nstarts = NULL) {
+  cl <- NULL
+  ready <- FALSE
+  # An unresponsive worker may also fail to stop. Keep the startup error.
+  on.exit(if (!ready && !is.null(cl)) try(parallel::stopCluster(cl), silent = TRUE))
+  tryCatch({
+    cl <- parallel::makeCluster(ncores, type = "PSOCK")
+    .acl_initialize_workers(cl, ...)
+    ready <- TRUE
+    cl
+  }, error = function(e) {
+    retry <- if (is.null(nstarts)) "ncores = 1" else paste0("ncores = 1, nstarts = ", nstarts)
+    stop(.acl_parallel_error(paste0(
+      "Could not ", if (is.null(cl)) "start " else "initialize ", ncores,
+      " socket workers for fitting (", conditionMessage(e),
+      "). To run sequentially, retry with ", retry, ".")))
+  })
+}
+
 # Configure workers without serializing an ALSCL namespace in the initializer.
 # Otherwise deserialization may load an older default installation before the
 # worker has applied the caller's library paths.

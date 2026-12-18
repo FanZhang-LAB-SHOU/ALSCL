@@ -65,7 +65,7 @@ test_that("a supplied M that differs from the recorded rate stops before any fit
   for (entry in list(sim_model, sim_acl, sim_alscl)) {
     expect_error(entry(1:2, path, out, M = z$input$M + .1),
       "differs from the natural mortality rate 0\\.2 recorded in sim_rep1.*allow_M_mismatch = TRUE")
-    expect_error(entry(1:2, path, out, M = -1), "M must be finite")
+    expect_error(entry(1:2, path, out, M = -1), "M must be one finite number at least 0.", fixed = TRUE)
     expect_error(entry(1:2, path, out, allow_M_mismatch = NA), "allow_M_mismatch must be TRUE or FALSE")
   }
   expect_false(called)

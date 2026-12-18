@@ -18,7 +18,7 @@ summary(a)
 summary(b)
 ```
 
-ACL 拟合 `a` 用于情景和剖面，因为一次 ACL 重新拟合不到十秒；ALSCL 拟合 `b` 用于投影。`summary()` 打印时间步、F 结构、数值检查（应为 `Numerical checks: passed`）以及自然尺度上被估计的和被固定的标量参数。`YTF_example` 把生长、体长 CV、两个过程标准差和补充量相关系数固定在教学值上，`M` 为每个年度时间步 0.20，F 结构为默认的 `F_structure = "group_year"`；你自己的输入列表需要有依据的生物学设置（[选择拟合设置](fitting-controls.html)）。若检查未通过，先修好拟合再做任何情景（[判断拟合是否可用](diagnostics.html)）。
+ACL 拟合 `a` 用于情景和剖面，因为一次 ACL 重新拟合不到十秒；ALSCL 拟合 `b` 用于投影。`summary()` 打印时间步、F 结构、数值检查（应为 `Numerical checks: passed`）、拟合通过检查而 `nlminb()` 以非零收敛码停止时的一条 `Note`，以及自然尺度上被估计的和被固定的标量参数。`YTF_example` 把生长、体长 CV、两个过程标准差、补充量相关系数以及两个 F 相关系数固定在教学值上，`M` 为每个年度时间步 0.20，F 结构为默认的 `F_structure = "group_year"`；你自己的输入列表需要有依据的生物学设置（[选择拟合设置](fitting-controls.html)）。若检查未通过，先修好拟合再做任何情景（[判断拟合是否可用](diagnostics.html)）。
 
 <h2 id="scenarios">2. 拟合敏感性情景</h2>
 
@@ -32,17 +32,30 @@ scenarios <- fit_scenarios(x, list(
 scenarios$status
 head(scenarios$estimates)
 
+scenario_ids <- c("reference", "low_M", "shared_F")
 scenario_ssb <- subset(scenarios$estimates, quantity == "SSB")
-ggplot(scenario_ssb, aes(year, estimate, color = scenario)) +
-  geom_line() +
-  labs(x = "Year", y = "Spawning stock biomass (SSB)", color = "Scenario") +
-  scale_colour_manual(values = acl_palette(3), labels = c(reference = "Reference",
-    low_M = "Natural mortality rate 0.15 per year",
-    shared_F = "Fishing mortality by year only")) +
-  expand_limits(y = 0) + theme_acl(quantity = "stock")
+# 按 scenario_ids 的顺序画线，先画参考情景
+scenario_ssb$scenario <- factor(scenario_ssb$scenario, levels = scenario_ids)
+p_scenarios <- ggplot(scenario_ssb, aes(year, estimate, color = scenario)) +
+  geom_line(linewidth = 0.8) +
+  # 与软件包的图一样，标出第一年和最后一年，并在每一年画刻度线
+  scale_x_continuous(breaks = c(seq(2000, 2016, by = 2), 2019), minor_breaks = 2000:2019,
+                     guide = guide_axis(minor.ticks = TRUE),
+                     expand = expansion(mult = acl_theme("x_expand"))) +
+  labs(x = "Year", y = "Spawning stock biomass (SSB)", color = "Scenario",
+       title = "ACL spawning stock biomass under three model settings") +
+  scale_colour_manual(values = setNames(acl_palette(3), scenario_ids), breaks = scenario_ids,
+    labels = c(reference = "Reference",
+      low_M = "Natural mortality rate 0.15 per year",
+      shared_F = "Fishing mortality by year only")) +
+  expand_limits(y = 0) + theme_acl(quantity = "stock") +
+  # 与软件包的图相同的右边距为最后一年的标签留出空间
+  theme(plot.margin = margin(5.5, 13, 5.5, 5.5))
+p_scenarios
+acl_save_plot(p_scenarios, "scenario-SSB.png")
 ```
 
-`fit_scenarios()` 在模型照原样使用的输入发生具名改变时，重新拟合同样的三张表。每个情景是一个替换 `x` 设置的参数列表，空列表是参考情景，`map` 这样的列表会整体替换保存的列表。`low_M` 把每个时间步的自然死亡率从 0.20 降到 0.15；`shared_F` 设置 `F_structure = "year"`，每个时间步所有年龄共用一个 F（季度数据就是每季度一个），年龄间的相关系数随之变为 inactive。`ncores` 在独立的工作进程上运行各情景，每次拟合使用一个工作进程和输入列表或调用中的 `nstarts`（两者都未设置时用一个初值）；`F_summary = "mean"` 对每个时间步的各年龄取 F 的均值，`"apical"` 取最大值。先读 `scenarios$status`。它每个情景一行，含耗时、警告、报错和数值检查。未通过检查的情景保留在 `scenarios$estimates` 中并标为 `numerical_ok = FALSE`，报错终止的情景没有估计值。`theme_acl()` 让图具有包内绘图的外观，`acl_palette()` 给出它们的颜色。
+`fit_scenarios()` 对模型当作已知值的输入做若干有名称的改动，并在每种改动下重新拟合同样的三张表。每个情景是一个替换 `x` 设置的参数列表，空列表是参考情景，`map` 这样的列表会整体替换保存的列表。`low_M` 把每个时间步的自然死亡率从 0.20 降到 0.15；`shared_F` 设置 `F_structure = "year"`，每个时间步所有年龄共用一个 F（季度数据就是每季度一个），年龄间的相关系数随之不起作用（状态为 `inactive`）。`ncores` 在独立的工作进程上运行各情景，每次拟合使用一个工作进程和输入列表或调用中的 `nstarts`（两者都未设置时用一个初值）；`F_summary = "mean"` 对每个时间步的各年龄取 F 的均值，`"apical"` 取最大值。先读 `scenarios$status`。它每个情景一行，含耗时、警告、报错和数值检查。未通过检查的情景保留在 `scenarios$estimates` 中并标为 `numerical_ok = FALSE`，报错终止的情景没有估计值。`theme_acl()` 让这张图的外观与软件包的图相同，`acl_palette()` 给出这些图所用的颜色，`acl_save_plot()` 以 300 dpi 保存这张图，尺寸取 `acl_figure_size()` 按图形布局给出的推荐值。
 
 ![参考设置、较低 M 和共用 F 下的 ACL 产卵生物量](../assets/manual/figures/workflows/scenario-SSB.png)
 
@@ -63,12 +76,16 @@ profile_values <- exp(a$opt$par[["mean_log_F"]]) * c(0.9, 1, 1.1)
 profile_F <- profile_model(a, "mean_log_F", profile_values,
                            scale = "natural", ncores = 1)
 profile_F$grid
-ggplot(profile_F$grid, aes(value, delta_nll)) +
-  geom_line(colour = acl_palette(role = "primary")) +
-  geom_point(colour = acl_palette(role = "primary")) +
+p_profile <- ggplot(profile_F$grid, aes(value, delta_nll)) +
+  geom_line(linewidth = 0.8, colour = acl_palette(role = "primary")) +
+  geom_point(size = 2.5, colour = acl_palette(role = "primary")) +
   labs(x = "Median fishing mortality rate (per year)",
-       y = "Change in negative log likelihood") +
+       y = "Change in negative log likelihood",
+       title = "ACL likelihood profile of the median fishing mortality rate",
+       caption = "Other parameters are refitted at each point; no interval is inferred.") +
   theme_acl()
+p_profile
+acl_save_plot(p_profile, "profile-F.png")
 ```
 
 `profile_model()` 把一个被估计的标量参数依次固定在网格值上，重新拟合其余标量参数和过程偏差；参数名必须在 `names(a$opt$par)` 中，所以 `YTF_example` 中固定的 `log_Linf` 会报错终止，而 `mean_log_F` 是被估计的。`scale = "natural"` 时网格在自然尺度上，这里是拟合的捕捞死亡率中位数 `exp(mean_log_F)` 的 0.9、1 和 1.1 倍，并且必须在优化器边界之内。`profile_F$grid` 给出每个值及其目标函数、`delta_nll`（相对于原始拟合的负对数似然增量）和该次重新拟合的数值检查；失败的点保留可见。负的 `delta_nll` 会保留；小于 -10⁻⁶ 时才会因目标函数值更低而警告。应检查该网格拟合的数值状态，并用更多初值重新拟合原模型。很小的负差值可能来自舍入误差。`M` 和调查可捕性这类固定输入属于第 2 步。
@@ -97,15 +114,24 @@ low_F$assumptions
 projection_ssb <- rbind(
   transform(low_F$summary, scenario = "0.10"),
   transform(higher_F$summary, scenario = "0.25"))
-ggplot(projection_ssb, aes(year, SSB, color = scenario)) +
-  geom_line() + geom_point() + labs(x = "Year",
-    y = "Spawning stock biomass (SSB)",
-    color = "Future fishing mortality rate (per year)") +
+p_projection <- ggplot(projection_ssb, aes(year, SSB, color = scenario)) +
+  geom_line(linewidth = 0.8) + geom_point(size = 2) +
+  # 与软件包的图一样，标出每一年，并在两端为点留出空间
+  scale_x_continuous(breaks = 2020:2023, expand = expansion(mult = 0.03)) +
+  labs(x = "Year", y = "Spawning stock biomass (SSB)",
+       color = "Future fishing mortality rate (per year)",
+       title = "ALSCL projection of spawning stock biomass",
+       caption = paste("Biomass at the start of each year. Recruitment, weight and maturity are held",
+                       "at their last values by assumption; no uncertainty bands are shown.")) +
   scale_colour_manual(values = acl_palette(2)) +
-  expand_limits(y = 0) + theme_acl(quantity = "stock")
+  expand_limits(y = 0) + theme_acl(quantity = "stock") +
+  # 与软件包的图相同的右边距为最后一年的标签留出空间
+  theme(plot.margin = margin(5.5, 13, 5.5, 5.5))
+p_projection
+acl_save_plot(p_projection, "projection-SSB.png")
 ```
 
-`project_model()` 在你提供的数值下把最后拟合的种群推进到未来时间步：`F`（每步一个值、所有组共用，或组 × 步矩阵）、`recruitment`（其长度决定投影期数），以及每个未来步一列的完整 `weight` 和 `maturity` 矩阵；`M` 保持拟合值，除非你另行传入。函数不会替你延续任何值。代码把最后观测的体重和成熟比例列以及末期拟合的补充量重复四步，这是要在报告中写明的选择。`summary` 的每一行描述一个时间步的期初。第一个未来状态是最后拟合的种群经过末期拟合的 F 和 M 存活后，加上第一个提供的补充量；未来的 `F[t]` 决定第 `t` 步的渔获和进入第 `t + 1` 步的存活，所以两个情景的第一个未来产卵生物量相同，从第二步起才分开，但第一步的渔获已经不同。投影是确定性的、以拟合为条件的，没有区间、亲体补充关系或参考点；`low_F$assumptions` 记录每一项选择。未通过数值检查的拟合会被拒绝，除非 `allow_failed_fit = TRUE`，此时会记录这一覆盖。
+`project_model()` 在你提供的数值下把最后拟合的种群推进到未来时间步：`F`（每步一个值、所有组共用，或组 × 步矩阵）、`recruitment`（其长度决定投影期数），以及每个未来步一列的完整 `weight` 和 `maturity` 矩阵；`M` 保持拟合值，除非你另行传入。函数不会替你延续任何值。代码把最后观测的体重和成熟比例列以及末期拟合的补充量重复四步，这是要在报告中写明的选择。`summary` 的每一行描述一个时间步的期初。第一个未来状态是最后拟合的种群经过末期拟合的 F 和 M 存活后，加上第一个提供的补充量；未来的 `F[t]` 决定第 `t` 步的渔获和进入第 `t + 1` 步的存活，所以两个情景的第一个未来产卵生物量相同，从第二步起才分开，但第一步的渔获已经不同。投影是确定性的、以拟合为条件的，没有区间、亲体补充关系或参考点；`low_F$assumptions` 记录每一项选择。未通过数值检查的拟合会被拒绝，除非设 `allow_failed_fit = TRUE`，此时结果中会记下这次放行。
 
 ![两种未来 F 水平下投影的 ALSCL 产卵生物量，补充量和生物学设置保持末期值](../assets/manual/figures/workflows/projection-SSB.png)
 

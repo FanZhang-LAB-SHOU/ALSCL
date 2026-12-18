@@ -53,7 +53,8 @@ test_that("a peel that failed the numerical screen is dashed and named (GS4)", {
   expect_identical(built$plot$scales$get_scales("linetype")$name, "Numerical checks")
   expect_match(p$labels$subtitle, "numerical checks")
   expect_match(p$labels$subtitle, "The fit with terminal year 2002 failed the numerical checks.", fixed = TRUE)
-  expect_true(all(built$data[[3L]]$label == "Mohn's rho not available (2 of 3 peels valid); see the fit diagnostics"))
+  expect_true(all(built$data[[3L]]$label == "Mohn's rho not available"))
+  expect_identical(p$labels$caption, "Mohn's rho is not available (2 of 3 peels valid); see the fit diagnostics.")
   expect_no_warning(review_grob(p))
 })
 

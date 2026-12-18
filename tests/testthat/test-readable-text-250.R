@@ -196,10 +196,17 @@ test_that("long bottom legends wrap into rows and long facet labels are kept who
   expect_identical(plain$facet$params$labeller, ggplot2::label_value)
   acl_theme_set(style = "classic")
   # Boxed strips: the default layout takes fewer columns so that the labels
-  # stay on one line; six columns given in the call wrap them.
+  # stay on one line, but never more rows than columns (2.5.4): 25 panels
+  # take 5 columns, and the labels wrap. Six columns given in the call wrap
+  # them as well.
   boxed <- plot_catch(m, type = "CNL")
-  expect_identical(boxed$facet$params$labeller, ggplot2::label_value)
-  expect_lt(boxed$facet$params$ncol, 5L)
+  expect_identical(boxed$facet$params$ncol, 5L)
+  expect_false(identical(boxed$facet$params$labeller, ggplot2::label_value))
+  m$len_label <- paste0(seq(1, by = 1, length.out = 25))
+  short <- plot_catch(m, type = "CNL")
+  expect_identical(short$facet$params$labeller, ggplot2::label_value)
+  expect_identical(short$facet$params$ncol, 5L)
+  m$len_label <- paste0(seq(100.5, by = 5, length.out = 25))
   boxed <- plot_catch(m, type = "CNL", facet_ncol = 6)
   expect_false(identical(boxed$facet$params$labeller, ggplot2::label_value))
   expect_match(boxed$facet$params$labeller(data.frame(LengthGroup = "Length bin 120.5"))[[1L]], "\n")

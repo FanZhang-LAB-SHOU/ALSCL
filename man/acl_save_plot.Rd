@@ -31,7 +31,7 @@ default.}
 Letter case does not matter.}
 
 \item{...}{Further arguments of \code{ggplot2::ggsave()}, such as
-\code{device} or \code{bg} (default \code{"white"}).}
+\code{device}, \code{path} or \code{bg} (default \code{"white"}).}
 }
 \value{
 The file name, invisibly.
@@ -41,6 +41,16 @@ Saves a plot with \code{ggplot2::ggsave()}. A width or height that is not
 given comes from \code{\link{acl_figure_size}()}. With both missing the
 recommended size is used, and a given width gets the matching height.
 The default resolution is 300 dots per inch and the background is white.
+}
+\details{
+The function checks that the file was written and stops with an
+error when it was not. In an R session that does not use UTF-8, such as
+one started with \code{LC_ALL=C}, the PNG, JPEG and TIFF devices of the
+ragg package, which \code{ggplot2::ggsave()} uses when ragg is
+installed, cannot open a path with non-ASCII characters, such as accented
+letters or Chinese characters, and write no file. Start R with a UTF-8
+locale, save to a path of ASCII characters, or pass a device of
+grDevices, for example \code{device = grDevices::png} for a PNG file.
 }
 \examples{
 fit <- list(year = 2001:2020, report = list(Rec = 100 + 30 * sin(1:20)))

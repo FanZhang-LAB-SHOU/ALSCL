@@ -47,12 +47,20 @@
 #' @param legend_text_size Numeric or NULL. Legend text size in pt; NULL uses
 #'   the global setting (default 10).
 #' @param x_breaks Numeric vector or NULL. Custom breaks of the SSB axis, in the unit of SSB.
-#'   NULL inherits the global x_breaks setting when at least one of its values
-#'   lies on this axis; otherwise the breaks are chosen automatically.
+#'   NULL chooses the breaks automatically; the global x_breaks setting, which
+#'   serves time, age and length axes, is not used on the SSB axis. The labels
+#'   of both axes have thousands separators ("28,000"), and the SSB axis gets
+#'   fewer automatic breaks when neighbouring labels would be closer than the
+#'   width of one digit at the size that \code{\link{acl_figure_size}()}
+#'   recommends.
 #' @param base_theme Character or NULL. Base ggplot2 theme name, for example
 #'   "theme_bw"; NULL uses the global setting. Letter case does not matter.
 #' @param title_hjust Numeric or NULL. Horizontal alignment of the title, 0
 #'   for left, 0.5 for centered and 1 for right; NULL uses the global setting.
+#' @details Recruitment after the last time step with a survey observation is
+#'   a prediction (see [extract_estimates()]): the plot draws the points of
+#'   such recruitment as open points, a caption says so, and the data
+#'   returned with return_data = TRUE mark them in the column extrapolated.
 #' @return A ggplot object (the scatter plot of SSB against recruitment), or a
 #'   list with plot and data (the plotted values) when return_data = TRUE.
 #'
@@ -120,18 +128,32 @@ plot_SSB_Rec <- function(model_result, age_at_recruitment = NULL,
 
   # Create a data frame for ggplot
   plot_data <- data.frame(SSB = SSB_adjusted, Rec = Rec_adjusted)
+  # Recruitment after the last time step with a survey observation is a
+  # prediction (extract_estimates() marks it as extrapolated). Results
+  # without time metadata have no such time steps.
+  plot_data$extrapolated <- if (is.null(years)) rep(FALSE, nrow(plot_data)) else
+    .acl_predicted_state_times(model_result, years[source_periods + lag])
 
   # Create the plot
   p <-  ggplot2::ggplot(plot_data, ggplot2::aes(x = SSB, y = Rec)) +
     ggplot2::geom_point(size= point_size, color= point_color,shape=point_shape) +
     ggplot2:: labs(x = if (!is.null(xlab)) xlab else .acl_lab("x", "ssb"), y = if (!is.null(ylab)) ylab else .acl_lab("y", "rec"), title = .acl_plot_title(title, "SSB_Rec"))+
-    .acl_scale_x(x_breaks, n_breaks = 8, values = plot_data$SSB) +
+    # SSB is a value, not a time, so its labels take the thousands separator
+    # of the recruitment axis ("28,000"); .acl_tidy_axes() leaves it out on
+    # other x axes, which mostly show years. Wide labels get fewer breaks
+    # (.acl_ssb_breaks()).
+    .acl_scale_x(x_breaks, n_breaks = 8, values = plot_data$SSB,
+                 auto_breaks = .acl_ssb_breaks(axis_text_size %||% acl_theme("axis_text_size")),
+                 labels = .acl_number_labels) +
       .acl_base_theme(font_family, title_size, axis_title_size, axis_text_size, strip_text_size, legend_text_size, base_theme = base_theme, title_hjust = title_hjust) +
     # One quantity against another reads best in a square panel.
     ggplot2::theme(aspect.ratio = 1)
 
   data_out <-plot_data
 
+  # Points with predicted recruitment are open. The scatter has no time
+  # axis, so the recruitment column stands for the time column.
+  p <- .acl_mark_predicted(p, "Rec")
   p <- .acl_tidy_axes(p)
   if (return_data) {
     return(list(plot = p, data = data_out))
@@ -140,6 +162,35 @@ plot_SSB_Rec <- function(model_result, age_at_recruitment = NULL,
   }
 }
 
-
-
-
+# Breaks of the SSB axis of plot_SSB_Rec(). They are those of
+# .acl_whole_breaks(8), or fewer when two neighbouring labels would come
+# closer than the width of one digit, as labels of six or more digits with
+# thousands separators ("350,000") can. The panel is taken to be as wide as
+# in a plot of the width that acl_figure_size() recommends for square
+# plots, 6.5 inches. Labels are measured in digits at the axis text size
+# `size` in pt, a digit of the sans serif fonts being 0.556 of the font size
+# wide; a separator or a decimal point counts as half a digit, and a power
+# of ten as .acl_label_chars() counts it.
+.acl_ssb_breaks <- function(size) {
+  if (!is.numeric(size) || length(size) != 1L || !is.finite(size) || size <= 0) size <- 10
+  digit <- 0.556 * size / 72
+  panel <- .acl_panel_width(1, 6.5)
+  apart <- function(breaks, limits) {
+    breaks <- sort(breaks[is.finite(breaks) & breaks >= min(limits) & breaks <= max(limits)])
+    if (length(breaks) < 2L) return(TRUE)
+    labels <- .acl_number_labels(breaks)
+    digits <- if (is.expression(labels)) vapply(labels, .acl_label_chars, numeric(1)) else
+      nchar(labels) - 0.5 * nchar(gsub("[^,.]", "", labels))
+    room <- diff(breaks) / diff(range(limits)) * panel
+    all(room >= ((utils::head(digits, -1L) + utils::tail(digits, -1L)) / 2 + 1) * digit)
+  }
+  function(limits) {
+    breaks <- .acl_whole_breaks(8L)(limits)
+    if (length(limits) != 2L || !all(is.finite(limits)) || diff(range(limits)) <= 0) return(breaks)
+    for (n in 7:2) {
+      if (apart(breaks, limits)) break
+      breaks <- .acl_whole_breaks(n)(limits)
+    }
+    breaks
+  }
+}

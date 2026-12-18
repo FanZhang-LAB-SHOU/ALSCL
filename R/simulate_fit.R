@@ -97,7 +97,8 @@
 #' @param allow_failed_fit Logical. FALSE (default) rejects a fit that failed
 #'   the numerical checks, and TRUE accepts it with a warning. A fit that
 #'   does not record the checks is accepted, with the status recorded as
-#'   unknown.
+#'   unknown, unless its gradient, Hessian or bound status shows a failure,
+#'   as in [project_model()].
 #' @details Both modes hold scalar parameters, biology and survey catchability
 #'   fixed. Neither includes parameter-estimation uncertainty. In resample mode,
 #'   recruitment follows a stationary AR(1), fishing mortality follows the

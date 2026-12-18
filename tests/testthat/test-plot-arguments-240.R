@@ -115,7 +115,7 @@ test_that("time-step panels are labelled by year or quarter in every plot", {
   expect_equal(ALSCL:::.acl_time_labels(2000:2002), paste("Year", 2000:2002))
   expect_equal(ALSCL:::.acl_time_labels(c(2000, 2000.25, 2000.5, 2000.75, 2001)),
                c("2000 Q1", "2000 Q2", "2000 Q3", "2000 Q4", "2001 Q1"))
-  expect_equal(ALSCL:::.acl_time_labels(c(2000, 2000.5, 2001)), c("2000", "2000.5", "2001"))
+  expect_equal(ALSCL:::.acl_time_labels(c(2000, 2000.5, 2001)), c("2000.0", "2000.5", "2001.0"))
   annual <- fixture_240()
   quarterly <- fixture_240(c(2000, 2000.25, 2000.5))
   expect_equal(levels(plot_CatL(annual, facet_by = "year", return_data = TRUE)$data1$year), paste("Year", 2000:2002))
@@ -174,7 +174,9 @@ test_that("comparison point plots inherit the shared point size and keep legacy 
     F = function(...) plot_compare_F_ts(fit, fit, ...),
     selectivity = function(...) plot_compare_selectivity(fit, fit, ...),
     survey = function(...) plot_compare_CatL(fit, fit, catl_240(fit), ...))
-  layer <- c(F = 2L, selectivity = 2L, survey = 1L)
+  # F: the estimated points; the predicted last time step adds a dotted line
+  # before them (2.5.4).
+  layer <- c(F = 3L, selectivity = 2L, survey = 1L)
   size_of <- function(p, layer) unique(ggplot2::ggplot_build(p)$data[[layer]]$size)
   expect_null(acl_theme("compare_point_size"))
   for (nm in names(draws)) {

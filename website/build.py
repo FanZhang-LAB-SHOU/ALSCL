@@ -2,6 +2,7 @@
 """Build the bilingual ALSCL manual. Run from any directory; no model fitting."""
 from pathlib import Path
 import argparse
+import copy
 import html
 import hashlib
 import json
@@ -160,7 +161,9 @@ def case_groups():
     return list(dict.fromkeys(case['group'] for case in CASES))
 
 def rewrite_links(soup, route, lang):
-    by_wiki = {Path(a['source']).stem: a['slug'] for a in ARTICLES}
+    by_wiki = {}
+    for article in ARTICLES:
+        by_wiki.setdefault(Path(article['source']).stem, article['slug'])
     known_docs = {'USER_GUIDE.md': 'articles/first-model.html', 'PLOT_GALLERY.md': 'articles/population-plots.html',
                   'FUNCTION_REFERENCE.md': 'reference/index.html', 'CASE_STUDIES.md': 'articles/case-studies.html',
                   'PLOT_STYLE.md': 'articles/plot-customization.html', 'ADVANCED_WORKFLOWS.md': 'articles/reproducibility.html',
@@ -206,12 +209,21 @@ def rewrite_links(soup, route, lang):
             tag['loading'] = 'lazy'; tag['decoding'] = 'async'
     return soup
 
+def package_year(lang):
+    """Year of the package reference in the Citation section of the homepage, which the sidebar cites."""
+    match = re.search(r'^Lin, H\., Zhang, F\. and Dong, S\. \((\d{4})\)\.',
+                      (WEB / 'content' / lang / 'index.md').read_text(encoding='utf-8'), re.M)
+    if match is None:
+        sys.exit(f'website/content/{lang}/index.md: the Citation section must give the package reference '
+                 '"Lin, H., Zhang, F. and Dong, S. (year). ..." on one line.')
+    return match[1]
+
 def render_page(out, route_base, lang, title, body, source='', kind='article', description=''):
     route = lang_route(lang, route_base)
     ui = UI[lang]
     soup = BeautifulSoup(body, 'html.parser')
     # Stable bilingual section IDs allow language switching to preserve position.
-    headings = soup.select('h2, h3')
+    headings = [h for h in soup.select('h2, h3') if not h.find_parent('details')]
     toc = []
     for i, heading in enumerate(headings):
         if not heading.has_attr('id'): heading['id'] = f'section-{i+1}'
@@ -223,18 +235,26 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
         if name in FUNCTIONS and not code.find_parent('a'):
             a = soup.new_tag('a', href=rel(route, lang_route(lang, f'reference/{name}.html')))
             code.wrap(a)
+    # Ignore table values and copy buttons. Preserve R expressions such as
+    # x$data.CatL across the individual tokens emitted by the highlighter.
+    searchable = copy.deepcopy(soup)
+    for node in searchable.select('.data-table-scroll'): node.decompose()
+    for pre in searchable.select('pre'): pre.replace_with(pre.get_text())
+    plain = ' '.join(searchable.get_text(' ', strip=True).split())
+    section_label = {'reference':ui['reference'], 'case':ui['articles'],
+                     'news':ui['news'], 'home':ui['home']}.get(kind, 'Basic functions' if lang=='en' else '基本功能')
+    if route_base != '404.html':
+        SEARCH[lang].append({'title':title, 'url':route_base, 'type':section_label, 'text':plain})
+    # Reserve the horizontal scroll box before first paint and without JS.
+    for table in soup.select('table'):
+        if table.find_parent(class_='data-table-scroll') is None:
+            table.wrap(soup.new_tag('div', attrs={'class': 'table-scroll'}))
     for pre in soup.select('pre'):
-        button = soup.new_tag('button', attrs={'type':'button','class':'copy','aria-label':ui['copy']+' R code'})
+        button = soup.new_tag('button', attrs={'type':'button','class':'copy','aria-label':('复制代码' if lang=='zh' else 'Copy code')})
         button.string = ui['copy']
         pre.insert_before(button)
-    searchable = soup
-    if soup.select_one('.data-table-scroll'):
-        # The search index and the page description leave out the numbers of data tables.
-        searchable = BeautifulSoup(str(soup), 'html.parser')
-        for node in searchable.select('.data-table-scroll'): node.decompose()
-    plain = searchable.get_text(' ', strip=True)
-    SEARCH[lang].append({'title':title, 'url':route_base, 'type':ui['reference'] if kind=='reference' else (ui['articles'] if kind=='case' else ('Basic functions' if lang=='en' else '基本功能')), 'text':plain})
-    nav = ''.join(link(route, lang_route(lang, p), ui[k], **({'aria_current':'page'} if route_base==p else {})) for k,p in
+    nav = ''.join(link(route, lang_route(lang, p), ui[k], **({'aria_current': 'page'} if route_base == p else
+                          {'aria_current': 'true'} if kind == k == 'reference' else {})) for k,p in
                   [('start','articles/getting-started.html'),('reference','reference/index.html')])
     category_links = ''
     for group in case_groups():
@@ -262,7 +282,7 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
         <p><a href="{REPO}/issues">{'Report a bug' if lang=='en' else '问题反馈'}</a></p>
         <p>{link(route, lang_route(lang,'articles/data-preparation.html'), 'Data and Excel templates' if lang=='en' else '数据与 Excel 模板')}</p></section>
         <section><h2>{'License' if lang=='en' else '许可证'}</h2><a href="{REPO}/blob/main/LICENSE">GPL-3</a></section>
-        <section><h2>{'Citation' if lang=='en' else '引用'}</h2><p><a href="#citation">Zhang &amp; Cadigan (2022)</a></p><p><a href="#krill-paper">Dong et al. (2025)</a></p></section>
+        <section><h2>{'Citation' if lang=='en' else '引用'}</h2><p>{link(route, lang_route(lang, 'articles/sources.html'), 'Methods and data sources' if lang=='en' else '方法与数据来源')}</p><p><a href="#citation">{'Zhang and Cadigan (2022)' if lang=='en' else 'Zhang 和 Cadigan (2022)'}</a></p><p><a href="#citation">Lin et al. ({package_year(lang)})</a></p><p><a href="#krill-paper">Dong et al. (2025)</a></p></section>
         <section><h2>{'Developers' if lang=='en' else '开发者'}</h2>
         <p><span class="author-name">Hongyu Lin {orcid_link(route, 'Hongyu Lin', '0000-0001-6226-179X')}</span><small>{'Author, maintainer' if lang=='en' else '作者、维护者'}</small></p>
         <p><span class="author-name">Fan Zhang {orcid_link(route, 'Fan Zhang', '0000-0003-0214-1790')}</span><small>{'Author' if lang=='en' else '作者'}</small></p>
@@ -273,30 +293,47 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
     source_link = f'<a class="source-link" href="{REPO}/blob/main/{source}">{ui["source"]} ↗</a>' if source else ''
     description = description or plain[:180]
     canonical = BASE + route
+    # Pages serves the same 404 document at missing URLs of any depth. Resolve
+    # links against its real path. Keep direct previews outside the project prefix.
+    base_tag = ''
+    if route_base == '404.html':
+        prefix = urllib.parse.urlsplit(BASE).path
+        base_tag = f"""<base href="{prefix}{route}">
+<script>
+if (!location.pathname.startsWith("{prefix}")) {{
+  const base = document.querySelector("base");
+  if (location.pathname.endsWith("/{route}")) base.remove();
+  else base.href = "/{route}";
+}}
+</script>"""
     logo = f'<img class="package-logo" src="{rel(route,"assets/ALSCLlogo.png")}?v={LOGO_VERSION}" alt="ALSCL" width="140" height="140">' if kind=='home' else ''
-    section_label = ui['reference'] if kind=='reference' else (ui['articles'] if kind=='case' else ('Basic functions' if lang=='en' else '基本功能'))
+    parent = {'article': 'index.html#contents', 'reference': 'reference/index.html',
+              'case': 'articles/index.html'}.get(kind)
+    if parent and parent != route_base:
+        section_label = link(route, lang_route(lang, parent), section_label)
     breadcrumb = '' if kind=='home' else f'<div class="breadcrumb">{link(route,lang_route(lang,"index.html"),ui["home"])} <span>/</span> {section_label}</div>'
     document = f'''<!doctype html>
-<html lang="{'en' if lang=='en' else 'zh-Hans'}"><head><meta charset="utf-8">
+<html lang="{'en' if lang=='en' else 'zh-Hans'}"><head><meta charset="utf-8">{base_tag}
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>{html.escape(title)} • ALSCL</title>
 <meta name="description" content="{html.escape(description, quote=True)}"><meta name="theme-color" content="#f7f8fa">
 <link rel="canonical" href="{canonical}"><link rel="alternate" hreflang="en" href="{BASE+route_base}">
 <link rel="alternate" hreflang="zh-Hans" href="{BASE+'zh/'+route_base}"><link rel="alternate" hreflang="x-default" href="{BASE+route_base}">
 <link rel="icon" href="{rel(route,'assets/ALSCLlogo.png')}?v={LOGO_VERSION}">
-<link rel="stylesheet" href="{rel(route,'assets/site.css')}"><link rel="stylesheet" href="{rel(route,'assets/syntax.css')}">
+<link rel="stylesheet" href="{rel(route,'assets/site.css')}?v={ASSET_VERSION['site.css']}"><link rel="stylesheet" href="{rel(route,'assets/syntax.css')}?v={ASSET_VERSION['syntax.css']}">
 <link rel="stylesheet" href="{rel(route,'assets/katex/katex.min.css')}">
 <script defer src="{rel(route,'assets/katex/katex.min.js')}"></script>
-<script defer src="{rel(route,'assets/site.js')}"></script></head>
-<body data-language="{lang}" data-root="{rel(route,lang_route(lang,'index.html')).removesuffix('index.html')}" data-search="{rel(route,lang_route(lang,'search.json'))}">
+<script defer src="{rel(route,'assets/site.js')}?v={ASSET_VERSION['site.js']}"></script></head>
+<body data-page="{kind}" data-language="{lang}" data-root="{rel(route,lang_route(lang,'index.html')).removesuffix('index.html')}" data-search="{rel(route,lang_route(lang,'search.json'))}">
 <a class="skip-link" href="#main">{ui['skip']}</a>
 <header class="navbar"><nav class="nav-inner" aria-label="{'Site navigation' if lang=='en' else '网站导航'}">
 <div class="brand">{link(route,lang_route(lang,'index.html'),'ALSCL')}<span>{VERSION}</span></div>
-<button class="menu-toggle" aria-expanded="false" aria-controls="navigation">{ui['menu']} ☰</button>
+<button class="menu-toggle" aria-expanded="false" aria-controls="navigation" aria-label="{ui['menu']}"><span>{ui['menu']}</span> <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><path d="M2 4h16M2 10h16M2 16h16" stroke="currentColor" stroke-width="1.7"/></svg></button>
 <div id="navigation" class="navigation">{nav}</div>
-<div class="nav-tools"><button id="search-open" aria-label="{ui['search']}"><span>⌕</span> {'Search' if lang=='en' else '搜索'} <kbd>/</kbd></button>{switch}<a class="github" href="{REPO}" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.12.68-3.78-1.33-3.78-1.33-.51-1.29-1.24-1.64-1.24-1.64-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.72.39-1.22.71-1.5-2.49-.28-5.11-1.25-5.11-5.54 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.08 1.15a10.72 10.72 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.55.23 2.7.12 2.98.72.79 1.15 1.79 1.15 3.02 0 4.3-2.62 5.25-5.12 5.53.4.35.76 1.03.76 2.08v3.1c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z"/></svg></a></div></nav></header>
+<div class="nav-tools"><button id="search-open" aria-label="{ui['search']}"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg> {'Search' if lang=='en' else '搜索'} <kbd>/</kbd></button>{switch}<a class="github" href="{REPO}" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.12.68-3.78-1.33-3.78-1.33-.51-1.29-1.24-1.64-1.24-1.64-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.72.39-1.22.71-1.5-2.49-.28-5.11-1.25-5.11-5.54 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.08 1.15a10.72 10.72 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.55.23 2.7.12 2.98.72.79 1.15 1.79 1.15 3.02 0 4.3-2.62 5.25-5.12 5.53.4.35.76 1.03.76 2.08v3.1c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z"/></svg></a></div></nav></header>
 <div class="layout"><main id="main">{breadcrumb}<div class="page-header">{logo}<h1>{html.escape(title)}</h1>{source_link}</div>
 {mobile_toc}{soup}</main><aside>{sidebar}</aside></div>
 <footer><span>{'Developed by' if lang=='en' else '开发者'} <span class="author-name">Hongyu Lin {orcid_link(route, "Hongyu Lin", "0000-0001-6226-179X")}</span>, <span class="author-name">Fan Zhang {orcid_link(route, "Fan Zhang", "0000-0003-0214-1790")}</span>, Sisong Dong.</span><span>ALSCL {VERSION} · <a href="{REPO}">{'Source & documentation' if lang=='en' else '源代码与文档'}</a></span></footer>
+<div id="copy-status" class="sr-only" role="status"></div>
 <dialog id="search-dialog" aria-labelledby="search-title"><div class="search-head"><h2 id="search-title">{ui['search']}</h2><button id="search-close" aria-label="{ui['close']}">×</button></div>
 <label class="sr-only" for="search-input">{ui['search']}</label><input id="search-input" type="search" autocomplete="off" placeholder="{'Function, argument or topic…' if lang=='en' else '函数、参数或主题…'}">
 <p id="search-status" aria-live="polite"></p><div id="search-results"></div></dialog>
@@ -346,38 +383,78 @@ def load_reference():
     return reference
 
 def example_setup(name, lang):
-    if name in ['alscl_speed','alscl_speed_info','VB_func','mat_func','initialize_params','create_parameters','create_parameters_alscl','generate_map','acl_theme','acl_theme_set','acl_theme_reset','theme_acl','acl_palette','simulate_example_data','simulation_to_tables','lorenzen_M','survey_catchability']: return 'library(ALSCL)'
-    base = 'library(ALSCL)\nlibrary(ggplot2)\nlibrary(patchwork)\ndata("YTF_example")\nx <- YTF_example\ninputs <- x[c("data.CatL", "data.wgt", "data.mat")]\ndat <- x$data.CatL'
-    if name in ['prepare_alscl_data', 'read_survey_csv', 'read_survey_excel', 'check_alscl_data', 'inspect_parameters', 'fit_scenarios', 'profile_model', 'sim_model', 'sim_alscl', 'simulate_fit', 'hindcast_model', 'summarize_simulations']: return base
-    if name in ['sim_cal','sim_data','sim_acl']:
-        base += '\npa <- initialize_params(species = "flatfish")\nbio <- sim_cal(pa)'
-        if name == 'sim_acl': base += '\nsm <- sim_data(bio, pa, iter_range = 4:5, return_iter = 4,\n               output_dir = "simulation_examples/flatfish")'
-    elif name not in ('run_acl','run_alscl'):
-        base += '\na <- run_acl(x, silent = TRUE)\nb <- run_alscl(x, silent = TRUE)'
-        if name=='plot_retro': base += '\nra <- retro_acl(x, nyear = 3, silent = TRUE)\nrb <- retro_alscl(x, nyear = 3, silent = TRUE)'
-    return base
+    """Prepare only the objects the example reads, especially the expensive fits."""
+    setup = ['library(ALSCL)']
+    # These captions combine the two plots and call expand_limits().
+    if name in {'plot_natural_mortality', 'plot_survey_catchability'}:
+        setup.extend(['library(ggplot2)', 'library(patchwork)'])
+    both = name.startswith('plot_compare_') or name in {
+        'compare_models', 'extract_parameters', 'acl_save_plot'}
+    acl = both or name in {
+        'acl_figure_size', 'plot_self_test', 'read_assessment', 'refit_model',
+        'relative_catch', 'self_test', 'ssb_at_age'}
+    alscl = both or name in {
+        'check_fit', 'diagnose_model', 'diagnostic_metrics', 'extract_estimates',
+        'length_at_age', 'project_model', 'save_assessment'} or (
+        name.startswith('plot_') and name not in {'plot_self_test', 'plot_retro'})
+    bundle = acl or alscl or name in {
+        'run_acl', 'run_alscl', 'retro_acl', 'retro_alscl', 'retro_model', 'plot_retro', 'sim_acl'}
+    if bundle or name in {
+            'prepare_alscl_data', 'read_survey_csv', 'check_alscl_data', 'inspect_parameters',
+            'fit_scenarios', 'profile_model', 'sim_model', 'sim_alscl', 'simulate_fit',
+            'hindcast_model', 'summarize_simulations'}:
+        setup.append('data("YTF_example")')
+    if bundle:
+        setup.append('x <- YTF_example')
+    if name in {'compare_models', 'diagnose_model', 'diagnostic_metrics', 'plot_compare_CatL',
+                'plot_compare_metrics', 'plot_compare_residuals'}:
+        setup.append('dat <- x$data.CatL')
+    if acl:
+        setup.append('a <- run_acl(x, silent = TRUE)')
+    if alscl:
+        setup.append('b <- run_alscl(x, silent = TRUE)')
+    if name == 'plot_retro':
+        setup.append('rb <- retro_alscl(x, nyear = 3, silent = TRUE)')
+    if name in {'sim_cal', 'sim_data', 'sim_acl'}:
+        setup.append('pa <- initialize_params(species = "flatfish")')
+    if name in {'sim_data', 'sim_acl'}:
+        setup.append('bio <- sim_cal(pa)')
+    if name == 'sim_acl':
+        setup.append('sm <- sim_data(bio, pa, iter_range = 4:5, return_iter = 4,\n'
+                     '               output_dir = "simulation_examples/flatfish")')
+    return '\n'.join(setup)
 
 def reference_body(name, entry, lang, supplements):
     ui = UI[lang]; extra = supplements[name]
     summary = choose(entry['summary'],lang)
     description = extra.get('description',{}).get(lang,summary)
     body = md(description)
-    body += ('<nav class="reference-jumps" aria-label="'+('Reference sections' if lang=='en' else '参考页导航')+'">'
-             + ' · '.join(f'<a href="#{anchor}">{ui[key]}</a>' for anchor,key in
-                          [('examples','examples'),('arguments','arguments'),('value','returns'),('see-also','related')])
-             + '</nav>')
+    if name in ('run_acl', 'run_alscl'):
+        intro = ('Try the simulated data first. The first fit requires a C++ compiler. '
+                 '[Prepare your own data](../articles/case-fit-survey.html) or '
+                 '[check the fit](../articles/diagnostics.html).' if lang == 'en' else
+                 '先用模拟数据试跑，首次拟合需要 C++ 编译器。'
+                 '也可以[准备自己的调查数据](../articles/case-fit-survey.html)'
+                 '或[检查拟合结果](../articles/diagnostics.html)。')
+        body += md(intro + '\n\n```r\nlibrary(ALSCL)\ndata("YTF_example")\nx <- YTF_example\n'
+                   + f'fit <- {name}(x)\n```')
     arguments=[arg + (' = '+default if default else '') for arg,default in (entry['defaults'] or {}).items()]
     signature=name+'('+', '.join(arguments)+')'
     if len(signature)>78: signature=name+'(\n  '+',\n  '.join(arguments)+'\n)'
-    body += f'<h2 id="usage">{ui["usage"]}</h2>' + md('```r\n'+signature+'\n```')
+    usage = md('```r\n'+signature+'\n```')
+    if name in ('run_acl', 'run_alscl'):
+        label = 'Full call and defaults' if lang == 'en' else '完整调用与参数默认值'
+        usage = f'<details class="full-call"><summary>{label}</summary>{usage}</details>'
+    body += f'<h2 id="usage">{ui["usage"]}</h2>' + usage
     body += f'<h2 id="arguments">{ui["arguments"]}</h2>'
     if not entry['arguments']: body += '<p>'+('This function takes no arguments.' if lang=='en' else '此函数不接受参数。')+'</p>'
     else:
         body += f'<table class="arguments"><thead><tr><th>{ui["argument"]}</th><th>{ui["default"]}</th><th>{ui["description"]}</th></tr></thead><tbody>'
         for arg,row in entry['arguments'].items():
             default=entry['defaults'][arg] or ('…' if arg=='...' else ui['required'])
+            cell_class = ' class="no-default"' if not entry['defaults'][arg] else ''
             explanation=row[3 if lang=='en' else 2]
-            body+=f'<tr><th scope="row"><code>{html.escape(arg)}</code></th><td><code>{html.escape(default)}</code></td><td>{md(explanation)}</td></tr>'
+            body+=f'<tr><th scope="row"><code>{html.escape(arg)}</code></th><td{cell_class}><code>{html.escape(default)}</code></td><td>{md(explanation)}</td></tr>'
         body+='</tbody></table>'
     body += f'<h2 id="value">{ui["returns"]}</h2>'+md(extra['value'][lang])
     body += f'<h2 id="details">{ui["details"]}</h2>'+md(extra['details'][lang])
@@ -401,7 +478,7 @@ def reference_body(name, entry, lang, supplements):
     return summary,body
 
 def build(out):
-    global FUNCTIONS, SEARCH
+    global FUNCTIONS, SEARCH, ASSET_VERSION
     subprocess.run(['Rscript',str(WEB/'export_reference.R')],cwd=ROOT,check=True)
     FUNCTIONS=load_reference(); SEARCH={'en':[],'zh':[]}
     supplements=json.loads((WEB/'reference-notes.json').read_text(encoding='utf-8'))
@@ -417,12 +494,15 @@ def build(out):
     for folder in ['figures','data']:
         shutil.copytree(ROOT/'docs'/folder,out/'assets/manual'/folder,dirs_exist_ok=True)
     (out/'assets/syntax.css').write_text(HtmlFormatter(style='friendly').get_style_defs('.highlight'), encoding='utf-8')
+    # A documentation-only deployment can change scripts without changing the R version.
+    ASSET_VERSION = {name: hashlib.sha256((out/'assets'/name).read_bytes()).hexdigest()[:12]
+                     for name in ('site.css', 'syntax.css', 'site.js')}
     for lang in ['en','zh']:
         home=(WEB/'content'/lang/'index.md').read_text(encoding='utf-8').replace('{{VERSION}}', VERSION)
         category_contents = ''
         for group in ARTICLE_GROUPS:
             category_contents += '- [' + group['title'][lang] + '](#guide-' + group['id'] + ')\n'
-            category_contents += ''.join('    - [' + ARTICLES_BY_SLUG[slug]['title'][lang] + '](#basic-' + slug + ')\n' for slug in group['articles'])
+            category_contents += ''.join('    - [' + ARTICLES_BY_SLUG[slug]['title'][lang] + '](articles/' + slug + '.html)\n' for slug in group['articles'])
         home = home.replace('<!-- ARTICLE_CONTENTS -->', category_contents)
         home_body = md(home).replace('<!-- ARTICLE_GUIDE -->', article_sections(lang, home=True))
         render_page(out,'index.html',lang,'ALSCL',home_body,'website/content/'+lang+'/index.md','home')
@@ -459,9 +539,13 @@ def build(out):
             reference_index+='</tbody></table>'
         reference_index+='<h2 id="data">'+('Datasets' if lang=='en' else '内置数据')+'</h2>'+md('See [the worked YTF example](../articles/first-model.html) for `YTF_example`, the biological parameter list `YTF`, and the legacy tables `example_data`. `whiting_example` holds the North Sea whiting survey index of 1983-2026 with the tables used to check a fit; see [What can a fit to a real survey be used for?](../articles/case-north-sea-whiting.html).' if lang=='en' else '参见 [YTF 完整示例](../articles/first-model.html)，了解 `YTF_example`、生物参数列表 `YTF` 以及旧版输入表 `example_data` 的区别。`whiting_example` 是 1983-2026 年北海牙鳕的调查指数和核对拟合结果用的表，见[真实调查数据的拟合结果，哪些可以用？](../articles/case-north-sea-whiting.html)。')
         render_page(out,'reference/index.html',lang,UI[lang]['functions'],reference_index,'NAMESPACE','reference')
-        render_page(out,'news/index.html',lang,UI[lang]['news'],md((WEB/'content'/lang/'news.md').read_text(encoding='utf-8')),'website/content/'+lang+'/news.md')
+        render_page(out,'news/index.html',lang,UI[lang]['news'],md((WEB/'content'/lang/'news.md').read_text(encoding='utf-8')),'website/content/'+lang+'/news.md','news')
         render_page(out,'404.html',lang,'Page not found' if lang=='en' else '页面未找到',md('[Return to the home page](index.html) or use the search in the navigation bar.' if lang=='en' else '[返回首页](index.html)，或使用导航栏中的搜索功能。'))
-        (out/lang_route(lang,'search.json')).write_text(json.dumps(SEARCH[lang],ensure_ascii=False), encoding='utf-8')
+        # Browsers normally disallow fetch() between file URLs. A local
+        # preview loads the same records as a classic script on first search.
+        payload = json.dumps(SEARCH[lang], ensure_ascii=False, separators=(',', ':'))
+        (out/lang_route(lang,'search.json')).write_text(payload, encoding='utf-8')
+        (out/lang_route(lang,'search.js')).write_text('window.alsclSearchIndex=' + payload + ';\n', encoding='utf-8')
     (out/'.nojekyll').touch()
     urls=[BASE+p.relative_to(out).as_posix() for p in sorted(out.rglob('*.html')) if p.name!='404.html']
     (out/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join('<url><loc>'+u+'</loc></url>' for u in urls)+'</urlset>', encoding='utf-8')

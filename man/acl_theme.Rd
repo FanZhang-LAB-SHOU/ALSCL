@@ -67,7 +67,7 @@ plot_compare_ts(result1, result2,
 
 # All plots return ggplot objects, so ggplot2 layers can be added
 plot_compare_ts(result1, result2) +
-  ggplot2::theme(legend.position = "top") +
+  ggplot2::theme(legend.position = "top", legend.direction = "horizontal") +
   ggplot2::labs(title = "My Title")
 
 # Reset to defaults

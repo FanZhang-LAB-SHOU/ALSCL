@@ -42,7 +42,9 @@ each fold, run one after the other. NULL uses the nstarts of the bundle,
 or one.}
 
 \item{silent}{Logical. Suppress the progress messages of the fits; default
-TRUE. Warnings are recorded in the diagnostics of each fold.}
+TRUE. Warnings are recorded in the diagnostics of each fold. As in
+\code{\link[=run_acl]{run_acl()}}, the output of the C++ compiler is not suppressed; it
+appears the first time a model template is compiled in a cache folder.}
 
 \item{save_fits}{Logical. TRUE keeps the training fits, without their TMB
 objects. Default FALSE; recipes, training settings and start diagnostics
@@ -55,13 +57,15 @@ held-out data.}
 \value{
 A list with predictions, scores by horizon, diagnostics for all
 folds, training settings and recipes, start_diagnostics, the predicted
-process paths, the training fits when save_fits = TRUE, and the
-assumptions. predictions has one row per held-out length bin and time
-step, including missing and zero observations and failed folds, with an
-inclusion flag and a status. n_positive counts the positive held-out
-observations, n_prediction those with a valid model prediction, n the
-cells scored for both the model and the naive forecast, and n_scaled the
-cells used for the log-scale MASE.
+process paths, the training fits when save_fits = TRUE, model (\code{"acl"}
+or \code{"alscl"}), horizon, time_step (years per time step), workers (the
+number of workers used), elapsed (the elapsed seconds of the fits and
+predictions) and the assumptions. predictions has one row per held-out
+length bin and time step, including missing and zero observations and
+failed folds, with an inclusion flag and a status. n_positive counts the
+positive held-out observations, n_prediction those with a valid model
+prediction, n the cells scored for both the model and the naive
+forecast, and n_scaled the cells used for the log-scale MASE.
 }
 \description{
 Runs a hindcast validation. The model is fitted to the data up to a
@@ -90,7 +94,11 @@ the log processes and are not marginal predictive means, and no
 predictive intervals or probability scores are given.
 
 Training fits must pass the numerical checks; failed fits and prediction
-errors stay in diagnostics and are not scored. Maps of dev_log_R and
+errors stay in diagnostics and are not scored. A fold whose held-out time
+steps have no positive survey observation, for example when the last
+time step has no survey data, is kept in diagnostics, with prediction_ok
+as for any other fold, but adds nothing to the scores; a warning names
+the forecast origins of such folds. Maps of dev_log_R and
 dev_log_F must be absent, NULL or identity factors, because fixed or
 tied deviations over time do not say how future deviations are
 constrained; identity maps are cut to each training window. Maps of the

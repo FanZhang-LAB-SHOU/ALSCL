@@ -32,12 +32,13 @@ fits or with mean length at age from age readings.
 }
 \details{
 For an ALSCL fit the quantities are calculated from the estimated
-numbers by length bin, age class and time step (\code{fit$report$NLA}). For an
-ACL fit they are calculated from the age-length key (\code{fit$report$pla}, the
-probability of each length bin given age). ACL uses the same key in every
-time step, so its values with \code{basis = "population"} do not change with
-time; with \code{basis = "survey"} they change with time only when survey_q is
-given as a matrix by length and time step. Each length bin is
+numbers at length and age in each time step (\code{fit$report$NLA}). For an
+ACL fit they are calculated from the age-length probability matrix
+(\code{fit$report$pla}, the probability of each length bin given age). ACL
+uses the same matrix in every time step, so its values with
+\code{basis = "population"} do not change with time; with \code{basis = "survey"}
+they change with time only when survey_q is given as a matrix by length
+and time step. Each length bin is
 represented by its midpoint, including the two open-ended outer bins.
 The standard deviation is that of the bin midpoints weighted by numbers
 and does not include the spread of lengths within a bin. Where a large

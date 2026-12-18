@@ -179,10 +179,12 @@ test_that("the first and the last year carry a label and a regular label next to
   }
   expect_identical(x_labels(plot_catch(layout_fixture(2000 + (0:19) / 4), type = "CNA")),
                    c("2000", "2002", "2004"))
-  # A single year, annual or quarterly.
+  # A single year, annual or quarterly. A quarterly series shorter than two
+  # years is labelled at its quarters.
   expect_identical(x_labels(plot_recruitment(list(year = 2000, report = list(Rec = 100)))), "2000")
   expect_identical(x_labels(plot_recruitment(list(year = 2000 + (0:3) / 4, growth_step = 0.25,
-                                                  report = list(Rec = c(1, 3, 2, 4))))), "2000")
+                                                  report = list(Rec = c(1, 3, 2, 4))))),
+                   c("2000 Q1", "2000 Q2", "2000 Q3", "2000 Q4"))
   # Facets with free x scales: each panel labels the first and the last year
   # of its own data.
   d <- rbind(data.frame(year = 2000:2019, y = 1, g = "a"), data.frame(year = 2005:2019, y = 1, g = "b"),
@@ -224,9 +226,15 @@ test_that("default columns give balanced grids and the call wins", {
   for (n in 4:40) {
     cols <- columns(n)
     rows <- ceiling(n / cols)
-    expect_lte(cols, 6L)
-    # No last row with a single panel under a fuller row.
-    if (rows > 1L) expect_false(n %% cols == 1L, info = n)
+    # At most 6 columns, or more for more than 36 panels; never more rows
+    # than columns (2.5.4).
+    expect_lte(cols, max(6L, ceiling(sqrt(n))))
+    expect_lte(rows, cols)
+    # No last row with a single panel under a fuller row, unless every
+    # allowed grid has one (31 panels in 6 x 6).
+    allowed <- 2:max(6L, ceiling(sqrt(n)))
+    allowed <- allowed[ceiling(n / allowed) <= allowed]
+    if (rows > 1L && n %% cols == 1L) expect_true(all(n %% allowed == 1L), info = as.character(n))
   }
   old <- options(acl.theme = NULL); on.exit(options(old), add = TRUE)
   fit <- layout_fixture()

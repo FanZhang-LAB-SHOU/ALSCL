@@ -83,9 +83,13 @@ these rows have extrapolated = TRUE.
 For ALSCL, FA covers every age, including the plus group, and every time
 step. The fitted report (\code{fit$report$FA}) holds the ages before
 the plus group and the time steps before the last, with standard errors.
-The other cells are computed by the same formula from the reported
-numbers at length and age and total mortality at length, and their
-standard errors are NA.
+To fill the other cells, the function uses numbers at length and age
+(NLA) and, for a scalar M, total mortality at length (ZL). With M by
+age and time step or by length, it uses NLA, F at length (FL) and
+the array of natural mortality rates (M_LAY). F at age is then total
+mortality at age minus the mean M weighted by numbers at each length
+of that age at the start of the time step. Standard errors for the
+added cells are NA.
 }
 \examples{
 \donttest{

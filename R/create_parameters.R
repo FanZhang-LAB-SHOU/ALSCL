@@ -2,9 +2,11 @@
 #'
 #' Returns complete lists of starting values and lower and upper bounds of
 #' the scalar parameters of ACL or ALSCL, on the optimizer scale, for no
-#' preset or a species preset. Change the entries you have information about
-#' to match the biology and units of the assessment, and pass the lists to
-#' [run_acl()] or [run_alscl()].
+#' preset or a species preset. Use them to see the defaults and to choose
+#' values that match the biology and units of the assessment. A fit takes
+#' some starts from the data instead, and complete lists passed to
+#' [run_acl()] or [run_alscl()] replace those starts; to change one start,
+#' give that entry only (see "Passing values to a fit" in Details).
 #'
 #' @param model_type Character. Either \code{"acl"} or \code{"alscl"}.
 #'   Determines which TMB model parameter names and defaults to use.
@@ -36,6 +38,23 @@
 #'   names matching the corresponding TMB model template.
 #'
 #' @details
+#' ## Passing values to a fit
+#'
+#' A fit does not take every start from these lists. [run_acl()] and
+#' [run_alscl()] take the starts of mean_log_R and log_init_Z from the data
+#' (the survey index and M), and the start and bounds of Linf from the length
+#' bins (always for ALSCL; for ACL when the defaults do not suit the bins);
+#' the Details of [run_acl()] and [run_alscl()] give the rules. An input
+#' bundle such as [YTF_example] also stores starts in `fit_config` (for ACL
+#' in `x$fit_config$acl$parameters`). Passing the complete lists returned
+#' here in `parameters`, `parameters.L` and `parameters.U`, or storing them
+#' in `fit_config`, replaces all of these: the values taken from the data
+#' and the starts stored in the bundle. To change one start, assign that
+#' entry only, for example `x$fit_config$acl$parameters$log_Linf <- log(65)`
+#' for a bundle, or give `parameters = list(log_Linf = log(65))` when the fit
+#' is called with tables; the other starts keep the values stored in the
+#' bundle, the defaults or the values taken from the data.
+#'
 #' ## Species presets
 #'
 #' A species preset returns the starting values and bounds listed below.
@@ -169,7 +188,8 @@ create_parameters <- function(model_type = c("acl", "alscl"),
               "  'flatfish' -- M7 yellowtail flounder (annual, Linf=60, nage=15)\n",
               "  'tuna'     -- M6 tuna (quarterly, Linf=152, nage=20)\n",
               "  'krill'    -- Antarctic krill (starting Linf: ACL=90; ALSCL=60; map controls fixes)\n",
-              "Use species=NULL for generic wide-range defaults.")
+              "Use species = NULL for the defaults without a preset; for ACL, ",
+              "bounds = \"wide\" gives the wider bounds of ALSCL for five parameters.")
       return(invisible(NULL))
     }
 

@@ -50,28 +50,59 @@
 # Verdict of the numerical screen of a source fit for project_model() and
 # simulate_fit(): the stored diagnostics when the fit has them. An older fit
 # without them is FALSE when one of its stored fields shows a failure
-# (nonzero convergence code, gradient of 0.001 or more, Hessian not positive
-# definite, a bound reached) and NA (unknown) otherwise.
+# (gradient of 0.001 or more, Hessian not positive definite, a bound
+# reached) and NA (unknown) otherwise. As in the numerical checks, the
+# optimizer code is not used.
 .acl_source_screen <- function(fit) {
   stored <- fit$diagnostics$numerical_ok
   if (is.logical(stored) && length(stored) == 1L && !is.na(stored)) return(stored)
   status <- tryCatch(.acl_fit_status(fit), error = function(e) NULL)
   if (is.null(status)) return(NA)
-  failed <- (!is.na(status$convergence_code) && status$convergence_code != 0) ||
-    (is.finite(status$max_abs_gradient) && status$max_abs_gradient >= 1e-3) ||
+  failed <- (is.finite(status$max_abs_gradient) && status$max_abs_gradient >= 1e-3) ||
     identical(status$pdHess, FALSE) || isTRUE(status$bound_hit) ||
     isTRUE(status$natural_boundary)
   if (failed) FALSE else NA
 }
 
+# What a result of a workflow function is, for the message when it is passed
+# where one fit is expected; NULL for a fit, a failure record and any other
+# object. Names are matched exactly: `$` matches a partial name, so that
+# `x$error` finds the element `errors` of a retrospective result.
+.acl_result_kind <- function(x) {
+  if (!is.list(x) || is.data.frame(x) || inherits(x, c("alscl_fit", "alscl_fit_error")) ||
+      !is.null(x[["report"]])) return(NULL)
+  if (inherits(x, "alscl_self_test")) return("the result of a self-test (self_test())")
+  has <- function(...) all(c(...) %in% names(x))
+  if (has("results", "rho_text"))
+    return("the result of a retrospective analysis (retro_model(), retro_acl() or retro_alscl())")
+  if (has("predictions", "scores")) return("the result of a hindcast validation (hindcast_model())")
+  if (has("comparison", "model1_name", "model2_name"))
+    return("the result of a model comparison (compare_models())")
+  if (has("fits", "status", "estimates")) return("the result of fit_scenarios()")
+  if (has("grid", "reference_objective")) return("the result of a likelihood profile (profile_model())")
+  if (has("simulations", "metadata")) return("a set of simulated data (simulate_fit())")
+  if (has("replicates", "summary_converged"))
+    return("a summary of simulation results (summarize_simulations())")
+  if (has("trajectories", "fishing_mortality")) return("a projection (project_model())")
+  fits <- length(x) > 0L && all(vapply(x, function(element) is.list(element) &&
+    (inherits(element, c("alscl_fit", "alscl_fit_error")) || !is.null(element[["report"]])), logical(1)))
+  if (fits) return(paste0("a list of ", if (length(x) == 1L) "one fit" else paste(length(x), "fits"),
+                          " (for example from sim_model(), sim_acl() or sim_alscl())"))
+  NULL
+}
+
 # Stop with the recorded error when a batch function returned a failure record
 # (class alscl_fit_error, or a list with an error and no report) instead of a
-# fitted result.
+# fitted result, and name the result of a workflow function that holds
+# several fits or none.
 .acl_stop_if_failed <- function(fit, name = "fit") {
-  if (is.list(fit) && is.null(fit$report) &&
-      (inherits(fit, "alscl_fit_error") || !is.null(fit$error) || identical(fit$converge, "FAILED"))) {
-    reason <- if (is.character(fit$error) && length(fit$error) == 1L && !is.na(fit$error))
-      paste0(" Fit error: ", fit$error) else ""
+  kind <- .acl_result_kind(fit)
+  if (!is.null(kind)) stop(name, " is ", kind, ", not one fit, and cannot be used here.", call. = FALSE)
+  if (is.list(fit) && is.null(fit[["report"]]) &&
+      (inherits(fit, "alscl_fit_error") || !is.null(fit[["error"]]) || identical(fit[["converge"]], "FAILED"))) {
+    error <- fit[["error"]]
+    reason <- if (is.character(error) && length(error) == 1L && !is.na(error))
+      paste0(" Fit error: ", error) else ""
     stop(name, " is a failed fit without estimates and cannot be used here.", reason, call. = FALSE)
   }
   invisible(fit)
@@ -103,14 +134,18 @@
     if (!is.null(detail) && identical(label, "Model")) stop(detail, call. = FALSE)
     stop(label, " does not match data.CatL: ", part, ".", call. = FALSE)
   }
-  log_predicted <- m$report$Elog_index
+  name <- if (identical(label, "Model")) "model_result" else label
+  kind <- .acl_result_kind(m)
+  if (!is.null(kind)) stop(name, " is ", kind, ", not one fit, and cannot be used here.", call. = FALSE)
+  log_predicted <- if (is.list(m)) m[["report"]][["Elog_index"]] else m$report$Elog_index
   # A failure record from a batch function has no report. Name the failed fit
-  # and its error; the survey table is not the problem.
-  if (is.null(log_predicted) && (!is.null(m$error) || identical(m$converge, "FAILED"))) {
-    reason <- if (is.character(m$error) && length(m$error) == 1L && !is.na(m$error))
-      paste0(" Fit error: ", m$error) else ""
-    stop(if (identical(label, "Model")) "model_result" else label,
-         " is a failed fit without estimates and cannot be used here.", reason, call. = FALSE)
+  # and its error; the survey table is not the problem. Names are matched
+  # exactly (see .acl_result_kind()).
+  if (is.null(log_predicted) && is.list(m) && (!is.null(m[["error"]]) || identical(m[["converge"]], "FAILED"))) {
+    error <- m[["error"]]
+    reason <- if (is.character(error) && length(error) == 1L && !is.na(error))
+      paste0(" Fit error: ", error) else ""
+    stop(name, " is a failed fit without estimates and cannot be used here.", reason, call. = FALSE)
   }
   if (!identical(dim(log_predicted), dim(observed)))
     fail("prediction dimensions", "Observed and predicted dimensions differ.")
@@ -122,7 +157,7 @@
   if (is.null(m$year)) unknown <- c(unknown, missing("time metadata"))
   else if (!is.numeric(m$year) || length(m$year) != length(survey$years) ||
            any(!is.finite(m$year)) || any(!is.finite(survey$years)) ||
-           any(abs(m$year - survey$years) > 1e-8)) fail("time columns")
+           any(abs(m$year - .acl_fit_times(survey$years, m$growth_step)) > 1e-8)) fail("time columns")
   if (is.null(m$len_label)) unknown <- c(unknown, missing("length labels"))
   else if (!identical(trimws(as.character(m$len_label)), survey$labels))
     fail("length labels/order")

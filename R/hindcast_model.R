@@ -132,7 +132,9 @@
 #'   each fold, run one after the other. NULL uses the nstarts of the bundle,
 #'   or one.
 #' @param silent Logical. Suppress the progress messages of the fits; default
-#'   TRUE. Warnings are recorded in the diagnostics of each fold.
+#'   TRUE. Warnings are recorded in the diagnostics of each fold. As in
+#'   [run_acl()], the output of the C++ compiler is not suppressed; it
+#'   appears the first time a model template is compiled in a cache folder.
 #' @param save_fits Logical. TRUE keeps the training fits, without their TMB
 #'   objects. Default FALSE; recipes, training settings and start diagnostics
 #'   are kept either way.
@@ -141,13 +143,15 @@
 #'   held-out data.
 #' @return A list with predictions, scores by horizon, diagnostics for all
 #'   folds, training settings and recipes, start_diagnostics, the predicted
-#'   process paths, the training fits when save_fits = TRUE, and the
-#'   assumptions. predictions has one row per held-out length bin and time
-#'   step, including missing and zero observations and failed folds, with an
-#'   inclusion flag and a status. n_positive counts the positive held-out
-#'   observations, n_prediction those with a valid model prediction, n the
-#'   cells scored for both the model and the naive forecast, and n_scaled the
-#'   cells used for the log-scale MASE.
+#'   process paths, the training fits when save_fits = TRUE, model (`"acl"`
+#'   or `"alscl"`), horizon, time_step (years per time step), workers (the
+#'   number of workers used), elapsed (the elapsed seconds of the fits and
+#'   predictions) and the assumptions. predictions has one row per held-out
+#'   length bin and time step, including missing and zero observations and
+#'   failed folds, with an inclusion flag and a status. n_positive counts the
+#'   positive held-out observations, n_prediction those with a valid model
+#'   prediction, n the cells scored for both the model and the naive
+#'   forecast, and n_scaled the cells used for the log-scale MASE.
 #' @details Each fold uses only the data up to its forecast origin, and no
 #'   fit to the complete data is used to start the folds. The recruitment and
 #'   F deviations of the predicted time steps are the AR(1) conditional means
@@ -166,7 +170,11 @@
 #'   predictive intervals or probability scores are given.
 #'
 #'   Training fits must pass the numerical checks; failed fits and prediction
-#'   errors stay in diagnostics and are not scored. Maps of dev_log_R and
+#'   errors stay in diagnostics and are not scored. A fold whose held-out time
+#'   steps have no positive survey observation, for example when the last
+#'   time step has no survey data, is kept in diagnostics, with prediction_ok
+#'   as for any other fold, but adds nothing to the scores; a warning names
+#'   the forecast origins of such folds. Maps of dev_log_R and
 #'   dev_log_F must be absent, NULL or identity factors, because fixed or
 #'   tied deviations over time do not say how future deviations are
 #'   constrained; identity maps are cut to each training window. Maps of the
@@ -208,7 +216,7 @@ hindcast_model <- function(x, model = c("acl", "alscl"), horizon = 1,
   overrides <- .acl_input_list(list(...), "Fitting overrides")
   overrides[c("ncores", "output", "silent")] <- list(1L, FALSE, silent)
   if (!is.null(nstarts)) overrides$nstarts <- .acl_positive_integer(nstarts, "nstarts")
-  args <- .acl_resolved_args(x, model, overrides)
+  args <- .acl_resolved_args(x, model, overrides, caller = "hindcast_model")
   stored <- .acl_stored_parameters(x, model)
   .acl_replaced_parameters_note(.acl_replaced_parameters(stored$parameters, overrides, args$map),
                                 silent, stored$label)
@@ -300,6 +308,23 @@ hindcast_model <- function(x, model = c("acl", "alscl"), horizon = 1,
       error_log = observed_log - predicted_log, naive_error_log = observed_log - naive_log,
       positive_observation = positive, included = included, status = status,
       stringsAsFactors = FALSE)
+  }
+  # A fold whose held-out time steps have no positive survey observation adds
+  # nothing to the scores, whatever its fit and prediction. It stays in
+  # diagnostics and predictions, and one warning names the forecast origins.
+  unscored <- !vapply(predictions, function(d) any(d$positive_observation), logical(1))
+  if (any(unscored)) {
+    one <- sum(unscored) == 1L
+    held_out <- if (!one) "the time steps they hold out have" else
+      if (horizon == 1L) "the time step it holds out has" else "the time steps it holds out have"
+    warning(if (one) "The fold with forecast origin " else "The folds with forecast origins ",
+            .acl_word_list(.acl_time_labels(prepared$year[origins[unscored]], prepared$growth_step,
+                                            prefix = FALSE)),
+            if (one) " adds" else " add", " nothing to the scores, because ", held_out,
+            " no positive survey observation. ", if (one) "The fold is" else "The folds are",
+            " kept in diagnostics, and ", if (one) "its" else "their",
+            " rows of predictions have the status \"missing_observation\" or \"zero_observation\".",
+            call. = FALSE)
   }
   predictions <- do.call(rbind, predictions)
   rownames(predictions) <- rownames(diagnostics) <- NULL

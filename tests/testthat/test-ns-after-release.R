@@ -94,7 +94,10 @@ test_that("old code that reads a model column of compare_models()$growth fails w
   a <- base$result
   other <- fit_fixture("ALSCL")
   b <- do.call(run_alscl, c(base$input, list(parameters = other$parameters, map = other$map, silent = TRUE)))
-  invisible(capture.output(cmp <- compare_models(a, b, base$input$data.CatL)))
+  # The fixture fits fix the recruitment correlation at different values;
+  # AIC compares them, as nested models on the same marginal likelihood.
+  expect_no_warning(invisible(capture.output(cmp <- compare_models(a, b, base$input$data.CatL))))
+  expect_true(cmp$comparison$eligible)
   g <- cmp$growth
   expect_s3_class(g, "data.frame")
   expect_s3_class(g, "alscl_growth_table")

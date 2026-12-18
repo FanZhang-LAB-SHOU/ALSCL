@@ -30,13 +30,16 @@ setting.}
 
 \item{quantity}{Character or NULL. With \code{title_color = "quantity"}, the
 title takes the color of this quantity: "stock" (stock size), "F"
-(fishing mortality), "recruitment" or "catch". NULL gives a black title.
+(fishing mortality), "recruitment" or "catch", or line_color when the
+color of the quantity is NULL (as under "classic"). NULL gives a black
+title.
 Letter case does not matter, so \code{"f"} gives the same as \code{"F"}.}
 
 \item{x_angle}{Numeric or NULL. Angle in degrees of the x tick labels,
-from -90 to 90; slanted labels end at their tick mark. NULL uses the
-global x_angle setting and leaves the labels of the base theme when that
-is NULL too.}
+from -90 to 90; slanted labels end at their tick mark for positive
+angles and start at it for negative angles, and vertical labels (90 or
+-90) are centered on it. NULL uses the global x_angle setting and leaves
+the labels of the base theme when that is NULL too.}
 }
 \value{
 A list of ggplot2 theme layers, to be added to a ggplot with \code{+}.
@@ -50,9 +53,13 @@ of the package plots. It follows later calls to \code{acl_theme_set()}
 when it is called again.
 }
 \examples{
+# The first and the last year are labelled and the y axis starts at zero,
+# as in the package plots.
 d <- data.frame(year = 2001:2010, value = c(3, 5, 4, 6, 8, 7, 9, 8, 10, 11))
 ggplot2::ggplot(d, ggplot2::aes(year, value)) +
   ggplot2::geom_line(color = acl_palette(role = "primary")) +
+  ggplot2::scale_x_continuous(breaks = c(2001, 2004, 2007, 2010)) +
+  ggplot2::expand_limits(y = 0) +
   ggplot2::labs(title = "My series") +
   theme_acl()
 }

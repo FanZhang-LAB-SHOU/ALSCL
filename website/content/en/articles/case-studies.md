@@ -13,7 +13,7 @@ pa[c("growth_step", "rec.age", "nage", "M", "Linf", "vbk")]
 names(tuna_inputs$data.CatL)[1:5]
 ```
 
-Each case folder holds the three tables `data.CatL.csv`, `data.wgt.csv` and `data.mat.csv` (a `LengthBin` column, then one column per time step) and `truth.rds` with the generator settings `parameters` and the simulated population `truth`. `read_survey_csv()` checks that the tables share labels and dimensions, that the time labels increase, that weights are finite and nonnegative and that maturity lies between 0 and 1; it adds no biology. You enter the biology in the next two steps:
+Each case folder holds the three tables `data.CatL.csv`, `data.wgt.csv` and `data.mat.csv` (a `LengthBin` column, then one column per time step) and `truth.rds` with the generator settings `parameters` and the simulated population `truth`. `read_survey_csv()` checks that the tables share labels and dimensions, that the time labels are increasing numbers, that weights are finite and nonnegative and that maturity lies between 0 and 1; it adds no biology. You enter the biology in the next two steps:
 
 | Setting | Flatfish | Tuna |
 |---|---|---|
@@ -99,7 +99,7 @@ The heat map has four columns per year. The index is largest at 30-70 cm and sma
 
 ![Tuna growth, maturity and survey catchability](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/cases/tuna_biology.png?raw=true)
 
-Growth runs from 13 cm at age 0.25 to 129 cm at age 5 (`vbk` 0.38 per year); maturity (L50 100 cm) lies far above survey catchability (L50 30 cm).
+Growth runs from 13 cm at age 0.25 to 129 cm at age 5 (`vbk` 0.38 per year); the maturity curve (L50 100 cm) lies at much larger lengths than the survey catchability curve (L50 30 cm).
 
 ![Tuna generating truth and conditional estimates](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/cases/tuna_truth.png?raw=true)
 
@@ -124,7 +124,7 @@ Increase `iter_range` for a simulation study and vary one setting at a time, suc
 |---|---|
 | Lay out your own tables and choose the time step | [Prepare your survey data](data-preparation.html) |
 | Read the numerical checks, estimates and residuals of a fit | [Understand your first fit](first-model.html) |
-| Decide which parameters to fix or estimate | [Fitting controls](fitting-controls.html) |
+| Decide which parameters to fix or estimate | [Choose the fitting settings](fitting-controls.html) |
 | Generate survey data and fit replicates in batch | [Simulate survey data](simulation.html) |
-| Simulate from a fitted model or predict withheld years | [Model validation](case-model-validation.html) |
+| Simulate from a fitted model or predict withheld years | [Can the fitted model reproduce observations and predict withheld time steps?](case-model-validation.html) |
 | Fit a real survey index and compare the fit with age readings and an assessment | [What can a fit to a real survey be used for?](case-north-sea-whiting.html) |

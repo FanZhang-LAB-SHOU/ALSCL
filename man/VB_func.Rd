@@ -7,19 +7,28 @@
 VB_func(Linf, k, t0, age)
 }
 \arguments{
-\item{Linf}{The asymptotic length.}
+\item{Linf}{The asymptotic length: one or more finite positive numbers.}
 
-\item{k}{The growth coefficient.}
+\item{k}{The growth coefficient: one or more finite positive numbers.}
 
-\item{t0}{The theoretical age at zero length.}
+\item{t0}{The theoretical age at zero length: one or more finite numbers.}
 
-\item{age}{Age of the fish.}
+\item{age}{Age of the fish: one or more finite numbers.}
 }
 \value{
 Length at age.
 }
 \description{
 Calculate length at age using the von Bertalanffy growth function.
+}
+\details{
+Each argument has one value or as many values as the longest
+argument, and the result has that many values: one set of growth
+parameters with several ages gives the length at each age, and several
+sets of parameters with one age give one length per set. The function
+stops with a message that names the argument when an argument has
+another number of values, when a value is not finite (NA included) or
+when Linf or k is not positive.
 }
 \examples{
 # Length at ages 1 to 15 with the yellowtail flounder parameters in YTF

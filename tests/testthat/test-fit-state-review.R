@@ -71,11 +71,15 @@ test_that("unavailable uncertainty does not leave a perturbed live objective", {
     stop("deliberate standard-error failure")
   })
   for (model in c("ACL", "ALSCL")) {
-    expect_warning(fit <- fit_fixture(model)$result,
-                   "Standard errors unavailable: deliberate standard-error failure")
+    standard_error_warning <- expect_warning(fit <- fit_fixture(model)$result,
+      paste("Standard errors could not be calculated (deliberate standard-error failure), so the fit",
+            "has none and fails the numerical checks; see summary(fit)."), fixed = TRUE)
+    expect_null(conditionCall(standard_error_warning))
     expect_null(fit$est_std)
     expect_null(fit$vcov)
     expect_true(is.na(fit$pdHess))
+    expect_false(fit$diagnostics$numerical_ok)
+    expect_match(utils::capture.output(print(summary(fit))), "Numerical checks: failed", all = FALSE)
     expect_final_tmb_state(fit)
   }
 })

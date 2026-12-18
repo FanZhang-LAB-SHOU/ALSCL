@@ -77,7 +77,7 @@ test_that("an ALSCL fit shows mean length at age from its numbers, with the para
       expect_equal(r$data, p$data)
     }
   }
-  # A result without numbers by length, age and time step has no such figure.
+  # A result without numbers at length and age in each time step has no such figure.
   expect_error(plot_VB(vb_domain_fixture("ALSCL")), "model_result must contain finite, increasing year metadata")
 })
 
@@ -148,7 +148,7 @@ test_that("growth annotations and axis labels respect global and per-call styles
   }
   fit$vcov <- NULL
   expect_warning(p <- plot_VB(fit, se = TRUE, font_family = "serif", text_color = "purple"),
-                 "drawing the estimate only")
+                 "no interval is drawn")
   b <- ggplot2::ggplot_build(p)
   expect_equal(b$data[[2]]$family, "serif")
   expect_equal(b$data[[2]]$colour, "purple")
