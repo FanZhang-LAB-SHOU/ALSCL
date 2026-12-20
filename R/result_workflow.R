@@ -125,7 +125,8 @@
 .acl_conf_level <- function(x) {
   if (!is.numeric(x) || length(x) != 1L || !is.finite(x) || x <= 0 || x >= 1)
     stop("conf_level must be a finite number strictly between 0 and 1.", call. = FALSE)
-  stats::qnorm((1 + x) / 2)
+  p <- (1 + x) / 2
+  if (p == 1) stats::qnorm((1 - x) / 2, lower.tail = FALSE) else stats::qnorm(p)
 }
 
 # Inspect the stored recipe to list fixed and inactive parameters. Printing a
@@ -234,8 +235,21 @@
 #'   [read_assessment()].
 #' @param scale `"natural"` (default) or `"internal"`, the optimizer scale.
 #'   Letter case does not matter.
-#' @param conf_level Nominal confidence level of approximate Wald intervals,
+#' @param conf_level Nominal confidence level of the approximate intervals,
 #'   strictly between zero and one.
+#' @param mean_log_R_ci Interval for the mean of log recruitment. The default
+#'   `"wald"` uses the normal quantile. Use `"t"` for a small-sample
+#'   sensitivity analysis with an estimated recruitment process SD and
+#'   a fixed recruitment AR(1) coefficient. Use `"profile"` when the
+#'   correlation is estimated; it refits the model with `mean_log_R` fixed
+#'   at about 16 values. `"bootstrap"` with `calibration` takes the
+#'   critical value from simulated surveys. See Details.
+#' @param calibration For `mean_log_R_ci = "bootstrap"`, one [self_test()]
+#'   result or a list of results with `process = "resample"`, original
+#'   starts, the same number of starts and the original observation mask.
+#'   Use NULL for the other methods.
+#' @param ncores For `mean_log_R_ci = "profile"`, the maximum number of
+#'   socket workers for the profile refits, as in [profile_model()].
 #' @return A data frame with parameter, scale, status, estimate, std_error,
 #'   conf_low, conf_high and numerical_ok. Fixed parameters are included when
 #'   the fit has a recipe, with NA standard errors and intervals; without a
@@ -244,7 +258,7 @@
 #' @details Natural-scale estimates use exp for log and mean_log parameters,
 #'   plogis for logit parameters (2 * plogis - 1 with correlation_range =
 #'   "symmetric"), identity for ACL t0 and t0_lower + exp for ALSCL log_t0. The natural-scale SE
-#'   uses the delta method; interval endpoints transform an internal-scale Wald
+#'   uses the delta method. Interval endpoints transform an internal-scale
 #'   interval. exp(mean_log_F) and exp(mean_log_R) are the medians of the F
 #'   and recruitment processes, not arithmetic means over time. Parameter
 #'   names keep their spelling in the code, which shows the transformation.
@@ -252,6 +266,77 @@
 #'   zero. numerical_ok is the verdict of the numerical checks of the fit,
 #'   the same that summary() reports; do not read the intervals of a fit that
 #'   fails these checks as valid uncertainty.
+#'   For an estimated correlation at a natural-scale boundary or with a
+#'   95 percent Wald interval spanning both practical limits (see [run_acl()]),
+#'   the table retains the estimate but gives NA for its standard error and
+#'   interval on either scale. This check is independent of conf_level.
+#'   The unmodified covariance matrix remains in `fit$vcov` for diagnosis.
+#'
+#'   With `mean_log_R_ci = "t"`, the interval half-width for `mean_log_R`
+#'   on the log scale is `qt((1 + conf_level) / 2, n - 1) * sqrt(n / (n - 1)) * SE`,
+#'   where n is the number of model time steps. Each step must have a
+#'   positive survey observation. The fit must pass the numerical checks,
+#'   estimate both the mean and the process SD, and have unrestricted
+#'   recruitment deviations. The AR(1) coefficient must be fixed.
+#'
+#'   For directly observed Gaussian log recruitment with known correlation
+#'   matrix, whitening leaves n - 1 residual degrees of freedom after fitting
+#'   the mean. The square root converts the maximum likelihood divisor n to
+#'   n - 1. Recruitment is latent in ACL and ALSCL, so the result is an
+#'   approximation. Check coverage for the survey design with [self_test()]
+#'   and `process = "resample"`. The option changes only these two endpoints.
+#'   It preserves the reported SE, fitted model, annual recruitment intervals
+#'   and the default Wald intervals in `summary(fit)`.
+#'
+#'   With `mean_log_R_ci = "profile"`, the interval contains the values of
+#'   `mean_log_R` whose profile likelihood ratio is below a cutoff. Each
+#'   profile point is a refit with `mean_log_R` fixed, from the fitted
+#'   optimum, that re-estimates all other free parameters, including the
+#'   recruitment correlation and process SD (see [profile_model()]). With
+#'   r the signed square root of twice the increase in the negative log
+#'   likelihood, the endpoints solve r = +c and r = -c with
+#'   `c = sqrt(n * log(1 + q^2 / (n - 1)))`, where
+#'   `q = qt((1 + conf_level) / 2, n - 1)` and n is the number of model time
+#'   steps. For n independent normal values with unknown SD this cutoff gives
+#'   the t interval for their mean; for large n it approaches the normal
+#'   quantile. A Wald interval uses the SE at the estimated correlation,
+#'   which a short series tends to underestimate, whereas the profile lets
+#'   the correlation change with the mean. The fit must pass the numerical
+#'   checks. The profile starts at 1, 2, 3, 4, 6 and 10 SE on each side of the
+#'   estimate, and up to three further refits per side refine each endpoint.
+#'   If the profile does not reach the cutoff within 10 SE or the bounds of
+#'   `mean_log_R`, that side of the interval is open (0 or Inf on the
+#'   natural scale). If the absolute value of r at the nearest profile
+#'   point differs from the cutoff by more than 0.001, a warning identifies
+#'   the endpoint. Inspect the profile in a finer grid near that endpoint
+#'   with [profile_model()] before interpreting the interval.
+#'   A refit at an endpoint can put another parameter at an
+#'   optimizer bound, such as the upper bound of the SD of log recruitment;
+#'   a warning names it, and the interval then depends on that bound. The
+#'   points used are in `attr(result, "profile")`, with the parameters of
+#'   each refit at a bound in its column `at_bound`, and the cutoff in
+#'   `attr(result, "cutoff")`. Only the endpoints for `mean_log_R` change;
+#'   the reported SE stays the Wald SE.
+#'
+#'   When the fit estimates both `mean_log_R` and `logit_log_R`, the
+#'   bootstrap alternative uses [self_test()] to simulate new surveys and
+#'   re-estimate all free parameters. For each passing refit, the symmetric studentized bootstrap
+#'   uses the absolute error of mean log recruitment divided by its own
+#'   log-scale SE. With m passing refits the critical value is the ordered
+#'   error at rank `ceiling((m + 1) * conf_level)`. Increase nsim if this
+#'   exceeds m. Use several hundred or more refits per scenario and
+#'   assess stability across seeds. Failed refits do not enter this rank.
+#'
+#'   Supply several calibration runs with plausible generating correlations
+#'   to use the largest critical value across the scenarios. The multiplier
+#'   is at least the Wald quantile. Inspect `attr(result, "calibration")`
+#'   for generating correlations, counts, ranks and critical values.
+#'   Calibration is conditional on the chosen survey design, generating
+#'   parameters and passing the checks. It gives wide intervals when the
+#'   true correlation is weaker than the scenarios, can give narrow ones
+#'   when it is stronger than all of them, and cannot guarantee coverage
+#'   outside the simulated settings. Keep any simulations used to measure
+#'   coverage separate from calibration.
 #'
 #'   Fixed and inactive parameters are listed by inspecting the stored recipe
 #'   with [inspect_parameters()]. A saved fit can hold inputs that the current
@@ -265,10 +350,30 @@
 #' extract_parameters(fit, scale = "internal")
 #' }
 #' @export
-extract_parameters <- function(fit, scale = c("natural", "internal"), conf_level = .95) {
+extract_parameters <- function(fit, scale = c("natural", "internal"), conf_level = .95,
+                               mean_log_R_ci = c("wald", "t", "profile", "bootstrap"),
+                               calibration = NULL, ncores = 1) {
   scale <- .acl_match_choice(scale, partial = TRUE); z <- .acl_conf_level(conf_level)
+  mean_log_R_ci <- .acl_match_choice(mean_log_R_ci)
   .acl_stop_if_failed(fit)
-  out <- .acl_extract_parameters(fit, scale, z)
+  if (mean_log_R_ci != "bootstrap" && !is.null(calibration))
+    stop("calibration requires mean_log_R_ci = \"bootstrap\".", call. = FALSE)
+  ncores <- .acl_positive_integer(ncores, "ncores")
+  critical <- if (mean_log_R_ci == "t") .acl_recruitment_t(fit, conf_level)
+  if (mean_log_R_ci == "bootstrap") {
+    runs <- .acl_recruitment_bootstrap(fit, calibration, conf_level)
+    critical <- max(z, runs$critical)
+  }
+  profile <- if (mean_log_R_ci == "profile") .acl_recruitment_profile(fit, conf_level, ncores)
+  out <- .acl_extract_parameters(fit, scale, z, critical, profile$interval)
+  if (!is.null(profile)) {
+    attr(out, "profile") <- profile$points
+    attr(out, "cutoff") <- profile$cutoff
+  }
+  if (mean_log_R_ci == "bootstrap") {
+    attr(out, "calibration") <- runs
+    attr(out, "critical_value") <- critical
+  }
   problem <- attr(out, "inspection_error")
   if (!is.null(problem))
     warning("Fixed parameters are not listed: the stored inputs do not pass the current input checks (",
@@ -276,7 +381,30 @@ extract_parameters <- function(fit, scale = c("natural", "internal"), conf_level
   out
 }
 
-.acl_extract_parameters <- function(fit, scale, z) {
+.acl_recruitment_t <- function(fit, conf_level) {
+  free <- names(fit$opt$par)
+  if (!"mean_log_R" %in% free)
+    stop("The t interval requires an estimated mean_log_R.", call. = FALSE)
+  if ("dev_log_R" %in% fit$restricted_random)
+    stop("The t interval requires unrestricted dev_log_R.", call. = FALSE)
+  if (!any(c("log_sigma_log_R", "log_std_log_R") %in% free))
+    stop("The t interval requires an estimated recruitment process SD.", call. = FALSE)
+  if ("logit_log_R" %in% free)
+    stop("The t interval requires a fixed recruitment correlation (logit_log_R).",
+         call. = FALSE)
+  n <- length(fit$year)
+  y <- fit$observations
+  if (n < 2L || !is.matrix(y) || !is.numeric(y) || ncol(y) != n ||
+      any(colSums(is.finite(y) & y > 0) == 0))
+    stop("The t interval requires at least two time steps and a positive survey observation in every step.",
+         call. = FALSE)
+  if (!.acl_numerical_ok(fit))
+    stop("The t interval requires a fit that passes the numerical checks.", call. = FALSE)
+  stats::qt((1 - conf_level) / 2, df = n - 1L, lower.tail = FALSE) * sqrt(n / (n - 1L))
+}
+
+.acl_extract_parameters <- function(fit, scale, z, recruitment_critical = NULL,
+                                    recruitment_interval = NULL) {
   par <- fit$opt$par
   if (!is.numeric(par) || !length(par) || is.null(names(par)) ||
       anyDuplicated(names(par)) || any(!is.finite(par)))
@@ -311,9 +439,20 @@ extract_parameters <- function(fit, scale = c("natural", "internal"), conf_level
       se[names(par)[good]] <- sqrt(d[good])
     }
   }
+  settings <- .acl_scale_settings(fit)
+  screened <- .acl_correlation_screen(par, se[names(par)], settings$symmetric)
+  se[c(screened$boundary, screened$wide)] <- NA_real_
   lo <- values - z * se; hi <- values + z * se
+  if (!is.null(recruitment_critical)) {
+    half_width <- recruitment_critical * se["mean_log_R"]
+    lo["mean_log_R"] <- values["mean_log_R"] - half_width
+    hi["mean_log_R"] <- values["mean_log_R"] + half_width
+  }
+  if (!is.null(recruitment_interval)) {
+    lo["mean_log_R"] <- recruitment_interval[["lower"]]
+    hi["mean_log_R"] <- recruitment_interval[["upper"]]
+  }
   if (scale == "natural") {
-    settings <- .acl_scale_settings(fit)
     transform <- function(x) vapply(seq_along(values), function(i)
       .acl_parameter_transform(names(values)[i], x[i], settings = settings), numeric(1))
     se <- se * vapply(seq_along(values), function(i)
@@ -360,10 +499,11 @@ extract_parameters <- function(fit, scale = c("natural", "internal"), conf_level
 #'   extrapolated. Unavailable standard errors stay NA, and F is neither
 #'   averaged nor converted to an annual rate. numerical_ok is the verdict of
 #'   the numerical checks of the fit, the same that summary() reports.
-#'   extrapolated is TRUE for rows that are predictions of the model rather
-#'   than estimates that the survey informs, namely rows that depend on the
-#'   fishing mortality rate (F) of the last time step and every row after the
-#'   last time step with a survey observation (see Details).
+#'   extrapolated is TRUE for rows that no later survey observation informs
+#'   directly, namely rows that depend on the fishing mortality rate (F) of
+#'   the last time step and every row after the last time step with a survey
+#'   observation. The column marks this position in time; how such a value
+#'   is obtained depends on the map of the F deviations (see Details).
 #' @details Estimates come from report. Complete finite nonnegative standard errors
 #'   come from exact matching rows of est_std. Incomplete uncertainty for a quantity
 #'   remains NA, and so do its interval bounds. Lognormal intervals of a
@@ -374,20 +514,33 @@ extract_parameters <- function(fit, scale = c("natural", "internal"), conf_level
 #'   and time step at the start of the survival interval of the cohort, not
 #'   at its end.
 #'
-#'   No observation informs F in the last time step. The survey index of a
-#'   time step measures abundance at its start, which depends on F in earlier
-#'   time steps only. The reported F of the last time step (F and FL) is
-#'   therefore the first-order autoregressive (AR(1)) prediction from the
-#'   time step before, and its standard error reflects the F process, not
-#'   data. Catch in number (CN, CNA, CNL, CNLA) and catch in weight (CB, CBA,
-#'   CBL, CBLA) of the last time step are the product of an abundance that
-#'   the data inform and this predicted F. These rows have
-#'   extrapolated = TRUE, as do the rows of ALSCL F at age (FA) of the last
-#'   time step. When the last time steps have no positive survey observation,
-#'   F and catch are predictions from the last time step with an observation
-#'   onwards, and every other quantity (SSB, B, N, Rec and the quantities at
-#'   age and at length) is a prediction in the time steps after it; all
-#'   these rows have extrapolated = TRUE.
+#'   The survey index of a time step measures abundance at its start, so F
+#'   of a time step affects the index only from the next time step on. No
+#'   later survey observation therefore informs F in the last time step, and
+#'   how the reported F of that time step (F and FL) is obtained depends on
+#'   the map of the log F deviations (dev_log_F). When the deviations of the
+#'   last time step are estimated freely, as in the default map, F of each
+#'   age class or length bin is the first-order autoregressive (AR(1))
+#'   prediction from the time step before, exp(mean_log_F + phi * d), with d
+#'   the deviation of that time step and phi the correlation over time
+#'   (phi_log_F_y in the report). Its standard error combines the process
+#'   error of the last time step with the uncertainty of d and of the
+#'   estimated parameters, which the data of earlier time steps inform, so
+#'   it is larger than the standard error of the process error alone. When
+#'   map ties the deviations of the last time step to those of an earlier
+#'   time step, both time steps share one F, which the survey informs through
+#'   the earlier time step, and a change in the last survey observation
+#'   changes both. When map fixes them, F is exp(mean_log_F + d) with the
+#'   fixed value d, and its standard error reflects only the uncertainty of
+#'   mean_log_F (zero when mean_log_F is fixed as well). Catch in number (CN,
+#'   CNA, CNL, CNLA) and catch in weight (CB, CBA, CBL, CBLA) of the last time
+#'   step are the product of an abundance that the data inform and this F.
+#'   These rows have extrapolated = TRUE whatever the map, as do the rows of
+#'   ALSCL F at age (FA) of the last time step. When the last time steps have
+#'   no positive survey observation, the same applies to F and catch from the
+#'   last time step with an observation onwards, and every other quantity
+#'   (SSB, B, N, Rec and the quantities at age and at length) is a prediction
+#'   in the time steps after it; all these rows have extrapolated = TRUE.
 #'
 #'   For ALSCL, FA covers every age, including the plus group, and every time
 #'   step. The fitted report (\code{fit$report$FA}) holds the ages before
@@ -399,6 +552,20 @@ extract_parameters <- function(fit, scale = c("natural", "internal"), conf_level
 #'   mortality at age minus the mean M weighted by numbers at each length
 #'   of that age at the start of the time step. Standard errors for the
 #'   added cells are NA.
+#'
+#'   FA is a summary derived from the fit; survival and catch in the model
+#'   use FL. With M that varies with length, FA can be negative, in the
+#'   reported and in the added cells. The survival of an age class averages
+#'   exp(-M) over its lengths before the logarithm is taken, so the
+#'   subtracted mean M is larger than the rate at which the age class would
+#'   decline without fishing, and FA is negative when this difference exceeds
+#'   the fishing mortality that the survival implies. Do not read a negative
+#'   FA as a negative fishing rate or set it to zero. The rate
+#'   `log(sum(N * exp(-M)) / sum(N * exp(-M - FL)))` over the length bins
+#'   of the age class, with N from NLA at the start of the time step and M from
+#'   M_LAY, is never negative; the function does not report it, and the
+#'   standard errors of FA do not apply to it. See
+#'   \url{https://fanzhang-lab-shou.github.io/ALSCL/articles/model-theory.html#growth}.
 #' @examples
 #' \donttest{
 #' fit <- run_acl(YTF_example, silent = TRUE)
@@ -550,6 +717,7 @@ extract_estimates <- function(fit, quantities = c("SSB", "Rec", "B", "N", "CN", 
 #' }
 #' @export
 summary.alscl_fit <- function(object, ...) {
+  object$diagnostics <- .acl_stored_diagnostics(object)
   years <- object$year
   periods <- if (is.numeric(years) && any(is.finite(years)))
     range(years[is.finite(years)]) else c(NA_real_, NA_real_)
@@ -1089,7 +1257,10 @@ save_assessment <- function(fit, file, x = NULL, overwrite = FALSE) {
 #'
 #' Reads a fit written by [save_assessment()]. The result can be summarized,
 #' plotted and passed to the extract and workflow functions; it has no TMB
-#' object until [refit_model()] rebuilds one.
+#' object until [refit_model()] rebuilds one. When a saved fit passed an
+#' earlier version of the numerical checks, the current package also checks
+#' whether the Wald interval for an estimated correlation spans both
+#' practical limits (see [run_acl()]). A recorded failure stays a failure.
 #'
 #' @param file RDS file created by save_assessment.
 #' @return An alscl_fit object with a recipe and no TMB object (obj).
@@ -1114,6 +1285,7 @@ read_assessment <- function(file) {
     stop("Unsupported assessment archive or schema version.", call. = FALSE)
   fit <- archive$fit
   .acl_recipe(fit)
+  fit$diagnostics <- .acl_stored_diagnostics(fit)
   fit$obj <- NULL; class(fit) <- c("alscl_fit", "list")
   fit
 }
@@ -1134,8 +1306,14 @@ read_assessment <- function(file) {
 #' @details The recorded framework and standard-error settings are applied
 #'   during the fit and restored afterwards. The refit starts from the
 #'   recorded original starting values, and a refit with other software can
-#'   give other results. When the recipe records them, a change in the hashes
-#'   of the model or R sources, in the source revision or in the version of
+#'   give other results. When `parameters` replaces the starting values, the
+#'   bounds that a fit derives from its starts (the upper bound of log_init_Z
+#'   for a large M and, in ACL, the bounds of Linf; see [run_acl()]) are
+#'   derived with the recorded starting values and the inputs of the refit
+#'   and written into parameters.L and parameters.U of the refit, so new
+#'   starts alone do not change the bounds. Bounds given in parameters.L or
+#'   parameters.U are used as given. When the recipe records them, a change
+#'   in the hashes of the model or R sources, in the source revision or in the version of
 #'   ALSCL, TMB, Matrix or RcppEigen gives a warning before fitting; a recipe
 #'   without these records is accepted. Platform and build information is
 #'   kept for inspection and does not show that results agree across
@@ -1157,8 +1335,12 @@ refit_model <- function(fit, ...) {
   .acl_check_implementation(recipe)
   overrides <- list(...)
   if (!"output" %in% names(overrides)) overrides$output <- FALSE
-  args <- .acl_bundle_args(.acl_recipe_map_compat(recipe$args, recipe$model),
-                           recipe$model, overrides)
+  stored <- .acl_recipe_map_compat(recipe$args, recipe$model)
+  args <- .acl_bundle_args(stored, recipe$model, overrides)
+  # New starts alone must not change the bounds that a fit derives from its
+  # starts, such as the upper bound of log_init_Z for a large M.
+  if ("parameters" %in% names(overrides))
+    args <- .acl_start_bounds(args, stored$parameters, recipe$model)
   .acl_replaced_parameters_note(.acl_replaced_parameters(recipe$args$parameters, overrides, args$map),
                                 isTRUE(args$silent), "fit$recipe$args$parameters")
   previous <- options(recipe$settings); on.exit(options(previous), add = TRUE)

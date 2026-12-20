@@ -38,7 +38,9 @@ plot_relative_catch(
 Required columns: \code{year} (the time step, as in \code{fit$year}) and \code{catch}
 (reported catch in numbers or in weight, to match \code{type}, in any unit).
 Rows of time steps that are not in the fit and rows with a missing catch
-are not drawn.}
+are not drawn. A year matches a time step of the fit to within one
+hundredth of a time step, so monthly times written with three decimals
+(2000.083) match; two rows for one time step are an error.}
 
 \item{type}{\code{"number"} (default): catch in numbers. \code{"weight"}: catch in
 weight.
@@ -47,7 +49,8 @@ Letter case does not matter.}
 \item{years}{NULL or the time steps over which the mean is calculated, as
 values of \code{fit$year}. NULL uses all time steps of the fit, or, with
 \code{observed}, the time steps of the fit that have a reported catch. With
-\code{observed}, time steps without a reported catch are left out of \code{years}.}
+\code{observed}, time steps without a reported catch are left out of \code{years}.
+Values are matched to \code{fit$year} as the years of \code{observed} are.}
 
 \item{line_size}{Numeric or NULL. NULL inherits the global line_size setting.}
 

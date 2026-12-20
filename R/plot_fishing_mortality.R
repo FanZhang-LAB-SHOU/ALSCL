@@ -9,19 +9,23 @@
 #' negative log of the proportion of an age class that survives the time
 #' step, minus natural mortality. If natural mortality varies with length,
 #' use its mean weighted by the numbers of fish of that age at each length
-#' at the start of the time step.
+#' at the start of the time step. FA is a summary; the model applies FL.
+#' With natural mortality that varies with length, FA can be negative (see
+#' [extract_estimates()]).
 #' For ALSCL F at age (\code{type = "age"}), the plot without intervals shows
 #' every age, including the plus group, and every time step; with
 #' \code{se = TRUE} it shows the ages before the plus group and the time
 #' steps before the last, for which the model reports standard errors. Other
 #' plots of F, among them every plot of an ACL fit, show the same groups and
-#' time steps with and without intervals. F in the last time step is
-#' predicted by the F process and is not informed by observations; so is F
-#' in every time step from the last one with a survey observation on. The
-#' plot draws these time steps with dashed lines, with an open point at each
-#' of them when the x axis is time (\code{type = "year"}), and says so in a
-#' caption, and the data returned with return_data = TRUE mark them in the
-#' column extrapolated.
+#' time steps with and without intervals. No later survey observation
+#' informs F in the last time step, nor in any time step from the last one
+#' with a survey observation on. With freely estimated F deviations (the
+#' default map), F in these time steps is predicted by the F process; a map
+#' that ties or fixes the deviations changes this (see
+#' [extract_estimates()]). The plot draws these time steps with dashed
+#' lines, with an open point at each of them when the x axis is time
+#' (\code{type = "year"}), and says so in a caption, and the data returned
+#' with return_data = TRUE mark them in the column extrapolated.
 #'
 #' @param model_result A list from \code{run_acl} or \code{run_alscl}.
 #' @param line_size Numeric or NULL. NULL inherits the global line_size setting
@@ -117,7 +121,8 @@
 #'   one identical panel per group. The returned
 #'   data still hold every group.
 #' @details With the global y_zero setting (TRUE under the default style) the
-#'   y axis of every panel starts at zero.
+#'   y axis of every panel includes zero; it starts at zero unless the panel
+#'   holds negative values, such as negative ALSCL F at age.
 #' @return A ggplot object, or a list with plot and data if return_data = TRUE.
 #' @details Matrix positions are matched to the time steps and groups of the
 #'   fit; row and column names of the matrices do not replace these
@@ -269,7 +274,7 @@ plot_fishing_mortality <- function(model_result, line_size = NULL, line_color = 
         }
       }
 
-      GroupLabels <- .acl_fix_len_labels(len_label)
+      GroupLabels <- .acl_fix_len_labels(len_label, border = .acl_len_borders(model_result, length(len_label)))
       GroupLabels <- factor(GroupLabels, levels = GroupLabels)
 
       if (!se) {

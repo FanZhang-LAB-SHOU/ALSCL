@@ -1,5 +1,10 @@
 # Shared input validation and bin parsing.
 # Save the caller's RNG kind and seed; the returned function restores them.
+# With the default Inversion normal sampler this restores the random numbers
+# of the session. With RNGkind(normal.kind = "Box-Muller"), R keeps the
+# second deviate of each pair outside .Random.seed, and setting the kind or
+# the seed discards it, so after an odd number of normal draws by the caller
+# the next normal deviate differs. R offers no way to restore that deviate.
 .acl_preserve_rng <- function() {
   previous_kind <- RNGkind()
   had_seed <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
@@ -269,16 +274,19 @@
          " steps, and provide weights and maturity for the complete time grid.", call. = FALSE)
   # Column names of M and survey_q are compared with the time steps, to
   # within one hundredth of a time step, so names written as the labels and
-  # as the time steps of the fit both pass.
+  # as the time steps of the fit both pass. Row names (and the names of a
+  # vector) are compared with the ages or the length bins, because the rows
+  # are applied by position.
+  ages <- rec.age + seq.int(0L, nage - 1L) * growth_step
   supplied_q <- if (is.null(survey_q)) NULL else
-    .acl_survey_q(survey_q, nrow(obs), ncol(obs), years, growth_step)
+    .acl_survey_q(survey_q, nrow(obs), ncol(obs), years, growth_step, bins$labels, bins$mid)
   # With survey catchability by length and time step the templates read
   # log_q_LY (added below); log_q then holds the first time step.
   log_q <- if (is.null(survey_q))
     stats::plogis(log(19) * (bins$mid - sel_L50) / (sel_L95 - sel_L50), log.p = TRUE) else
     if (supplied_q$form == "length") log(supplied_q$q) else log(supplied_q$q[, 1L])
   data <- list(logN_at_len = log_obs, na_matrix = observed * 1, log_q = log_q,
-               len_border = bins$border, age = rec.age + seq.int(0L, nage-1L) * growth_step,
+               len_border = bins$border, age = ages,
                Y = ncol(obs), A = nage, L = nrow(obs), weight = weight, mat = mat, M = M)
   out <- list(data = data,
        bins = bins, year = years, growth_step = growth_step, observations = obs, data.CatL = catl,
@@ -287,12 +295,13 @@
   # The entries below exist only for the non-default input forms, so the
   # prepared input of a default fit is the same as in earlier versions.
   if (!M_single) {
-    out$natural_mortality <- .acl_M_input(M, nage, nrow(obs), ncol(obs), years, growth_step)
+    out$natural_mortality <- .acl_M_input(M, nage, nrow(obs), ncol(obs), years, growth_step, ages,
+                                          bins$labels, bins$mid)
     # The templates still read the single number M; with a non-scalar M it is
     # used only for the default start of init_Z.
     out$data$M <- .acl_M_summary(out$natural_mortality)
   }
-  if (!is.null(survey_q_age)) out$data$q_age <- .acl_survey_q_age(survey_q_age, nage)
+  if (!is.null(survey_q_age)) out$data$q_age <- .acl_survey_q_age(survey_q_age, nage, ages, growth_step)
   if (!is.null(supplied_q) && supplied_q$form == "length_time") out$data$log_q_LY <- log(supplied_q$q)
   out
 }

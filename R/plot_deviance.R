@@ -158,7 +158,7 @@ plot_deviance <- function(model_result, se = FALSE, point_size = NULL, point_col
           any(!nzchar(as.character(labels))) || anyDuplicated(labels))
         stop("model_result$len_label must give each of the ", n_groups, " length bins its own label; ",
              "use the len_label that run_acl() or run_alscl() stored in the fit.", call. = FALSE)
-      labels <- .acl_fix_len_labels(labels)
+      labels <- .acl_fix_len_labels(labels, border = .acl_len_borders(model_result, length(labels)))
       ci$Group <- factor(rep(labels, times = length(years)), levels = labels)
     } else {
       labels <- .acl_age_labels(model_result, n_groups)

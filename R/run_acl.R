@@ -27,8 +27,15 @@
 #'   its column to within one hundredth of a time step, so names written as
 #'   the time labels of `data.CatL` (for example 2000.083) and as the time
 #'   steps that the fit stores in `year` (2000.08333333333) are both
-#'   accepted. If any column name gives a time, all must do so. With
-#'   no names or only descriptive names, check the order yourself.
+#'   accepted. If any column name gives a time, all must do so. Rows are
+#'   read in order as well: row names that are numbers must be the ages of
+#'   the model (rec.age, rec.age + growth_step, ...) in their order, to
+#'   within one hundredth of a time step, and the last may end in "+" for a
+#'   plus group. If any row name is a number, all must be ages. Duplicates,
+#'   a wrong order or an age that is not in the model stop the fit with a
+#'   message that names the first row out of place. Rows and columns without
+#'   names, or with only descriptive names, are read in their order, so
+#'   check that order yourself.
 #'   A vector without dimensions is read as M by length, which
 #'   only [run_alscl()] accepts, because ACL assigns lengths from the
 #'   length-at-age distribution in every time step. See "Natural mortality
@@ -127,7 +134,9 @@
 #'   matrix with one column is read as the vector. A matrix by time step may
 #'   have numeric column names; each must equal the time step of its column
 #'   to within one hundredth of a time step, as for `M`. If any column
-#'   name gives a time, all must do so.
+#'   name gives a time, all must do so. Row names of a matrix, or names of
+#'   a vector, that are numbers or length labels must be the length labels
+#'   of `data.CatL` or the bin midpoints, in their order.
 #'   [survey_catchability()] computes logistic and dome-shaped curves.
 #'   Supplying `survey_q` together with `sel_L50` or `sel_L95` is an error;
 #'   when an input bundle or a stored fit holds these two, add
@@ -140,7 +149,8 @@
 #'   When `parameters` holds no start for mean_log_R, the default start of
 #'   mean_log_R is raised by `-log(survey_q_age[1])`, because the survey
 #'   then sees only that fraction of the recruits; the fit gives a message
-#'   with this change unless `silent = TRUE`.
+#'   with this change unless `silent = TRUE`. Names that are numbers must be
+#'   the ages of the model in their order.
 #' @param bounds `"default"` or `"wide"`. `"default"` uses the default
 #'   bounds of [create_parameters()]. `"wide"` gives ACL the wider bounds
 #'   that ALSCL has for five parameters, which [create_parameters()] lists.
@@ -227,7 +237,13 @@
 #'   A start or bound given in `parameters`, `parameters.L` or `parameters.U`
 #'   replaces the value taken from the data, so the complete lists of
 #'   [create_parameters()] replace all of them; give only the entries that
-#'   you change.
+#'   you change. Because these rules read the starts, a start given in
+#'   `parameters` can change the bounds: a start of Linf outside 0.7 to 2
+#'   times the largest midpoint sets the bounds of Linf from the data, and a
+#'   start of log_init_Z keeps the default upper bound. [self_test()],
+#'   [profile_model()] and [retro_model()] give their refits the bounds of
+#'   the source fit (for [retro_model()], the fit to all time steps), and
+#'   new starts given to [refit_model()] do not change the bounds.
 #'
 #'   With `polish = TRUE` the selected fit takes up to five Newton steps. A
 #'   step is kept only when the Hessian is positive definite, the parameters
@@ -271,6 +287,17 @@
 #'   `diagnostics$check_thresholds`.
 #'   [Judge whether a fit can be used](https://fanzhang-lab-shou.github.io/ALSCL/articles/diagnostics.html#limits)
 #'   explains each check and note.
+#'
+#'   A fit also fails if the 95 percent Wald interval for an estimated
+#'   correlation covers both -15 and 15 on the logit scale. For an interior
+#'   estimate this is recorded in `diagnostics$wide_correlation_intervals`,
+#'   separately from estimates within 0.0001 of a natural-scale boundary.
+#'   In either case, [extract_parameters()] and `summary()` omit that
+#'   correlation's standard error and interval. If a correlation is near
+#'   zero and negative values are plausible, consider refitting with
+#'   `structure = list(correlation_range = "symmetric")`. This changes the
+#'   range of every correlation, including the interpretation of supplied
+#'   values, so check the starting values and fixed correlations first.
 #'
 #'   ## Model structures
 #'

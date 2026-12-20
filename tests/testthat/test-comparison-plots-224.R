@@ -106,13 +106,18 @@ test_that("time-series and F plots preserve each fit's calendar and dimensions",
                  m2$est_std[, 1L] + 1.96 * m2$est_std[, 2L]), ignore_attr = TRUE)
   expect_silent(ggplot2::ggplot_build(ts$plot))
 
+  # F is a rate per time step, so plot_compare_F_ts() compares fits with the
+  # same time step (audit item 10 of 2.5.4); an annual fit over other years
+  # keeps its own calendar.
+  expect_error(plot_compare_F_ts(m1, m2), "same time step")
+  m3 <- comparison_plot_fixture_224(year = 2010:2014, structure = "year")
   for (method in c("mean", "apical")) {
-    p <- plot_compare_F_ts(m1, m2, method = method)
+    p <- plot_compare_F_ts(m1, m3, method = method)
     expect_equal(p$labels$title, "Fishing mortality rate of ALSCL (group_year) and ALSCL (year) over time")
-    expect_equal(p$data$Year, c(m1$year, m2$year))
+    expect_equal(p$data$Year, c(m1$year, m3$year))
     summary <- function(m) if (method == "mean") colMeans(m$report$FL)
                            else apply(m$report$FL, 2L, max)
-    expect_equal(p$data$MeanF, unname(c(summary(m1), summary(m2))))
+    expect_equal(p$data$MeanF, unname(c(summary(m1), summary(m3))))
     expect_length(unique(ggplot2::ggplot_build(p)$data[[1L]]$group), 2L)
   }
   heatmap <- plot_compare_F(m1, m2)

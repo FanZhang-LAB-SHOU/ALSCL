@@ -23,9 +23,11 @@ and length bins without observations, and very sparse observations;
 they are not a statistical test of whether the data suffice.
 }
 \description{
-Runs the checks of the tables, time steps, biology, length bins, starting
-values, bounds and map that a fit runs, without compiling TMB or running
-the optimizer, and returns the errors and warnings instead of stopping.
+Runs the checks of the tables, time steps, biology, length bins, natural
+mortality rate and survey catchability (including the row and column
+names of their matrices), starting values, bounds and map that a fit
+runs, without compiling TMB or running the optimizer, and returns the
+errors and warnings instead of stopping.
 Use it before a fit and after every change of the bundle. A bundle that
 passes is consistent; whether the parameters are identifiable and the fit
 converges is known only after fitting.

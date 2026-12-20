@@ -6,6 +6,18 @@
   length(par)
 }
 
+# Older releases did not screen interior correlations whose Wald interval
+# spans both limits. Never upgrade a recorded failure. Recheck an older
+# passing fit only to catch this newly recognized failure.
+.acl_stored_diagnostics <- function(fit) {
+  stored <- fit$diagnostics
+  if (!isTRUE(stored$numerical_ok) || !is.null(stored$wide_correlation_intervals) ||
+      !any(startsWith(names(fit$opt$par) %||% character(), "logit_"))) return(stored)
+  fit$max_abs_gradient <- .acl_max_gradient(fit)
+  current <- tryCatch(.acl_fit_diagnostics(fit), error = function(e) NULL)
+  if (length(current$wide_correlation_intervals)) current else stored
+}
+
 .acl_fit_status <- function(fit, error = NULL) {
   scalar <- function(x, default = NA_real_) {
     if (length(x) == 1L && !is.na(x)) x else default
@@ -14,7 +26,7 @@
   gradient <- .acl_max_gradient(fit)
   hessian <- scalar(fit$pdHess, NA)
   boundary <- scalar(fit$bound_hit, NA)
-  diagnostics <- fit$diagnostics
+  diagnostics <- .acl_stored_diagnostics(fit)
   if (is.null(diagnostics) && !is.null(fit)) {
     normalized <- fit
     normalized$convergence_code <- code
@@ -50,12 +62,21 @@
 # Verdict of the numerical screen of a source fit for project_model() and
 # simulate_fit(): the stored diagnostics when the fit has them. An older fit
 # without them is FALSE when one of its stored fields shows a failure
-# (gradient of 0.001 or more, Hessian not positive definite, a bound
-# reached) and NA (unknown) otherwise. As in the numerical checks, the
-# optimizer code is not used.
+# (gradient of 0.001 or more, a gradient with an infinite value or NaN,
+# Hessian not positive definite, a bound reached) and NA (unknown)
+# otherwise. As in the numerical checks, the optimizer code is not used.
+# The gradient is the field that .acl_max_gradient() reads: gradient, or
+# else max_abs_gradient or final_outer_mgc. .acl_max_gradient() returns NA
+# both for a gradient with an infinite value or NaN and for a fit without a
+# gradient, so the infinite value or NaN is checked here. A fit without
+# these fields, or with NA (not available) in them, stays unknown.
 .acl_source_screen <- function(fit) {
-  stored <- fit$diagnostics$numerical_ok
+  stored <- .acl_stored_diagnostics(fit)$numerical_ok
   if (is.logical(stored) && length(stored) == 1L && !is.na(stored)) return(stored)
+  gradient <- fit$gradient
+  if (is.null(gradient)) gradient <- fit$max_abs_gradient
+  if (is.null(gradient)) gradient <- fit$final_outer_mgc
+  if (is.numeric(gradient) && any(is.infinite(gradient) | is.nan(gradient))) return(FALSE)
   status <- tryCatch(.acl_fit_status(fit), error = function(e) NULL)
   if (is.null(status)) return(NA)
   failed <- (is.finite(status$max_abs_gradient) && status$max_abs_gradient >= 1e-3) ||

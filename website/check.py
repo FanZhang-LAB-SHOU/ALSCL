@@ -88,8 +88,12 @@ for path,soup in pages.items():
         if not target.exists():errors.append(f'{name}: missing {value}')
         elif u.fragment and target.suffix=='.html' and target in pages:
             if not pages[target].find(id=unquote(u.fragment)):errors.append(f'{name}: missing anchor {value}')
+        if node.name == 'img' and target.suffix == '.png' and '/assets/manual/figures/' in target.as_posix():
+            if not all(node.get(attr, '').isdigit() and int(node[attr]) > 0 for attr in ('width', 'height')):
+                errors.append(f'{name}: missing plot dimensions for {value}')
         if node.name=='img' and not node.get('alt'):errors.append(f'{name}: image without alt')
-        if target.is_file() and (target.name in ('site.css', 'syntax.css', 'site.js')
+        if target.is_file() and (target.name in ('site.css', 'syntax.css', 'site.js', 'home.css', 'home.js',
+                                                       'fit-example.css', 'fit-example.js', 'reference.css', 'reference.js')
                                  or (node.name=='img' and '/assets/manual/figures/' in target.as_posix())):
             digest=hashlib.sha256(target.read_bytes()).hexdigest()[:12]
             if parse_qs(u.query).get('v') != [digest]:
@@ -127,6 +131,43 @@ for prefix in ('', 'zh/'):
     if home is None:
         errors.append(f'{prefix}index.html: missing home page')
         continue
+    # Interactive examples must still have a complete, copyable no-JS comparison.
+    views = {e['value'] for e in home.select('.fit-choice input[name="fit-model"]')}
+    if views != {'acl', 'alscl', 'both'}:
+        errors.append(prefix+'index.html: missing home model choices')
+    for view in ('acl', 'alscl', 'both'):
+        scripts = home.select(f'.highlight[data-fit-view="{view}"] pre')
+        if len(scripts) != 2:
+            errors.append(prefix+'index.html: missing fit or diagnostics for '+view)
+            continue
+        setup, diagnostics = (block.get_text() for block in scripts)
+        if 'library(ALSCL)' not in setup or 'data("YTF_example")' not in setup:
+            errors.append(prefix+'index.html: missing setup for '+view)
+        for model in ('acl', 'alscl'):
+            if (f'run_{model}(' in setup) != (view in ('both', model)):
+                errors.append(prefix+'index.html: unexpected model in '+view)
+        if ('compare_models(' in diagnostics) != (view == 'both'):
+            errors.append(prefix+'index.html: comparison requires both fits')
+    # Compare the HTML payload to the source tables by model, year and quantity.
+    chart = home.select_one('.explorer[data-ytf]')
+    if chart is None:
+        errors.append(prefix+'index.html: missing YTF chart')
+    else:
+        saved = json.loads(chart['data-ytf'])
+        years = saved['years']
+        if years != sorted(set(years)):
+            errors.append(prefix+'index.html: invalid chart years')
+        for stem, column in [('estimates','Value'), ('truth','Truth')]:
+            with (ROOT/'docs/results'/(stem+'.csv')).open(encoding='utf-8', newline='') as handle:
+                rows = list(csv.DictReader(handle))
+            models = ('truth',) if stem == 'truth' else ('ACL','ALSCL')
+            expected = {(row['Quantity'], row.get('Model','truth'), int(row['Year'])): float(row[column])
+                        for row in rows}
+            actual = {(key, model, year): values[model][i]
+                      for key, values in saved['series'].items() for model in models
+                      for i, year in enumerate(years)}
+            if len(expected) != len(rows) or actual != expected:
+                errors.append(prefix+'index.html: chart differs from '+stem+'.csv')
     links = {a['href'] for a in home.select('#contents + ul a[href]')}
     for slug in guide_slugs:
         if f'articles/{slug}.html' not in links:

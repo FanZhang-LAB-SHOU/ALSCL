@@ -104,7 +104,8 @@ quantity. Use se = FALSE when uncertainty is unavailable.
 A model with one estimate in a panel is drawn as a point, with an error
 bar when se = TRUE. Models with multiple estimates retain lines and ribbons.
 With the global y_zero setting (TRUE under the default style) the y axis
-of every panel starts at zero.
+of every panel includes zero; it starts at zero unless the panel holds
+negative values.
 
 No survey observation informs F in the last time step, so catch (CN and
 CB) in that time step, and in every time step from the last one with a
@@ -113,7 +114,15 @@ so are SSB, recruitment, biomass and numbers in every time step after
 the last one with a survey observation.
 These time steps are drawn as dotted lines with open points, because the
 two models already differ by line type, and a caption says so. With
-return_data = TRUE the data mark them in the column extrapolated.
+return_data = TRUE the data mark them in the column extrapolated. When
+every value drawn is a prediction, the legend keys are dotted lines with
+open points.
+
+One legend names the models in the order of the arguments, model1 first,
+with the color, line type and interval of each. A time of model2 that
+matches a time step of model1 to within one hundredth of a time step is
+drawn at that time step, so fits that read the same monthly times with
+different rounding share the x axis.
 }
 \examples{
 \donttest{

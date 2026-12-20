@@ -89,7 +89,10 @@ Each panel shows one row of horizontal bars per statistic, the
 first model above the second, with each value printed horizontally just
 beyond the end of its bar, with three significant digits. The R-squared
 axis runs from 0 (or from below 0 for a negative R-squared) to 1 plus
-room for the values, and has no tick label above 1.
+room for the values, and has no tick label above 1. A statistic that
+\code{\link[=diagnostic_metrics]{diagnostic_metrics()}} cannot calculate, such as R-squared when the
+observed values do not vary, has no bar, and "NA" is printed at the
+start of its row.
 
 \code{title} is the title of the whole figure. The titles of the
 panels stay when it is removed, because they name the panels.

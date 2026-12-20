@@ -35,7 +35,8 @@ run_alscl(
   start_spread = 0.15,
   t0_lower = 0,
   survey_q = NULL,
-  survey_q_age = NULL
+  survey_q_age = NULL,
+  algorithm = "auto"
 )
 }
 \arguments{
@@ -67,12 +68,21 @@ may have numeric column names; each must equal the time step of its
 column to within one hundredth of a time step, so names written as the
 time labels of \code{data.CatL} (for example 2000.083) and as the time steps
 that the fit stores in \code{year} (2000.08333333333) are both accepted.
-If any column name gives a time, all must do so. With no names or
-only descriptive names, check the order yourself. A
-numeric vector without dimensions, with one value per length bin, gives
-M by length, the same for all ages and time steps; \code{\link[=lorenzen_M]{lorenzen_M()}}
-computes such a vector. Any other object is rejected with the expected
-dimensions. See "Natural mortality" in Details.}
+If any column name gives a time, all must do so. Rows are read in
+order as well: row names that are numbers must be the ages of the model
+(rec.age, rec.age + growth_step, ...) in their order, to within one
+hundredth of a time step, and the last may end in "+" for a plus group.
+If any row name is a number, all must be ages. Duplicates, a wrong
+order or an age that is not in the model stop the fit with a message
+that names the first row out of place. A numeric vector without
+dimensions, with one value per length bin, gives M by length, the same
+for all ages and time steps; \code{\link[=lorenzen_M]{lorenzen_M()}} computes such a vector. The
+names of a vector by length that are numbers or length labels must be
+the length labels of \code{data.CatL} or the bin midpoints, in order. Rows,
+columns and elements without names, or with only descriptive names, are
+read in their order, so check that order yourself. Any other object is
+rejected with the expected dimensions. See "Natural mortality" in
+Details.}
 
 \item{sel_L50, sel_L95}{Lengths at 50 and 95 percent survey catchability,
 which define a logistic survey catchability curve with a maximum of 1.
@@ -197,7 +207,9 @@ length and time step, for example after a change of survey gear, and a
 matrix with one column is read as the vector. A matrix by time step may
 have numeric column names; each must equal the time step of its column
 to within one hundredth of a time step, as for \code{M}. If any column
-name gives a time, all must do so.
+name gives a time, all must do so. Row names of a matrix, or names of
+a vector, that are numbers or length labels must be the length labels
+of \code{data.CatL} or the bin midpoints, in their order.
 \code{\link[=survey_catchability]{survey_catchability()}} computes logistic and dome-shaped curves.
 Supplying \code{survey_q} together with \code{sel_L50} or \code{sel_L95} is an error;
 when an input bundle or a stored fit holds these two, add
@@ -211,7 +223,14 @@ summed over ages into the expected survey index at length
 When \code{parameters} holds no start for mean_log_R, the default start of
 mean_log_R is raised by \code{-log(survey_q_age[1])}, because the survey
 then sees only that fraction of the recruits; the fit gives a message
-with this change unless \code{silent = TRUE}.}
+with this change unless \code{silent = TRUE}. Names that are numbers must be
+the ages of the model in their order.}
+
+\item{algorithm}{How to calculate the survey likelihood. With \code{"auto"},
+ALSCL sums numbers over ages before applying growth when M is the
+same for all ages within each length bin and time step and
+\code{survey_q_age} is absent. Otherwise it follows each age separately.
+Use \code{"original"} to follow each age separately in every fit.}
 }
 \value{
 A list of class alscl_fit with the elements that \code{\link[=run_acl]{run_acl()}}
@@ -220,6 +239,9 @@ stops below Linf under the midpoint growth transition (stalled, the
 length and the probability of staying in that length bin per time
 step). \code{t0_lower} holds the lower limit of t0 used by the fit; fits of
 \code{\link[=run_acl]{run_acl()}} hold it too, with the value 0.
+\code{algorithm} identifies the calculation used for the returned fit
+(\code{"length"} or \code{"original"}). \code{algorithm_fallback} gives the reason
+for a retry, or is NULL when no retry was needed.
 }
 \description{
 Fits the age- and length-structured statistical catch-at-length (ALSCL)
@@ -257,11 +279,29 @@ excluded. The default starts of mean_log_R and log_init_Z, and the upper
 bound of log_init_Z for a large M, are also taken from the data, as the
 Details of \code{\link[=run_acl]{run_acl()}} describe, and not from \code{\link[=create_parameters]{create_parameters()}}. A
 start or bound given in \code{parameters}, \code{parameters.L} or \code{parameters.U}
-replaces the value taken from the data. The other rules are those of
-\code{\link[=run_acl]{run_acl()}}.
+replaces the value taken from the data; a start of log_init_Z given in
+\code{parameters} keeps the default upper bound. \code{\link[=self_test]{self_test()}},
+\code{\link[=profile_model]{profile_model()}} and \code{\link[=retro_model]{retro_model()}} give their refits the bounds of
+the source fit, and new starts given to \code{\link[=refit_model]{refit_model()}} do not change
+the bounds. The other rules are those of \code{\link[=run_acl]{run_acl()}}.
 }
 
 \subsection{Numerical checks}{
+
+The two algorithms use the same model, parameter map, random effects
+and standard error calculation. Both retain the full numbers at age
+and length for reporting. Changing the order of addition can affect
+rounding and the optimizer's path. With \code{algorithm = "auto"}, an
+error during the faster fit, a failed numerical check or nonfinite
+estimates or standard errors in a full fit trigger one refit with
+the original algorithm, from the same starts. A fit that fails the
+checks only because a parameter is at an optimizer bound or at a
+limit of its natural range, or because a correlation interval spans
+both limits, is not refitted when no objective evaluation returned
+NaN: both algorithms have the same likelihood and stop at the same
+limit. The returned diagnostics describe the final fit. If it fails,
+investigate the cause before interpreting the intervals. A refit never
+changes the correlation range.
 
 The numerical checks are those of \code{\link[=run_acl]{run_acl()}}, with two additions. A
 \code{log_t0} below -10 is a parameter at its limit in practice (t0 then
@@ -281,9 +321,13 @@ Zhang and Cadigan (2022) define this function but give neither the
 lengths at which the increment is 50\% and 95\% of its maximum (0.5 Linf
 and 0.05 Linf in the code) nor its conversion to a time step shorter
 than one year. \code{"von_bertalanffy"}: the expected increment over one
-time step is (Linf - L)(1 - exp(-vbk * growth_step)) for a length L
-below Linf and declines smoothly to zero above Linf, so Linf acts as
-an upper limit of length after the first time step.}
+time step is (1 - exp(-vbk * growth_step)) * s * log(1 +
+exp((Linf - L) / s)) with s = 0.01 * Linf. It is within 0.2\% of the
+von Bertalanffy increment (Linf - L)(1 - exp(-vbk * growth_step)) for
+L below 0.95 Linf, stays positive near Linf (0.075 at L = Linf = 60
+with vbk = 0.2 and growth_step = 1) and declines towards zero above
+it. Linf is the asymptotic length, and fish can grow slightly beyond
+it.}
 \item{\code{growth_transition}}{\code{"midpoint"}: every fish in a length bin
 grows from the bin midpoint. \code{"bin"}: starting lengths are uniform
 within the bin and the transition is integrated over the bin, so fish

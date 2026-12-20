@@ -9,6 +9,7 @@ import json
 import posixpath
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import urllib.parse
@@ -17,6 +18,8 @@ import markdown
 from bs4 import BeautifulSoup
 from pygments.formatters import HtmlFormatter
 from vendor import prepare_katex
+from home import contours, explorer, icon, ytf_data
+from fit_example import add_fit_example
 
 ROOT = Path(__file__).resolve().parents[1]
 # The manual builder owns the splitter that keeps hashes inside R strings as code,
@@ -160,6 +163,12 @@ def article_sections(lang, home=False):
 def case_groups():
     return list(dict.fromkeys(case['group'] for case in CASES))
 
+def png_size(contents):
+    if not contents.startswith(b'\x89PNG\r\n\x1a\n'):
+        raise ValueError('Invalid plot PNG header')
+    return struct.unpack_from('>II', contents, 16)
+
+
 def rewrite_links(soup, route, lang):
     by_wiki = {}
     for article in ARTICLES:
@@ -200,7 +209,12 @@ def rewrite_links(soup, route, lang):
             tag[attr] = rel(route, target)
             if target.startswith('assets/manual/figures/'):
                 asset = ROOT / 'docs' / target.removeprefix('assets/manual/')
-                tag[attr] += '?v=' + hashlib.sha256(asset.read_bytes()).hexdigest()[:12]
+                contents = asset.read_bytes()
+                tag[attr] += '?v=' + hashlib.sha256(contents).hexdigest()[:12]
+                # Reserve the space for the plot before loading it. Otherwise a
+                # deep link jumps as earlier figures finish loading above it.
+                if tag.name == 'img' and asset.suffix.lower() == '.png':
+                    tag['width'], tag['height'] = map(str, png_size(contents))
         elif not parsed.scheme and not url.startswith('#') and path and not path.endswith('.html'):
             # Remaining source-file links refer to versioned repository content.
             source = posixpath.normpath(posixpath.join('docs', path))
@@ -222,6 +236,8 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
     route = lang_route(lang, route_base)
     ui = UI[lang]
     soup = BeautifulSoup(body, 'html.parser')
+    if kind == 'home':
+        add_fit_example(soup, lang, md)
     # Stable bilingual section IDs allow language switching to preserve position.
     headings = [h for h in soup.select('h2, h3') if not h.find_parent('details')]
     toc = []
@@ -277,8 +293,8 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
                       + ''.join(item for item, heading in zip(toc, headings) if heading.name == 'h2')
                       + '</ul></nav></details>')
     if kind=='home':
-        sidebar = f'''<section><h2>{'Links' if lang=='en' else '相关链接'}</h2>
-        <p><a href="{REPO}">{'Browse source code' if lang=='en' else '浏览源代码'}</a></p>
+        sidebar = f'''<section><h2>{'Resources' if lang=='en' else '资源'}</h2>
+        <p><a href="{REPO}">{'GitHub repository' if lang=='en' else 'GitHub 代码库'}</a></p>
         <p><a href="{REPO}/issues">{'Report a bug' if lang=='en' else '问题反馈'}</a></p>
         <p>{link(route, lang_route(lang,'articles/data-preparation.html'), 'Data and Excel templates' if lang=='en' else '数据与 Excel 模板')}</p></section>
         <section><h2>{'License' if lang=='en' else '许可证'}</h2><a href="{REPO}/blob/main/LICENSE">GPL-3</a></section>
@@ -306,31 +322,82 @@ if (!location.pathname.startsWith("{prefix}")) {{
   else base.href = "/{route}";
 }}
 </script>"""
-    logo = f'<img class="package-logo" src="{rel(route,"assets/ALSCLlogo.png")}?v={LOGO_VERSION}" alt="ALSCL" width="140" height="140">' if kind=='home' else ''
+    logo = f'<img class="package-logo" src="{rel(route, "assets/ALSCLlogo.png")}?v={LOGO_VERSION}" alt="ALSCL" width="44" height="44">'
+    page_heading = f'<div class="page-header"><h1>{html.escape(title)}</h1>{source_link}</div>'
+    features = []
+    hero = ''
+    if kind == 'home':
+        features.extend(['home', 'fit-example'])
+        page_heading = ''
+        intro = soup.select_one('.home-intro').extract()
+        intro.h1['id'] = 'home-title'
+        for a, glyph in zip(intro.select('.home-actions a'), ['arrow', 'table']):
+            sign = BeautifulSoup(icon(glyph), 'html.parser').svg
+            if glyph == 'table':
+                a.insert(0, sign)
+            else:
+                a.append(sign)
+        title_tag = 'R 软件包文档' if lang == 'zh' else 'R package documentation'
+        fallback = 'assets/manual/figures/ytf/truth.png'
+        static_plot = (out / fallback).read_bytes()
+        fallback += '?v=' + hashlib.sha256(static_plot).hexdigest()[:12]
+        hero = (f'<header class="hero" aria-labelledby="home-title">{contours()}<div class="hero-inner">'
+                f'<div class="hero-copy"><div class="hero-kicker">{icon("waves", 22)} {title_tag}</div>{intro}</div>'
+                f'{explorer(lang, ytf_data(ROOT), rel(route, fallback), png_size(static_plot))}</div></header>')
+        for group in ARTICLE_GROUPS:
+            a = soup.select_one('#contents + ul a[href="#guide-' + group['id'] + '"]')
+            a.insert(0, BeautifulSoup(icon(group['id'], 20), 'html.parser').svg)
+        resources = BeautifulSoup(sidebar, 'html.parser')
+        first = resources.section
+        for caption, href in [('检验拟合结果' if lang == 'zh' else 'Check a fitted model', 'articles/case-model-validation.html'),
+                              ('本页源码' if lang == 'zh' else 'Page source', REPO+'/blob/main/'+source)]:
+            row = resources.new_tag('p')
+            anchor = resources.new_tag('a', href=href)
+            anchor.string = caption
+            row.append(anchor)
+            first.append(row)
+        for a, glyph in zip(first.select('p a'), ['code', 'bug', 'table', 'diagnostics', 'book']):
+            a.insert(0, BeautifulSoup(icon(glyph), 'html.parser').svg)
+        sidebar = str(resources)
+    elif route_base == 'reference/index.html':
+        features.append('reference')
+    def asset(name):
+        return rel(route, 'assets/'+name) + '?v=' + ASSET_VERSION[name]
+    styles = ''.join(f'<link rel="stylesheet" href="{asset(f+".css")}">' for f in features)
+    scripts = ''.join(f'<script defer src="{asset(f+".js")}"></script>' for f in features)
     parent = {'article': 'index.html#contents', 'reference': 'reference/index.html',
               'case': 'articles/index.html'}.get(kind)
     if parent and parent != route_base:
         section_label = link(route, lang_route(lang, parent), section_label)
     breadcrumb = '' if kind=='home' else f'<div class="breadcrumb">{link(route,lang_route(lang,"index.html"),ui["home"])} <span>/</span> {section_label}</div>'
+    page_title = title
+    if kind == 'home':
+        page_title = '基于体长数据的渔业资源评估' if lang == 'zh' else 'Stock assessment from length data'
     document = f'''<!doctype html>
 <html lang="{'en' if lang=='en' else 'zh-Hans'}"><head><meta charset="utf-8">{base_tag}
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>{html.escape(title)} • ALSCL</title>
-<meta name="description" content="{html.escape(description, quote=True)}"><meta name="theme-color" content="#f7f8fa">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>{html.escape(page_title)} • ALSCL</title>
+<meta name="description" content="{html.escape(description, quote=True)}"><meta name="theme-color" content="#ffffff">
 <link rel="canonical" href="{canonical}"><link rel="alternate" hreflang="en" href="{BASE+route_base}">
 <link rel="alternate" hreflang="zh-Hans" href="{BASE+'zh/'+route_base}"><link rel="alternate" hreflang="x-default" href="{BASE+route_base}">
 <link rel="icon" href="{rel(route,'assets/ALSCLlogo.png')}?v={LOGO_VERSION}">
 <link rel="stylesheet" href="{rel(route,'assets/site.css')}?v={ASSET_VERSION['site.css']}"><link rel="stylesheet" href="{rel(route,'assets/syntax.css')}?v={ASSET_VERSION['syntax.css']}">
-<link rel="stylesheet" href="{rel(route,'assets/katex/katex.min.css')}">
+<link rel="stylesheet" href="{rel(route,'assets/katex/katex.min.css')}">{styles}
+<noscript><style>
+#search-open,.menu-toggle,.copy{{display:none!important}}
+@media(max-width:930px){{.navbar{{position:static}}.nav-inner{{flex-wrap:wrap;gap:4px;padding-block:8px}}
+.navigation{{display:flex;order:5;flex-wrap:wrap;position:static;gap:2px 16px;border:none;box-shadow:none;padding:0}}
+.navigation a,.navigation summary{{font-size:14px;padding:6px 0}}.articles-dropdown[open]{{flex-basis:100%}}}}
+</style></noscript>
 <script defer src="{rel(route,'assets/katex/katex.min.js')}"></script>
-<script defer src="{rel(route,'assets/site.js')}?v={ASSET_VERSION['site.js']}"></script></head>
+<script defer src="{rel(route,'assets/site.js')}?v={ASSET_VERSION['site.js']}"></script>{scripts}</head>
 <body data-page="{kind}" data-language="{lang}" data-root="{rel(route,lang_route(lang,'index.html')).removesuffix('index.html')}" data-search="{rel(route,lang_route(lang,'search.json'))}">
 <a class="skip-link" href="#main">{ui['skip']}</a>
 <header class="navbar"><nav class="nav-inner" aria-label="{'Site navigation' if lang=='en' else '网站导航'}">
-<div class="brand">{link(route,lang_route(lang,'index.html'),'ALSCL')}<span>{VERSION}</span></div>
+<div class="brand"><a href="{rel(route, lang_route(lang, 'index.html'))}" aria-label="ALSCL · {ui['home']}">{logo}ALSCL</a><span>{VERSION}</span></div>
 <button class="menu-toggle" aria-expanded="false" aria-controls="navigation" aria-label="{ui['menu']}"><span>{ui['menu']}</span> <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><path d="M2 4h16M2 10h16M2 16h16" stroke="currentColor" stroke-width="1.7"/></svg></button>
 <div id="navigation" class="navigation">{nav}</div>
-<div class="nav-tools"><button id="search-open" aria-label="{ui['search']}"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg> {'Search' if lang=='en' else '搜索'} <kbd>/</kbd></button>{switch}<a class="github" href="{REPO}" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.12.68-3.78-1.33-3.78-1.33-.51-1.29-1.24-1.64-1.24-1.64-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.72.39-1.22.71-1.5-2.49-.28-5.11-1.25-5.11-5.54 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.08 1.15a10.72 10.72 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.55.23 2.7.12 2.98.72.79 1.15 1.79 1.15 3.02 0 4.3-2.62 5.25-5.12 5.53.4.35.76 1.03.76 2.08v3.1c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z"/></svg></a></div></nav></header>
-<div class="layout"><main id="main">{breadcrumb}<div class="page-header">{logo}<h1>{html.escape(title)}</h1>{source_link}</div>
+<div class="nav-tools"><button id="search-open" aria-keyshortcuts="/ Control+k Meta+k" aria-label="{ui['search']}"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg> {'Search' if lang=='en' else '搜索'} <kbd>/</kbd></button><span class="language">{icon('language', 17)}{switch}</span><a class="github" href="{REPO}" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.12.68-3.78-1.33-3.78-1.33-.51-1.29-1.24-1.64-1.24-1.64-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.72.39-1.22.71-1.5-2.49-.28-5.11-1.25-5.11-5.54 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.08 1.15a10.72 10.72 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.55.23 2.7.12 2.98.72.79 1.15 1.79 1.15 3.02 0 4.3-2.62 5.25-5.12 5.53.4.35.76 1.03.76 2.08v3.1c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z"/></svg></a></div></nav></header>
+{hero}<div class="layout"><main id="main">{breadcrumb}{page_heading}
 {mobile_toc}{soup}</main><aside>{sidebar}</aside></div>
 <footer><span>{'Developed by' if lang=='en' else '开发者'} <span class="author-name">Hongyu Lin {orcid_link(route, "Hongyu Lin", "0000-0001-6226-179X")}</span>, <span class="author-name">Fan Zhang {orcid_link(route, "Fan Zhang", "0000-0003-0214-1790")}</span>, Sisong Dong.</span><span>ALSCL {VERSION} · <a href="{REPO}">{'Source & documentation' if lang=='en' else '源代码与文档'}</a></span></footer>
 <div id="copy-status" class="sr-only" role="status"></div>
@@ -496,7 +563,8 @@ def build(out):
     (out/'assets/syntax.css').write_text(HtmlFormatter(style='friendly').get_style_defs('.highlight'), encoding='utf-8')
     # A documentation-only deployment can change scripts without changing the R version.
     ASSET_VERSION = {name: hashlib.sha256((out/'assets'/name).read_bytes()).hexdigest()[:12]
-                     for name in ('site.css', 'syntax.css', 'site.js')}
+                     for name in ('site.css', 'syntax.css', 'site.js', 'home.css', 'home.js',
+                                 'reference.css', 'reference.js', 'fit-example.css', 'fit-example.js')}
     for lang in ['en','zh']:
         home=(WEB/'content'/lang/'index.md').read_text(encoding='utf-8').replace('{{VERSION}}', VERSION)
         category_contents = ''

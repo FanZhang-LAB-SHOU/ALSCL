@@ -4,7 +4,14 @@
 \alias{extract_parameters}
 \title{Extract the scalar parameter estimates of a fit}
 \usage{
-extract_parameters(fit, scale = c("natural", "internal"), conf_level = 0.95)
+extract_parameters(
+  fit,
+  scale = c("natural", "internal"),
+  conf_level = 0.95,
+  mean_log_R_ci = c("wald", "t", "profile", "bootstrap"),
+  calibration = NULL,
+  ncores = 1
+)
 }
 \arguments{
 \item{fit}{A fitted ACL or ALSCL result, including a saved fit read with
@@ -13,8 +20,24 @@ extract_parameters(fit, scale = c("natural", "internal"), conf_level = 0.95)
 \item{scale}{\code{"natural"} (default) or \code{"internal"}, the optimizer scale.
 Letter case does not matter.}
 
-\item{conf_level}{Nominal confidence level of approximate Wald intervals,
+\item{conf_level}{Nominal confidence level of the approximate intervals,
 strictly between zero and one.}
+
+\item{mean_log_R_ci}{Interval for the mean of log recruitment. The default
+\code{"wald"} uses the normal quantile. Use \code{"t"} for a small-sample
+sensitivity analysis with an estimated recruitment process SD and
+a fixed recruitment AR(1) coefficient. Use \code{"profile"} when the
+correlation is estimated; it refits the model with \code{mean_log_R} fixed
+at about 16 values. \code{"bootstrap"} with \code{calibration} takes the
+critical value from simulated surveys. See Details.}
+
+\item{calibration}{For \code{mean_log_R_ci = "bootstrap"}, one \code{\link[=self_test]{self_test()}}
+result or a list of results with \code{process = "resample"}, original
+starts, the same number of starts and the original observation mask.
+Use NULL for the other methods.}
+
+\item{ncores}{For \code{mean_log_R_ci = "profile"}, the maximum number of
+socket workers for the profile refits, as in \code{\link[=profile_model]{profile_model()}}.}
 }
 \value{
 A data frame with parameter, scale, status, estimate, std_error,
@@ -33,7 +56,7 @@ a recipe, so it shows which values were estimated and which were assumed.
 Natural-scale estimates use exp for log and mean_log parameters,
 plogis for logit parameters (2 * plogis - 1 with correlation_range =
 "symmetric"), identity for ACL t0 and t0_lower + exp for ALSCL log_t0. The natural-scale SE
-uses the delta method; interval endpoints transform an internal-scale Wald
+uses the delta method. Interval endpoints transform an internal-scale
 interval. exp(mean_log_F) and exp(mean_log_R) are the medians of the F
 and recruitment processes, not arithmetic means over time. Parameter
 names keep their spelling in the code, which shows the transformation.
@@ -41,6 +64,77 @@ Unavailable or invalid covariance entries give NA uncertainty, never
 zero. numerical_ok is the verdict of the numerical checks of the fit,
 the same that summary() reports; do not read the intervals of a fit that
 fails these checks as valid uncertainty.
+For an estimated correlation at a natural-scale boundary or with a
+95 percent Wald interval spanning both practical limits (see \code{\link[=run_acl]{run_acl()}}),
+the table retains the estimate but gives NA for its standard error and
+interval on either scale. This check is independent of conf_level.
+The unmodified covariance matrix remains in \code{fit$vcov} for diagnosis.
+
+With \code{mean_log_R_ci = "t"}, the interval half-width for \code{mean_log_R}
+on the log scale is \code{qt((1 + conf_level) / 2, n - 1) * sqrt(n / (n - 1)) * SE},
+where n is the number of model time steps. Each step must have a
+positive survey observation. The fit must pass the numerical checks,
+estimate both the mean and the process SD, and have unrestricted
+recruitment deviations. The AR(1) coefficient must be fixed.
+
+For directly observed Gaussian log recruitment with known correlation
+matrix, whitening leaves n - 1 residual degrees of freedom after fitting
+the mean. The square root converts the maximum likelihood divisor n to
+n - 1. Recruitment is latent in ACL and ALSCL, so the result is an
+approximation. Check coverage for the survey design with \code{\link[=self_test]{self_test()}}
+and \code{process = "resample"}. The option changes only these two endpoints.
+It preserves the reported SE, fitted model, annual recruitment intervals
+and the default Wald intervals in \code{summary(fit)}.
+
+With \code{mean_log_R_ci = "profile"}, the interval contains the values of
+\code{mean_log_R} whose profile likelihood ratio is below a cutoff. Each
+profile point is a refit with \code{mean_log_R} fixed, from the fitted
+optimum, that re-estimates all other free parameters, including the
+recruitment correlation and process SD (see \code{\link[=profile_model]{profile_model()}}). With
+r the signed square root of twice the increase in the negative log
+likelihood, the endpoints solve r = +c and r = -c with
+\code{c = sqrt(n * log(1 + q^2 / (n - 1)))}, where
+\code{q = qt((1 + conf_level) / 2, n - 1)} and n is the number of model time
+steps. For n independent normal values with unknown SD this cutoff gives
+the t interval for their mean; for large n it approaches the normal
+quantile. A Wald interval uses the SE at the estimated correlation,
+which a short series tends to underestimate, whereas the profile lets
+the correlation change with the mean. The fit must pass the numerical
+checks. The profile starts at 1, 2, 3, 4, 6 and 10 SE on each side of the
+estimate, and up to three further refits per side refine each endpoint.
+If the profile does not reach the cutoff within 10 SE or the bounds of
+\code{mean_log_R}, that side of the interval is open (0 or Inf on the
+natural scale). If the absolute value of r at the nearest profile
+point differs from the cutoff by more than 0.001, a warning identifies
+the endpoint. Inspect the profile in a finer grid near that endpoint
+with \code{\link[=profile_model]{profile_model()}} before interpreting the interval.
+A refit at an endpoint can put another parameter at an
+optimizer bound, such as the upper bound of the SD of log recruitment;
+a warning names it, and the interval then depends on that bound. The
+points used are in \code{attr(result, "profile")}, with the parameters of
+each refit at a bound in its column \code{at_bound}, and the cutoff in
+\code{attr(result, "cutoff")}. Only the endpoints for \code{mean_log_R} change;
+the reported SE stays the Wald SE.
+
+When the fit estimates both \code{mean_log_R} and \code{logit_log_R}, the
+bootstrap alternative uses \code{\link[=self_test]{self_test()}} to simulate new surveys and
+re-estimate all free parameters. For each passing refit, the symmetric studentized bootstrap
+uses the absolute error of mean log recruitment divided by its own
+log-scale SE. With m passing refits the critical value is the ordered
+error at rank \code{ceiling((m + 1) * conf_level)}. Increase nsim if this
+exceeds m. Use several hundred or more refits per scenario and
+assess stability across seeds. Failed refits do not enter this rank.
+
+Supply several calibration runs with plausible generating correlations
+to use the largest critical value across the scenarios. The multiplier
+is at least the Wald quantile. Inspect \code{attr(result, "calibration")}
+for generating correlations, counts, ranks and critical values.
+Calibration is conditional on the chosen survey design, generating
+parameters and passing the checks. It gives wide intervals when the
+true correlation is weaker than the scenarios, can give narrow ones
+when it is stronger than all of them, and cannot guarantee coverage
+outside the simulated settings. Keep any simulations used to measure
+coverage separate from calibration.
 
 Fixed and inactive parameters are listed by inspecting the stored recipe
 with \code{\link[=inspect_parameters]{inspect_parameters()}}. A saved fit can hold inputs that the current

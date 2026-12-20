@@ -13,14 +13,16 @@ relative_catch(fit, years = NULL)
 \item{years}{Time steps over which the mean is calculated, as values of
 \code{fit$year}. NULL (default) uses all time steps. Give the time steps with
 reported catch, and divide the reported catch by its mean over the same
-time steps, to place both series on the same scale.}
+time steps, to place both series on the same scale. A value matches a
+time step of the fit to within one hundredth of a time step, so monthly
+times written with three decimals (2000.083) match.}
 }
 \value{
 A data frame with one row per time step: year (as in \code{fit$year}),
 catch_number and catch_weight (catch divided by its mean over \code{years};
-no unit), extrapolated (TRUE for time steps whose catch is a prediction,
-see Details) and numerical_ok (the verdict of the numerical checks of
-the fit).
+no unit), extrapolated (TRUE for time steps whose catch depends on an F
+that no later survey observation informs, see Details) and numerical_ok
+(the verdict of the numerical checks of the fit).
 }
 \description{
 Computes the model catch in numbers and in weight for each time step,
@@ -39,12 +41,13 @@ divided by the assumed catchability. Only the trend of the model catch
 should be compared with reported catch, and the function therefore
 returns relative values only.
 
-No observation informs F in the last time step (see
-\code{\link[=extract_estimates]{extract_estimates()}}). Catch in that time step is a prediction and has
-extrapolated = TRUE. When the last time steps have no positive survey
-observation, catch from the last time step with an observation onwards
-is a prediction as well. These time steps are included in the mean
-unless \code{years} excludes them.
+No later survey observation informs F in the last time step, so catch
+in that time step has extrapolated = TRUE. With the default map this F
+is a prediction of the F process; \code{\link[=extract_estimates]{extract_estimates()}} describes how a
+map that ties or fixes the F deviations changes this. When the last
+time steps have no positive survey observation, catch from the last
+time step with an observation onwards is marked as well. These time
+steps are included in the mean unless \code{years} excludes them.
 
 ALSCL reports catch in weight. For ACL it is calculated as catch in
 numbers at age multiplied by mean weight at age, where mean weight at age

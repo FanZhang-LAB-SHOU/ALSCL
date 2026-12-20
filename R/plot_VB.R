@@ -109,7 +109,10 @@
 #' @param years NULL (all time steps) or the time steps over which mean length
 #'   at age from the fitted numbers is averaged, as values of
 #'   `model_result$year`. It does not change the von Bertalanffy curve of an
-#'   ACL fit, which is the same in every time step.
+#'   ACL fit, which is the same in every time step. A value, or a `year` of
+#'   `observed`, matches a time step of the fit to within one hundredth of a
+#'   time step, so monthly times written with three decimals (2000.083)
+#'   match.
 #' @param parameter_curve Logical. For an ALSCL fit, and for an ACL fit with
 #'   `basis = "survey"`, whether to add the curve computed from Linf, k and
 #'   t0 as a dashed reference line, named in the legend and explained in the
@@ -215,7 +218,11 @@ plot_VB <- function(model_result, age_range = NULL, line_size = NULL, line_color
   if (!is.null(years)) {
     if (!is.numeric(years) || !length(years) || any(!is.finite(years)))
       stop("years must be finite numeric time steps of fit.", call. = FALSE)
-    obs <- .acl_observed_years(obs, years)
+    # Readings of a monthly time step written with three decimals (2000.083)
+    # belong to that time step (.acl_time_index()).
+    grid <- if (is.numeric(model_result$year)) as.numeric(model_result$year)
+    obs <- .acl_observed_years(obs, .acl_snap_times(years, grid, model_result$growth_step),
+                               model_result$growth_step)
   }
 
   growth <- .acl_growth_parameters(model_result)
@@ -407,7 +414,10 @@ plot_VB <- function(model_result, age_range = NULL, line_size = NULL, line_color
                                   errorbar_alpha, text_color, text_size, point_size, observed_color,
                                   observed_name, title, xlab, ylab, font_family, x_breaks, theme_layers) {
   series <- .acl_growth_series(model_result, basis, years, "model_result")
-  obs <- .acl_observed_years(obs, years)
+  # Readings are matched to the selected time steps of the fit within one
+  # hundredth of a time step (.acl_time_index()), so that readings of a
+  # monthly time step written with three decimals (2000.083) are kept.
+  obs <- .acl_observed_years(obs, if (!is.null(years)) series$years, model_result$growth_step)
   shown <- seq_along(series$ages)
   if (!is.null(age_range)) {
     if (!is.numeric(age_range) || length(age_range) != 2L || any(!is.finite(age_range)) ||

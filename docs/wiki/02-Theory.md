@@ -4,7 +4,7 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/01-Start) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/03-Data-and-Excel)
 
-**ALSCL 2.5.4 · 简体中文 / English**
+**ALSCL 2.5.5 · 简体中文 / English**
 
 [Zhang 和 Cadigan (2022)](https://doi.org/10.1111/faf.12673) 在正文介绍 ALSCL，在附录 S1B 介绍用于比较的年龄结构模型 ACL。下列方程采用软件包的时间单位和参数化方式。第 1 步用[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)中的 ALSCL 拟合对象 `b` 检查概率矩阵。第 2 步将年死亡率换算为模型每个时间步的死亡率。
 
@@ -66,6 +66,14 @@ F_{s,t}=\exp(\mu_F+d_{s,t}),\qquad
 这里 $`\sigma_F`$ 是 TMB 可分离 AR(1) 密度经缩放后的边际标准差；相关参数描述组间和时间上的相关性。该式已经包含边际方差，无需再除以 $`1-\phi^2`$ 因子，那是新息方差参数化的写法。模型不估计自然死亡率 M。它作为输入给出，可以是一个数、一个按年龄组和时间步的矩阵，或者（仅 ALSCL）一个按体长组的向量（[准备调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#data-preparation-bundle)）。
 
 Here $`\sigma_F`$ is the marginal SD in TMB's scaled, separable AR(1) density, and the correlation parameters describe dependence across groups and time. The expression already contains the marginal variance, so it needs no further division by $`1-\phi^2`$ factors, which belong to innovation-variance parameterizations. The natural mortality rate M is not estimated. It is supplied as a single number, as a matrix by age class and time step or, for ALSCL, as a vector by length bin ([Prepare your survey data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#data-preparation-bundle)).
+
+某个时间步的调查指数反映该时间步开始时的丰度，所以一个时间步的 F 从下一个时间步起才影响调查指数，没有更晚的调查观测为最后一个时间步 $`T`$ 的 F 提供信息。过程偏差自由估计时（默认的 `map` 即如此），$`d_{s,T}`$ 的估计值是由前一个时间步的估计值按 AR(1) 得到的预测 $`\phi_T d_{s,T-1}`$。其标准误同时包含时间步 $`T`$ 的过程误差，以及 $`d_{s,T-1}`$ 和所估计标量参数的不确定性，后两者由之前各时间步的数据提供信息。若 `map` 把 $`d_{s,T}`$ 与较早某个时间步的偏差绑定，两者取同一个值，调查通过较早的时间步为这个值提供信息。若 `map` 固定 $`d_{s,T}`$，它保持固定值。在这两种情况下，最后一个时间步的 F 都不是 AR(1) 预测。无论哪种情况，`extract_estimates()` 都把最后一个时间步标为 `extrapolated`：这一列表示时间位置，不说明 F 是如何得到的。
+
+The survey index of a time step measures abundance at its start, so F of a time step affects the index only from the next time step on, and no later survey observation informs F of the last time step $`T`$. With freely estimated process deviations, as in the default `map`, the estimate of $`d_{s,T}`$ is the AR(1) prediction $`\phi_T d_{s,T-1}`$ from the estimate of the time step before. Its standard error combines the process error of time step $`T`$ with the uncertainty of $`d_{s,T-1}`$ and of the estimated scalar parameters, which the data of earlier time steps inform. A `map` that ties $`d_{s,T}`$ to the deviation of an earlier time step gives both one value, which the survey informs through the earlier time step. A `map` that fixes $`d_{s,T}`$ keeps its fixed value. In these two cases F of the last time step is not an AR(1) prediction. `extract_estimates()` marks the last time step as `extrapolated` in every case: the column gives the position in time, not how F was obtained.
+
+在一项有四个年度时间步的试验中，除平均对数补充量和 F 偏差外，其余参数都固定。ACL 使用 `F_structure = "year"`、$`\phi_T=0.2`$ 和 `map$dev_log_F = factor(c(1, 2, 3, 3))`，第 3 和第 4 个时间步的 F 都估计为 0.640，而由第 3 个时间步按 AR(1) 预测得到 0.349。把最后一次调查观测从起始值下期望指数的 0.7 倍改为 1.2 倍后，两个时间步的 F 都变为 0.160。ALSCL 的表现相同。不绑定偏差、取 $`\phi_T=0.9`$ 并使用较大的最后一次观测时，第 4 个时间步的 F 为 0.197，标准误为 0.0785；只计第 4 个时间步的过程误差则为 0.0687。
+
+In a test with four annual time steps, every parameter except mean log recruitment and the F deviations was fixed. ACL with `F_structure = "year"`, $`\phi_T=0.2`$ and `map$dev_log_F = factor(c(1, 2, 3, 3))` estimated F = 0.640 in time steps 3 and 4, whereas an AR(1) prediction from time step 3 gives 0.349. With the last survey observation set to 1.2 instead of 0.7 times the index expected at the starting values, F in both time steps was 0.160. ALSCL behaved the same way. Without the tie, with $`\phi_T=0.9`$ and the larger last observation, F in time step 4 was 0.197 with a standard error of 0.0785; the process error of time step 4 alone gives 0.0687.
 
 <a id="model-theory-recruitment"></a>
 
@@ -164,9 +172,17 @@ Growth increments use the following smooth decreasing mean, with SD $`CV_G\mu_{\
 {1+\exp\!\left(-\log(19)\frac{L-0.5L_\infty}{0.05L_\infty-0.5L_\infty}\right)}.
 ```
 
-默认设置采用 Zhang 和 Cadigan (2022) 式 6 的 logistic 曲线。软件包设定[两个特征体长](#model-theory-difference-increment)，[按时间步长换算增量](#model-theory-difference-step)，并以组中点为起始体长。使用 `structure = "von_bertalanffy"` 时，若起始体长低于 $`L_\infty`$，ALSCL 采用增量 $`(L_\infty-L)(1-e^{-k\Delta t})`$，假定起始体长在组内均匀分布，同时调整两项初始条件（[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)）。
+默认设置采用 Zhang 和 Cadigan (2022) 式 6 的 logistic 曲线。软件包设定[两个特征体长](#model-theory-difference-increment)，[按时间步长换算增量](#model-theory-difference-step)，并以组中点为起始体长。使用 `structure = "von_bertalanffy"` 时，ALSCL 假定起始体长在组内均匀分布，并采用 von Bertalanffy 增量，但把剩余生长量 $`L_\infty-L`$ 平滑化，使增量保持为正且可导。这一选项同时调整两项初始条件（[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)）。令 $`s=0.01L_\infty`$，增量为
 
-The default uses the logistic curve in Equation 6 of Zhang and Cadigan (2022). The package sets the [two characteristic lengths](#model-theory-difference-increment), [scales the increment by the time step](#model-theory-difference-step) and starts fish at the bin midpoint. With `structure = "von_bertalanffy"`, ALSCL uses the increment $`(L_\infty-L)(1-e^{-k\Delta t})`$ for lengths below $`L_\infty`$ and assumes starting lengths are uniform within the bin. This option also changes two initial conditions ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)).
+The default uses the logistic curve in Equation 6 of Zhang and Cadigan (2022). The package sets the [two characteristic lengths](#model-theory-difference-increment), [scales the increment by the time step](#model-theory-difference-step) and starts fish at the bin midpoint. With `structure = "von_bertalanffy"`, ALSCL assumes starting lengths are uniform within the bin and uses a von Bertalanffy increment whose remaining growth $`L_\infty-L`$ is smoothed, so that the increment stays positive and differentiable. This option also changes two initial conditions ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)). With $`s=0.01L_\infty`$, the increment is
+
+```math
+\mu_{\Delta L}(L)=\left(1-e^{-k\Delta t}\right)s\log\!\left[1+\exp\!\left(\frac{L_\infty-L}{s}\right)\right].
+```
+
+$`(L_\infty-L)/s`$ 大于 30 时，软件包直接使用 $`L_\infty-L`$。体长比 $`L_\infty`$ 小 5% 以上时，这一增量与 von Bertalanffy 增量 $`(L_\infty-L)(1-e^{-k\Delta t})`$ 相差不到 0.2%。更接近 $`L_\infty`$ 时，它比后者大；体长超过 $`L_\infty`$ 后，它逐渐趋近于零，但不会变为负值。取 $`L_\infty=60`$、$`k=0.2`$（每年）和 $`\Delta t=1`$ 时，$`L=59.4`$ 处的增量为 0.143，而不是 0.109；$`L=60`$ 处为 0.075，而不是零。因此 $`L_\infty`$ 是 von Bertalanffy 曲线的渐近体长，不是不可超越的上限：模型中的个体可以略微长过它。
+
+The package uses $`L_\infty-L`$ itself when $`(L_\infty-L)/s`$ exceeds 30. At lengths more than 5% of $`L_\infty`$ below $`L_\infty`$, the increment is within 0.2% of the von Bertalanffy increment $`(L_\infty-L)(1-e^{-k\Delta t})`$. Closer to $`L_\infty`$ it is larger, and above $`L_\infty`$ it declines towards zero without becoming negative. With $`L_\infty=60`$, $`k=0.2`$ per year and $`\Delta t=1`$, the increment at $`L=59.4`$ is 0.143 instead of 0.109, and at $`L=60`$ it is 0.075 instead of zero. $`L_\infty`$ is therefore the asymptotic length of the von Bertalanffy curve, not a hard upper limit: in the model, fish can grow slightly beyond it.
 
 `pla` 给出特定年龄的体长分布。`G` 给出从某个体长组出发，一个时间步后的体长分布。ALSCL 报告体长别捕捞死亡率（`FL`），并根据同一世代的存活比例推算年龄别捕捞死亡率（`FA`）。
 
@@ -184,6 +200,32 @@ When M varies with age or length, F at age and total mortality at length need a 
 Z^{A}_{i,t}=\log\sum_l N_{l,i,t}-\log\sum_l N_{l,i,t}\exp[-(M_{l,i,t}+F_{l,t})],\qquad
 F^{A}_{i,t}=Z^{A}_{i,t}-\frac{\sum_l N_{l,i,t}M_{l,i,t}}{\sum_l N_{l,i,t}}.
 ```
+
+`FA` 是由拟合结果推算的汇总量。种群动态和渔获量都使用体长别 F（`FL`），`FA` 不进入其中任何一项。M 在同一年龄组的各体长之间不同时，`FA` 可以为负。以 $`Z^{0}_{i,t}`$ 表示该年龄组在没有捕捞时的下降率，以 $`F^{S}_{i,t}`$ 表示比较该年龄组有无捕捞时的存活得到的死亡率：
+
+`FA` is a summary derived from the fit. The population dynamics and the catch use F at length (`FL`), and `FA` enters neither. `FA` can be negative when M varies across the lengths of an age class. Let $`Z^{0}_{i,t}`$ be the rate at which the age class would decline without fishing, and $`F^{S}_{i,t}`$ the rate that compares its survival with and without fishing:
+
+```math
+Z^{0}_{i,t}=\log\sum_l N_{l,i,t}-\log\sum_l N_{l,i,t}\exp(-M_{l,i,t}),\qquad
+F^{S}_{i,t}=\log\frac{\sum_l N_{l,i,t}\exp(-M_{l,i,t})}{\sum_l N_{l,i,t}\exp[-(M_{l,i,t}+F_{l,t})]}=Z^{A}_{i,t}-Z^{0}_{i,t},
+```
+
+```math
+F^{A}_{i,t}=F^{S}_{i,t}-\left(\bar M_{i,t}-Z^{0}_{i,t}\right),\qquad
+\bar M_{i,t}=\frac{\sum_l N_{l,i,t}M_{l,i,t}}{\sum_l N_{l,i,t}}.
+```
+
+$`Z^{0}_{i,t}`$ 先在各体长上平均存活率，再取对数，所以它不会大于加权平均值 $`\bar M_{i,t}`$；同一年龄组各体长的 M 相同时，两者相等。没有捕捞时 $`F^{S}_{i,t}`$ 为零，它不会为负；同一年龄组各体长的 F 相同时，它等于该 F。因此 `FA` 不会大于 $`F^{S}_{i,t}`$，当 $`F^{S}_{i,t}`$ 小于 $`\bar M_{i,t}-Z^{0}_{i,t}`$ 时，`FA` 为负。
+
+$`Z^{0}_{i,t}`$ averages survival over lengths before the logarithm is taken, so it is never larger than the weighted mean $`\bar M_{i,t}`$, and the two are equal when M is the same at all lengths of the age class. $`F^{S}_{i,t}`$ is zero without fishing, is never negative and equals F when F is the same at all these lengths. `FA` is therefore never larger than $`F^{S}_{i,t}`$, and it is negative when $`F^{S}_{i,t}`$ is smaller than $`\bar M_{i,t}-Z^{0}_{i,t}`$.
+
+用 `F_structure = "year"` 拟合 `YTF_example`，并用 `lorenzen_M(mid, M_ref = 0.35, L_ref = 40)` 给出按体长的 M（`mid` 为体长组中点），300 个 `FA` 值中有 20 个为负，全部在 1 龄。2014 年各体长的 F 均为 0.0149，所以 1 龄的 $`F^{S}_{i,t}`$ 为 0.0149。$`Z^{0}_{i,t}`$ 为每年 1.3237，$`\bar M_{i,t}`$ 为每年 1.3675，两者之差 0.0438 使 `FA` 等于 -0.0289。该拟合通过了数值检查，但数值检查并不使 `FA` 成为捕捞死亡率。
+
+In a fit of `YTF_example` with `F_structure = "year"` and M by length from `lorenzen_M(mid, M_ref = 0.35, L_ref = 40)`, where `mid` holds the length-bin midpoints, 20 of the 300 values of `FA` were negative, all at age 1. In 2014, F was 0.0149 at all lengths, so $`F^{S}_{i,t}`$ at age 1 was 0.0149. $`Z^{0}_{i,t}`$ was 1.3237 and $`\bar M_{i,t}`$ was 1.3675 per year, and their difference of 0.0438 made `FA` equal to -0.0289. The fit passed the numerical checks; these checks do not make `FA` a fishing mortality rate.
+
+不要把负的 `FA` 读作负的捕捞死亡率，也不要把它截为零。查看 `FL` 和 `M_LAY` 可以了解是哪些体长造成的。软件包不报告 $`F^{S}_{i,t}`$。可以用拟合中的 `NLA`、`FL` 和 `M_LAY` 计算它，但 `FA` 的标准误不适用于它。
+
+Do not read a negative `FA` as a negative fishing mortality rate, and do not set it to zero. Read `FL` and `M_LAY` to see which lengths cause it. The package does not report $`F^{S}_{i,t}`$. It can be calculated from `NLA`, `FL` and `M_LAY` of the fit, and the standard errors of `FA` do not apply to it.
 
 体长别总死亡率（`ZL`）等于体长别 F 加上 M 在各年龄组上的平均值，以该体长组的年龄别尾数为权重：
 
@@ -361,13 +403,13 @@ Equation 6 defines $`l_{50}`$ and $`l_{95}`$ as the lengths at which the mean gr
 
 Check the sign when implementing the equation. The text after Equation 6 on page 1123 prints $`(1-e^{k})L_\infty`$ for the maximum increment. This is negative for the positive $`k`$ values in Table 2. The package uses $`(1-e^{-k})L_\infty`$, as in [Dong et al. (2025)](https://doi.org/10.3354/meps14923) after Equation 4.
 
-时间步为一年时，体长达到 $`L_\infty`$ 的 5%、50% 和 95% 时，默认的 logistic 增量与 von Bertalanffy 增量 $`(L_\infty-L)(1-e^{-k})`$ 相等。体长达到 $`L_\infty`$ 的 25% 时，两种增量分别为最大增量的 84% 和 75%。达到 75% 时，两种增量分别为 16% 和 25%。在 $`L_\infty`$ 处，logistic 增量仍为最大值的 3.7%，而 von Bertalanffy 增量为零。采用 logistic 增量时，个体可以长到 $`L_\infty`$ 以上。
+时间步为一年时，体长达到 $`L_\infty`$ 的 5%、50% 和 95% 时，默认的 logistic 增量与 von Bertalanffy 增量 $`(L_\infty-L)(1-e^{-k})`$ 相等。体长达到 $`L_\infty`$ 的 25% 时，两种增量分别为最大增量的 84% 和 75%。达到 75% 时，两种增量分别为 16% 和 25%。在 $`L_\infty`$ 处，logistic 增量仍为最大值的 3.7%，而 von Bertalanffy 增量为零（按软件包的平滑方式为最大值的 0.7%）。采用 logistic 增量时，个体可以长到 $`L_\infty`$ 以上。
 
-With an annual time step, the default logistic increment equals the von Bertalanffy increment $`(L_\infty-L)(1-e^{-k})`$ at 5%, 50% and 95% of $`L_\infty`$. At 25% of $`L_\infty`$ the increments are 84% and 75% of the maximum, respectively. At 75% they are 16% and 25%. At $`L_\infty`$ the logistic increment is still 3.7% of its maximum, while the von Bertalanffy increment is zero. With logistic growth, fish can grow beyond $`L_\infty`$.
+With an annual time step, the default logistic increment equals the von Bertalanffy increment $`(L_\infty-L)(1-e^{-k})`$ at 5%, 50% and 95% of $`L_\infty`$. At 25% of $`L_\infty`$ the increments are 84% and 75% of the maximum, respectively. At 75% they are 16% and 25%. At $`L_\infty`$ the logistic increment is still 3.7% of its maximum, while the von Bertalanffy increment is zero (0.7% of its maximum with the smoothing of the package). With logistic growth, fish can grow beyond $`L_\infty`$.
 
-论文选用 logistic 形式，是因为体长组高于 $`L_\infty`$ 时 von Bertalanffy 增量为负。软件包把这两个体长作为原始结构的一部分保留。对采用原始结构的 ALSCL 拟合，不要把 $`L_\infty`$ 和 $`k`$ 当作各年龄平均体长的 von Bertalanffy 曲线参数，也不要把它们与用年龄鉴定资料拟合的曲线或 ACL 拟合的参数相比较。应比较 `length_at_age()` 给出的各年龄平均体长（[评估工作流](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md#assessment-workflows-outputs)）。`structure = "von_bertalanffy"` 采用 von Bertalanffy 增量（[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)）。
+论文选用 logistic 形式，是因为体长组高于 $`L_\infty`$ 时 von Bertalanffy 增量为负。软件包把这两个体长作为原始结构的一部分保留。对采用原始结构的 ALSCL 拟合，不要把 $`L_\infty`$ 和 $`k`$ 当作各年龄平均体长的 von Bertalanffy 曲线参数，也不要把它们与用年龄鉴定资料拟合的曲线或 ACL 拟合的参数相比较。应比较 `length_at_age()` 给出的各年龄平均体长（[评估工作流](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md#assessment-workflows-outputs)）。`structure = "von_bertalanffy"` 采用在 $`L_\infty`$ 附近平滑化的 von Bertalanffy 增量（[生长转移矩阵](#model-theory-growth)，[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)）。
 
-The paper chose the logistic form because the von Bertalanffy increment is negative for length bins above $`L_\infty`$. The package keeps the two lengths as part of the original structure. In an ALSCL fit with this structure, do not read $`L_\infty`$ and $`k`$ as the parameters of a von Bertalanffy curve of mean length at age, and do not compare them with a curve fitted to age readings or with an ACL fit. Compare mean length at age from `length_at_age()` ([Assessment workflows](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md#assessment-workflows-outputs)). `structure = "von_bertalanffy"` uses the von Bertalanffy increment ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)).
+The paper chose the logistic form because the von Bertalanffy increment is negative for length bins above $`L_\infty`$. The package keeps the two lengths as part of the original structure. In an ALSCL fit with this structure, do not read $`L_\infty`$ and $`k`$ as the parameters of a von Bertalanffy curve of mean length at age, and do not compare them with a curve fitted to age readings or with an ACL fit. Compare mean length at age from `length_at_age()` ([Assessment workflows](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md#assessment-workflows-outputs)). `structure = "von_bertalanffy"` uses the von Bertalanffy increment, smoothed near $`L_\infty`$ ([Growth transition matrix](#model-theory-growth), [Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-structure)).
 
 <a id="model-theory-difference-step"></a>
 

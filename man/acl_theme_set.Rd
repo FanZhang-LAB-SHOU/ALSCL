@@ -218,10 +218,11 @@ palette. Pass NULL explicitly to clear a color.}
 bars (TRUE, "default") or lines (FALSE, "classic"). The geom argument of
 plot_recruitment() and plot_catch() chooses per call.}
 
-\item{y_zero}{Logical or NULL. Start the y axis of stock size,
+\item{y_zero}{Logical or NULL. Include zero on the y axis of stock size,
 recruitment, catch and fishing mortality plots, and of
-plot_compare_ts() and plot_compare_F_ts(), at zero with no gap below it
-(TRUE, "default"), or let it follow the data (FALSE, "classic").}
+plot_compare_ts() and plot_compare_F_ts(): the axis starts at zero with
+no gap below it unless the plotted values are negative (TRUE,
+"default"), or follows the data (FALSE, "classic").}
 
 \item{strip}{Character or NULL. Facet strips: \code{"plain"} (bold, left
 aligned black text without a box, "default") or \code{"box"} (the strips of
@@ -280,7 +281,7 @@ acl_theme_reset() restores the defaults.
 
 \code{"default"} draws stock size, fishing mortality, recruitment and
 catch each in its own color, draws total recruitment and total catch as
-bars, starts the y axis of these plots at zero, puts the legend below
+bars, includes zero on the y axis of these plots, puts the legend below
 the plot, and uses bold left-aligned titles, plain facet labels and a
 black panel border. \code{"classic"} uses the npg palette, centered
 plain titles, lines for every series, y axes that follow the data and

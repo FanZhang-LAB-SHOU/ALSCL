@@ -9,6 +9,9 @@ utils::globalVariables(c("age", "mean_length", "year", "AgeClass", "Series", "Pe
 # (an unweighted mean, as in compare_models()).
 .acl_growth_series <- function(fit, basis, years = NULL, name = "fit") {
   info <- .acl_derived_fit(fit, name)
+  # Times given with three decimals (2000.083 for a monthly step) stand for
+  # the time steps of the fit (.acl_time_index()).
+  if (is.numeric(years)) years <- .acl_snap_times(years, info$years, fit$growth_step)
   keep <- .acl_year_positions(years, info$years)
   moments <- .acl_length_at_age(fit, basis, info)
   by_time <- moments$mean[, keep, drop = FALSE]
@@ -58,11 +61,15 @@ utils::globalVariables(c("age", "mean_length", "year", "AgeClass", "Series", "Pe
   out
 }
 
-# Observed rows of the selected time steps. Observations without a time step
-# are always kept.
-.acl_observed_years <- function(obs, years) {
+# Observed rows of the selected time steps `years`. A row matches a
+# selected time step within one hundredth of a time step (.acl_time_index()),
+# `step` being the time step of the fit or, when NULL, the smallest spacing of
+# `years`, so that readings of a monthly time step written with three
+# decimals (2000.083) are kept. Observations without a time step are always
+# kept.
+.acl_observed_years <- function(obs, years, step = NULL) {
   if (is.null(obs) || is.null(years) || !isTRUE(attr(obs, "by_time"))) return(obs)
-  keep <- vapply(obs$year, function(y) any(abs(years - y) <= 1e-8 * max(1, abs(y))), logical(1))
+  keep <- !is.na(.acl_time_index(obs$year, sort(unique(as.numeric(years))), step))
   out <- obs[keep, , drop = FALSE]
   attr(out, "spread") <- attr(obs, "spread"); attr(out, "by_time") <- TRUE
   out
@@ -96,7 +103,9 @@ utils::globalVariables(c("age", "mean_length", "year", "AgeClass", "Series", "Pe
 # some as points. `linetypes` is "blank" and `shapes` is NA where a series
 # has no line or no points. `linewidths` is a list of the widths of the
 # lines; a width that comes from the theme default is thinned in a facet of
-# `panels` panels as the lines are (.acl_line_weights()).
+# `panels` panels as the lines are (.acl_line_weights()). The legend lists
+# every series of `labels`, also one whose layer has no rows, so that it
+# always has as many keys as the keys given here have values.
 .acl_series_legend <- function(labels, colors, linetypes, shapes, linewidths = NULL, alphas = NULL,
                                panels = 1L) {
   keys <- list(linetype = linetypes, shape = shapes)
@@ -104,7 +113,8 @@ utils::globalVariables(c("age", "mean_length", "year", "AgeClass", "Series", "Pe
     keys$linewidth <- vapply(as.list(linewidths), function(width)
       as.numeric(width) * if (isTRUE(attr(width, "acl_auto"))) .acl_line_factor(panels) else 1, numeric(1))
   if (!is.null(alphas)) keys$alpha <- alphas
-  list(ggplot2::scale_color_manual(name = NULL, values = stats::setNames(colors, labels), breaks = labels),
+  list(ggplot2::scale_color_manual(name = NULL, values = stats::setNames(colors, labels), breaks = labels,
+                                   limits = labels),
        ggplot2::guides(color = ggplot2::guide_legend(override.aes = keys)))
 }
 
@@ -173,7 +183,9 @@ utils::globalVariables(c("age", "mean_length", "year", "AgeClass", "Series", "Pe
 #'   caught in the survey.
 #'   Letter case does not matter.
 #' @param years NULL (all time steps) or the time steps to draw, as values of
-#'   `fit$year`.
+#'   `fit$year`. A value, or a `year` of `observed`, matches a time step of the
+#'   fit to within one hundredth of a time step, so monthly times written
+#'   with three decimals (2000.083) match.
 #' @param ages NULL (all age classes) or the age classes to draw, as values of
 #'   `fit$age`.
 #' @param facet_by `"age"` (default): one panel per age class. `"none"`: one
@@ -219,6 +231,12 @@ utils::globalVariables(c("age", "mean_length", "year", "AgeClass", "Series", "Pe
 #'   its midpoint, so the mean of an age class with a large share of its fish
 #'   in the first or the last length bin is drawn toward the midpoint of that
 #'   bin.
+#'
+#'   With a single time step the model has one value per age class, drawn
+#'   as a filled circle instead of a line. With `facet_by = "none"` the
+#'   observed values are then open triangles, and the caption says "Filled
+#'   circles show the model and open triangles show age readings."; with
+#'   `facet_by = "age"` the legend keys of both series are points.
 #'
 #'   The oldest age class is a plus group and is marked with a plus sign.
 #'   The title uses the theme key `length_at_age_time`, and the axis labels
@@ -293,13 +311,20 @@ plot_length_at_age <- function(fit, observed = NULL, basis = c("population", "su
            call. = FALSE)
     spread <- attr(obs, "spread")
     obs$AgeClass <- factor(labels[class_of], levels = labels[shown])
-    obs <- .acl_observed_years(obs, years)
+    # A reading at a time step of the fit is drawn at that time step, also
+    # when its time is written with three decimals (2000.083 for a monthly
+    # step).
+    obs$year <- .acl_snap_times(obs$year, series$all_years, fit$growth_step)
+    obs <- .acl_observed_years(obs, if (!is.null(years)) series$years, fit$growth_step)
     obs <- obs[!is.na(obs$AgeClass), , drop = FALSE]
     names(obs)[names(obs) == "year"] <- "Year"
     attr(obs, "spread") <- spread
   }
   has_observed <- !is.null(obs) && nrow(obs) > 0L
   bars_text <- if (has_observed) .acl_observed_caption(obs) else NULL
+  # With a single time step the model has one value per age class, which is
+  # drawn as a filled circle instead of a line (.acl_show_singletons()).
+  single <- length(series$years) == 1L
 
   if (facet_by == "age") {
     p <- ggplot2::ggplot(long, ggplot2::aes(x = Year, y = mean_length))
@@ -310,7 +335,7 @@ plot_length_at_age <- function(fit, observed = NULL, basis = c("population", "su
         .acl_observed_layers(obs, ggplot2::aes(x = Year, y = mean_length), observed_color,
                              point_size, label = observed_name) +
         .acl_series_legend(c("Model", observed_name), c(line_color, observed_color),
-                           c(line_type, "blank"), c(NA, 16))
+                           c(if (single) "blank" else line_type, "blank"), c(if (single) 16 else NA, 16))
     } else {
       p <- p + ggplot2::geom_line(linewidth = line_size, color = line_color, linetype = line_type)
     }
@@ -327,19 +352,24 @@ plot_length_at_age <- function(fit, observed = NULL, basis = c("population", "su
       if (nrow(bars)) p <- p + ggplot2::geom_errorbar(data = bars,
         ggplot2::aes(x = Year, ymin = lower, ymax = upper, color = AgeClass), width = 0,
         inherit.aes = FALSE, show.legend = FALSE)
+      # Beside the filled circles of a single time step of the model, the
+      # readings are open triangles.
       p <- p + ggplot2::geom_point(data = obs, ggplot2::aes(x = Year, y = mean_length, color = AgeClass),
-                                   size = point_size, inherit.aes = FALSE, show.legend = FALSE)
+                                   size = point_size, shape = if (single) 2 else 19,
+                                   inherit.aes = FALSE, show.legend = FALSE)
     }
     p <- p + ggplot2::scale_color_manual(name = "Age class", values = palette,
                                          labels = sub("^Age ", "", names(palette)),
-                                         guide = .acl_legend_rows(length(palette), 10L))
+                                         guide = .acl_legend_rows(length(palette), 10L,
+                                           # Points only: no model line is drawn.
+                                           override.aes = if (single) list(linetype = "blank") else list()))
     n_breaks <- 10
     # The name of the points in mid-sentence: the default name in lower
     # case, a name given as written.
     named <- if (identical(observed_name, "Age readings")) "age readings" else observed_name
-    caption <- if (has_observed)
-      .acl_caption(paste(c(paste0("Lines show the model and points show ", named, "."), bars_text),
-                         collapse = " "))
+    shapes <- if (single) paste0("Filled circles show the model and open triangles show ", named, ".") else
+      paste0("Lines show the model and points show ", named, ".")
+    caption <- if (has_observed) .acl_caption(paste(c(shapes, bars_text), collapse = " "))
   }
   p <- p +
     ggplot2::labs(x = if (!is.null(xlab)) xlab else .acl_lab("x", "year"),

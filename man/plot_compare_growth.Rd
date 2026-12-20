@@ -109,7 +109,9 @@ fish caught in the survey.
 Letter case does not matter.}
 
 \item{years}{NULL (all time steps of each fit) or the time steps over which
-the values are averaged. They must be time steps of both fits.}
+the values are averaged. They must be time steps of both fits. The
+\code{year} of a row of \code{observed} matches one of them to within one
+hundredth of the shorter time step of the two fits.}
 
 \item{observed_name}{Character. Name of the points of \code{observed} in the
 legend, distinct from both model labels and from \code{ref_name}. Default is
@@ -145,8 +147,12 @@ meanings and are not compared (see \code{\link[=length_at_age]{length_at_age()}}
 Both panels need the ages, the length-bin midpoints and the time
 steps of each fit, and an ALSCL fit needs its numbers at length and age
 in each time step. Results without them give an error. The heatmap
-cells sit at the ages in \code{model$age} and at the length-bin
-midpoints in \code{model$len_mid}. For an ACL fit on the population
+cells sit at the ages in \code{model$age} and span the length bins:
+from border to border (\code{model$len_border}), so that bins of
+unequal width meet without gaps or overlaps. The first and the last bin
+are open; each is drawn as wide on the outer side of its midpoint as on
+the inner side. A fit without borders takes the points halfway between
+the midpoints in \code{model$len_mid}. For an ACL fit on the population
 basis, the heatmap is its age-length probability matrix
 (\code{report$pla}). For an ALSCL fit it is the proportion of each age
 class in each length bin from the fitted numbers, averaged over the time

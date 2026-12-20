@@ -4,7 +4,7 @@
 \alias{.acl_fix_len_labels}
 \title{Fix length bin labels}
 \usage{
-.acl_fix_len_labels(len_label, prefix = "Length bin")
+.acl_fix_len_labels(len_label, prefix = "Length bin", border = NULL)
 }
 \description{
 Fix length bin labels

@@ -113,6 +113,16 @@
   # both are zero at the natural-scale boundary.
   cv <- grepl("^log_cv_", names(par))
   sd <- grepl("^log_(std|sigma)", names(par)) | cv
+  cov <- fit$vcov
+  if (is.matrix(cov) && !is.null(rownames(cov)) && identical(rownames(cov), colnames(cov)) &&
+      setequal(names(par), rownames(cov)))
+    cov <- cov[names(par), names(par), drop = FALSE]
+  has_cov <- is.matrix(cov) && is.numeric(cov) && identical(dim(cov), rep(length(par), 2L)) &&
+    all(is.finite(cov)) && all(diag(cov) > 0)
+  se <- if (has_cov) sqrt(diag(cov)) else rep(NA_real_, length(par))
+  symmetric <- .acl_scale_settings(fit)$symmetric
+  screened <- .acl_correlation_screen(par, se, symmetric)
+  near <- .acl_check_thresholds$natural_boundary
   natural <- data.frame(parameter = names(par)[rho | sd],
     estimate = c(par)[rho | sd],
     scale = ifelse(rho[rho | sd], "correlation", ifelse(cv[rho | sd], "CV", "SD")),
@@ -120,26 +130,24 @@
   if (nrow(natural)) {
     irho <- natural$scale == "correlation"
     # With correlations between -1 and 1, zero is an interior value.
-    symmetric <- .acl_scale_settings(fit)$symmetric
     natural$estimate[irho] <- if (symmetric) 2 * stats::plogis(natural$estimate[irho]) - 1 else
       stats::plogis(natural$estimate[irho])
     natural$estimate[!irho] <- exp(natural$estimate[!irho])
     natural$near_boundary <- ifelse(irho,
-      natural$estimate <= (if (symmetric) -1 else 0) + 1e-4 | natural$estimate >= 1 - 1e-4,
-      natural$estimate <= 1e-4)
+      natural$parameter %in% screened$boundary, natural$estimate <= near)
   }
   correlations <- data.frame(parameter1 = character(), parameter2 = character(), correlation = numeric())
-  cov <- fit$vcov; condition <- NA_real_; covariance_ok <- FALSE
+  condition <- NA_real_; covariance_ok <- FALSE
   sd_near_zero <- character()
-  if (is.matrix(cov) && nrow(cov) == length(par) && all(is.finite(cov)) && all(diag(cov) > 0)) {
+  if (has_cov) {
     # An SD whose likelihood is flat toward zero stops wherever the optimizer
     # tolerance leaves it, just above or below the natural-boundary threshold.
     # Report an SD estimate within a factor of ten of that threshold when one
     # standard error on the log scale reaches the threshold.
     if (nrow(natural)) {
-      log_se <- sqrt(diag(cov))[rho | sd]
+      log_se <- se[rho | sd]
       sd_near_zero <- natural$parameter[natural$scale == "SD" & !natural$near_boundary &
-        natural$estimate <= 1e-3 & natural$estimate * exp(-log_se) <= 1e-4]
+        natural$estimate <= 1e-3 & natural$estimate * exp(-log_se) <= near]
     }
     eig <- eigen((cov + t(cov))/2, symmetric = TRUE, only.values = TRUE)$values
     covariance_ok <- all(eig > 0)
@@ -155,6 +163,14 @@
   if (!isTRUE(fit$pdHess) || !covariance_ok) issues <- c(issues, "Hessian or covariance unavailable or not positive definite")
   if (isTRUE(fit$bound_hit)) issues <- c(issues, "optimizer-scale boundary")
   if (any(natural$near_boundary)) issues <- c(issues, "natural-scale boundary")
+  wide_advice <- character()
+  if (length(screened$wide)) {
+    which_rho <- paste(screened$wide, collapse = ", ")
+    issues <- c(issues, paste0("95% Wald interval spans both practical correlation limits (", which_rho, ")"))
+    wide_advice <- paste0("The standard error and Wald interval for ", which_rho,
+      " are unreliable.", if (length(par) > 1L)
+        " Check the likelihood with profile_model() before interpreting the estimated correlation." else "")
+  }
   if (nrow(correlations)) issues <- c(issues, "strong parameter correlation (review identifiability)")
   if (length(sd_near_zero)) issues <- c(issues, paste0(
     "SD estimate close to zero with a flat likelihood (", paste(sd_near_zero, collapse = ", "), ")"))
@@ -177,7 +193,7 @@
     paste(limits$description, collapse = ", ")))
   # This numerical screen is not a claim of model adequacy or identifiability.
   numerical_ok <- stationary && isTRUE(fit$pdHess) && covariance_ok && !isTRUE(fit$bound_hit) &&
-    !any(natural$near_boundary) && !nrow(limits)
+    !any(natural$near_boundary) && !nrow(limits) && !length(screened$wide)
   # The verdict does not use the code of nlminb(): the refinement can reach
   # its gradient tolerance after nlminb() stopped at its iteration limit. A
   # nonzero or unavailable code is the first issue of a fit that fails the
@@ -188,14 +204,15 @@
   if (length(optimizer)) {
     if (numerical_ok) notes <- optimizer else issues <- c(optimizer, issues)
   }
-  list(stationary = stationary, numerical_ok = numerical_ok,
+  list(stationary = stationary, covariance_ok = covariance_ok, numerical_ok = numerical_ok,
     natural_parameters = natural, natural_boundary = any(natural$near_boundary),
+    wide_correlation_intervals = screened$wide,
     covariance_condition = condition, high_correlations = correlations, issues = issues,
     notes = notes, sd_near_zero = sd_near_zero, refinement_unfinished = refinement_unfinished,
-    thresholds = list(gradient = 1e-3, natural_boundary = 1e-4, correlation = .95,
+    thresholds = list(gradient = 1e-3, natural_boundary = near, correlation = .95,
                       sd_near_zero = 1e-3, refinement_gradient = 1e-6),
     limit_parameters = limits, at_limit = nrow(limits) > 0L,
-    advice = c(limits$advice, .acl_bound_advice(fit)),
+    advice = c(limits$advice, wide_advice, .acl_bound_advice(fit)),
     plausibility = .acl_plausibility(fit), check_thresholds = .acl_check_thresholds)
 }
 

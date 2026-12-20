@@ -51,7 +51,7 @@ plot_CatL(b, facet_by = "year", exp_transform = FALSE,
 
 每个时间步一个面板，横轴为体长，纵轴为对数调查指数。细橙色线（“Observed”）为观测对数指数随体长的变化，粗深蓝线（“Fitted”）为拟合的 `Elog_index`。用它检查同一时间步内的拟合形状；深蓝线没有跟上的突起（如本例后几年最大体长组处）就是拟合未能解释的体长结构。
 
-按年份分面时，`line_size1` 设置拟合线宽，`line_size2` 设置观测线宽。遇到缺测会断开观测线，孤立的观测以点显示，大小由 `point_size` 控制。
+按年份分面时，`line_size1` 设置拟合线宽，`line_size2` 设置观测线宽。遇到缺测会断开观测线，孤立的观测以点显示，大小由 `point_size` 控制；图例中观测序列的图标与图中一致，显示线、点或两者。
 
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_CatL)
 

@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const zh = document.body.dataset.language === 'zh';
+  const home = document.body.dataset.page === 'home';
   const menu = document.querySelector('.menu-toggle');
   const articles = document.querySelector('.articles-dropdown');
   const closeArticles = () => { articles.open = false; };
@@ -34,14 +35,42 @@
   });
   navigation.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setMenu(false)));
   menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') !== 'true'));
+  // Two independent menus share a compact header on narrow screens.
+  window.matchMedia('(max-width: 930px)').addEventListener('change', () => setMenu(false));
+  document.addEventListener('focusin', event => {
+    if (menu.getAttribute('aria-expanded') === 'true' && !navigation.contains(event.target) && event.target !== menu)
+      setMenu(false);
+  });
   const language = document.getElementById('language-switch');
   const updateLanguageHash = () => {
     const target = new URL(language.href);
     target.hash = window.location.hash;
+    if (home) {
+      const params = new URLSearchParams(location.search);
+      for (const name of ['fit', 'year', 'metric', 'show']) {
+        if (params.has(name)) target.searchParams.set(name, params.get(name));
+        else target.searchParams.delete(name);
+      }
+    }
     language.href = target.href;
   };
   updateLanguageHash();
-  window.addEventListener('hashchange', updateLanguageHash);
+  for (const event of ['hashchange','popstate','alscl:location'])
+    window.addEventListener(event, updateLanguageHash);
+  language.addEventListener('click', () => {
+    updateLanguageHash();
+    if (home || !document.querySelector('.toc') || window.scrollY < 100) return;
+    const y = document.querySelector('.navbar').getBoundingClientRect().bottom + 45;
+    const section = [...document.querySelectorAll('main :is(h2,h3)[id]')].reverse()
+      .find(h => h.getClientRects().length && h.getBoundingClientRect().top <= y);
+    if (section) language.hash = section.id;
+  });
+  // If a remote status badge cannot load, keep the workflow link readable.
+  for (const image of document.querySelectorAll('.dev-status img')) {
+    const fallback = () => image.replaceWith(document.createTextNode(image.alt));
+    image.addEventListener('error', fallback, {once:true});
+    if (image.complete && !image.naturalWidth) fallback();
+  }
   const copyStatus = document.getElementById('copy-status');
   document.querySelectorAll('.copy').forEach(button => {
     const code = button.nextElementSibling;
@@ -110,16 +139,17 @@
       if (!toc.getClientRects().length) return;
       const threshold = document.querySelector('.navbar').getBoundingClientRect().bottom + 36;
       let next;
-      for (const {link, heading} of sections) {
+      const visible = sections.filter(({heading}) => !heading.hidden);
+      for (const {link, heading} of visible) {
         if (heading.getBoundingClientRect().top > threshold) break;
         next = link;
       }
       // Near the end of a page the browser cannot always align a linked
       // heading with the top. Keep a visible target selected in that case.
       if (window.scrollY > 0 && window.scrollY + innerHeight >= document.documentElement.scrollHeight - 1) {
-        const target = sections.find(({link, heading}) =>
+        const target = visible.find(({link, heading}) =>
           link.hash === location.hash && heading.getBoundingClientRect().top >= threshold - 5);
-        next = (target || sections[sections.length - 1])?.link;
+        next = (target || visible[visible.length - 1])?.link;
       }
       if (current === next) return;
       if (current) {
@@ -141,9 +171,117 @@
     schedule();
   }
   const dialog = document.getElementById('search-dialog');
+  const figures = document.querySelectorAll('main img[src*="assets/manual/figures/"]');
+  if (figures.length) {
+    const viewer = document.createElement('dialog');
+    viewer.className = 'figure-viewer';
+    viewer.setAttribute('aria-label', zh ? '查看大图' : 'Figure viewer');
+    const bar = document.createElement('div');
+    const caption = document.createElement('span');
+    const close = document.createElement('button');
+    close.className = 'figure-close';
+    close.type = 'button';
+    close.textContent = '×';
+    close.setAttribute('aria-label', zh ? '关闭' : 'Close');
+    const detail = document.createElement('button');
+    detail.type = 'button';
+    detail.className = 'figure-size';
+    const canvas = document.createElement('div');
+    canvas.className = 'figure-canvas';
+    canvas.tabIndex = 0;
+    const large = document.createElement('img');
+    const zoom = expanded => {
+      canvas.classList.toggle('expanded', expanded);
+      detail.textContent = expanded ? (zh ? '适应窗口' : 'Fit to window') : (zh ? '放大' : 'Zoom in');
+      canvas.scrollTop = canvas.scrollLeft = 0;
+    };
+    bar.append(caption,detail,close);
+    canvas.append(large);
+    viewer.append(bar,canvas);
+    document.body.append(viewer);
+    close.addEventListener('click', () => viewer.close());
+    viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close(); });
+    const toggle = () => zoom(!canvas.classList.contains('expanded'));
+    detail.addEventListener('click', toggle);
+    large.addEventListener('click', toggle);
+    for (const img of figures) {
+      // Preserve normal link handling for unrelated destinations, and the
+      // browser's open-in-new-tab gesture on links to the full-size image.
+      const link = img.closest('a');
+      if (img.closest('button') || (link && link.href !== img.src)) continue;
+      const open = link || document.createElement('button');
+      open.classList.add('open-figure');
+      if (!link) {
+        open.type = 'button';
+        img.replaceWith(open);
+        open.append(img);
+      }
+      open.setAttribute('aria-label', (zh ? '放大图片，' : 'Enlarge figure: ') + img.alt);
+      open.setAttribute('aria-haspopup','dialog');
+      const sign = document.createElement('span');
+      sign.textContent = '⤢';
+      sign.setAttribute('aria-hidden', 'true');
+      open.append(sign);
+      open.addEventListener('click', event => {
+        if (link && (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)) return;
+        event.preventDefault();
+        caption.textContent = large.alt = img.alt;
+        large.src = img.currentSrc || img.src;
+        zoom(false);
+        viewer.showModal();
+      });
+    }
+  }
+  // Leave the page's first view free of floating controls.
+  const top = document.createElement('button');
+  top.className = 'back-top';
+  top.type = 'button';
+  top.textContent = '↑';
+  top.hidden = true;
+  top.title = zh ? '返回顶部' : 'Back to top';
+  top.setAttribute('aria-label', top.title);
+  top.addEventListener('click', () => {
+    window.scrollTo(0, 0);
+    document.querySelector('.brand a').focus({preventScroll:true});
+    if (location.hash) {
+      try { history.replaceState(history.state, '', location.pathname + location.search); } catch { /* file preview */ }
+      updateLanguageHash();
+    }
+  });
+  document.body.append(top);
+  const updateTop = () => { top.hidden = scrollY < Math.max(640, innerHeight); };
+  window.addEventListener('scroll', updateTop, {passive:true});
+  updateTop();
   const input = document.getElementById('search-input');
   const results = document.getElementById('search-results');
   const status = document.getElementById('search-status');
+  const base = new URL(document.body.dataset.root || './', document.baseURI);
+  function suggestions() {
+    status.textContent = zh ? '常用入口' : 'Quick links';
+    const links = [
+      ['articles/getting-started.html', zh ? '安装并拟合第一个模型' : 'Install ALSCL and fit your first model'],
+      ['articles/case-fit-survey.html', zh ? '拟合自己的调查数据' : 'Fit your own survey data'],
+      ['reference/index.html', zh ? '按任务查找函数' : 'Find a function by task'],
+      ['articles/case-model-validation.html', zh ? '模拟和预测检验' : 'Simulation and prediction checks']
+    ];
+    for (const [path, title] of links) {
+      const a = document.createElement('a');
+      a.href = new URL(path, base).href;
+      a.textContent = title;
+      results.append(a);
+    }
+  }
+  function highlight(el, text, words) {
+    const pattern = words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    for (const [i, part] of text.split(new RegExp('(' + pattern + ')', 'ig')).entries()) {
+      if (i % 2 === 0) el.append(part);
+      else {
+        const mark = document.createElement('mark');
+        mark.textContent = part;
+        el.append(mark);
+      }
+    }
+  }
   let indexPromise;
   let searchId = 0;
   const loadIndex = () => {
@@ -173,7 +311,7 @@
     const request = ++searchId;
     const query = input.value.trim().toLowerCase();
     results.replaceChildren();
-    if (!query) { status.textContent = zh ? '输入函数名、参数或主题。' : 'Enter a function, argument or topic.'; return; }
+    if (!query) { suggestions(); return; }
     status.textContent = zh ? '正在搜索…' : 'Searching…';
     try {
       const data = await index();
@@ -189,14 +327,14 @@
       if (count > 20) status.textContent = zh ? `共 ${count} 条结果，显示前 20 条` : `Showing the first 20 of ${count} results`;
       else if (count > 0) status.textContent = zh ? `找到 ${count} 条相关结果` : (count === 1 ? '1 result' : `${count} results`);
       else status.textContent = zh ? '没有找到结果，请尝试其他关键词。' : 'No results. Try a function name or another topic.';
-      const base = new URL(document.body.dataset.root || './', document.baseURI);
+
       ranked.slice(0, 20).forEach(page => {
         const a = document.createElement('a'); a.href = new URL(page.url, base).href;
         const kind = document.createElement('small'); kind.textContent = page.type;
-        const title = document.createElement('strong'); title.textContent = page.title;
+        const title = document.createElement('strong'); highlight(title, page.title, words);
         const excerpt = document.createElement('p');
         const position = Math.max(0, page.textKey.indexOf(words[0]) - 45);
-        excerpt.textContent = (position ? '…' : '') + page.text.slice(position, position + 170) + '…';
+        highlight(excerpt, (position ? '…' : '') + page.text.slice(position, position + 170) + (page.text.length > position + 170 ? '…' : ''), words);
         a.append(kind,title,excerpt); results.append(a);
       });
     } catch {
@@ -205,7 +343,7 @@
       }
     }
   }
-  function openSearch() { dialog.showModal(); input.focus(); search(); }
+  function openSearch() { setMenu(false); dialog.showModal(); input.focus(); input.select(); search(); }
   document.getElementById('search-open').addEventListener('click', openSearch);
   document.getElementById('search-close').addEventListener('click', () => dialog.close());
   input.addEventListener('input', search);
@@ -213,7 +351,7 @@
     // Enter confirms the selected character while a Chinese IME is composing.
     if (event.isComposing || event.keyCode === 229) return;
     if (event.key === 'ArrowDown') { event.preventDefault(); results.querySelector('a')?.focus(); }
-    if (event.key === 'Enter') results.querySelector('a')?.click();
+    if (event.key === 'Enter' && input.value.trim()) results.querySelector('a')?.click();
   });
   results.addEventListener('keydown', event => {
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
@@ -223,7 +361,7 @@
   });
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
   document.addEventListener('keydown', event => {
-    if (event.key === '/' && !event.metaKey && !event.ctrlKey && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName) && !document.activeElement.isContentEditable && !dialog.open) {
+    if (!event.isComposing && !event.altKey && ((event.key === '/' && !event.metaKey && !event.ctrlKey) || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k')) && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName) && !document.activeElement.isContentEditable && !document.querySelector('dialog[open]')) {
       event.preventDefault(); openSearch();
     }
   });

@@ -1,0 +1,253 @@
+# Known log-scale studentized errors from 200 passing refits and one
+# numerical failure. The failure would change the rank if counted.
+ar1_calibration_fixture <- function(fit, rho, multiplier) {
+  n <- 201L
+  ids <- paste0("sim_", seq_len(n))
+  ok <- seq_len(n) < n
+  estimate <- exp(log(100) + seq_len(n) / 1000)
+  se <- estimate / (10 * multiplier)
+  x <- data.frame(replicate = ids, parameter = "mean_log_R", numerical_ok = ok,
+                  estimate = estimate, truth = 100, std_error = se)
+  x$std_error[n] <- NA_real_
+  r <- x
+  r$parameter <- "logit_log_R"
+  r$truth <- rho
+  structure(list(parameters = rbind(x, r),
+    replicates = data.frame(replicate = ids, numerical_ok = ok),
+    settings = list(nsim = n, process = "resample", start = "original", nstarts = 1L,
+                    preserve_missing = TRUE, recruitment_rho = rho),
+    simulation = list(recruitment_design = ALSCL:::.acl_recruitment_design(fit),
+                      recruitment_rho = rho, source_implementation = fit$recipe$implementation)),
+    class = c("alscl_self_test", "list"))
+}
+
+ar1_example <- function() {
+  args <- fit_fixture("ALSCL")$result$recipe$args
+  args$parameters$log_sigma_log_R <- log(.4)
+  args$parameters$logit_log_R <- qlogis(.3)
+  source_fit <- do.call(run_alscl, args)
+  x <- simulate_fit(source_fit, seed = 132, process = "resample")$simulations[[1]]$x
+  cfg <- x$fit_config$alscl
+  cfg$map$log_sigma_log_R <- cfg$map$logit_log_R <- NULL
+  for (nm in grep("^logit_", names(cfg$parameters), value = TRUE))
+    cfg$parameters[[nm]] <- qlogis((1 + plogis(cfg$parameters[[nm]])) / 2)
+  cfg$structure <- list(correlation_range = "symmetric")
+  x$fit_config$alscl <- cfg
+  fit <- run_alscl(x, silent = TRUE)
+  fit$obj <- NULL
+  fit
+}
+
+test_that("bootstrap calibration uses separate ranks, original scale and a Wald floor", {
+  skip_on_cran()
+  f <- ar1_example()
+  a <- ar1_calibration_fixture(f, .2, .8)
+  b <- ar1_calibration_fixture(f, .6, 1.6)
+  w <- extract_parameters(f, "internal")
+  z <- extract_parameters(f, "internal", mean_log_R_ci = "Bootstrap", calibration = list(a, b))
+  expect_equal(attr(z, "calibration")$passed, c(200L, 200L))
+  expect_equal(attr(z, "calibration")$rank, c(191L, 191L))
+  expect_equal(attr(z, "calibration")$critical, c(.8, 1.6) * 1.91)
+  expect_equal(attr(z, "critical_value"), 1.6 * 1.91)
+  id <- z$parameter == "mean_log_R"
+  expect_identical(w$estimate, z$estimate)
+  expect_identical(w$std_error, z$std_error)
+  expect_identical(w$conf_low[!id], z$conf_low[!id])
+  expect_identical(w$conf_high[!id], z$conf_high[!id])
+  expect_equal(z$conf_high[id], z$estimate[id] + 1.6 * 1.91 * z$std_error[id])
+  natural <- extract_parameters(f, mean_log_R_ci = "bootstrap", calibration = list(b, a))
+  expect_equal(natural$conf_low[id], exp(z$conf_low[id]))
+  expect_equal(natural$conf_high[id], exp(z$conf_high[id]))
+  expect_equal(extract_parameters(f, "internal", .95, "bootstrap", a)$conf_low, w$conf_low)
+  expect_equal(attr(extract_parameters(f, "internal", .9, "bootstrap", b), "critical_value"),
+               1.6 * 1.81)
+  expect_error(extract_parameters(f, "internal", .999, "bootstrap", b), "Too few passing")
+  expect_error(extract_parameters(f, calibration = a), "bootstrap")
+  expect_error(extract_parameters(f, mean_log_R_ci = "bootstrap"), "Supply calibration")
+  expect_error(extract_parameters(f, mean_log_R_ci = "t"), "fixed recruitment")
+  expect_error(self_test(f, process = "resample", start = "estimates", recruitment_rho = .4),
+               "original")
+})
+
+test_that("a calibration with incompatible inputs or invalid passing records is rejected", {
+  skip_on_cran()
+  f <- ar1_example()
+  a <- ar1_calibration_fixture(f, .5, 1)
+  check <- function(x) extract_parameters(f, mean_log_R_ci = "bootstrap", calibration = x)
+  x <- a; x$settings$process <- "conditional"
+  expect_error(check(x), "resample")
+  x <- a; x$settings$nstarts <- 2L
+  expect_error(check(x), "nstarts")
+  x <- a; x$simulation$recruitment_design$mask[1, 2] <- FALSE
+  expect_error(check(x), "survey design")
+  x <- a; x$simulation$recruitment_design$settings$M <- 1
+  expect_error(check(x), "survey design")
+  x <- a; x$parameters$std_error[1] <- Inf
+  expect_error(check(x), "standard errors")
+  x <- a; x$simulation$recruitment_rho <- .6
+  expect_error(check(x), "correlation")
+  x <- a; x$replicates$numerical_ok[1] <- FALSE
+  expect_error(check(x), "incomplete or inconsistent")
+  x <- a; x$parameters$replicate[1] <- "sim_2"
+  expect_error(check(x), "incomplete or inconsistent")
+  f$diagnostics$numerical_ok <- FALSE
+  expect_error(check(a), "numerical checks")
+})
+
+test_that("generating rho affects the process and truth without leaking into the refits", {
+  skip_on_cran()
+  f <- ar1_example()
+  simulate <- function(r) simulate_fit(f, seed = 5, process = "resample", recruitment_rho = r)
+  for (r in list(NA_real_, NaN, Inf, -1, 1, c(.5, .7), "0.4", matrix(.2)))
+    expect_error(simulate(r), "recruitment_rho")
+  expect_error(simulate_fit(f, recruitment_rho = .2), "resample")
+  expect_error(simulate_fit(fit_fixture("ACL")$result, process = "resample", recruitment_rho = .3),
+               "estimated logit_log_R")
+  low <- simulate(-.3)$simulations[[1]]
+  high <- simulate(.55)$simulations[[1]]
+  expect_equal(low$truth$parameters$logit_log_R, qlogis(.35))
+  expect_equal(high$truth$parameters$logit_log_R, qlogis(.775))
+  expect_identical(low$x$fit_config, high$x$fit_config)
+  expect_identical(low$x$fit_config$alscl$parameters$logit_log_R, f$recipe$args$parameters$logit_log_R)
+  expect_identical(low$truth$random_effects$dev_log_F, high$truth$random_effects$dev_log_F)
+  expect_false(isTRUE(all.equal(low$truth$random_effects$dev_log_R, high$truth$random_effects$dev_log_R)))
+  st <- self_test(f, nsim = 6, seed = 41, process = "resample", recruitment_rho = .55,
+                  quantities = "Rec", save_fits = TRUE)
+  expect_true(all(abs(st$parameters$truth[st$parameters$parameter == "logit_log_R"] - .55) < 1e-12))
+  expect_true(st$screen$n_passed >= 3L)
+  for (i in which(st$replicates$numerical_ok))
+    expect_true("logit_log_R" %in% names(st$fits[[i]]$opt$par))
+  expect_error(extract_parameters(f, "internal", .95, "bootstrap", st), "Too few passing")
+  expect_warning(res <- extract_parameters(f, "internal", .5, "bootstrap", st), "tail stability")
+  expect_equal(attr(res, "calibration")$passed, st$screen$n_passed)
+})
+
+test_that("the profile cutoff reproduces the t interval for independent normal values", {
+  set.seed(7)
+  for (n in c(5L, 12L, 30L)) {
+    y <- rnorm(n, 2, .4)
+    q <- qt(.975, n - 1)
+    ends <- mean(y) + c(-1, 1) * q * sd(y) / sqrt(n)
+    # Likelihood ratio of the mean with the SD profiled out.
+    lr <- n * log(1 + n * (mean(y) - ends)^2 / sum((y - mean(y))^2))
+    expect_equal(sqrt(lr), rep(ALSCL:::.acl_recruitment_profile_cutoff(n, .95), 2))
+  }
+  expect_equal(ALSCL:::.acl_recruitment_profile_cutoff(1e6, .95), qnorm(.975), tolerance = 1e-5)
+})
+
+test_that("the profile interval inverts the profile and reports open sides", {
+  skip_on_cran()
+  f <- ar1_example()
+  mu <- f$opt$par[["mean_log_R"]]; se <- sqrt(f$vcov["mean_log_R", "mean_log_R"])
+  shape <- "quadratic"
+  local_mocked_bindings(profile_model = function(fit, parameter, values, scale, ncores) {
+    d <- (values - mu)^2 / (2 * se^2)
+    if (shape == "flat") d <- pmin(d, 1)
+    if (shape == "skew") d <- ifelse(values > mu, d / 4, d)
+    list(grid = data.frame(internal_value = values, delta_nll = d, numerical_ok = TRUE, error = NA))
+  })
+  n <- length(f$year); cut <- ALSCL:::.acl_recruitment_profile_cutoff(n, .95)
+  z <- extract_parameters(f, "internal", mean_log_R_ci = "profile")
+  id <- z$parameter == "mean_log_R"
+  expect_equal(c(z$conf_low[id], z$conf_high[id]), mu + c(-1, 1) * cut * se, tolerance = 1e-6)
+  expect_equal(attr(z, "cutoff"), cut)
+  w <- extract_parameters(f, "internal")
+  for (nm in names(w)) expect_identical(w[[nm]][!id], z[[nm]][!id])
+  expect_identical(w$std_error, z$std_error)
+  expect_identical(w$estimate, z$estimate)
+  shape <- "skew"
+  z <- extract_parameters(f, mean_log_R_ci = "profile")
+  expect_equal(log(c(z$conf_low[id], z$conf_high[id])), mu + c(-1, 2) * cut * se, tolerance = 1e-6)
+  shape <- "flat"
+  expect_warning(z <- extract_parameters(f, mean_log_R_ci = "profile"), "lower and upper side")
+  expect_identical(c(z$conf_low[id], z$conf_high[id]), c(0, Inf))
+  expect_error(extract_parameters(f, mean_log_R_ci = "profile", calibration = list()),
+               "calibration requires")
+})
+
+test_that("the profile interval of a fit with estimated correlation matches refits at its ends", {
+  skip_on_cran()
+  f <- ar1_example()
+  z <- extract_parameters(f, "internal", mean_log_R_ci = "profile")
+  id <- z$parameter == "mean_log_R"
+  ends <- c(z$conf_low[id], z$conf_high[id])
+  p <- profile_model(f, "mean_log_R", ends, scale = "internal")
+  expect_equal(sqrt(2 * p$grid$delta_nll), rep(attr(z, "cutoff"), 2), tolerance = 1e-3)
+  expect_true(all(p$grid$numerical_ok))
+  expect_true(all(diff(attr(z, "profile")$r) < 0))
+})
+
+test_that("a profile refit stuck at a local optimum does not shrink the interval", {
+  skip_on_cran()
+  f <- ar1_example()
+  mu <- f$opt$par[["mean_log_R"]]; se <- sqrt(f$vcov["mean_log_R", "mean_log_R"])
+  local_mocked_bindings(profile_model = function(fit, parameter, values, scale, ncores) {
+    d <- (values - mu)^2 / (2 * se^2)
+    # The refit 2 SE below the estimate reports a local optimum.
+    d[abs(values - (mu - 2 * se)) < 1e-9] <- 5
+    list(grid = data.frame(internal_value = values, delta_nll = d, numerical_ok = TRUE, error = NA))
+  })
+  cut <- ALSCL:::.acl_recruitment_profile_cutoff(length(f$year), .95)
+  expect_warning(z <- extract_parameters(f, "internal", mean_log_R_ci = "profile"), "higher objective")
+  id <- z$parameter == "mean_log_R"
+  expect_equal(z$conf_low[id], mu - cut * se, tolerance = 1e-6)
+})
+
+test_that("the profile warning names a parameter at an optimizer bound at an endpoint", {
+  skip_on_cran()
+  f <- ar1_example()
+  mu <- f$opt$par[["mean_log_R"]]; se <- sqrt(f$vcov["mean_log_R", "mean_log_R"])
+  sd_name <- grep("^log_(std|sigma)_log_R$", names(f$opt$par), value = TRUE)
+  local_mocked_bindings(profile_model = function(fit, parameter, values, scale, ncores) {
+    d <- (values - mu)^2 / (2 * se^2)
+    far <- abs(values - mu) > se
+    fits <- lapply(far, function(x) {
+      pl <- f$par_low_up
+      if (x) pl[sd_name, "estimate"] <- pl[sd_name, "upper"]
+      list(par_low_up = pl)
+    })
+    list(grid = data.frame(internal_value = values, delta_nll = d, numerical_ok = !far, error = NA),
+         fits = fits)
+  })
+  expect_warning(z <- extract_parameters(f, "internal", mean_log_R_ci = "profile"),
+                 paste0(sd_name, " at an optimizer bound"))
+  p <- attr(z, "profile")
+  expect_true(all(p$at_bound[abs(p$value - mu) > se] == sd_name))
+  expect_true(all(p$at_bound[abs(p$value - mu) <= se] == ""))
+})
+
+test_that("small reversals and unverified profile endpoints are handled explicitly", {
+  # An exact quadratic with a tiny reversal in the outer tail, then a
+  # failed refit with an inflated objective just inside the true endpoint.
+  par <- c(mean_log_R = 5, logit_log_R = 0)
+  cov <- diag(c(1, .04))
+  dimnames(cov) <- list(names(par), names(par))
+  fit <- list(opt = list(par = par, objective = 10), vcov = cov,
+    year = 2000:2011, convergence_code = 0L, max_abs_gradient = 0,
+    pdHess = TRUE, bound_hit = FALSE, model_type = "ACL",
+    par_low_up = cbind(lower = c(mean_log_R = -20, logit_log_R = -20), upper = 20))
+  shape <- "jitter"
+  local_mocked_bindings(profile_model = function(fit, parameter, values, scale, ncores) {
+    v <- abs(values - 5)
+    d <- v^2 / 2
+    if (shape == "jitter") d[v == 4] <- 9 / 2 - 1e-7
+    bad <- shape == "jump" & values - 5 >= 1.9
+    d[bad] <- d[bad] + 100
+    list(grid = data.frame(internal_value = values, delta_nll = d,
+                           numerical_ok = !bad, error = NA))
+  })
+  ci <- function() extract_parameters(fit, "internal", mean_log_R_ci = "profile")
+  expect_no_warning(z <- ci())
+  expect_equal(c(z$conf_low[1L], z$conf_high[1L]), 5 + c(-1, 1) * attr(z, "cutoff"),
+               tolerance = 1e-6)
+  shape <- "jump"
+  expect_warning(ci(), "did not confirm the cutoff at the upper endpoint")
+  fit$par_low_up <- NULL
+  expect_error(ci(), "Original optimizer bounds are unavailable")
+})
+
+test_that("confidence levels immediately below one keep finite critical values", {
+  level <- 1 - .Machine$double.eps / 2
+  expect_true(is.finite(ALSCL:::.acl_recruitment_profile_cutoff(12L, level)))
+  expect_true(is.finite(ALSCL:::.acl_conf_level(level)))
+})

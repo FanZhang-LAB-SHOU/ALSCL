@@ -1,27 +1,22 @@
-Use **ALSCL** to assess fish stocks from fishery-independent survey indices by length. The R package fits two models using [TMB](https://github.com/kaskr/adcomp). **ACL** tracks numbers at age. **ALSCL** tracks numbers by both age and length. See [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673) for the model equations.
-
-<div class="reading-paths">
-<p>Where would you like to start?</p>
-<ol>
-<li><a href="articles/getting-started.html">Fit your first model</a> with the simulated yellowtail flounder data.</li>
-<li><a href="articles/case-fit-survey.html">Fit your own survey data</a> from CSV or Excel files.</li>
-<li><a href="articles/case-model-validation.html">Check a fitted model</a> with simulations or observations held out of the fit.</li>
-</ol>
+<div class="home-intro">
+<h1>Stock assessment<br>from length data</h1>
+<p>Fit two models in R using fishery-independent survey indices by length. ACL tracks fish by age. ALSCL tracks them by both age and length.</p>
+<div class="home-actions"><a href="articles/getting-started.html">Get started</a><a href="articles/case-fit-survey.html">Fit your own data</a></div>
 </div>
 
 <h2 id="contents">Contents</h2>
 
 - [Installation](#installation)
-- [Two model structures](#models)
+- [Compare models](#models)
 - [Basic use](#basic-use)
-- [Check and interpret the fit](#check-fit)
+- [Check a fit](#check-fit)
 <!-- ARTICLE_CONTENTS -->
 - [Getting help](#help)
 - [Citation](#citation)
 
 <h2 id="installation">Installation</h2>
 
-Install ALSCL <span class="current-version">{{VERSION}}</span> from GitHub:
+The GitHub command installs the current main branch. To test the ALSCL <span class="current-version">{{VERSION}}</span> release candidate, install the matching source archive as described in [Get started](articles/getting-started.html).
 
 ```r
 install.packages("remotes")
@@ -31,9 +26,11 @@ library(ALSCL)
 
 Fitting compiles the bundled TMB models, so an R-compatible C++ toolchain is required. See [installation and compilation](articles/getting-started.html) for platform-specific guidance.
 
-The website describes ALSCL 2.5.4; see [News](news/index.html) for the changes in each release.
+The website describes ALSCL 2.5.5; see [News](news/index.html) for the changes in each release.
 
 <h2 id="models">Two model structures</h2>
+
+ALSCL uses [TMB](https://github.com/kaskr/adcomp) to fit both models. See [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673) for the model equations.
 
 | | ACL | ALSCL |
 |---|---|---|

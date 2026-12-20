@@ -104,7 +104,9 @@ utils::globalVariables(c("AgeGroup", "LengthGroup", "CNL", "CNA"))
 #'   When intervals are requested, its ribbon is replaced by an error bar.
 #'   The point uses the global point_size setting and the estimate's line color.
 #' @details With the global y_zero setting (TRUE under the default style) the
-#'   y axis of every panel starts at zero.
+#'   y axis of every panel includes zero; it starts at zero unless the panel
+#'   holds negative values, such as the lower bound of a Wald interval
+#'   (interval = "wald").
 #' @details No survey observation informs F in the last time step, so the
 #'   catch of that time step, and of every time step from the last one with
 #'   a survey observation on, is a prediction (see [extract_estimates()]).
@@ -237,7 +239,7 @@ plot_catch <- function(model_result, line_size = NULL, line_color = NULL, line_t
     CNL <- quantity$value
     if (!is.matrix(CNL)) CNL <- as.matrix(CNL)
 
-    LengthLabels <- .acl_fix_len_labels(len_label)
+    LengthLabels <- .acl_fix_len_labels(len_label, border = .acl_len_borders(model_result, length(len_label)))
 
     CNL_long <- .acl_matrix_long(CNL, c("LengthGroup", "Year", "CNL"))
     CNL_long$Year <- Year[as.numeric(CNL_long$Year)]

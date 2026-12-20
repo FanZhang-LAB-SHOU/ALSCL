@@ -73,9 +73,11 @@ test_that("the age basis summarizes both fits over shared ages and time steps", 
   expect_error(plot_compare_F_ts(no_age, alscl, basis = "age"), "no age metadata")
   disjoint <- review_compare_fit("ACL", ages = 10:12)
   expect_error(plot_compare_F_ts(disjoint, alscl, basis = "age"), "share 0 age")
-  # Fits with different time steps cannot share a rate basis in the label.
+  # Fits with different time steps stop, because F is a rate per time step
+  # (audit item 10 of 2.5.4: the native basis used to draw them on one axis
+  # labelled "per time step"); two quarterly fits are rates per quarter.
   quarterly <- review_compare_fit("ACL", years = 2000 + (0:4) / 4, step = .25)
-  expect_match(plot_compare_F_ts(acl, quarterly, model2_name = "Quarterly")$labels$y, "per time step")
+  expect_error(plot_compare_F_ts(acl, quarterly, model2_name = "Quarterly"), "same time step")
   expect_match(plot_compare_F_ts(quarterly, quarterly, model2_name = "Other")$labels$y, "per quarter")
 })
 

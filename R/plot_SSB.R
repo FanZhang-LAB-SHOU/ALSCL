@@ -114,7 +114,9 @@ utils::globalVariables(c("LengthGroup", "Count", "SSB_at_age"))
 #'   When intervals are requested, its ribbon is replaced by an error bar.
 #'   The point uses the global point_size setting and the estimate's line color.
 #' @details With the global y_zero setting (TRUE under the default style) the
-#'   y axis of every panel starts at zero.
+#'   y axis of every panel includes zero; it starts at zero unless the panel
+#'   holds negative values, such as the lower bound of a Wald interval
+#'   (interval = "wald").
 #' @details Every time step after the last one with a survey observation is a
 #'   prediction (see [extract_estimates()]): the plot draws these time steps
 #'   as a dashed line with an open point at each of them (a dotted line with
@@ -213,7 +215,7 @@ plot_SSB <- function(model_result, line_size = NULL, line_color = NULL, line_typ
     SBL <- quantity$value
     if (!is.matrix(SBL)) SBL <- as.matrix(SBL)
 
-    LengthLabels <- .acl_fix_len_labels(len_label)
+    LengthLabels <- .acl_fix_len_labels(len_label, border = .acl_len_borders(model_result, length(len_label)))
 
     SBL_long <- .acl_matrix_long(SBL, c("LengthGroup", "Year", "Count"))
     SBL_long$Year <- Year[as.numeric(SBL_long$Year)]

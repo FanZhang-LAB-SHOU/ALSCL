@@ -2,12 +2,25 @@
 
 On this page you check how your session computes standard errors, choose the number of cores, decide whether to compile the models with the TMBad library, and read the measured gains. You need the package installed and the input bundle `x` from [Install ALSCL and run a first fit](getting-started.html); the ALSCL fit in step 1 takes one to two minutes. The [technical record](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md) explains how each change was tested and reviewed.
 
-The defaults suit normal use. Fits use several cores for the standard errors where the session supports it, and the parallel standard errors are identical to the sequential calculation at the same fitted parameters. The times and speed-ups on this page were measured in October 2026 on an Apple M2 Pro, with the fitting settings of that time; the speed-ups in the table below come from a benchmark that compared ALSCL 2.1.0 with 2.0.0 ([Measured speed-up](#measured)). The seconds do not apply to current versions, and the speed-ups have not been measured again for them, so read them as approximate. Two settings, both set with `alscl_speed()`, control the speed of a fit:
+The defaults suit normal use. Fits use several cores for the standard errors where the session supports it, and the parallel standard errors are identical to the sequential calculation at the same fitted parameters. The times and speed-ups on this page were measured in October 2026 on an Apple M2 Pro, with the fitting settings of that time; the speed-ups in the table below come from a benchmark that compared ALSCL 2.1.0 with 2.0.0 ([Measured speed-up](#measured)). The seconds do not apply to current versions, and the speed-ups have not been measured again for them, so read them as approximate. Use `alscl_speed()` to change either setting in the table.
 
 | Setting | Default | Results | Speed | When to change it |
 |---|---|---|---|---|
 | `sd_cores` | `"auto"`: up to four cores | Identical to the sequential calculation | Fits 1.13-1.24 times faster in the benchmark (macOS, terminal) | Set `1` inside your own parallel loops; set a number to use a fixed number of cores |
 | `framework` | `"CppAD"`, TMB's default library | Baseline | Baseline | `"TMBad"` makes fits 1.25-1.68 times faster, but results differ in the last digits (step 3) |
+
+<h2 id="algorithm">Compare the two ALSCL algorithms</h2>
+
+Check `fit$algorithm` to see which calculation produced the result. With the default `algorithm = "auto"`, ALSCL uses `"length"` when M is the same across ages within each length bin and time step and `survey_q_age` is absent. It sums numbers over ages before applying growth in the survey likelihood. Both algorithms retain the full age and length structure for estimates and standard errors. The order of summation can affect rounding. If the faster fit stops with an error or fails the numerical checks, ALSCL retries once from the same starts using `"original"` and records the reason in `fit$algorithm_fallback`. It does not retry when the only problem is a parameter at an optimizer bound or at a limit of its range, or a correlation interval that spans both limits, and no objective evaluation returned NaN: both algorithms have the same likelihood and stop at the same limit. Check `fit$diagnostics$numerical_ok` before using the intervals. To run the original calculation directly, use `run_alscl(x, algorithm = "original")`.
+
+```r
+fit <- run_alscl(x)
+fit$algorithm
+fit$algorithm_fallback
+fit$diagnostics$numerical_ok
+```
+
+The likelihood calculation is independent of the number of cores and of the automatic differentiation library. The settings below also apply to `run_acl()`, which models F by age.
 
 <h2 id="check">1. Check what your session does</h2>
 

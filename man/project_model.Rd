@@ -46,10 +46,13 @@ with one row per age class and one column per future time step, or one
 column that is used for every future time step, gives the future rate
 by age. Optional column names of the first form must match the future
 times, as for \code{weight}; remove the column names of a matrix whose names
-are not future times. For a fit with a natural mortality rate by age
-and time step (see \code{\link[=run_acl]{run_acl()}}), NULL uses the fitted rate by age when
-it is the same in every time step; when it varies over time the future
-rate must be supplied, because no value is carried forward. For an
+are not future times. The rows are read in order: row names that are
+numbers must be the fitted ages in their order (the last may end in
+"+"), and the error names the first row that differs. For a fit with a
+natural mortality rate by age and time step (see \code{\link[=run_acl]{run_acl()}}), NULL
+uses the fitted rate by age when it is the same in every time step;
+when it varies over time the future rate must be supplied, because no
+value is carried forward. For an
 ALSCL fit with a natural mortality rate by length, NULL uses that rate
 by length; a different future rate by length cannot be supplied, and a
 number, one value per future time step or a matrix replaces it with a
@@ -58,9 +61,11 @@ rate by age. The last fitted time step uses its fitted rate.}
 \item{allow_failed_fit}{Logical; default FALSE. A fit that failed the
 numerical checks is rejected unless this is TRUE: a fit with
 \code{diagnostics$numerical_ok = FALSE} or, for a fit without stored
-diagnostics, a maximum absolute gradient of 0.001 or more, a Hessian
-that is not positive definite or a parameter at an optimizer bound or at
-a natural-scale boundary. An explicit override gives a warning and is
+diagnostics, a maximum absolute gradient of 0.001 or more, a stored
+gradient with an infinite value or NaN, a Hessian that is not positive
+definite or a parameter at an optimizer bound or at a natural-scale
+boundary. A missing gradient, or NA in it, leaves the status of such a
+fit unknown. An explicit override gives a warning and is
 recorded in the result. Use it only to explore scenarios for a fit that
 failed the numerical checks.}
 }

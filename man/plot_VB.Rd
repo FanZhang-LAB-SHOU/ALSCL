@@ -154,7 +154,10 @@ Letter case does not matter.}
 \item{years}{NULL (all time steps) or the time steps over which mean length
 at age from the fitted numbers is averaged, as values of
 \code{model_result$year}. It does not change the von Bertalanffy curve of an
-ACL fit, which is the same in every time step.}
+ACL fit, which is the same in every time step. A value, or a \code{year} of
+\code{observed}, matches a time step of the fit to within one hundredth of a
+time step, so monthly times written with three decimals (2000.083)
+match.}
 
 \item{parameter_curve}{Logical. For an ALSCL fit, and for an ACL fit with
 \code{basis = "survey"}, whether to add the curve computed from Linf, k and

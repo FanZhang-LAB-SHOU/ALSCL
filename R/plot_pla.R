@@ -4,10 +4,9 @@
 #' ALSCL fit reports. Each cell shows the probability that a fish of a given
 #' age falls within a length bin; columns are ages and rows length bins.
 #' ACL uses this static matrix to convert numbers at age to numbers at length
-#' in every time step. ALSCL uses it for initialization and recruitment;
-#' subsequent length distributions follow growth and survival. Normalize the
-#' corresponding length vector in NLA to obtain the realized distribution
-#' at a given age and time in ALSCL.
+#' in every time step. In an ALSCL fit the matrix gives only starting
+#' lengths, and later length distributions follow growth and survival; see
+#' Details.
 #'
 #' @param model_result A fit from \code{run_acl} or \code{run_alscl}, with
 #'   report$pla and the length bins.
@@ -46,7 +45,31 @@
 #'   "theme_bw"; NULL uses the global setting. Letter case does not matter.
 #' @param title_hjust Numeric or NULL. Horizontal alignment of the title, 0
 #'   for left, 0.5 for centered and 1 for right; NULL uses the global setting.
-#' @details Columns are labelled with the fitted ages in \code{model_result$age}.
+#' @details In an ALSCL fit, recruits in every time step take the first
+#'   column of the matrix. The first time step depends on the structure of
+#'   the fit (\code{structure} of \code{\link{run_alscl}()}). With the
+#'   original structure every age of the first time step has the length
+#'   distribution of its own column. With
+#'   \code{structure = list(initial_length = "growth")} (part of
+#'   \code{structure = "von_bertalanffy"}) only the first column is used:
+#'   each older age is the previous age after survival and one growth step,
+#'   and the model uses no other column of the heat map.
+#'
+#'   The length distribution of age class \code{a} in time step \code{t} of
+#'   an ALSCL fit is \code{model_result$report$NLA[, a, t]} divided by its
+#'   sum; for every age class of the first time step,
+#'   \code{nla <- model_result$report$NLA[, , 1]} and
+#'   \code{sweep(nla, 2, colSums(nla), "/")}. It can differ from the heat
+#'   map: in a fit with fixed parameters and \code{initial_length = "growth"},
+#'   the mean length of the plus group in the first time step was 37.85 from
+#'   the matrix and 45.38 from \code{report$NLA}.
+#'
+#'   Rows are labelled with the length bins. The first and the last bin are
+#'   open, and their labels give the border they share with the next bin,
+#'   for example "<17.5" and ">52.5", read from \code{model_result$len_border}
+#'   (a fit without it keeps the labels of its length bins).
+#'
+#'   Columns are labelled with the fitted ages in \code{model_result$age}.
 #'   The oldest age class is a plus group and is marked with a plus sign, for
 #'   example "15+". Results saved without age metadata keep the position
 #'   labels "Age bin 1", "Age bin 2" and so on.
@@ -112,7 +135,10 @@ plot_pla <- function(model_result, low_col = NULL, high_col = NULL, title = NULL
   age_breaks <- if (is.null(breaks)) age_labels else age_labels[breaks]
 
   # The axis title names the length; the tick labels are the bins.
-  len_levels <- trimws(.acl_fix_len_labels(len_label, prefix = ""))
+  # The open first and last bins read "<17.5" and ">52.5" at the borders of
+  # the fit.
+  len_levels <- trimws(.acl_fix_len_labels(len_label, prefix = "",
+                                           border = .acl_len_borders(model_result, length(len_label))))
   df$LengthGroup <- factor(len_levels, levels = len_levels)
 
   # A colour bar below or above the panel, as under the default style, is

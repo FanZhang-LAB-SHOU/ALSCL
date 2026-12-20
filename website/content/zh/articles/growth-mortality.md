@@ -55,7 +55,7 @@ plot_pla(b)
 
 [![给定年龄的体长分布](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/pla.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/pla.png?raw=true)
 
-静态矩阵 `pla` 的每一列给出一个年龄组的体长组概率，列内概率之和为 1。ACL 在每个时间步用它将年龄别尾数转换为体长别尾数。ALSCL 用它初始化种群并分配补充个体的体长，后续体长分布由生长和存活过程决定。要得到 ALSCL 某年龄、某时间步的实际体长分布，应将 `NLA` 中对应的体长向量归一化。颜色表示各组概率，最后一个体长组包含分布的上尾。横轴显示拟合年龄，最大的年龄是末组，标为“15+”。保存时没有年龄元数据的结果按年龄组的位置绘制，横轴标签为 Age bin。
+静态矩阵 `pla` 的每一列给出一个年龄组的体长组概率，列内概率之和为 1。ACL 在每个时间步用它将年龄别尾数转换为体长别尾数。ALSCL 在每个时间步用它的第一列分配补充个体的体长，后续体长分布由生长和存活过程决定。采用原始结构的 ALSCL 拟合在第一个时间步中，每个年龄组使用各自的列。设置 `structure = list(initial_length = "growth")`（属于 `structure = "von_bertalanffy"`）时只使用第一列，每个较大的年龄组由前一个年龄组经过存活和一个生长步得到，模型不使用图中的其他列。要得到 ALSCL 拟合中某年龄组在某时间步的体长分布，将 `report$NLA` 中对应的体长向量除以其总和。它可能与图不同：在一个固定参数、`initial_length = "growth"` 的测试中，第一个时间步末组的平均体长由 `pla` 计算为 37.9，由 `NLA` 计算为 45.4。颜色表示各组概率，最后一个体长组包含分布的上尾。横轴显示拟合年龄，最大的年龄是末组，标为“15+”。保存时没有年龄元数据的结果按年龄组的位置绘制，横轴标签为 Age bin。
 
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_pla)
 
@@ -115,7 +115,7 @@ ALSCL 将同一年龄组各体长组的存活尾数相加，再除以该年龄�
 
 每个面板显示一个时间步。设置 `se = TRUE` 时，图中显示 2000 至 2018 年 1 至 14 龄的估计值及近似 95% 区间。它们对应 `report$FA` 中有标准误的单元格。`report$ZA` 保存相应的年龄别总死亡率。
 
-设置 `se = FALSE` 时，图中还显示末组（15+）和最后一个时间步。M 为常数时，函数用体长和年龄别尾数（`report$NLA`）及体长别总死亡率（`report$ZL`）补算这些值。拟合报告含有 `report$M_LAY` 时，函数使用 `report$NLA`、体长别捕捞死亡率（`report$FL`）和按体长、年龄及时间步给出的自然死亡率（`report$M_LAY`）。计算年龄别 F 时，从该年龄组的总死亡率中减去按各体长组尾数加权的平均 M。
+设置 `se = FALSE` 时，图中还显示末组（15+）和最后一个时间步。M 为常数时，函数用体长和年龄别尾数（`report$NLA`）及体长别总死亡率（`report$ZL`）补算这些值。拟合报告含有 `report$M_LAY` 时，函数使用 `report$NLA`、体长别捕捞死亡率（`report$FL`）和按体长、年龄及时间步给出的自然死亡率（`report$M_LAY`）。计算年龄别 F 时，从该年龄组的总死亡率中减去按各体长组尾数加权的平均 M。年龄别 F 是汇总量，模型中的存活和渔获量使用体长别 F。M 随体长变化时，年龄别 F 可以为负，图中的面板此时会低于零（[模型原理](model-theory.html#growth)）。
 
 最后一个面板用虚线表示 F 过程的预测值，因为没有后续调查观测这一时间步的存活情况。`extract_estimates(b, "FA")` 返回所有年龄和时间步的估计值，末组和最后一个时间步的标准误为 `NA`。
 

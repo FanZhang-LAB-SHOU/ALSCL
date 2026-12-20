@@ -12,8 +12,11 @@ python3 -m venv .venv-docs
 Rscript -e 'install.packages("jsonlite", repos="https://cloud.r-project.org")'
 .venv-docs/bin/python website/build.py
 .venv-docs/bin/python website/check.py
-python3 -m http.server 8765 --directory _site
+# Preview with persistent connections on Python 3.11 or later.
+python3 -m http.server 8765 --bind 127.0.0.1 --protocol HTTP/1.1 --directory _site
 ```
+
+Open `http://127.0.0.1:8765/` or `http://127.0.0.1:8765/zh/`. On Python 3.10, omit `--protocol HTTP/1.1` or open `_site/index.html` directly.
 
 After building, run `node scripts/test_site_interactions.cjs` with Node.js 18 or later to check the generated navigation, clipboard fallback, keyboard controls and bilingual search. The test reads the local site and simulates hosted pages, nested error pages and offline articles. It requires no network connection or npm packages.
 
@@ -35,6 +38,24 @@ Rscript scripts/test_plot_exports.R
 ```
 
 The export check executes the maintained plotting tutorials, creates their teaching fits when no cache is supplied, and writes example exports to a temporary directory. It checks all returned panels for visible gridlines. Use the equivalent virtual-environment Python path on Windows. The build installs no ALSCL package and does not fit models. KaTeX 0.16.22 is downloaded from the npm registry with a pinned SHA-256 and copied, with its MIT license and fonts, into the generated site. The published site requires no external fonts, analytics, translation service or JavaScript CDN. Search and mathematics work from the bundled files. You can also open `_site/index.html` or `_site/zh/index.html` directly. The first search loads `search.json` on a web server or `search.js` for a local file. The site check verifies that both contain the same pages and that each function example has the setup it needs.
+
+### Interactive documentation
+
+The landing page uses three quantities from the simulated yellowtail flounder example. `scripts/ytf_workflow.R` writes the ACL and ALSCL point estimates in `docs/results/estimates.csv` and the generating values in `docs/results/truth.csv`. Regenerate both files together when changing the example. `home.py` checks for duplicate or missing year keys and embeds the values in each home page. No fitting takes place in the browser. Clicking the plot selects a year. With the plot in focus, the arrow keys move one year and Home or End selects an endpoint. The legend changes which lines are shown. The download always contains all quantities, years and series at the precision of the saved estimates.
+
+`fit_example.py` derives the ACL and ALSCL examples from the shared setup in each homepage. `assets/fit-example.js` selects the matching example and diagnostics. Keep the two-model comparison available in the HTML for readers who disable scripts. The chart and example selections use `metric`, `year`, `show` and `fit` in the URL. On the function index, `assets/reference.js` filters the current language's tables and contents by name, description and task. Links with `?task=fit` or `?q=run_alscl` can be shared. Switching language preserves those parameters. The site search accepts / and Ctrl+K or Command+K. Readers can enlarge a figure in place and press Escape to close it.
+
+After the static checks, optionally test the rendered pages in Chrome. This test only needs `playwright-core` in a temporary folder and a locally installed Chrome browser. Set `CHROME` to the executable path if Chrome is in a nonstandard location. Neither the public pages nor the regular documentation build need Node dependencies.
+
+```sh
+tools_dir=$(mktemp -d)
+npm install --prefix "$tools_dir" --ignore-scripts --no-fund --no-audit playwright-core@1.66.1
+NODE_PATH="$tools_dir/node_modules" node website/test_ui.cjs
+# With a preview server running, also check the HTTP search and download paths.
+NODE_PATH="$tools_dir/node_modules" node website/test_ui.cjs http://127.0.0.1:8765/
+```
+
+The browser checks cover English and Simplified Chinese, desktop and mobile layouts, the no-script fallback, CSV values, example and diagnostic selection, filtering, search, keyboard navigation and figure enlargement.
 
 ## Content sources
 

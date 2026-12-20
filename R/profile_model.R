@@ -33,8 +33,12 @@
 #' @details At least one other scalar parameter must be estimated. Grid
 #'   values must lie within the optimizer bounds of the original fit. The
 #'   other estimated parameters start from the fitted optimum, and fixed
-#'   parameters and named NULL releases of the map are kept. A delta_nll
-#'   below -1 x 10^-6 gives a warning to check the original fit; very small
+#'   parameters and named NULL releases of the map are kept. Every grid fit
+#'   uses the optimizer bounds of the original fit (`fit$par_low_up`) for the
+#'   estimated parameters, also the bounds that the original fit derived from
+#'   M or the data, such as the upper bound of log_init_Z for a large M (see
+#'   [run_acl()]); `settings` holds them in parameters.L and parameters.U.
+#'   A delta_nll below -1 x 10^-6 gives a warning to check the original fit; very small
 #'   negative differences can come from roundoff. Check the numerical checks
 #'   of each grid fit as well. The profile is conditional on the model and on
 #'   the fixed parameters. It gives no confidence interval or chi-square
@@ -91,11 +95,10 @@ profile_model <- function(fit, parameter, values, scale = c("natural", "internal
       internal <- .acl_parameter_transform(parameter, values, inverse = TRUE, settings = settings)
     }
   }
-  bounds <- fit$par_low_up
-  if (!is.matrix(bounds) || !all(c("lower", "upper") %in% colnames(bounds)) ||
-      !parameter %in% rownames(bounds) || anyNA(bounds[parameter, c("lower", "upper")]))
+  bounds <- .acl_fit_bounds(fit)
+  if (is.null(bounds))
     stop("Original optimizer bounds are unavailable.", call. = FALSE)
-  if (any(internal < bounds[parameter, "lower"] | internal > bounds[parameter, "upper"]))
+  if (any(internal < bounds$lower[[parameter]] | internal > bounds$upper[[parameter]]))
     stop("Profile values must lie within the original optimizer bounds.", call. = FALSE)
   reference <- fit$opt$objective
   if (!is.numeric(reference) || length(reference) != 1L || !is.finite(reference))
@@ -108,6 +111,11 @@ profile_model <- function(fit, parameter, values, scale = c("natural", "internal
   # Drop map entries of an older archive that release parameters the model
   # does not have, as refit_model() does.
   args <- .acl_resolved_args(.acl_recipe_map_compat(recipe$args, recipe$model), recipe$model)
+  # The grid fits start from the estimates. Without explicit bounds, a bound
+  # that the fit derived from its default starts (the upper bound of
+  # log_init_Z for a large M) would return to its default value, so every
+  # grid fit uses the bounds of the fit.
+  args <- .acl_with_bounds(args, bounds)
   params <- args$parameters %||% list()
   for (nm in intersect(names(free), scalars)) params[nm] <- list(unname(free[[nm]]))
   mapping <- args$map %||% list()

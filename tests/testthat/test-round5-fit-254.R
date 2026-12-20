@@ -196,7 +196,8 @@ test_that("the help of allow_failed_fit names the failures that stop project_mod
   rd <- r5f_rd("project_model.Rd")
   expect_match(rd, paste("A fit that failed the numerical checks is rejected unless this is TRUE: a fit with",
                          "\\code{diagnostics$numerical_ok = FALSE} or, for a fit without stored diagnostics, a",
-                         "maximum absolute gradient of 0.001 or more, a Hessian that is not positive definite or",
+                         "maximum absolute gradient of 0.001 or more, a stored gradient with an infinite value or NaN,",
+                         "a Hessian that is not positive definite or",
                          "a parameter at an optimizer bound or at a natural-scale boundary."), fixed = TRUE)
   expect_match(rd, paste("is accepted with the status \"unknown\" unless its gradient, Hessian or bound status",
                          "shows a failure"), fixed = TRUE)

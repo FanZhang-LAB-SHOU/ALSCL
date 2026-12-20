@@ -41,7 +41,9 @@
 #'   0.5.
 #' @param seed Integer or NULL. Random seed. NULL (default) gives another
 #'   result in each run; a seed, for example \code{seed = 42}, gives the same
-#'   result every time.
+#'   result in any session and restores the caller's generator kind and
+#'   `.Random.seed` (with the Box-Muller normal sampler, a normal deviate that
+#'   R kept after an odd number of draws is lost).
 #' @param save_csv Logical. Save the three tables as the CSV files
 #'   data.CatL.csv, data.wgt.csv and data.mat.csv in output_dir, the names
 #'   that \code{\link{read_survey_csv}(output_dir)} reads. Numbers are
@@ -223,7 +225,8 @@ simulate_example_data <- function(years      = 2000:2025,
     pla[, a] <- pla[, a] / sum(pla[, a])
   }
   if (!is.null(seed)) {
-    # A supplied seed must not change the caller's random-number stream.
+    # Restore the caller's generator kind and .Random.seed afterwards (see
+    # .acl_preserve_rng() for the Box-Muller sampler).
     restore_rng <- .acl_preserve_rng()
     on.exit(restore_rng(), add = TRUE)
     # The generator of sim_data(), so a seed gives the same data in any session.

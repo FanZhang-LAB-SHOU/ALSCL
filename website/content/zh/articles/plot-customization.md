@@ -24,7 +24,7 @@ acl_theme_set(palette = "jama") # default, npg, aaas, nejm, lancet, jama
 plot_abundance(b, type = "NL", facet_ncol = 3)
 ```
 
-默认样式 `style = "default"` 让每个量有自己的颜色。产卵生物量、生物量和丰度是带阴影 95% 区间带的青绿色线，捕捞死亡率是带区间带的橙色线，总补充量画成浅蓝色柱，总渔获量画成深蓝色柱，两者都带浅色描边的细深灰色误差线；按年龄或按体长分面板的图是该量颜色的线。这些图的纵轴从零开始。标题为黑色粗体、左对齐，不画网格线，分面标签是不带框的粗体文字，图例在图的下方。其他图用深蓝色画估计值、橙色画观测值；比较图中第一个拟合为深蓝色、第二个为橙色；`plot_retro()` 中完整拟合为橙色，较早的拟合为灰色。
+默认样式 `style = "default"` 让每个量有自己的颜色。产卵生物量、生物量和丰度是带阴影 95% 区间带的青绿色线，捕捞死亡率是带区间带的橙色线，总补充量画成浅蓝色柱，总渔获量画成深蓝色柱，两者都带浅色描边的细深灰色误差线；按年龄或按体长分面板的图是该量颜色的线。这些图的纵轴包含零，没有负值时从零开始。标题为黑色粗体、左对齐，不画网格线，分面标签是不带框的粗体文字，图例在图的下方。其他图用深蓝色画估计值、橙色画观测值；比较图中第一个拟合为深蓝色、第二个为橙色；`plot_retro()` 中完整拟合为橙色，较早的拟合为灰色。
 
 `acl_theme_set(style = "classic")` 一次调用即恢复 ALSCL 2.4.5 的外观，即 npg 颜色、所有序列画成线、居中的常规字体标题、带框的灰色分面标签以及随数据变化的纵轴。它不恢复以前的图中文字（标题、坐标轴标题和面板名称）、以前的分面列数，也不恢复以前的年份标签和图形尺寸，因为这些规则在两种样式下相同。`acl_theme_set(style = "default")` 或 `acl_theme_reset()` 回到默认样式。样式设定下表中的取值以及由其调色板派生的颜色；字体、标签、`interval`、`show_title`、`x_angle` 和其他设置保持不变，同一调用中的其他参数在样式之后生效。设置单项只改变该项，所以两种样式可以混合。`bars = FALSE` 把补充量和渔获量画成线，`y_zero = FALSE` 让纵轴随数据变化，`grid = "y"` 加上水平网格线，`title_color = "quantity"` 让每个标题取其量的颜色，`palette = "npg"` 让线、观测值、比较图和热图使用 npg 颜色，而四个量的颜色保持不变。`plot_recruitment()` 和 `plot_catch()` 中的 `geom = "bar"` 或 `geom = "line"` 只对一张图起作用；按年龄和按体长的渔获量始终画成线。`acl_theme_set()` 只影响之后创建的图；要改已有的图，就重新创建它。
 
@@ -36,7 +36,7 @@ plot_abundance(b, type = "NL", facet_ncol = 3)
 | `title_color` | `"black"`（`"quantity"` 取所画量的颜色） | `"black"` |
 | `stock_color`、`F_color`、`recruitment_color`、`catch_color` | `"#047c6c"`、`"#ed5f26"`、`"#28b3e8"`、`"#002b5f"` | `NULL`：使用 `line_color` |
 | `bars` | `TRUE`：总补充量和总渔获量画成柱 | `FALSE`：画成线 |
-| `y_zero` | `TRUE`：种群大小、补充量、渔获量和捕捞死亡率图以及 `plot_compare_ts()` 和 `plot_compare_F_ts()` 的纵轴从零开始 | `FALSE`：随数据变化 |
+| `y_zero` | `TRUE`：种群大小、补充量、渔获量和捕捞死亡率图以及 `plot_compare_ts()` 和 `plot_compare_F_ts()` 的纵轴包含零，没有负值时从零开始 | `FALSE`：随数据变化 |
 | `line_size`、`compare_line_size` | 1、0.9 | 1.5、1.2 |
 | `se_alpha`、`compare_se_alpha` | 0.3、0.25 | 0.2、0.15 |
 | `strip` | `"plain"`：不带框的粗体分面标签 | `"box"`：基础主题的灰色标签条 |
@@ -106,7 +106,7 @@ acl_theme_reset()
 
 调用中显式给出的颜色优先于主题，也优先于同时传入的 `palette`；`NULL` 继承主题。在默认样式下，种群大小、F、补充量或渔获量图的区间取其线的颜色，所以只给 `line_color` 就会同时改变两者；在 `"classic"` 样式下，`se_color` 要与 `line_color` 一起指定，否则它仍取主题值。柱上的误差线为带浅色描边的深灰色，除非调用中给出 `se_color`。回溯图的命名颜色必须覆盖每个末端时间步；无名称的颜色按同样的顺序对应。轮数超过调色板颜色数时，颜色由插值得到。山脊图使用按输入年份顺序取色的渐变，观测面板和拟合面板共用。默认 `palette = NULL` 在默认调色板下为由浅蓝到深蓝的渐变，在其他调色板下为 viridis，可改为 `viridis`、`cividis`、`plasma`、`ocean` 或由至少两种颜色组成的向量。
 
-`theme_acl()` 返回软件包绘图函数在当前设置下使用的主题图层（基础主题、文字大小、网格线、标题、分面标签和图例位置），把它加到任何 ggplot 上，该图的外观就与软件包的图相同；给出 `quantity = "stock"`、`"F"`、`"recruitment"` 或 `"catch"` 并设置 `title_color = "quantity"` 时，标题取该量的颜色。`acl_palette()` 返回当前调色板的颜色，`acl_palette(n)` 返回其中 `n` 种，`acl_palette(palette = "npg")` 返回另一种调色板的颜色，`acl_palette(role = ...)` 返回绘图中 `"stock"`、`"F"`、`"recruitment"`、`"catch"`、`"primary"`（线和点）、`"accent"`（观测值）、`"smooth"` 和 `"reference"` 所用的颜色。`acl_theme_set()` 改动设置后，再次调用这两个函数时，它们按新的设置返回结果。`theme_acl()` 只设置主题，不设置坐标轴的刻度和范围，所以示例像 `plot_SSB(b)` 一样标注年份，从 2000 年到 2016 年每隔一年标一次，再标出最后一年 2019 年。在默认样式下，种群大小、补充量、渔获量和捕捞死亡率的图以及 `plot_compare_ts()` 和 `plot_compare_F_ts()` 的纵轴从零开始（`y_zero`），所以画产卵生物量的示例加上 `ggplot2::expand_limits(y = 0)`，让纵轴包含零。
+`theme_acl()` 返回软件包绘图函数在当前设置下使用的主题图层（基础主题、文字大小、网格线、标题、分面标签和图例位置），把它加到任何 ggplot 上，该图的外观就与软件包的图相同；给出 `quantity = "stock"`、`"F"`、`"recruitment"` 或 `"catch"` 并设置 `title_color = "quantity"` 时，标题取该量的颜色。`acl_palette()` 返回当前调色板的颜色，`acl_palette(n)` 返回其中 `n` 种，`acl_palette(palette = "npg")` 返回另一种调色板的颜色，`acl_palette(role = ...)` 返回绘图中 `"stock"`、`"F"`、`"recruitment"`、`"catch"`、`"primary"`（线和点）、`"accent"`（观测值）、`"smooth"` 和 `"reference"` 所用的颜色。`acl_theme_set()` 改动设置后，再次调用这两个函数时，它们按新的设置返回结果。`theme_acl()` 只设置主题，不设置坐标轴的刻度和范围，所以示例像 `plot_SSB(b)` 一样标注年份，从 2000 年到 2016 年每隔一年标一次，再标出最后一年 2019 年。在默认样式下，种群大小、补充量、渔获量和捕捞死亡率的图以及 `plot_compare_ts()` 和 `plot_compare_F_ts()` 的纵轴包含零（`y_zero`），所以画产卵生物量的示例加上 `ggplot2::expand_limits(y = 0)`，让纵轴包含零。
 
 <h2 id="export">3. 设置文字并导出</h2>
 

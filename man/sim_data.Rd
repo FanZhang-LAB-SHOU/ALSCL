@@ -27,7 +27,11 @@ into the working directory.}
 
 \item{iter_range}{Distinct nonnegative integer replicate IDs, also used as
 random seeds (default 4:100). Zero is valid. The same IDs can be passed to
-sim_model(), sim_acl() or sim_alscl() to fit the saved replicates.}
+sim_model(), sim_acl() or sim_alscl() to fit the saved replicates. Each
+replicate sets its own seed and generator, and the caller's generator
+kind and \code{.Random.seed} are restored after the call (with the Box-Muller
+normal sampler, a normal deviate that R kept after an odd number of
+draws is lost).}
 
 \item{return_iter}{Integer or NULL. Replicate ID to return in memory;
 NULL returns the replicate with ID max(iter_range). All requested

@@ -41,6 +41,10 @@ F_{s,t}=\exp(\mu_F+d_{s,t}),\qquad
 
 Here $`\sigma_F`$ is the marginal SD in TMB's scaled, separable AR(1) density, and the correlation parameters describe dependence across groups and time. The expression already contains the marginal variance, so it needs no further division by $`1-\phi^2`$ factors, which belong to innovation-variance parameterizations. The natural mortality rate M is not estimated. It is supplied as a single number, as a matrix by age class and time step or, for ALSCL, as a vector by length bin ([Prepare your survey data](data-preparation.html#bundle)).
 
+The survey index of a time step measures abundance at its start, so F of a time step affects the index only from the next time step on, and no later survey observation informs F of the last time step $`T`$. With freely estimated process deviations, as in the default `map`, the estimate of $`d_{s,T}`$ is the AR(1) prediction $`\phi_T d_{s,T-1}`$ from the estimate of the time step before. Its standard error combines the process error of time step $`T`$ with the uncertainty of $`d_{s,T-1}`$ and of the estimated scalar parameters, which the data of earlier time steps inform. A `map` that ties $`d_{s,T}`$ to the deviation of an earlier time step gives both one value, which the survey informs through the earlier time step. A `map` that fixes $`d_{s,T}`$ keeps its fixed value. In these two cases F of the last time step is not an AR(1) prediction. `extract_estimates()` marks the last time step as `extrapolated` in every case: the column gives the position in time, not how F was obtained.
+
+In a test with four annual time steps, every parameter except mean log recruitment and the F deviations was fixed. ACL with `F_structure = "year"`, $`\phi_T=0.2`$ and `map$dev_log_F = factor(c(1, 2, 3, 3))` estimated F = 0.640 in time steps 3 and 4, whereas an AR(1) prediction from time step 3 gives 0.349. With the last survey observation set to 1.2 instead of 0.7 times the index expected at the starting values, F in both time steps was 0.160. ALSCL behaved the same way. Without the tie, with $`\phi_T=0.9`$ and the larger last observation, F in time step 4 was 0.197 with a standard error of 0.0785; the process error of time step 4 alone gives 0.0687.
+
 <h3 id="recruitment">Recruitment</h3>
 
 The fitted models use AR(1) log recruitment deviations. The stationary representation with marginal SD $`\sigma_R`$ is:
@@ -110,7 +114,13 @@ Growth increments use the following smooth decreasing mean, with SD $`CV_G\mu_{\
 {1+\exp\!\left(-\log(19)\frac{L-0.5L_\infty}{0.05L_\infty-0.5L_\infty}\right)}.
 ```
 
-The default uses the logistic curve in Equation 6 of Zhang and Cadigan (2022). The package sets the [two characteristic lengths](#difference-increment), [scales the increment by the time step](#difference-step) and starts fish at the bin midpoint. With `structure = "von_bertalanffy"`, ALSCL uses the increment $`(L_\infty-L)(1-e^{-k\Delta t})`$ for lengths below $`L_\infty`$ and assumes starting lengths are uniform within the bin. This option also changes two initial conditions ([Choose the fitting settings](fitting-controls.html#structure)).
+The default uses the logistic curve in Equation 6 of Zhang and Cadigan (2022). The package sets the [two characteristic lengths](#difference-increment), [scales the increment by the time step](#difference-step) and starts fish at the bin midpoint. With `structure = "von_bertalanffy"`, ALSCL assumes starting lengths are uniform within the bin and uses a von Bertalanffy increment whose remaining growth $`L_\infty-L`$ is smoothed, so that the increment stays positive and differentiable. This option also changes two initial conditions ([Choose the fitting settings](fitting-controls.html#structure)). With $`s=0.01L_\infty`$, the increment is
+
+```math
+\mu_{\Delta L}(L)=\left(1-e^{-k\Delta t}\right)s\log\!\left[1+\exp\!\left(\frac{L_\infty-L}{s}\right)\right].
+```
+
+The package uses $`L_\infty-L`$ itself when $`(L_\infty-L)/s`$ exceeds 30. At lengths more than 5% of $`L_\infty`$ below $`L_\infty`$, the increment is within 0.2% of the von Bertalanffy increment $`(L_\infty-L)(1-e^{-k\Delta t})`$. Closer to $`L_\infty`$ it is larger, and above $`L_\infty`$ it declines towards zero without becoming negative. With $`L_\infty=60`$, $`k=0.2`$ per year and $`\Delta t=1`$, the increment at $`L=59.4`$ is 0.143 instead of 0.109, and at $`L=60`$ it is 0.075 instead of zero. $`L_\infty`$ is therefore the asymptotic length of the von Bertalanffy curve, not a hard upper limit: in the model, fish can grow slightly beyond it.
 
 `pla` gives the length distribution at a given age. `G` gives the distribution one step later for a given starting length bin. ALSCL reports fishing mortality by length (`FL`) and derives fishing mortality by age (`FA`) from cohort survival.
 
@@ -122,6 +132,24 @@ When M varies with age or length, F at age and total mortality at length need a 
 Z^{A}_{i,t}=\log\sum_l N_{l,i,t}-\log\sum_l N_{l,i,t}\exp[-(M_{l,i,t}+F_{l,t})],\qquad
 F^{A}_{i,t}=Z^{A}_{i,t}-\frac{\sum_l N_{l,i,t}M_{l,i,t}}{\sum_l N_{l,i,t}}.
 ```
+
+`FA` is a summary derived from the fit. The population dynamics and the catch use F at length (`FL`), and `FA` enters neither. `FA` can be negative when M varies across the lengths of an age class. Let $`Z^{0}_{i,t}`$ be the rate at which the age class would decline without fishing, and $`F^{S}_{i,t}`$ the rate that compares its survival with and without fishing:
+
+```math
+Z^{0}_{i,t}=\log\sum_l N_{l,i,t}-\log\sum_l N_{l,i,t}\exp(-M_{l,i,t}),\qquad
+F^{S}_{i,t}=\log\frac{\sum_l N_{l,i,t}\exp(-M_{l,i,t})}{\sum_l N_{l,i,t}\exp[-(M_{l,i,t}+F_{l,t})]}=Z^{A}_{i,t}-Z^{0}_{i,t},
+```
+
+```math
+F^{A}_{i,t}=F^{S}_{i,t}-\left(\bar M_{i,t}-Z^{0}_{i,t}\right),\qquad
+\bar M_{i,t}=\frac{\sum_l N_{l,i,t}M_{l,i,t}}{\sum_l N_{l,i,t}}.
+```
+
+$`Z^{0}_{i,t}`$ averages survival over lengths before the logarithm is taken, so it is never larger than the weighted mean $`\bar M_{i,t}`$, and the two are equal when M is the same at all lengths of the age class. $`F^{S}_{i,t}`$ is zero without fishing, is never negative and equals F when F is the same at all these lengths. `FA` is therefore never larger than $`F^{S}_{i,t}`$, and it is negative when $`F^{S}_{i,t}`$ is smaller than $`\bar M_{i,t}-Z^{0}_{i,t}`$.
+
+In a fit of `YTF_example` with `F_structure = "year"` and M by length from `lorenzen_M(mid, M_ref = 0.35, L_ref = 40)`, where `mid` holds the length-bin midpoints, 20 of the 300 values of `FA` were negative, all at age 1. In 2014, F was 0.0149 at all lengths, so $`F^{S}_{i,t}`$ at age 1 was 0.0149. $`Z^{0}_{i,t}`$ was 1.3237 and $`\bar M_{i,t}`$ was 1.3675 per year, and their difference of 0.0438 made `FA` equal to -0.0289. The fit passed the numerical checks; these checks do not make `FA` a fishing mortality rate.
+
+Do not read a negative `FA` as a negative fishing mortality rate, and do not set it to zero. Read `FL` and `M_LAY` to see which lengths cause it. The package does not report $`F^{S}_{i,t}`$. It can be calculated from `NLA`, `FL` and `M_LAY` of the fit, and the standard errors of `FA` do not apply to it.
 
 Total mortality at length (`ZL`) is F at length plus the mean of M over age classes, weighted by the numbers at age of that length bin:
 
@@ -229,9 +257,9 @@ Equation 6 defines $`l_{50}`$ and $`l_{95}`$ as the lengths at which the mean gr
 
 Check the sign when implementing the equation. The text after Equation 6 on page 1123 prints $`(1-e^{k})L_\infty`$ for the maximum increment. This is negative for the positive $`k`$ values in Table 2. The package uses $`(1-e^{-k})L_\infty`$, as in [Dong et al. (2025)](https://doi.org/10.3354/meps14923) after Equation 4.
 
-With an annual time step, the default logistic increment equals the von Bertalanffy increment $`(L_\infty-L)(1-e^{-k})`$ at 5%, 50% and 95% of $`L_\infty`$. At 25% of $`L_\infty`$ the increments are 84% and 75% of the maximum, respectively. At 75% they are 16% and 25%. At $`L_\infty`$ the logistic increment is still 3.7% of its maximum, while the von Bertalanffy increment is zero. With logistic growth, fish can grow beyond $`L_\infty`$.
+With an annual time step, the default logistic increment equals the von Bertalanffy increment $`(L_\infty-L)(1-e^{-k})`$ at 5%, 50% and 95% of $`L_\infty`$. At 25% of $`L_\infty`$ the increments are 84% and 75% of the maximum, respectively. At 75% they are 16% and 25%. At $`L_\infty`$ the logistic increment is still 3.7% of its maximum, while the von Bertalanffy increment is zero (0.7% of its maximum with the smoothing of the package). With logistic growth, fish can grow beyond $`L_\infty`$.
 
-The paper chose the logistic form because the von Bertalanffy increment is negative for length bins above $`L_\infty`$. The package keeps the two lengths as part of the original structure. In an ALSCL fit with this structure, do not read $`L_\infty`$ and $`k`$ as the parameters of a von Bertalanffy curve of mean length at age, and do not compare them with a curve fitted to age readings or with an ACL fit. Compare mean length at age from `length_at_age()` ([Assessment workflows](assessment-workflows.html#outputs)). `structure = "von_bertalanffy"` uses the von Bertalanffy increment ([Choose the fitting settings](fitting-controls.html#structure)).
+The paper chose the logistic form because the von Bertalanffy increment is negative for length bins above $`L_\infty`$. The package keeps the two lengths as part of the original structure. In an ALSCL fit with this structure, do not read $`L_\infty`$ and $`k`$ as the parameters of a von Bertalanffy curve of mean length at age, and do not compare them with a curve fitted to age readings or with an ACL fit. Compare mean length at age from `length_at_age()` ([Assessment workflows](assessment-workflows.html#outputs)). `structure = "von_bertalanffy"` uses the von Bertalanffy increment, smoothed near $`L_\infty`$ ([Growth transition matrix](#growth), [Choose the fitting settings](fitting-controls.html#structure)).
 
 <h3 id="difference-step">Multiplication of the increment by the time step</h3>
 

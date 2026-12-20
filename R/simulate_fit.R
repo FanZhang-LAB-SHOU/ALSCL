@@ -86,8 +86,13 @@
 #' @param nsim Positive integer. Number of simulated data sets.
 #' @param seed Optional nonnegative integer seed. A seed uses the
 #'   Mersenne-Twister generator and the Inversion normal sampler and then
-#'   restores the generator kind and random-number state of the session;
-#'   NULL draws from the current random-number stream.
+#'   restores the generator kind and `.Random.seed` of the session. With the
+#'   default Inversion normal sampler of R, the random numbers of the session
+#'   then continue as if the call had drawn none. With
+#'   `RNGkind(normal.kind = "Box-Muller")`, R keeps the second deviate of
+#'   each pair outside `.Random.seed`; after an odd number of normal draws
+#'   that deviate is lost, so the next normal deviate of the session
+#'   differs. NULL draws from the current random-number stream.
 #' @param process "conditional" retains the fitted population and adds only
 #'   observation error. "resample" draws new recruitment, fishing-mortality and
 #'   initial-population deviations at the fitted scalar parameter values.
@@ -98,9 +103,17 @@
 #'   the numerical checks, and TRUE accepts it with a warning. A fit that
 #'   does not record the checks is accepted, with the status recorded as
 #'   unknown, unless its gradient, Hessian or bound status shows a failure,
-#'   as in [project_model()].
-#' @details Both modes hold scalar parameters, biology and survey catchability
-#'   fixed. Neither includes parameter-estimation uncertainty. In resample mode,
+#'   as in [project_model()]. A stored gradient with an infinite value or
+#'   NaN is a failure.
+#' @param recruitment_rho Optional natural-scale AR(1) correlation for
+#'   generating recruitment deviations with `process = "resample"`. The
+#'   source fit must estimate `logit_log_R`. Supply a number strictly between
+#'   0 and 1 (between -1 and 1 for a symmetric range). The default NULL uses
+#'   the fitted correlation. Only the generating value changes. The original
+#'   map, starts and fishing mortality correlations are retained.
+#' @details Both modes hold biology, survey catchability and the specified
+#'   scalar parameters fixed across simulations. Neither includes
+#'   parameter-estimation uncertainty. In resample mode,
 #'   recruitment follows a stationary AR(1), fishing mortality follows the
 #'   fitted stationary separable group-by-time AR(1) (or one time series for
 #'   F_structure = "year"), and the initial numbers at age have new
@@ -126,7 +139,11 @@
 #'   of the fixed scalar parameters are written into parameters, including
 #'   values that were derived from the source data, so a refit to other
 #'   observations keeps these assumptions. The estimated scalar parameters
-#'   keep their original starting values. The session settings output,
+#'   keep their original starting values, and their optimizer bounds
+#'   (`fit$par_low_up`) are written into parameters.L and parameters.U,
+#'   including bounds that the source fit derived from M or the data (see
+#'   [run_acl()]), so a refit to other observations or from other starts has
+#'   the bounds of the source fit. The session settings output,
 #'   ncores and silent are chosen when the bundle is fitted with run_acl(x)
 #'   or run_alscl(x). The function does not refit the model ([self_test()]
 #'   does) and computes no bootstrap intervals.
@@ -152,7 +169,8 @@
 #' @export
 simulate_fit <- function(fit, nsim = 1, seed = NULL,
                          process = c("conditional", "resample"),
-                         preserve_missing = TRUE, allow_failed_fit = FALSE) {
+                         preserve_missing = TRUE, allow_failed_fit = FALSE,
+                         recruitment_rho = NULL) {
   .acl_stop_if_failed(fit)
   nsim <- .acl_positive_integer(nsim, "nsim")
   if (!is.null(seed)) seed <- .acl_positive_integer(seed, "seed", minimum = 0L)
@@ -171,6 +189,23 @@ simulate_fit <- function(fit, nsim = 1, seed = NULL,
         "set allow_failed_fit = TRUE only for exploratory simulation.", call. = FALSE)
     warning("The source fit failed the numerical checks; this exploratory simulation uses that failed fit ",
       "because allow_failed_fit = TRUE.", call. = FALSE)
+  }
+  if (!is.null(recruitment_rho)) {
+    if (process != "resample" || !"logit_log_R" %in% names(fit$opt$par))
+      stop("recruitment_rho requires process = \"resample\" and an estimated logit_log_R.",
+           call. = FALSE)
+    lower <- if (.acl_scale_settings(fit)$symmetric) -1 else 0
+    if (!is.numeric(recruitment_rho) || length(recruitment_rho) != 1L ||
+        !is.null(dim(recruitment_rho)) ||
+        !is.finite(recruitment_rho) || recruitment_rho <= lower || recruitment_rho >= 1)
+      stop("recruitment_rho must be one finite value strictly between ", lower, " and 1.",
+           call. = FALSE)
+    eta <- stats::qlogis((as.numeric(recruitment_rho) - lower) / (1 - lower))
+    if (!is.finite(eta))
+      stop("recruitment_rho is too close to the correlation limit.", call. = FALSE)
+    # Change the joint density and the recorded truth together. The refit
+    # still starts from the values in the unmodified source recipe.
+    setup$parameters$logit_log_R <- setup$scalar_parameters$logit_log_R <- eta
   }
   parameters <- setup$parameters
   model <- setup$model
@@ -217,6 +252,11 @@ simulate_fit <- function(fit, nsim = 1, seed = NULL,
     !is.null(mapping) && all(is.na(mapping))
   }, logical(1))]
   if (length(fixed)) refit_config$parameters[fixed] <- setup$scalar_parameters[fixed]
+  # Freeze the optimizer bounds of the estimated parameters as well. The
+  # source fit derived some of them from its starts, M and observations, so
+  # a refit from the estimates (self_test(start = "estimates")) or to other
+  # observations would otherwise derive other bounds.
+  refit_config <- .acl_with_bounds(refit_config, .acl_fit_bounds(fit, setup$preflight$setup))
   simulations <- lapply(seq_len(nsim), function(i) {
     report <- fit$report
     random_effects <- stats::setNames(lapply(random_names, function(nm) report[[nm]]), random_names)
@@ -245,6 +285,11 @@ simulate_fit <- function(fit, nsim = 1, seed = NULL,
     # Session settings are not part of the model: output, ncores and silent
     # are chosen when the simulated bundle is fitted.
     tables$fit_config <- stats::setNames(list(refit_config), setup$recipe$model)
+    # The upper bound written into the bundle can turn off ACL's survey
+    # rule for the start of Linf. Apply that rule to each new survey.
+    if (isTRUE(setup$preflight$setup$linf_from_survey) && !"log_Linf" %in% fixed &&
+        is.null(setup$recipe$args$parameters.U$log_Linf))
+      tables$fit_config$acl$parameters$log_Linf <- log(1.1 * .acl_survey_length99(observations, fit$len_mid))
     list(replicate = i, x = tables, observations = observations, truth = truth)
   })
   names(simulations) <- paste0("sim_", seq_len(nsim))
@@ -253,6 +298,7 @@ simulate_fit <- function(fit, nsim = 1, seed = NULL,
     parameter_uncertainty = "none", F_structure = setup$preflight$setup$F_structure,
     year = fit$year, age = fit$age, len_mid = fit$len_mid, len_label = fit$len_label,
     observation_mask = is.finite(original) & original > 0,
+    recruitment_rho = if (process == "resample") phi_r else NULL,
     source_fit_status = if (failed) "failed" else if (isTRUE(screen)) "passed" else "unknown",
     source_fit_numerical_ok = screen,
     failed_fit_override = failed && allow_failed_fit,

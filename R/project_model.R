@@ -32,10 +32,13 @@
 #'   column that is used for every future time step, gives the future rate
 #'   by age. Optional column names of the first form must match the future
 #'   times, as for `weight`; remove the column names of a matrix whose names
-#'   are not future times. For a fit with a natural mortality rate by age
-#'   and time step (see [run_acl()]), NULL uses the fitted rate by age when
-#'   it is the same in every time step; when it varies over time the future
-#'   rate must be supplied, because no value is carried forward. For an
+#'   are not future times. The rows are read in order: row names that are
+#'   numbers must be the fitted ages in their order (the last may end in
+#'   "+"), and the error names the first row that differs. For a fit with a
+#'   natural mortality rate by age and time step (see [run_acl()]), NULL
+#'   uses the fitted rate by age when it is the same in every time step;
+#'   when it varies over time the future rate must be supplied, because no
+#'   value is carried forward. For an
 #'   ALSCL fit with a natural mortality rate by length, NULL uses that rate
 #'   by length; a different future rate by length cannot be supplied, and a
 #'   number, one value per future time step or a matrix replaces it with a
@@ -43,9 +46,11 @@
 #' @param allow_failed_fit Logical; default FALSE. A fit that failed the
 #'   numerical checks is rejected unless this is TRUE: a fit with
 #'   `diagnostics$numerical_ok = FALSE` or, for a fit without stored
-#'   diagnostics, a maximum absolute gradient of 0.001 or more, a Hessian
-#'   that is not positive definite or a parameter at an optimizer bound or at
-#'   a natural-scale boundary. An explicit override gives a warning and is
+#'   diagnostics, a maximum absolute gradient of 0.001 or more, a stored
+#'   gradient with an infinite value or NaN, a Hessian that is not positive
+#'   definite or a parameter at an optimizer bound or at a natural-scale
+#'   boundary. A missing gradient, or NA in it, leaves the status of such a
+#'   fit unknown. An explicit override gives a warning and is
 #'   recorded in the result. Use it only to explore scenarios for a fit that
 #'   failed the numerical checks.
 #' @return A list with `summary` (future time, N, B, SSB, Rec, CN, CB, F_mean,
@@ -195,6 +200,9 @@ project_model <- function(fit, F, recruitment, weight, maturity, M = NULL,
   # one column that is used for every future time step stands for no single
   # time and is not checked.
   if (is.numeric(M) && length(dim(M)) == 2L && ncol(M) == horizon && horizon > 1L) check_times(M, "M")
+  # The rows of a matrix M are applied by position, so row names that are
+  # ages must be the fitted ages in their order, as in a fit.
+  if (is.numeric(M) && length(dim(M)) == 2L) .acl_check_row_names(M, "M", ages = fit$age, step = step)
   if (!by_group) {
     if (!is.null(original_M)) .acl_scalar(original_M, "original fitted M", 0)
     if (is.null(M)) {

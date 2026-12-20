@@ -107,7 +107,10 @@ Catchability at length is the logistic curve from \code{sel_L50} and
 supplied values are connected directly. When \code{survey_q} was supplied by
 length and time step and differs among time steps, one line is drawn
 for each distinct curve, and the legend gives the time steps of each
-curve. A fit without a recipe is read from its live TMB object.
+curve. A fit without a recipe is read from its live TMB object: it
+uses log_q_LY, by length and time step, when present and log_q
+otherwise, and every value from zero up is drawn, including values
+above one.
 
 The survey index at length is survey catchability at length multiplied
 by the sum over age classes of the multiplier by age and numbers at

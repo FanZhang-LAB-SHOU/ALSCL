@@ -35,7 +35,12 @@ workbook in the older \code{.xls} format cannot be checked in this way.
 Time labels stored as dates, for example 1 January 2000, would be read
 as the day numbers of Excel (36526), so a header row with a date is an
 error that names the sheet. Enter the time labels as numbers, for
-example 2000 or 2000.25.
+example 2000 or 2000.25. Below the header row, a cell formatted as a
+date, or a cell that holds TRUE or FALSE, is an error that names the
+sheet and the cell, for example \verb{data.CatL!B2}, because a date would
+otherwise be imported as its day number (45292 for 1 January 2024).
+The format of the cell decides, not its value: the number 45292 in a
+cell formatted as a number is kept.
 }
 \examples{
 # The typical call is not run: the package has no example workbook, and R

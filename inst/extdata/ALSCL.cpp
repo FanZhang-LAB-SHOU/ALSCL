@@ -275,6 +275,39 @@ Type objective_function<Type>::operator()()
 		log_Rec(0) = log(Rec(0));
 	}
 
+	// When survival and survey catchability at a given length do not
+	// vary with age, summing over ages commutes with survival and growth.
+	// The plus group keeps all survivors. The objective therefore needs
+	// only one growth transition per time step. Keep the full trajectory
+	// below for REPORT and ADREPORT, including age-specific uncertainty.
+	// No dependence on TMB internals or on how it records the report.
+	bool by_length = optional_setting(this->data, "index_by_length") == 1 && !q_by_age;
+	if (by_length && M_varies) {
+		// Guard direct calls to the template as well as run_alscl().
+		for (int t=0; t<Y && by_length; ++t)
+			for (int a=1; a<A && by_length; ++a)
+				for (int l=0; l<L; ++l)
+					if (M_values[l+L*(a+A*t)] != M_values[l+L*A*t]) {
+						by_length = false;
+						break;
+					}
+	}
+	matrix<Type> index_NL(L, by_length ? Y : 0);
+	if (by_length) {
+		index_NL.setZero();
+		for (int a=0; a<A; ++a)
+			for (int l=0; l<L; ++l) index_NL(l,0) += NLA(l,a,0);
+		for (int t=1; t<Y; ++t) {
+			vector<Type> survivors(L);
+			for (int l=0; l<L; ++l) {
+				Type z = M_varies ? FL(l,t-1) + M_at(l,0,t-1) : ZL(l,t-1);
+				survivors(l) = index_NL(l,t-1) * exp(-z);
+			}
+			vector<Type> grown = G * survivors;
+			for (int l=0; l<L; ++l) index_NL(l,t) = grown(l) + pla(l,0)*Rec(t);
+		}
+	}
+
 	// Core dynamics: years 2+
 	for(int i = 1; i < Y;++i){
 		// Recruitment: stationary length distribution
@@ -461,17 +494,13 @@ Type objective_function<Type>::operator()()
 	matrix<Type> resid_index(L,Y);
 	for(int i = 0;i < L;++i){
 		for(int j=0; j<Y; ++j){
-			if (!q_by_age && !q_by_time) {
-				Elog_index(i,j) = log_q(i) + log(positive_probability(NL(i,j)));
-			} else {
-				Type seen = NL(i,j);
-				if (q_by_age) {
-					seen = zero;
-					for(int a=0; a<A; ++a) seen += Type(q_age[a]) * NLA(i,a,j);
-				}
-				Type log_q_now = q_by_time ? Type(log_q_time[i + L * j]) : Type(log_q(i));
-				Elog_index(i,j) = log_q_now + log(positive_probability(seen));
+			Type seen = by_length ? index_NL(i,j) : NL(i,j);
+			if (q_by_age) {
+				seen = zero;
+				for(int a=0; a<A; ++a) seen += Type(q_age[a]) * NLA(i,a,j);
 			}
+			Type log_q_now = q_by_time ? Type(log_q_time[i + L * j]) : Type(log_q(i));
+			Elog_index(i,j) = log_q_now + log(positive_probability(seen));
 			resid_index(i,j) = zero;
 		if (na_matrix(i,j)>0) resid_index(i,j) = (logN_at_len(i,j) - Elog_index(i,j))* na_matrix(i,j);
 		}

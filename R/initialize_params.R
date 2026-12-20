@@ -37,9 +37,12 @@
 #' @param mat_L95 Numeric. Length at 95 percent maturity (default 40), distinct
 #'   from mat_L50. An increasing maturity curve uses mat_L95 > mat_L50.
 #' @param cv_L Numeric. Coefficient of variation of length at age (default
-#'   0.2).
+#'   0.2). One finite number of at least 0; zero gives no spread. sim_cal()
+#'   rejects other values.
 #' @param cv_inc Numeric. Coefficient of variation of the growth increment
-#'   (default 0.2).
+#'   (default 0.2), used only by the length-based model (tuna preset). One
+#'   finite number of at least 0; zero gives no spread. For the length-based
+#'   model, sim_cal() rejects other values.
 #' @param std_logR Numeric. Innovation SD of AR(1) log-recruitment deviations
 #'   (default 0.3); the stationary marginal SD is
 #'   std_logR / sqrt(1 - R_ar^2).
