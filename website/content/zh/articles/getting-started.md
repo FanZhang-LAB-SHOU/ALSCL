@@ -32,7 +32,7 @@ remotes::install_github("FanZhang-LAB-SHOU/ALSCL")
 
 ALSCL 发布在 GitHub 而不是 CRAN，因此用 `remotes` 安装，它会一并安装依赖包，其中包括 TMB 1.9.17 或更高版本和 ggplot2 4.0.0 或更高版本。有新版本时重新运行这两行即可；[更新日志](../news/index.html)列出每个版本的变化。
 
-上面的命令安装 `main` 分支上的版本。本手册使用本地的 2.5.6 候选版。请先安装依赖包，再运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `ALSCL_2.5.6.tar.gz` 并重启 R。
+上面的命令从 `main` 分支安装最新正式版。如需安装本手册使用的版本，请运行 `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.6")`。如果已安装依赖包并持有源码包，可运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `.tar.gz` 文件。重启 R 后用 `packageVersion("ALSCL")` 核对版本。
 
 在 Windows 和 macOS 上，R 尽量安装现成的二进制包。如果它询问是否从源码安装软件包（`Do you want to install from sources the packages which need compilation?`），按下表中你的 R 版本回答：
 

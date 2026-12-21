@@ -16,7 +16,7 @@
 
 <h2 id="installation">Installation</h2>
 
-The GitHub command installs the version on `main`. To test the ALSCL <span class="current-version">{{VERSION}}</span> release candidate, follow the [source installation instructions](articles/getting-started.html).
+The commands below install ALSCL <span class="current-version">{{VERSION}}</span> from GitHub. For compiler requirements and instructions for older versions of R, see [Get started](articles/getting-started.html).
 
 ```r
 install.packages("remotes")
@@ -26,7 +26,7 @@ library(ALSCL)
 
 Fitting compiles the bundled TMB models, so an R-compatible C++ toolchain is required. See [installation and compilation](articles/getting-started.html) for platform-specific guidance.
 
-This site describes the ALSCL 2.5.6 release candidate. See [News](news/index.html) for changes.
+The website describes ALSCL 2.5.6; see [News](news/index.html) for the changes in each release.
 
 <h2 id="models">Two model structures</h2>
 
