@@ -1,27 +1,22 @@
-**ALSCL** 是一个 R 包，用渔业独立调查的体长别指数评估种群资源状况。它通过 [TMB](https://github.com/kaskr/adcomp) 拟合两种模型。**ACL** 跟踪各年龄的尾数，**ALSCL** 进一步区分同一年龄内各体长组的尾数。模型方程见 [Zhang 和 Cadigan（2022）](https://doi.org/10.1111/faf.12673)。
-
-<div class="reading-paths">
-<p>从哪里开始？</p>
-<ol>
-<li><a href="articles/getting-started.html">第一次拟合</a>，安装软件包并用黄尾鲽模拟数据试跑。</li>
-<li><a href="articles/case-fit-survey.html">拟合自己的调查数据</a>，从 CSV 或 Excel 表格开始。</li>
-<li><a href="articles/case-model-validation.html">检验模型</a>，用模拟数据做自检，或用留出的观测检验预测。</li>
-</ol>
+<div class="home-intro">
+<h1>基于体长数据的<br>渔业资源评估</h1>
+<p>用 ALSCL 软件包在 R 中分析渔业独立调查的体长别指数，比较年龄结构模型（ACL）和年龄与体长结构模型（ALSCL）的估计结果。</p>
+<div class="home-actions"><a href="articles/getting-started.html">开始使用</a><a href="articles/case-fit-survey.html">拟合自己的调查数据</a></div>
 </div>
 
 <h2 id="contents">目录</h2>
 
 - [安装](#installation)
-- [两种模型结构](#models)
+- [模型比较](#models)
 - [基本使用](#basic-use)
-- [检查与解释拟合](#check-fit)
+- [拟合诊断](#check-fit)
 <!-- ARTICLE_CONTENTS -->
 - [获取帮助](#help)
 - [引用](#citation)
 
 <h2 id="installation">安装</h2>
 
-从 GitHub 安装 ALSCL <span class="current-version">{{VERSION}}</span>：
+以下命令从 GitHub 安装 ALSCL <span class="current-version">{{VERSION}}</span>。有关编译器要求和旧版 R 的安装步骤，请参阅[安装说明](articles/getting-started.html)。
 
 ```r
 install.packages("remotes")
@@ -31,9 +26,11 @@ library(ALSCL)
 
 拟合时会编译软件包内的 TMB 模型，因此需要与 R 匹配的 C++ 工具链。各操作系统的说明见[安装与编译](articles/getting-started.html)。
 
-网站对应 ALSCL 2.5.4；各版本变化见[更新记录](news/index.html)。
+网站对应 ALSCL 2.5.5；各版本变化见[更新记录](news/index.html)。
 
 <h2 id="models">两种模型结构</h2>
+
+这两个模型通过 [TMB](https://github.com/kaskr/adcomp) 拟合。模型方程见 [Zhang 和 Cadigan（2022）](https://doi.org/10.1111/faf.12673)。
 
 | | ACL | ALSCL |
 |---|---|---|

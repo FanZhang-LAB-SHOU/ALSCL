@@ -79,7 +79,9 @@ lognormal observation error of the survey abundance index. Default 0.3.}
 
 \item{seed}{Integer or NULL. Random seed. NULL (default) gives another
 result in each run; a seed, for example \code{seed = 42}, gives the same
-result every time.}
+result in any session and restores the caller's generator kind and
+\code{.Random.seed} (with the Box-Muller normal sampler, a normal deviate that
+R kept after an odd number of draws is lost).}
 
 \item{save_csv}{Logical. Save the three tables as the CSV files
 data.CatL.csv, data.wgt.csv and data.mat.csv in output_dir, the names

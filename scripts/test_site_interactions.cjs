@@ -8,6 +8,9 @@ const site = fs.readFileSync('_site/assets/site.js', 'utf8');
 function element() {
   return {
     children: [], listeners: {},
+    setAttribute(key, val) { this[key] = String(val); },
+    getAttribute(key) { return this[key]; },
+    getClientRects() { return []; },
     append(...args) { this.children.push(...args); },
     replaceChildren(...args) { this.children = args; },
     addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); },
@@ -42,15 +45,17 @@ async function check(lang, offline, missing = false) {
   for (const node of [menu, navigation, articles]) node.contains = other => other === node;
   navigation.classList = { toggle(key, value) { expanded = value; } };
   const document = {
-    ...element(), baseURI: root + page, body: { dataset },
+    ...element(), baseURI: root + page, body: { ...element(), dataset },
+    createTextNode: textContent => ({textContent}),
     getElementById: get, querySelector: get, createElement: element, head: element(),
     createRange: () => ({ selectNodeContents(el) { this.target = el; } }),
     querySelectorAll(selector) { return selector === '.copy' ? [sample] : []; }
   };
   let loads = 0;
   const context = vm.createContext({
+    scrollY: 0, innerHeight: 800, requestAnimationFrame(fn) { fn(); return 1; },
     document, URL, navigator: { clipboard }, setTimeout() { return 1; }, clearTimeout() {},
-    window: { ...element(), location: new URL(document.baseURI), getSelection: () => selection },
+    window: { ...element(), matchMedia: element, location: new URL(document.baseURI), getSelection: () => selection },
     async fetch(url, options) {
       assert.equal(offline, false);
       assert.equal(url.href, root + 'search.json');
@@ -84,6 +89,8 @@ async function check(lang, offline, missing = false) {
   const run = value => { input.value = value; return input.emit('input'); };
   await run('');
   assert.equal(loads, 0);
+  assert.equal(results.children.length, 4);
+  assert.equal(results.children[0].href, root + 'articles/getting-started.html');
   await run('read_survey_csv');
   assert.equal(results.children[0].href, root + 'reference/read_survey_csv.html');
   await Promise.all([run('read_survey_csv'), run('check_fit'), run('read_survey_csv')]);
@@ -92,6 +99,8 @@ async function check(lang, offline, missing = false) {
   assert.equal(results.children.length, 20);
   assert.match(status.textContent, /20/);
   await run('x$data.CatL');
+  assert.ok(results.children.some(a => a.children[2].children.some(
+    piece => piece.textContent?.toLowerCase() === 'x$data.catl')));
   assert.ok(results.children.length >= 2);
   assert.ok(results.children.every(a => a.href.startsWith(root) && !a.href.includes('404.html')));
   const [first, second] = results.children;

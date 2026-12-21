@@ -10,8 +10,12 @@
 #'   Must contain \code{model_type} ("age_based" or "length_based") to
 #'   determine the matrix orientation and whether to build growth transitions.
 #'   Each midpoint must lie inside its length bin. The two outer bins are
-#'   open. `t0` must be below the recruitment age `rec.age`. These checks also
-#'   apply to a parameter list edited by hand.
+#'   open. `t0` must be below the recruitment age `rec.age`. The coefficient
+#'   of variation of length at age `cv_L` and, for the length-based model, of
+#'   the growth increment `cv_inc` must each be one finite number of at least
+#'   0; zero gives length at age, or growth, without spread. These checks also
+#'   apply to a parameter list edited by hand, and [sim_data()] repeats them
+#'   before it writes any file.
 #'   Fishing selectivity is `params$sel_type = "flat"` or `"dome"`. For
 #'   a dome, set `sel_L50_asc < sel_L95_asc` for the ascending length curve
 #'   and `sel_L50_desc > sel_L95_desc` for the descending length curve.
@@ -291,6 +295,25 @@ sim_cal <- function(params) {
   invisible(params)
 }
 
+# The coefficients of variation of length at age (cv_L) and of the growth
+# increment (cv_inc, length-based model only) multiply means to give the
+# standard deviations of normal distributions. A negative cv_inc flips the
+# distribution of the growth increment in .acl_growth_matrix() (with the
+# tuna preset and cv_inc = -0.3, half of the fish of the first length bin
+# reached the last bin in one time step), and an infinite value puts half
+# of every distribution into each outer length bin. Zero gives no spread:
+# the code then uses step functions or a floor on the standard deviation and
+# does not divide by zero. sim_cal() and sim_data() check the parameter list
+# before any array is built or any file is written, also when it was edited
+# by hand after initialize_params().
+.acl_simulation_cv <- function(x, name, what) {
+  if (!is.numeric(x) || length(x) != 1L || !is.finite(x) || x < 0)
+    stop(name, ", the coefficient of variation of ", what, ", must be one finite number of at least 0; it is ",
+         if (is.null(x)) "missing" else if (is.numeric(x) && length(x) == 1L) .acl_sentence_number(x, 4L) else
+           "not one number", ".", call. = FALSE)
+  invisible(x)
+}
+
 # Record only inputs that determine the biological arrays or their time scale.
 # Process scales, simulation duration, burn-in, labels and output controls can
 # change without rebuilding biology. Defaults match the simulation engines.
@@ -325,7 +348,11 @@ sim_cal <- function(params) {
     stop("Set t0 below the recruitment age rec.age so that recruits have positive mean length.",
          call. = FALSE)
   .acl_survey_catchability_lengths(params)
-  if (model_type == "length_based") fields <- c(fields, "cv_inc")
+  .acl_simulation_cv(params$cv_L, "cv_L", "length at age")
+  if (model_type == "length_based") {
+    .acl_simulation_cv(params$cv_inc, "cv_inc", "the growth increment")
+    fields <- c(fields, "cv_inc")
+  }
   if (sel_type == "dome") {
     limbs <- c("sel_L50_asc", "sel_L95_asc", "sel_L50_desc", "sel_L95_desc")
     for (name in limbs) .acl_scalar(params[[name]], name)

@@ -91,6 +91,15 @@
 #'   cache folder.
 #' @param save_fits Logical; keep the refits (without the TMB object) in the
 #'   result. Default FALSE.
+#' @param mean_log_R_ci Interval for mean log recruitment, as in
+#'   [extract_parameters()]. The default is `"wald"`. Use `"t"` with
+#'   `process = "resample"` to check the small-sample approximation when
+#'   the recruitment process SD is estimated and its correlation is fixed.
+#'   Failed refits have no t interval. Annual recruitment is unchanged.
+#' @param recruitment_rho Optional natural-scale recruitment correlation for
+#'   generating data with `process = "resample"` as in [simulate_fit()].
+#'   The refits still estimate the correlation. Use the original starts
+#'   to avoid initializing refits at the generating correlation.
 #' @return An object of class `alscl_self_test`, a list with:
 #'   \describe{
 #'     \item{replicates}{One row per simulated data set: `replicate`,
@@ -148,7 +157,8 @@
 #'
 #'   ## Truth of the scalar parameters
 #'
-#'   The truth of a scalar parameter is
+#'   Except when `recruitment_rho` specifies the generating correlation,
+#'   the truth of a scalar parameter is
 #'   its estimate in the source fit, in both modes. In conditional mode the
 #'   deviations are the fitted values, not a draw from their distribution,
 #'   and their arithmetic mean need not be zero. The truth of mean_log_F (log
@@ -164,8 +174,12 @@
 #'
 #'   ## Refits
 #'
-#'   Each refit uses the model, structure, map, bounds, fixed
-#'   values and fixed inputs of the source fit, from its recipe. With
+#'   Each refit uses the model, structure, map, fixed values and fixed
+#'   inputs of the source fit, from its recipe, and the optimizer bounds of
+#'   the source fit (`fit$par_low_up`) for every estimated parameter, also
+#'   the bounds that the source fit derived from M or the data, such as the
+#'   upper bound of log_init_Z for a large M (see [run_acl()]). Both choices
+#'   of `start` therefore use the same bounds. With
 #'   `start = "original"` it also uses the starting values and the number of
 #'   starts of the source fit, so that the refits search for the optimum as
 #'   the source fit did; a refit that stops at a local optimum then counts as
@@ -237,11 +251,13 @@ self_test <- function(fit, nsim = 20, seed = NULL, process = c("conditional", "r
                       start = c("original", "estimates"), nstarts = NULL, ncores = 1,
                       quantities = c("SSB", "Rec", "F"), F_summary = c("mean", "apical"),
                       conf_level = .95, interval = c("lognormal", "wald"),
-                      preserve_missing = TRUE, silent = TRUE, save_fits = FALSE) {
+                      preserve_missing = TRUE, silent = TRUE, save_fits = FALSE,
+                      mean_log_R_ci = c("wald", "t"), recruitment_rho = NULL) {
   process <- .acl_match_choice(process, partial = TRUE)
   start <- .acl_match_choice(start, partial = TRUE)
   F_summary <- .acl_match_choice(F_summary, partial = TRUE)
   interval <- .acl_match_choice(interval, partial = TRUE)
+  mean_log_R_ci <- .acl_match_choice(mean_log_R_ci)
   nsim <- .acl_positive_integer(nsim, "nsim")
   ncores <- .acl_positive_integer(ncores, "ncores")
   if (!is.null(nstarts)) nstarts <- .acl_positive_integer(nstarts, "nstarts")
@@ -277,18 +293,31 @@ self_test <- function(fit, nsim = 20, seed = NULL, process = c("conditional", "r
     is.numeric(fit$report[[q]]) && length(fit$report[[q]]) == length(fit$year), logical(1))]
   if (length(missing_q))
     stop("The report of fit has no time series ", paste(missing_q, collapse = ", "), ".", call. = FALSE)
+  # Refits share the source time grid and parameter map. For the process
+  # mean, coverage requires new process deviations in every replicate.
+  critical <- if (mean_log_R_ci == "t") {
+    if (process != "resample")
+      stop("Use process = \"resample\" to check the t interval for mean_log_R.", call. = FALSE)
+    .acl_recruitment_t(fit, conf_level)
+  }
   .acl_check_implementation(recipe)
+  if (!is.null(recruitment_rho) && start != "original")
+    stop("Use start = \"original\" with recruitment_rho.", call. = FALSE)
   started <- proc.time()[["elapsed"]]
   simulated <- simulate_fit(fit, nsim = nsim, seed = seed, process = process,
-                            preserve_missing = preserve_missing)
+                            preserve_missing = preserve_missing, recruitment_rho = recruitment_rho)
   # Natural-scale truth of the estimated scalar parameters: the estimates of
-  # the source fit, which simulate_fit() uses in every replicate.
+  # the source fit, with any explicit generating correlation substituted.
   settings <- .acl_scale_settings(fit)
   free <- names(fit$opt$par)
   natural <- function(values) vapply(free, function(nm)
     .acl_parameter_transform(nm, values[[nm]], settings = settings), numeric(1))
   overrides <- list(ncores = 1L, output = FALSE, silent = silent)
   if (!is.null(nstarts)) overrides$nstarts <- nstarts
+  # The simulated bundles hold the bounds of the source fit (simulate_fit()),
+  # so a refit from the estimates keeps a bound that the source fit derived
+  # from its default starts. They are set here as well, for every refit.
+  bounds <- .acl_fit_bounds(fit)
   fit_settings <- lapply(simulated$simulations, function(s) {
     x <- s$x
     if (start == "estimates") {
@@ -299,7 +328,7 @@ self_test <- function(fit, nsim = 20, seed = NULL, process = c("conditional", "r
       config["parameters"] <- list(starts)
       x$fit_config[[model]] <- config
     }
-    .acl_resolved_args(x, model, overrides)
+    .acl_with_bounds(.acl_resolved_args(x, model, overrides), bounds)
   })
   previous <- options(recipe$settings)
   on.exit(options(previous), add = TRUE)
@@ -344,8 +373,9 @@ self_test <- function(fit, nsim = 20, seed = NULL, process = c("conditional", "r
   parameters <- do.call(rbind, lapply(names(fits), function(id) {
     refit <- fits[[id]]
     true_value <- natural(simulated$simulations[[id]]$truth$parameters)
+    multiplier <- if (!is.null(critical) && !isTRUE(ok[[id]])) NA_real_ else critical
     table <- if (is.null(refit$error)) tryCatch(
-      .acl_extract_parameters(refit, "natural", z), error = function(e) NULL) else NULL
+      .acl_extract_parameters(refit, "natural", z, multiplier), error = function(e) NULL) else NULL
     row <- if (is.null(table)) rep(NA_integer_, length(free)) else match(free, table$parameter)
     pick <- function(column) if (is.null(table)) rep(NA_real_, length(free)) else table[[column]][row]
     estimate <- pick("estimate"); low <- pick("conf_low"); high <- pick("conf_high")
@@ -370,13 +400,17 @@ self_test <- function(fit, nsim = 20, seed = NULL, process = c("conditional", "r
   screen <- data.frame(n_replicates = nsim, n_errors = sum(nzchar(replicates$error)),
     n_converged = sum(replicates$converged), n_passed = sum(replicates$numerical_ok),
     pass_rate = mean(replicates$numerical_ok))
+  if (process == "resample" && all(c("logit_log_R", "mean_log_R") %in% free))
+    simulated$metadata$recruitment_design <- .acl_recruitment_design(fit)
   structure(list(replicates = replicates, series = series, parameters = parameters,
     by_year = by_year, series_summary = series_summary, parameter_summary = parameter_summary,
     screen = screen, failures = status$failures,
     settings = list(model = toupper(model), nsim = nsim, seed = seed, process = process,
       start = start, nstarts = as.integer(fit_settings[[1L]]$nstarts), quantities = quantities,
       F_summary = F_summary, F_group = if (model == "acl") "age" else "length",
-      conf_level = conf_level, interval = interval, preserve_missing = preserve_missing,
+      conf_level = conf_level, interval = interval, mean_log_R_ci = mean_log_R_ci,
+      recruitment_rho = recruitment_rho,
+      preserve_missing = preserve_missing,
       workers = .acl_workers(min(ncores, nsim)),
       elapsed = unname(proc.time()[["elapsed"]] - started), growth_step = fit$growth_step),
     simulation = simulated$metadata, fits = if (save_fits) fits else NULL),
@@ -416,6 +450,11 @@ print.summary.alscl_self_test <- function(x, digits = 3, ...) {
         if (s$F_group == "age") "ages" else "length bins", " at each time step.\n", sep = "")
   cat("\nRelative error of the estimated parameters (natural scale), refits that pass the checks:\n")
   print(x$parameter_summary, row.names = FALSE, digits = digits)
+  if (identical(s$mean_log_R_ci, "t"))
+    cat("The interval for exp(mean_log_R) uses the small-sample t approximation.\n")
+  if (!is.null(s$recruitment_rho))
+    cat("Recruitment AR(1) used to simulate the surveys:", s$recruitment_rho,
+        "(estimated again in each refit).\n")
   cat("\nCoverage is the share of ", 100 * s$conf_level,
       "% intervals that contain the truth.\n", sep = "")
   invisible(x)

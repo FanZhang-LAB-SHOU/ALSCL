@@ -188,10 +188,15 @@ check_fit <- function(fit, max_lag = 5) {
   heat$length_label <- factor(heat$length_label, levels = coordinates$labels)
   lag_data <- correlations
   lag_data$length_label <- factor(lag_data$length_label, levels = coordinates$labels)
-  # Panels named "Length bin 6" and so on, as in the other plots, and the
-  # open-ended first and last bins of interval labels marked "<7" and ">49".
-  bins <- stats::setNames(.acl_fix_len_labels(coordinates$labels), coordinates$labels)
-  edges <- stats::setNames(trimws(.acl_fix_len_labels(coordinates$labels, prefix = "")), coordinates$labels)
+  # Panels named "Length bin 6" and so on, as in the other plots. The
+  # open-ended first and last bins of interval labels are marked with the
+  # borders of the fit, such as "<7.5" and ">48.5", or, for a fit without
+  # borders, with the number of the label, such as "<7" and ">49"
+  # (.acl_fix_len_labels()).
+  border <- .acl_len_borders(fit, length(coordinates$labels))
+  bins <- stats::setNames(.acl_fix_len_labels(coordinates$labels, border = border), coordinates$labels)
+  edges <- stats::setNames(trimws(.acl_fix_len_labels(coordinates$labels, prefix = "", border = border)),
+                           coordinates$labels)
   heatmap <- ggplot2::ggplot(heat, ggplot2::aes(x = year, y = length_label, fill = residual)) +
     ggplot2::geom_tile(width = step * .95) +
     ggplot2::scale_y_discrete(labels = edges) +

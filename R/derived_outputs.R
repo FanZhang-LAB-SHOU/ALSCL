@@ -37,15 +37,32 @@
 # the survey sees it" reads catchability through this function only.
 .acl_survey_catchability <- function(fit) {
   data <- .acl_fit_data(fit)
-  log_q <- data$log_q
-  if (!is.numeric(log_q) || !length(log_q) || anyNA(log_q))
+  q <- .acl_data_catchability(data)
+  if (is.null(q))
     stop("Survey catchability at length is unavailable: fit has neither a live TMB object nor a stored recipe. ",
          "Use basis = \"population\", or save the fit with save_assessment() and its inputs.", call. = FALSE)
-  # Catchability that differs among time steps is stored as a matrix by length
-  # bin and time step (log_q_LY); log_q then holds the first time step only.
+  q
+}
+
+# Survey catchability in the data list of a fit (.acl_fit_data()): at length
+# (`length`, from log_q), by length and time step (`length_time`, from
+# log_q_LY, NULL when the data have no such matrix) and the multiplier by age
+# (`age`). Catchability that differs among time steps is stored as a matrix
+# by length bin and time step (log_q_LY); log_q then holds the first time
+# step only, so log_q_LY is read first. Every catchability from zero (a log
+# of -Inf) up is accepted, so a supplied catchability above one is kept.
+# NULL when log_q or log_q_LY is missing, NA or infinitely large. The
+# catchability plots read the data of a fit without a recipe through this
+# function too.
+.acl_data_catchability <- function(data) {
+  usable <- function(x) !anyNA(x) && !any(x == Inf)
+  log_q <- if (is.list(data)) data$log_q
+  if (!is.numeric(log_q) || !length(log_q) || !usable(log_q)) return(NULL)
   by_time <- data$log_q_LY
+  by_time <- if (is.numeric(by_time) && is.matrix(by_time) && nrow(by_time) == length(log_q)) by_time
+  if (!is.null(by_time) && !usable(by_time)) return(NULL)
   list(length = exp(as.numeric(log_q)), age = data$q_age,
-       length_time = if (is.matrix(by_time) && nrow(by_time) == length(log_q)) exp(by_time) else NULL)
+       length_time = if (!is.null(by_time)) exp(by_time))
 }
 
 # Numbers at length and age in each time step (L x A x Y). ALSCL reports
@@ -202,11 +219,15 @@ length_at_age <- function(fit, basis = c("survey", "population")) {
 }
 
 # Positions in `times` (the time steps of a fit) of the time steps `years`.
-# NULL selects every time step.
-.acl_year_positions <- function(years, times) {
+# NULL selects every time step. A value matches a time step within one
+# hundredth of a time step (.acl_time_index()), `step` being the time step
+# of the fit (growth_step) or, when NULL, the smallest spacing of `times`, so
+# that monthly times written with three decimals (2000.083) match.
+.acl_year_positions <- function(years, times, step = NULL) {
   if (is.null(years)) return(seq_along(times))
   if (!is.numeric(years) || !length(years) || any(!is.finite(years)))
     stop("years must be finite numeric time steps of fit.", call. = FALSE)
+  years <- .acl_snap_times(years, times, step)
   position <- vapply(years, function(y) {
     hit <- which(abs(times - y) <= 1e-8 * max(1, abs(y)))
     if (length(hit)) hit[1L] else NA_integer_
@@ -221,7 +242,7 @@ length_at_age <- function(fit, basis = c("survey", "population")) {
 # values by time step), for summaries such as compare_models() and for the
 # growth plots. `years` restricts the mean to these time steps.
 .acl_mean_length_at_age <- function(fit, basis, years = NULL, info = .acl_derived_fit(fit)) {
-  keep <- .acl_year_positions(years, info$years)
+  keep <- .acl_year_positions(years, info$years, fit$growth_step)
   data.frame(age = info$ages,
              mean_length = rowMeans(.acl_length_at_age(fit, basis, info)$mean[, keep, drop = FALSE]))
 }
@@ -373,12 +394,14 @@ ssb_at_age <- function(fit, maturity, weight = NULL) {
 #' @param years Time steps over which the mean is calculated, as values of
 #'   `fit$year`. NULL (default) uses all time steps. Give the time steps with
 #'   reported catch, and divide the reported catch by its mean over the same
-#'   time steps, to place both series on the same scale.
+#'   time steps, to place both series on the same scale. A value matches a
+#'   time step of the fit to within one hundredth of a time step, so monthly
+#'   times written with three decimals (2000.083) match.
 #' @return A data frame with one row per time step: year (as in `fit$year`),
 #'   catch_number and catch_weight (catch divided by its mean over `years`;
-#'   no unit), extrapolated (TRUE for time steps whose catch is a prediction,
-#'   see Details) and numerical_ok (the verdict of the numerical checks of
-#'   the fit).
+#'   no unit), extrapolated (TRUE for time steps whose catch depends on an F
+#'   that no later survey observation informs, see Details) and numerical_ok
+#'   (the verdict of the numerical checks of the fit).
 #' @details ACL and ALSCL are fitted to a survey index alone. Such a fit has
 #'   no information on the absolute level of catch or of the fishing mortality
 #'   rate (F). The model catch follows from the Baranov catch equation with
@@ -390,12 +413,13 @@ ssb_at_age <- function(fit, maturity, weight = NULL) {
 #'   should be compared with reported catch, and the function therefore
 #'   returns relative values only.
 #'
-#'   No observation informs F in the last time step (see
-#'   [extract_estimates()]). Catch in that time step is a prediction and has
-#'   extrapolated = TRUE. When the last time steps have no positive survey
-#'   observation, catch from the last time step with an observation onwards
-#'   is a prediction as well. These time steps are included in the mean
-#'   unless `years` excludes them.
+#'   No later survey observation informs F in the last time step, so catch
+#'   in that time step has extrapolated = TRUE. With the default map this F
+#'   is a prediction of the F process; [extract_estimates()] describes how a
+#'   map that ties or fixes the F deviations changes this. When the last
+#'   time steps have no positive survey observation, catch from the last
+#'   time step with an observation onwards is marked as well. These time
+#'   steps are included in the mean unless `years` excludes them.
 #'
 #'   ALSCL reports catch in weight. For ACL it is calculated as catch in
 #'   numbers at age multiplied by mean weight at age, where mean weight at age
@@ -416,7 +440,7 @@ ssb_at_age <- function(fit, maturity, weight = NULL) {
 relative_catch <- function(fit, years = NULL) {
   info <- .acl_derived_fit(fit)
   times <- info$years
-  reference <- seq_along(times) %in% .acl_year_positions(years, times)
+  reference <- seq_along(times) %in% .acl_year_positions(years, times, fit$growth_step)
   series <- .acl_catch_series(fit)
   relative <- function(value, label) {
     if (is.null(value)) return(rep(NA_real_, length(times)))

@@ -10,14 +10,33 @@
 
 On this page you check how your session computes standard errors, choose the number of cores, decide whether to compile the models with the TMBad library, and read the measured gains. You need the package installed and the input bundle `x` from [Install ALSCL and run a first fit](USER_GUIDE.md#start); the ALSCL fit in step 1 takes one to two minutes. The [technical record](SPEED.md) explains how each change was tested and reviewed.
 
-默认设置适合日常使用。在支持的会话中，拟合用多个核计算标准误，并行标准误与相同拟合参数处的顺序计算逐位相同。本页的耗时和提速倍数都是 2026 年 10 月在一台 Apple M2 Pro 上按当时的拟合设置测得的；下表中的提速倍数来自比较 ALSCL 2.1.0 与 2.0.0 的基准测试（[实测加速效果](#speed-measured)）。秒数不适用于当前版本；提速倍数没有在当前版本上重新测量，只能看作近似值。拟合的速度由两项设置控制，均通过 `alscl_speed()` 设定：
+默认设置适合日常使用。在支持的会话中，拟合用多个核计算标准误，并行标准误与相同拟合参数处的顺序计算逐位相同。本页的耗时和提速倍数都是 2026 年 10 月在一台 Apple M2 Pro 上按当时的拟合设置测得的；下表中的提速倍数来自比较 ALSCL 2.1.0 与 2.0.0 的基准测试（[实测加速效果](#speed-measured)）。秒数不适用于当前版本；提速倍数没有在当前版本上重新测量，只能看作近似值。可用 `alscl_speed()` 修改下表中的两项设置。
 
-The defaults suit normal use. Fits use several cores for the standard errors where the session supports it, and the parallel standard errors are identical to the sequential calculation at the same fitted parameters. The times and speed-ups on this page were measured in October 2026 on an Apple M2 Pro, with the fitting settings of that time; the speed-ups in the table below come from a benchmark that compared ALSCL 2.1.0 with 2.0.0 ([Measured speed-up](#speed-measured)). The seconds do not apply to current versions, and the speed-ups have not been measured again for them, so read them as approximate. Two settings, both set with `alscl_speed()`, control the speed of a fit:
+The defaults suit normal use. Fits use several cores for the standard errors where the session supports it, and the parallel standard errors are identical to the sequential calculation at the same fitted parameters. The times and speed-ups on this page were measured in October 2026 on an Apple M2 Pro, with the fitting settings of that time; the speed-ups in the table below come from a benchmark that compared ALSCL 2.1.0 with 2.0.0 ([Measured speed-up](#speed-measured)). The seconds do not apply to current versions, and the speed-ups have not been measured again for them, so read them as approximate. Use `alscl_speed()` to change either setting in the table.
 
 | 设置 / Setting | 默认值 / Default | 结果 / Results | 速度 / Speed | 何时修改 / When to change it |
 |---|---|---|---|---|
 | `sd_cores` | `"auto"`：最多 4 核 / `"auto"`: up to four cores | 与顺序计算逐位相同 / Identical to the sequential calculation | 基准测试中拟合快 1.13-1.24 倍（macOS 终端） / Fits 1.13-1.24 times faster in the benchmark (macOS, terminal) | 在自己的并行循环中设为 `1`；需要固定核数时设为一个数 / Set `1` inside your own parallel loops; set a number to use a fixed number of cores |
 | `framework` | `"CppAD"`，TMB 的默认库 / `"CppAD"`, TMB's default library | 基准 / Baseline | 基准 / Baseline | `"TMBad"` 使拟合快 1.25-1.68 倍，但结果末位不同（第 3 步） / `"TMBad"` makes fits 1.25-1.68 times faster, but results differ in the last digits (step 3) |
+
+<a id="speed-algorithm"></a>
+
+### 比较两种 ALSCL 算法 / Compare the two ALSCL algorithms
+
+查看 `fit$algorithm` 可以确认最终使用的算法。默认采用 `algorithm = "auto"`。同一体长组和时间步内各年龄的自然死亡率 M 相同，且未指定 `survey_q_age` 时，ALSCL 使用 `"length"`，在计算调查指数的似然时先按体长汇总各年龄的尾数，再计算生长转移。两种算法均保留完整的年龄和体长结构，用于计算估计值和标准误。求和顺序不同可能带来舍入差异。加速拟合出错或未通过数值检查时，ALSCL 用相同的初值和原算法重新拟合一次，原因记录在 `fit$algorithm_fallback` 中。若只是参数落在优化边界或取值范围的端点，或相关系数的区间跨越两端，且目标函数没有返回 NaN，则不重新拟合，因为两种算法的似然相同，会停在同一端点。使用区间前请检查 `fit$diagnostics$numerical_ok`。如需直接使用原算法，可运行 `run_alscl(x, algorithm = "original")`。
+
+Check `fit$algorithm` to see which calculation produced the result. With the default `algorithm = "auto"`, ALSCL uses `"length"` when M is the same across ages within each length bin and time step and `survey_q_age` is absent. It sums numbers over ages before applying growth in the survey likelihood. Both algorithms retain the full age and length structure for estimates and standard errors. The order of summation can affect rounding. If the faster fit stops with an error or fails the numerical checks, ALSCL retries once from the same starts using `"original"` and records the reason in `fit$algorithm_fallback`. It does not retry when the only problem is a parameter at an optimizer bound or at a limit of its range, or a correlation interval that spans both limits, and no objective evaluation returned NaN: both algorithms have the same likelihood and stop at the same limit. Check `fit$diagnostics$numerical_ok` before using the intervals. To run the original calculation directly, use `run_alscl(x, algorithm = "original")`.
+
+```r
+fit <- run_alscl(x)
+fit$algorithm
+fit$algorithm_fallback
+fit$diagnostics$numerical_ok
+```
+
+上述似然计算不依赖核数或自动微分库。以下设置也适用于按年龄估计 F 的 `run_acl()`。
+
+The likelihood calculation is independent of the number of cores and of the automatic differentiation library. The settings below also apply to `run_acl()`, which models F by age.
 
 <a id="speed-check"></a>
 

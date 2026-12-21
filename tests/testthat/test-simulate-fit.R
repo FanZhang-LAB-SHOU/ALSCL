@@ -276,3 +276,19 @@ test_that("simulation rejects unsupported maps and invalid or failed fits explic
   invalid$recipe$args$parameters$log_std_index <- log(10)
   expect_error(simulate_fit(invalid, seed = 10), "overflows")
 })
+
+test_that("an inherited upper bound preserves the survey-based ACL start for Linf", {
+  x <- fixture_frames()
+  x$len_mid <- seq(5, 85, 10)
+  x$len_border <- seq(10, 80, 10)
+  x$data.CatL[3:9, -1] <- 1e-5
+  x$map <- lapply(create_parameters("acl")$parameters, function(v) factor(NA))
+  x$map$log_Linf <- x$map$mean_log_R <- NULL
+  fit <- run_acl(x, silent = TRUE)
+  one <- simulate_fit(fit, seed = 1)$simulations[[1]]
+  simulated <- .acl_preflight(one$x, "acl")$setup
+  x$data.CatL <- one$x$data.CatL
+  direct <- .acl_preflight(x, "acl")$setup
+  expect_identical(simulated$parameters$log_Linf, direct$parameters$log_Linf)
+  expect_equal(simulated$config$parameters.U$log_Linf, log(170))
+})

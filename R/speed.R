@@ -529,11 +529,10 @@ print.alscl_speed_info <- function(x, ...) {
 
 # Blocked delta method: variances of all ADREPORT quantities in `chunk` from
 # one sparse solve with several right-hand sides. `s` is the list built by
-# .acl_delta_sd() plus H_fixed_random, the block of the joint Hessian of the
+# .acl_delta_state() plus H_fixed_random, the block of the joint Hessian of the
 # objective between the fixed effects (rows) and the random effects (columns),
-# which .acl_delta_blocked() computes once from one reverse sweep of the
-# gradient tape per fixed effect. TMB instead repeats a reverse sweep of that
-# tape for every ADREPORT quantity. With J the Jacobian of the quantities
+# which .acl_delta_blocked() computes once. TMB repeats a reverse sweep of the
+# gradient tape for every ADREPORT quantity. With J the Jacobian of the quantities
 # (J_r, J_f its random- and fixed-effect columns), H_rr the random-effect
 # Hessian and S = solve(H_rr, t(J_r)), the variance of quantity i is
 #   sum(J_r[i, ] * S[, i]) + A[i, ] V_theta t(A[i, ]),  A = J_f - t(S) t(H_fr).
@@ -543,10 +542,10 @@ print.alscl_speed_info <- function(x, ...) {
 .acl_delta_block <- function(chunk, s) {
   phi <- s$phi; r <- s$r; par <- s$par; Vtheta <- s$Vtheta; obj2 <- s$obj2
   w <- rep(0, length(phi))
-  J <- t(vapply(chunk, function(i) {
+  J <- matrix(vapply(chunk, function(i) {
     w[i] <- 1
     as.numeric(obj2$env$f(par, order = 1, rangeweight = w, doforward = 0))
-  }, numeric(length(par))))
+  }, numeric(length(par))), nrow = length(chunk), byrow = TRUE)
   if (is.null(r)) return(rowSums((J %*% Vtheta) * J))
   Jr <- J[, r, drop = FALSE]; A <- J[, -r, drop = FALSE]
   term1 <- numeric(length(chunk))
@@ -559,6 +558,39 @@ print.alscl_speed_info <- function(x, ...) {
   term1 + rowSums((A %*% Vtheta) * A)
 }
 
+# Use the framework of the fitted DLL even if the session setting has since
+# changed. TMBad's lazy ADGrad tape omits the fixed-effect gradient, so reverse
+# sweeps weighted on the fixed effects would give a zero mixed Hessian. Follow
+# TMB::sdreport's calculation for the random-effect covariance instead.
+.acl_mixed_hessian <- function(obj, par) {
+  env <- obj$env
+  r <- env$random
+  fixed <- seq_along(par)[-r]
+  get_framework <- getNativeSymbolInfo("getFramework", PACKAGE = env$DLL)
+  framework <- .Call(get_framework)
+  if (framework == "TMBad") {
+    if (length(r) > length(fixed) && is.function(env$retape_adgrad) &&
+        "lazy" %in% names(formals(env$retape_adgrad))) {
+      # Differentiate the smaller set of outputs on a temporary full tape.
+      original <- env$ADGrad
+      on.exit(env$ADGrad <- original, add = TRUE)
+      env$retape_adgrad(lazy = FALSE)
+      H <- env$f(par, order = 1, type = "ADGrad", keepx = r, keepy = fixed)
+    } else {
+      H <- t(env$f(par, order = 1, type = "ADGrad", keepx = fixed, keepy = r))
+    }
+  } else if (framework == "CppAD") {
+    w <- numeric(length(par))
+    H <- matrix(vapply(fixed, function(k) {
+      w[k] <- 1
+      as.numeric(env$f(par, order = 1, type = "ADGrad", rangeweight = w, doforward = 0))[r]
+    }, numeric(length(r))), nrow = length(fixed), byrow = TRUE)
+  } else stop("Unknown TMB framework: ", framework, call. = FALSE)
+  if (!identical(dim(H), c(length(fixed), length(r))))
+    stop("Unexpected mixed Hessian dimensions.", call. = FALSE)
+  H
+}
+
 # Blocked delta-method standard errors of all ADREPORT quantities, in chunks
 # of `chunk_size` quantities so that memory stays bounded. With several cores
 # and forked processes the chunks are shared out between the processes. Call
@@ -566,15 +598,9 @@ print.alscl_speed_info <- function(x, ...) {
 .acl_delta_blocked <- function(obj, par, Vtheta, ncores = 1L, chunk_size = 500L) {
   s <- .acl_delta_state(obj, par, Vtheta)
   if (is.null(s)) return(list(value = numeric(0), sd = numeric(0), method = "sequential", cores = 1L))
-  r <- s$r
-  if (!is.null(r)) {
-    fixed <- seq_along(par)[-r]
-    w <- rep(0, length(par))
-    s$H_fixed_random <- t(vapply(fixed, function(k) {
-      w[k] <- 1
-      as.numeric(s$f(par, order = 1, type = "ADGrad", rangeweight = w, doforward = 0))[r]
-    }, numeric(length(r))))
-  }
+  if (!is.null(s$r))
+    s$H_fixed_random <- tryCatch(.acl_mixed_hessian(obj, par),
+      error = function(e) stop(.acl_parallel_error(conditionMessage(e))))
   index <- seq_along(s$phi)
   chunks <- split(index, ceiling(index / chunk_size))
   if (ncores > 1L && length(chunks) < ncores && length(index) >= ncores)
@@ -667,6 +693,11 @@ print.alscl_speed_info <- function(x, ...) {
   }
   if (!fallback) return(in_parallel())
   tryCatch(in_parallel(), acl_parallel_error = function(e) {
+    if (blocked) {
+      warning("Blocked delta method failed (", conditionMessage(e),
+              "). Using TMB::sdreport() for standard errors.", call. = FALSE)
+      return(sequential(paste("blocked delta method failed:", conditionMessage(e))))
+    }
     warning("Parallel standard errors failed (", conditionMessage(e),
             "); computing them sequentially.", call. = FALSE)
     sequential(paste("parallel calculation failed:", conditionMessage(e)))

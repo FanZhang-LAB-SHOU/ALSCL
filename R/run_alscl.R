@@ -27,12 +27,21 @@
 #'   column to within one hundredth of a time step, so names written as the
 #'   time labels of `data.CatL` (for example 2000.083) and as the time steps
 #'   that the fit stores in `year` (2000.08333333333) are both accepted.
-#'   If any column name gives a time, all must do so. With no names or
-#'   only descriptive names, check the order yourself. A
-#'   numeric vector without dimensions, with one value per length bin, gives
-#'   M by length, the same for all ages and time steps; [lorenzen_M()]
-#'   computes such a vector. Any other object is rejected with the expected
-#'   dimensions. See "Natural mortality" in Details.
+#'   If any column name gives a time, all must do so. Rows are read in
+#'   order as well: row names that are numbers must be the ages of the model
+#'   (rec.age, rec.age + growth_step, ...) in their order, to within one
+#'   hundredth of a time step, and the last may end in "+" for a plus group.
+#'   If any row name is a number, all must be ages. Duplicates, a wrong
+#'   order or an age that is not in the model stop the fit with a message
+#'   that names the first row out of place. A numeric vector without
+#'   dimensions, with one value per length bin, gives M by length, the same
+#'   for all ages and time steps; [lorenzen_M()] computes such a vector. The
+#'   names of a vector by length that are numbers or length labels must be
+#'   the length labels of `data.CatL` or the bin midpoints, in order. Rows,
+#'   columns and elements without names, or with only descriptive names, are
+#'   read in their order, so check that order yourself. Any other object is
+#'   rejected with the expected dimensions. See "Natural mortality" in
+#'   Details.
 #' @param structure Optional model structures, the name of a set or a named
 #'   list of settings. The default (an empty list) and `"original"` are the
 #'   original structure, and `"von_bertalanffy"` sets four settings
@@ -46,6 +55,11 @@
 #'   The default 0 is the original parameterization, in which t0 is
 #'   positive; a negative value, for example -1, allows a negative t0. See
 #'   "Negative t0" in Details.
+#' @param algorithm How to calculate the survey likelihood. With `"auto"`,
+#'   ALSCL sums numbers over ages before applying growth when M is the
+#'   same for all ages within each length bin and time step and
+#'   `survey_q_age` is absent. Otherwise it follows each age separately.
+#'   Use `"original"` to follow each age separately in every fit.
 #' @param len_lower,len_upper Deprecated, and will be removed. The first and
 #'   last length bins are always open-ended and the other bounds equal
 #'   len_border, so these arguments cannot change a fit; leave both NULL. A
@@ -76,10 +90,28 @@
 #'   bound of log_init_Z for a large M, are also taken from the data, as the
 #'   Details of [run_acl()] describe, and not from [create_parameters()]. A
 #'   start or bound given in `parameters`, `parameters.L` or `parameters.U`
-#'   replaces the value taken from the data. The other rules are those of
-#'   [run_acl()].
+#'   replaces the value taken from the data; a start of log_init_Z given in
+#'   `parameters` keeps the default upper bound. [self_test()],
+#'   [profile_model()] and [retro_model()] give their refits the bounds of
+#'   the source fit, and new starts given to [refit_model()] do not change
+#'   the bounds. The other rules are those of [run_acl()].
 #'
 #'   ## Numerical checks
+#'
+#'   The two algorithms use the same model, parameter map, random effects
+#'   and standard error calculation. Both retain the full numbers at age
+#'   and length for reporting. Changing the order of addition can affect
+#'   rounding and the optimizer's path. With `algorithm = "auto"`, an
+#'   error during the faster fit, a failed numerical check or nonfinite
+#'   estimates or standard errors in a full fit trigger one refit with
+#'   the original algorithm, from the same starts. A fit that fails the
+#'   checks only because a parameter is at an optimizer bound or at a
+#'   limit of its natural range, or because a correlation interval spans
+#'   both limits, is not refitted when no objective evaluation returned
+#'   NaN: both algorithms have the same likelihood and stop at the same
+#'   limit. The returned diagnostics describe the final fit. If it fails,
+#'   investigate the cause before interpreting the intervals. A refit never
+#'   changes the correlation range.
 #'
 #'   The numerical checks are those of [run_acl()], with two additions. A
 #'   `log_t0` below -10 is a parameter at its limit in practice (t0 then
@@ -98,9 +130,13 @@
 #'     lengths at which the increment is 50% and 95% of its maximum (0.5 Linf
 #'     and 0.05 Linf in the code) nor its conversion to a time step shorter
 #'     than one year. `"von_bertalanffy"`: the expected increment over one
-#'     time step is (Linf - L)(1 - exp(-vbk * growth_step)) for a length L
-#'     below Linf and declines smoothly to zero above Linf, so Linf acts as
-#'     an upper limit of length after the first time step.}
+#'     time step is (1 - exp(-vbk * growth_step)) * s * log(1 +
+#'     exp((Linf - L) / s)) with s = 0.01 * Linf. It is within 0.2% of the
+#'     von Bertalanffy increment (Linf - L)(1 - exp(-vbk * growth_step)) for
+#'     L below 0.95 Linf, stays positive near Linf (0.075 at L = Linf = 60
+#'     with vbk = 0.2 and growth_step = 1) and declines towards zero above
+#'     it. Linf is the asymptotic length, and fish can grow slightly beyond
+#'     it.}
 #'   \item{`growth_transition`}{`"midpoint"`: every fish in a length bin
 #'     grows from the bin midpoint. `"bin"`: starting lengths are uniform
 #'     within the bin and the transition is integrated over the bin, so fish
@@ -190,6 +226,9 @@
 #'   length and the probability of staying in that length bin per time
 #'   step). `t0_lower` holds the lower limit of t0 used by the fit; fits of
 #'   [run_acl()] hold it too, with the value 0.
+#'   `algorithm` identifies the calculation used for the returned fit
+#'   (`"length"` or `"original"`). `algorithm_fallback` gives the reason
+#'   for a retry, or is NULL when no retry was needed.
 #' @seealso [summary.alscl_fit()], [diagnose_model()], [extract_parameters()],
 #'   [extract_estimates()], [save_assessment()] and [refit_model()] inspect,
 #'   save and refit the result.
@@ -210,14 +249,21 @@ run_alscl <- function(data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50 =
                       zero_action = c("missing", "error"), control = list(), nstarts = ncores,
                       F_structure = c("group_year", "year"), polish = TRUE,
                     structure = list(), start_spread = 0.15, t0_lower = 0,
-                    survey_q = NULL, survey_q_age = NULL) {
+                    survey_q = NULL, survey_q_age = NULL, algorithm = "auto") {
   if (is.list(data.CatL) && !is.data.frame(data.CatL))
     return(.acl_fit_bundle(data.CatL, "alscl", match.call(), environment()))
+  algorithm <- .acl_algorithm(algorithm)
   prepared <- .acl_prepare_data(data.CatL, data.wgt, data.mat, rec.age, nage, M,
     sel_L50, sel_L95, growth_step, len_mid, len_border, len_lower, len_upper, zero_action,
     structure, start_spread, t0_lower, survey_q, survey_q_age)
   result <- .acl_fit("ALSCL", prepared, parameters, parameters.L, parameters.U, map,
-           train_times, ncores, silent, output, control, nstarts, F_structure, polish)
+           train_times, ncores, silent, output, control, nstarts, F_structure, polish, algorithm)
   .acl_attach_recipe(result, model = "alscl",
     args = mget(names(formals(run_alscl)), envir = environment(), inherits = FALSE))
+}
+
+.acl_algorithm <- function(algorithm) {
+  if (!is.character(algorithm) || length(algorithm) != 1L || is.na(algorithm))
+    stop("algorithm must be \"auto\" or \"original\".", call. = FALSE)
+  .acl_match_choice(algorithm, c("auto", "original"), "algorithm")
 }

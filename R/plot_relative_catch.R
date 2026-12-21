@@ -13,7 +13,9 @@ utils::globalVariables(c("relative", "Series"))
 #'   Required columns: `year` (the time step, as in `fit$year`) and `catch`
 #'   (reported catch in numbers or in weight, to match `type`, in any unit).
 #'   Rows of time steps that are not in the fit and rows with a missing catch
-#'   are not drawn.
+#'   are not drawn. A year matches a time step of the fit to within one
+#'   hundredth of a time step, so monthly times written with three decimals
+#'   (2000.083) match; two rows for one time step are an error.
 #' @param type `"number"` (default): catch in numbers. `"weight"`: catch in
 #'   weight.
 #'   Letter case does not matter.
@@ -21,6 +23,7 @@ utils::globalVariables(c("relative", "Series"))
 #'   values of `fit$year`. NULL uses all time steps of the fit, or, with
 #'   `observed`, the time steps of the fit that have a reported catch. With
 #'   `observed`, time steps without a reported catch are left out of `years`.
+#'   Values are matched to `fit$year` as the years of `observed` are.
 #' @param line_size Numeric or NULL. NULL inherits the global line_size setting.
 #' @param line_color Character or NULL. Color of the fitted series. NULL
 #'   inherits the global catch_color setting, or line_color when that is NULL.
@@ -90,6 +93,9 @@ plot_relative_catch <- function(fit, observed = NULL, type = c("number", "weight
 
   info <- .acl_derived_fit(fit)
   times <- info$years
+  # Times given with three decimals (2000.083 for a monthly step) stand for
+  # the time steps of the fit (.acl_time_index()).
+  if (is.numeric(years)) years <- .acl_snap_times(years, times, fit$growth_step)
   reference <- .acl_year_positions(years, times)
   reported <- NULL
   if (!is.null(observed)) {
@@ -100,10 +106,7 @@ plot_relative_catch <- function(fit, observed = NULL, type = c("number", "weight
       stop("observed must be a data frame with the numeric columns year (time step) and catch (reported catch).",
            call. = FALSE)
     if (any(observed$catch < 0, na.rm = TRUE)) stop("Reported catch in observed must be nonnegative.", call. = FALSE)
-    position <- vapply(observed$year, function(y) {
-      hit <- if (is.finite(y)) which(abs(times - y) <= 1e-8 * max(1, abs(y))) else integer()
-      if (length(hit)) hit[1L] else NA_integer_
-    }, integer(1))
+    position <- .acl_time_index(observed$year, times, fit$growth_step)
     keep <- !is.na(position) & is.finite(observed$catch)
     if (anyDuplicated(position[keep]))
       stop("observed must have one reported catch per time step.", call. = FALSE)

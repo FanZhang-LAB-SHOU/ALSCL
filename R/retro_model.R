@@ -96,6 +96,28 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
   fit_args
 }
 
+# Give every peel the optimizer bounds of the full fit for the estimated
+# scalar parameters. In ACL the default bounds of Linf can come from the
+# survey index (see run_acl()), which changes as time steps are removed. The
+# other bounds that a fit derives use M in the first time step, the ages or
+# the length bins, which every peel keeps, and the starts, which every peel
+# shares. Settings that cannot be set up are left to the fits, which record
+# the error.
+.acl_retro_bounds <- function(fit_args, model_type) {
+  setup <- tryCatch(suppressMessages(suppressWarnings(.acl_preflight(fit_args, model_type)$setup)),
+                    error = function(e) NULL)
+  if (is.null(setup)) return(fit_args)
+  bounds <- .acl_fit_bounds(setup = setup)
+  # ACL uses the upper bound of Linf to decide whether the default start
+  # comes from the survey. Writing a derived upper bound back here can
+  # switch that rule off even in the full fit. Its value depends on the
+  # bin midpoints and starting values, which every peel keeps. Only the
+  # lower bound needs to be fixed to the full-data survey.
+  if (model_type == "acl" && is.null(fit_args$parameters.U$log_Linf))
+    bounds$upper$log_Linf <- NULL
+  .acl_with_bounds(fit_args, bounds)
+}
+
 # Retain compact results rather than serializing a live TMB objective between
 # processes. A failed fit still contributes a diagnostic row and a missing rho.
 # Peel k removes the last k * peel_step time steps. Warnings are recorded with
@@ -290,6 +312,13 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
 #'   default start of `log_init_Z` uses M in the first time step, which
 #'   every peel keeps.
 #'
+#'   Every peel uses the optimizer bounds of the full fit for the estimated
+#'   parameters. In ACL the default bounds of Linf can come from the survey
+#'   index (see [run_acl()]), and with the bounds of the full fit they do not
+#'   change as time steps are removed. The other bounds that a fit derives
+#'   from its inputs depend on M in the first time step, the ages or the
+#'   length bins, which every peel keeps.
+#'
 #'   Warnings raised while fitting are recorded in `fit_diagnostics$warnings`
 #'   for the fit that raised them, also for fits on socket workers, and one
 #'   summary warning names these fits.
@@ -415,6 +444,7 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
   t0_start <- .acl_t0_lower_start(fit_args$t0_lower, fit_args$parameters, model_type,
                                   .acl_t0_sources(fit_args))
   fit_args <- .acl_retro_fixed_scalars(fit_args, model_type)
+  fit_args <- .acl_retro_bounds(fit_args, model_type)
   # The full fit and the peels are silent fits, so the notes on a part of the
   # set "von_bertalanffy", on the start of mean_log_R with survey_q_age, on
   # correlation starts under the symmetric range and on the start of log_t0
@@ -791,10 +821,17 @@ plot_retro <- function(retro_result,
     keep <- !is.na(listed) & !duplicated(listed)
     peel_of[listed[keep]] <- as.integer(requested$Peel[keep])
   }
-  periods <- sort(names(peel_of), decreasing = TRUE)
+  # One ordering, by decreasing terminal time step (numerically when every
+  # period is a number, so that 10 comes before 9.75), for the periods, their
+  # numbers, their labels, their colors and the lists of failed and absent
+  # fits.
+  periods <- names(peel_of)
   numeric_periods <- suppressWarnings(as.numeric(periods))
-  if (all(is.finite(numeric_periods))) periods <- periods[order(numeric_periods, decreasing = TRUE)]
-  peel_of <- peel_of[periods]
+  ordering <- if (all(is.finite(numeric_periods))) order(numeric_periods, decreasing = TRUE) else
+    order(periods, decreasing = TRUE)
+  periods <- periods[ordering]
+  numeric_periods <- numeric_periods[ordering]
+  peel_of <- peel_of[ordering]
   present <- periods %in% as_period(results$RetrospectiveYear[is.finite(results$Value)])
   # With the colors of the default palette the full fit is drawn again
   # on top of the grey peels.

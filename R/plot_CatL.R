@@ -113,7 +113,16 @@ utils::globalVariables("survey_run")
 #'   not used. Missing
 #'   and zero observations leave gaps. An isolated observation is drawn as a point.
 #'   A legend below the panels names the observed and the fitted series, with
-#'   the widths and transparencies of their lines.
+#'   the widths and transparencies of their lines. With \code{facet_by = "year"}
+#'   its key for the observed series is a line when observations of adjacent
+#'   bins are joined, a point when an observation is isolated, and both when
+#'   the plot has both; the key keeps the observed series also when every
+#'   observation is isolated.
+#'   With \code{facet_by = "length"} the first and the last length bin are
+#'   open, and their panel labels give the border they share with the next
+#'   bin, for example "Length bin <17.5", read from
+#'   \code{model_result$len_border} (a fit without it keeps the labels of its
+#'   length bins).
 #'   Dimensions and metadata must agree;
 #'   predictions must be finite, including after an exponential transformation.
 #'
@@ -179,7 +188,7 @@ plot_CatL <- function(model_result, point_size = NULL, point_color = NULL, point
         any(!nzchar(as.character(len_label))) || anyDuplicated(len_label))
       stop("model_result$len_label must give each of the ", nrow(Elog_index), " length bins its own label; ",
            "use the len_label that run_acl() or run_alscl() stored in the fit.", call. = FALSE)
-    len_levels <- .acl_fix_len_labels(len_label)
+    len_levels <- .acl_fix_len_labels(len_label, border = .acl_len_borders(model_result, length(len_label)))
     long_data <- function(value) data.frame(
       LengthGroup = factor(rep(len_levels, ncol(value)), levels = len_levels),
       Year = rep(Year, each = nrow(value)), Count = as.numeric(value))
@@ -219,29 +228,35 @@ plot_CatL <- function(model_result, point_size = NULL, point_color = NULL, point
         any(!is.finite(len_mid)) || any(diff(len_mid) <= 0))
       stop("Length midpoints must match matrix rows and be finite and increasing.", call. = FALSE)
 
-    # Transform the matrix into a data frame and add column names
+    # Use the time labels directly. Parsing numeric column names back to
+    # doubles can change the last digits of monthly times such as 2000 + 1/12.
+    year_levels <- .acl_time_labels(year, step = model_result$growth_step)
     df1 <- as.data.frame(Elog_index)
-    colnames(df1) <- year
+    colnames(df1) <- year_levels
     df1$len_mid <- len_mid
 
     df2 <- as.data.frame(logN_at_len)
-    colnames(df2) <- year
+    colnames(df2) <- year_levels
     df2$len_mid <- len_mid
 
     # Reshape the data from wide to long format
     df_long1 <- tidyr::pivot_longer(df1, -len_mid, names_to = "year", values_to = "Abundance")
 
-    year_levels <- .acl_time_labels(year, step = model_result$growth_step)
-    df_long1$year <- factor(year_levels[match(as.numeric(df_long1$year), year)], levels = year_levels)
+    df_long1$year <- factor(df_long1$year, levels = year_levels)
 
     df_long2 <- tidyr::pivot_longer(df2, -len_mid, names_to = "year", values_to = "Abundance")
 
-    df_long2$year <- factor(year_levels[match(as.numeric(df_long2$year), year)], levels = year_levels)
+    df_long2$year <- factor(df_long2$year, levels = year_levels)
 
     runs <- .acl_observed_plot_runs(df_long2, "year", "len_mid", "Abundance")
     # A legend names the observed and the fitted lines, with their widths
-    # and transparencies.
+    # and transparencies. An observation isolated by missing values is a
+    # point of the observed series, so the key of the observed series shows
+    # a line when some observations are connected, a point when some are
+    # isolated, or both.
     series <- c("Observed", "Fitted")
+    connected <- any(runs$run_size > 1L)
+    isolated <- any(runs$run_size == 1L)
 
     p <- ggplot2::ggplot() +
       ggplot2::geom_line(data = runs[runs$run_size > 1L, , drop = FALSE],
@@ -249,7 +264,9 @@ plot_CatL <- function(model_result, point_size = NULL, point_color = NULL, point
         linewidth = line_size2, linetype = line_type2, alpha = line_alpha2) +
       ggplot2::geom_line(data = df_long1, mapping = ggplot2::aes(x = len_mid, y = Abundance, color = series[2L]),
                          linewidth = line_size1, linetype = line_type1, alpha = line_alpha1) +
-      .acl_series_legend(series, c(line_color2, line_color1), c(line_type2, line_type1), c(NA, NA),
+      .acl_series_legend(series, c(line_color2, line_color1),
+                         c(if (connected) line_type2 else "blank", line_type1),
+                         c(if (isolated) point_shape else NA, NA),
                          linewidths = list(line_size2, line_size1), alphas = c(line_alpha2, line_alpha1),
                          panels = length(year)) +
       ggplot2::facet_wrap(~year, scales = .acl_facet_scales(facet_scales), ncol = facet_ncol) +
@@ -260,10 +277,10 @@ plot_CatL <- function(model_result, point_size = NULL, point_color = NULL, point
       .acl_series_theme()
 
 
-    if (any(runs$run_size == 1L)) {
+    if (isolated) {
       p <- p + ggplot2::geom_point(data = runs[runs$run_size == 1L, , drop = FALSE],
-        mapping = ggplot2::aes(x = len_mid, y = Abundance), size = point_size, shape = point_shape,
-        color = line_color2, fill = line_color2, alpha = line_alpha2)
+        mapping = ggplot2::aes(x = len_mid, y = Abundance, color = series[1L]), size = point_size,
+        shape = point_shape, fill = line_color2, alpha = line_alpha2)
     }
     p <- .acl_tidy_axes(p)
     # Keys long enough for the line types of the observed and the fitted

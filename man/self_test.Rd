@@ -21,7 +21,9 @@ self_test(
   interval = c("lognormal", "wald"),
   preserve_missing = TRUE,
   silent = TRUE,
-  save_fits = FALSE
+  save_fits = FALSE,
+  mean_log_R_ci = c("wald", "t"),
+  recruitment_rho = NULL
 )
 
 \method{summary}{alscl_self_test}(object, ...)
@@ -86,6 +88,17 @@ cache folder.}
 
 \item{save_fits}{Logical; keep the refits (without the TMB object) in the
 result. Default FALSE.}
+
+\item{mean_log_R_ci}{Interval for mean log recruitment, as in
+\code{\link[=extract_parameters]{extract_parameters()}}. The default is \code{"wald"}. Use \code{"t"} with
+\code{process = "resample"} to check the small-sample approximation when
+the recruitment process SD is estimated and its correlation is fixed.
+Failed refits have no t interval. Annual recruitment is unchanged.}
+
+\item{recruitment_rho}{Optional natural-scale recruitment correlation for
+generating data with \code{process = "resample"} as in \code{\link[=simulate_fit]{simulate_fit()}}.
+The refits still estimate the correlation. Use the original starts
+to avoid initializing refits at the generating correlation.}
 
 \item{object, x}{An \code{alscl_self_test} object, or its summary for \code{print()}.}
 
@@ -160,7 +173,8 @@ modes. Relative errors are computed against the truth of each replicate.
 
 \subsection{Truth of the scalar parameters}{
 
-The truth of a scalar parameter is
+Except when \code{recruitment_rho} specifies the generating correlation,
+the truth of a scalar parameter is
 its estimate in the source fit, in both modes. In conditional mode the
 deviations are the fitted values, not a draw from their distribution,
 and their arithmetic mean need not be zero. The truth of mean_log_F (log
@@ -177,8 +191,12 @@ initial deviations, are also better judged by the time series.
 
 \subsection{Refits}{
 
-Each refit uses the model, structure, map, bounds, fixed
-values and fixed inputs of the source fit, from its recipe. With
+Each refit uses the model, structure, map, fixed values and fixed
+inputs of the source fit, from its recipe, and the optimizer bounds of
+the source fit (\code{fit$par_low_up}) for every estimated parameter, also
+the bounds that the source fit derived from M or the data, such as the
+upper bound of log_init_Z for a large M (see \code{\link[=run_acl]{run_acl()}}). Both choices
+of \code{start} therefore use the same bounds. With
 \code{start = "original"} it also uses the starting values and the number of
 starts of the source fit, so that the refits search for the optimum as
 the source fit did; a refit that stops at a local optimum then counts as

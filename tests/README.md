@@ -6,6 +6,10 @@ Run one group with, for example, `devtools::test(filter = "retro")`.
 
 | Part of the package | Test files (`test-*.R`) |
 |:--|:--|
+| ALSCL likelihood by length, automatic fallback and standard errors | `alscl-algorithm`, `blocked-standard-errors` |
+| Correlation diagnostics and intervals for mean log recruitment | `correlation-uncertainty`, `recruitment-ci`, `recruitment-ar1` |
+| Input checks, refit bounds and reporting | `audit-inputs`, `audit-refit`, `audit-finish`, `audit-followups` |
+| Monthly survey data, open length bins and model comparisons | `audit-plots` |
 | Model equations of the TMB templates, checked against independent R code | `model-core`, `review-tests-reference-likelihood`, `review-tests-growth-matrix`, `review-tests-stationarity`, `review-core-structure`, `review-core-structure-sets`, `review-core-options`, `ns-structure-names` (names of the structure sets, their earlier names, and the message for a part of a set), `ns-initial-deviations` (deviations of the initial numbers at age, cumulative or independent by age) |
 | Fitting: starts, bounds, maps, refinement, multistart, parallel starts | `fit`, `review-core-fitting`, `map-controls-followup`, `refinement`, `parallel`, `parallel-startup-254`, `parallel-refinement`, `fit-state-review`, `core-225`, `core-performance`, `review-tests-estimation` |
 | Standard errors, speed settings, compile cache, workers | `speed`, `speed-single-quantity`, `review-infra-speed`, `review-infra-compile`, `review-infra-workers`, `review-infra-diagnostics`, `eigen5-254` (the message when compiling a template fails with TMB older than 1.9.25 and RcppEigen 0.5.0 or later) |

@@ -50,7 +50,15 @@ if len(placed)!=len(set(placed)) or set(placed)!=set(blocks):
   +(', '.join(map(str,sorted(set(blocks)-set(placed)))) or 'none')+'. Assigned but absent from the gallery: '
   +(', '.join(map(str,sorted(set(placed)-set(blocks)))) or 'none')+'. Assigned twice: '
   +(', '.join(map(str,sorted({n for n in placed if placed.count(n)>1}))) or 'none')+'.')
-def gallery_chapter(slug):return plot_context+'\n\n'.join(blocks[n] for n in gallery_chapters[slug])
+def gallery_chapter(slug):
+ # A figure in another chapter may share its ID with a function in the book.
+ # Link to the figure in the original gallery before splitting the chapters.
+ body='\n\n'.join(blocks[n] for n in gallery_chapters[slug])
+ def figure_link(m):
+  if f'<a id="{m[1]}">' not in gallery:
+   sys.exit(f'Missing figure anchor in docs/PLOT_GALLERY.md: {m[1]}')
+  return f'](PLOT_GALLERY.md#{m[1]})'
+ return plot_context+re.sub(r']\(#([^)]+)\)',figure_link,body)
 # Keep plot chapters independently runnable after the fitting chapter.
 plot_context='''先完成第 04 章的 YTF 拟合，得到输入列表 `x` 和拟合结果 `a`、`b`，并设置 `dat <- x$data.CatL`。加载 ggplot2 和 patchwork。第 11 章建立回溯对象 `ra` 和 `rb`。
 First complete chapter 04 to create the input bundle `x` and the fits `a` and `b`. Define `dat <- x$data.CatL`, and load ggplot2 and patchwork. Chapter 11 creates the retrospective objects `ra` and `rb`.

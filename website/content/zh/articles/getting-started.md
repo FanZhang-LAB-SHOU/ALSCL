@@ -32,7 +32,7 @@ remotes::install_github("FanZhang-LAB-SHOU/ALSCL")
 
 ALSCL 发布在 GitHub 而不是 CRAN，因此用 `remotes` 安装，它会一并安装依赖包，其中包括 TMB 1.9.17 或更高版本和 ggplot2 4.0.0 或更高版本。有新版本时重新运行这两行即可；[更新日志](../news/index.html)列出每个版本的变化。
 
-上面的 GitHub 命令安装 `main` 分支。发布分支的手册可能对应更新的代码。如果已安装依赖包，并持有与手册配套的源码包，可运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `.tar.gz` 文件。重启 R 后用 `packageVersion("ALSCL")` 核对版本。不同候选版可能使用相同版本号，建议随分析结果保存实际使用的源码包。
+上面的命令从 `main` 分支安装最新正式版。如需安装本手册使用的版本，请运行 `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.5")`。如果已安装依赖包并持有源码包，可运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `.tar.gz` 文件。重启 R 后用 `packageVersion("ALSCL")` 核对版本。
 
 在 Windows 和 macOS 上，R 尽量安装现成的二进制包。如果它询问是否从源码安装软件包（`Do you want to install from sources the packages which need compilation?`），按下表中你的 R 版本回答：
 
@@ -69,7 +69,7 @@ str(YTF_example[c("data.CatL", "data.wgt", "data.mat")])
 
 每个会话都从 `library(ALSCL)` 开始。`YTF_example` 是用 `YTF` 中保存的黄尾鲽（*Limanda ferruginea*，[物种资料](https://www.fisheries.noaa.gov/species/yellowtail-flounder)）生物学设置生成的模拟教学数据。它包含调查指数表 `data.CatL`、体重表 `data.wgt` 和成熟比例表 `data.mat`，每个体长组一行。
 
-你应看到 2.5.4 或更高的版本号，每张表显示 `23 obs. of 21 variables`，即 23 个体长组和 21 列，第一列是体长组标签，其余各列依次是 2000 至 2019 年。这一步不编译任何东西，只确认安装可用。
+使用本手册时，请确认版本号为 2.5.5 或更高，每张表显示 `23 obs. of 21 variables`，即 23 个体长组和 21 列，第一列是体长组标签，其余各列依次是 2000 至 2019 年。这一步不编译任何东西，只确认安装可用。
 
 如果加载时出现警告，说 TMB 构建时用的是另一个 Matrix ABI 版本，说明 TMB 的二进制包与已安装的 Matrix 不匹配，之后每次拟合都可能失败，错误信息以 `All optimization starts failed` 开头，并说明目标函数出现了 NA 或 NaN。运行 `install.packages(c("Matrix", "TMB"))` 并重启 R。如果警告仍在，用 `install.packages("TMB", type = "source")` 编译 TMB（在 macOS 上需要第 2 步提到的 GNU Fortran 编译器），重启 R 后重新加载软件包。
 

@@ -10,7 +10,8 @@ simulate_fit(
   seed = NULL,
   process = c("conditional", "resample"),
   preserve_missing = TRUE,
-  allow_failed_fit = FALSE
+  allow_failed_fit = FALSE,
+  recruitment_rho = NULL
 )
 }
 \arguments{
@@ -21,8 +22,13 @@ A saved fit without a TMB object is accepted.}
 
 \item{seed}{Optional nonnegative integer seed. A seed uses the
 Mersenne-Twister generator and the Inversion normal sampler and then
-restores the generator kind and random-number state of the session;
-NULL draws from the current random-number stream.}
+restores the generator kind and \code{.Random.seed} of the session. With the
+default Inversion normal sampler of R, the random numbers of the session
+then continue as if the call had drawn none. With
+\code{RNGkind(normal.kind = "Box-Muller")}, R keeps the second deviate of
+each pair outside \code{.Random.seed}; after an odd number of normal draws
+that deviate is lost, so the next normal deviate of the session
+differs. NULL draws from the current random-number stream.}
 
 \item{process}{"conditional" retains the fitted population and adds only
 observation error. "resample" draws new recruitment, fishing-mortality and
@@ -36,7 +42,15 @@ and excluded zeros remain zero. If FALSE, all cells receive positive draws.}
 the numerical checks, and TRUE accepts it with a warning. A fit that
 does not record the checks is accepted, with the status recorded as
 unknown, unless its gradient, Hessian or bound status shows a failure,
-as in \code{\link[=project_model]{project_model()}}.}
+as in \code{\link[=project_model]{project_model()}}. A stored gradient with an infinite value or
+NaN is a failure.}
+
+\item{recruitment_rho}{Optional natural-scale AR(1) correlation for
+generating recruitment deviations with \code{process = "resample"}. The
+source fit must estimate \code{logit_log_R}. Supply a number strictly between
+0 and 1 (between -1 and 1 for a symmetric range). The default NULL uses
+the fitted correlation. Only the generating value changes. The original
+map, starts and fishing mortality correlations are retained.}
 }
 \value{
 A list with simulations and metadata. Each simulations element has
@@ -58,8 +72,9 @@ The simulation uses the recruitment and fishing mortality processes of
 the fitted model, not the stock-recruitment relationship of \code{\link[=sim_data]{sim_data()}}.
 }
 \details{
-Both modes hold scalar parameters, biology and survey catchability
-fixed. Neither includes parameter-estimation uncertainty. In resample mode,
+Both modes hold biology, survey catchability and the specified
+scalar parameters fixed across simulations. Neither includes
+parameter-estimation uncertainty. In resample mode,
 recruitment follows a stationary AR(1), fishing mortality follows the
 fitted stationary separable group-by-time AR(1) (or one time series for
 F_structure = "year"), and the initial numbers at age have new
@@ -85,7 +100,11 @@ Each returned x keeps the fitting settings of the same model. The values
 of the fixed scalar parameters are written into parameters, including
 values that were derived from the source data, so a refit to other
 observations keeps these assumptions. The estimated scalar parameters
-keep their original starting values. The session settings output,
+keep their original starting values, and their optimizer bounds
+(\code{fit$par_low_up}) are written into parameters.L and parameters.U,
+including bounds that the source fit derived from M or the data (see
+\code{\link[=run_acl]{run_acl()}}), so a refit to other observations or from other starts has
+the bounds of the source fit. The session settings output,
 ncores and silent are chosen when the bundle is fitted with run_acl(x)
 or run_alscl(x). The function does not refit the model (\code{\link[=self_test]{self_test()}}
 does) and computes no bootstrap intervals.

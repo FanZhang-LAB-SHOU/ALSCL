@@ -1,0 +1,62 @@
+.fit-choice[hidden], [data-fit-view][hidden] { display: none !important; }
+
+.fit-choice {
+  min-width: 0;
+  margin: 20px 0 12px;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.fit-choice legend {
+  float: left;
+  line-height: 44px;
+  padding: 0;
+  margin-right: 16px;
+}
+.fit-choice > div {
+  display: inline-flex;
+  background: #eef4f6;
+  border-radius: 9px;
+  padding: 3px;
+}
+.fit-choice label {
+  position: relative;
+  cursor: pointer;
+}
+.fit-choice input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.fit-choice span {
+  display: block;
+  text-align: center;
+  padding: 0 15px;
+  border-radius: 6px;
+  color: #385467;
+  line-height: 38px;
+}
+@media (hover: hover) {
+  .fit-choice label:hover span { background: #dce9ec; }
+}
+.fit-choice input:checked + span { background: #006d70; color: white; }
+.fit-choice input:focus-visible + span { outline: 3px solid #2467b0; outline-offset: 2px; }
+.fit-hint { font-size: 15px; margin: 12px 0; }
+.fit-hint a { display: inline-block; }
+.fit-hint + .highlight { margin-top: 10px; }
+
+@media (max-width: 520px) {
+  .fit-choice legend { float: none; line-height: 1.5; margin-bottom: 8px; }
+  .fit-choice > div { display: flex; }
+  .fit-choice label { flex: 1 0 auto; }
+  .fit-choice span { padding: 0 8px; line-height: 44px; font-size: 14px; }
+}
+@media (forced-colors: active) {
+  .fit-choice input:checked + span { outline: 2px solid Highlight; outline-offset: -3px; }
+}
+@media print {
+  .fit-choice { display: none; }
+}

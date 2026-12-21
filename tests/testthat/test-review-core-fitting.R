@@ -80,16 +80,21 @@ test_that("starts moved into the bounds are reported", {
 test_that("sequential starts on one reused object equal starts on new objects", {
   skip_on_cran()
   withr::local_options(list(ALSCL.sd_cores = 1L, ALSCL.framework = "CppAD"))
-  for (model in c("ACL", "ALSCL")) {
+  for (path in c("ACL", "original", "length")) {
+    model <- if (path == "ACL") "ACL" else "ALSCL"
     example <- fit_fixture(model)
     mapping <- example$map; mapping$log_init_Z <- NULL
     mapping$mean_log_F <- NULL
     args <- c(example$input, list(parameters = example$parameters, map = mapping, silent = TRUE))
+    if (path == "original") args$algorithm <- "original"
     run <- if (model == "ACL") run_acl else run_alscl
     reused <- do.call(run, c(args, list(nstarts = 3)))
+    if (model == "ALSCL") expect_identical(reused$algorithm, path)
     expect_length(reused$opt$par, 3L)
     prepared <- do.call(ALSCL:::.acl_prepare_data, example$input)
     setup <- ALSCL:::.acl_model_setup(model, prepared, example$parameters, map = mapping)
+    # Fresh and reused objects must record the same likelihood operation order.
+    if (path == "length") setup$data$index_by_length <- 1L
     dll <- ALSCL:::.acl_compile(model)$dll_name
     probe <- TMB::MakeADFun(setup$data, setup$parameters, random = setup$random, map = setup$map,
                             DLL = dll, silent = TRUE)

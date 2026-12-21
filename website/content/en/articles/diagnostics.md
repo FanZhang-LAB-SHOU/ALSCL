@@ -51,6 +51,8 @@ a_note$diagnostics$check_thresholds
 
 **A parameter near its limit.** In `a_limit` the estimated correlation of F across ages is 19.1 on the logit scale, which corresponds to a correlation very close to 1. The covariance matrix also fails the positive-definiteness check. Here `numerical_ok` is `FALSE`.
 
+If an estimated correlation is within 0.0001 of either endpoint, or its 95% Wald interval on the logit scale covers both −15 and 15, the fit fails the numerical checks. `extract_parameters()` and `summary()` retain that estimate but show `NA` for its standard error and interval. The raw covariance remains in `fit$vcov`. If negative correlations are plausible, compare a separate fit with `structure = list(correlation_range = "symmetric")`. This changes the range of all AR(1) correlations and is never selected automatically.
+
 A parameter can approach a limit on its natural scale before reaching an optimizer bound. `diagnostics$limit_parameters` reports both scales. The package checks the following transformed values as well as natural-scale boundaries.
 
 | Parameter on the optimizer scale | What the threshold means |
@@ -81,7 +83,73 @@ The four notes below leave `numerical_ok` unchanged. Except for the mean length 
 
 The 0.10 to 0.25 range mentioned in the `cv_len` note comes from the example parameter bounds for young and old fish in the [Stock Synthesis 3.30.26 manual, section 8.5.10](https://nmfs-ost.github.io/ss3-doc/SS330_User_Manual_release.html#read-biology-parameters). These bounds apply to that example. Use age data for your stock to assess whether its fitted variation in length is plausible.
 
-The thresholds are stored in `diagnostics$check_thresholds`. They are screening values chosen for this package and are not taken from the literature. `diagnose_model()` reports the number of parameters at their limit and the number of notes, and `summarize_simulations()` counts a parameter at its limit among the reasons for failure. A saved fit keeps the verdict stored when it was fitted.
+The thresholds are stored in `diagnostics$check_thresholds`. They are screening values chosen for this package and are not taken from the literature. `diagnose_model()` reports the number of parameters at their limit and the number of notes, and `summarize_simulations()` counts a parameter at its limit among the reasons for failure. A saved fit that passed an earlier version of the numerical checks can fail the current check if the Wald interval for an estimated correlation spans both practical limits. A recorded failure stays a failure.
+
+<h3 id="recruitment-ci">How sensitive is the interval for mean log recruitment?</h3>
+
+For short surveys, compare the default Wald interval with `mean_log_R_ci = "t"`. This changes only the interval for mean log recruitment. On the natural scale the endpoints describe median recruitment, `exp(mean_log_R)`. Annual recruitment intervals and the reported standard errors stay the same.
+
+Use this approximation only when the fit passes the numerical checks, estimates both `mean_log_R` and the recruitment process standard deviation, fixes the recruitment AR(1) coefficient (`logit_log_R`) and allows a separate recruitment deviation at each time step. Each step needs at least one positive survey observation. Fix the correlation only when independent information supports the value.
+
+```r
+wald <- extract_parameters(b, scale = "internal")
+small <- extract_parameters(b, scale = "internal", mean_log_R_ci = "t")
+rbind(wald = subset(wald, parameter == "mean_log_R"),
+      t = subset(small, parameter == "mean_log_R"))
+```
+
+For n model time steps the half-width on the log scale is `qt((1 + conf_level) / 2, n - 1) * sqrt(n / (n - 1)) * SE`. The formula follows from fitting a mean to directly observed Gaussian values with a known correlation matrix. The square root changes the variance divisor from n to n − 1. In ACL and ALSCL recruitment is inferred from the survey, so coverage can differ from the nominal level.
+
+To check coverage of mean log recruitment, set `process = "resample"` so each simulation draws new recruitment deviations. Compare `mean_log_R_ci = "wald"` and `mean_log_R_ci = "t"` with the same seed and number of simulations. Read the `mean_log_R` row in `parameter_summary` alongside the number of refits that passed in `screen`. Failed refits have no t interval and do not enter the coverage calculation.
+
+<h3 id="recruitment-ar1">When the recruitment correlation is also estimated</h3>
+
+If the model estimates both `mean_log_R` and `logit_log_R`, a short series tends to underestimate the correlation. The Wald standard error of `mean_log_R` is then too small, and the Wald interval covers the true mean less often than the nominal level. The profile interval lets the correlation and the process standard deviation change with the mean.
+
+The example below fits ACL to the same simulated survey in `x`. It releases `logit_log_R` in the map and allows positive and negative correlations. On this scale the starting value 0 corresponds to a correlation of 0. The original fit `a` is unchanged.
+
+```r
+cfg <- x$fit_config$acl
+cfg$map["logit_log_R"] <- list(NULL)
+cfg$parameters$logit_log_R <- 0
+fit <- run_acl(x, parameters = cfg$parameters, map = cfg$map,
+               structure = list(correlation_range = "symmetric"), silent = TRUE)
+fit$diagnostics$numerical_ok
+p <- extract_parameters(fit, scale = "internal", mean_log_R_ci = "profile")
+subset(p, parameter == "mean_log_R")
+attr(p, "profile")
+```
+
+The row with r = 0 in `attr(p, "profile")` records the original optimum. The other rows come from refits with `mean_log_R` fixed, starting from that optimum. Let r be the signed square root of twice the increase in the negative log likelihood. The interval holds the values with |r| at most `c = sqrt(n * log(1 + q^2 / (n - 1)))`, where `q = qt((1 + conf_level) / 2, n - 1)` and n is the number of model time steps. For n independent normal values with unknown standard deviation, this gives the t interval for their mean. About 16 refits are needed, and `ncores` runs them in parallel.
+
+If |r| stays below c within 10 standard errors or the parameter bounds on one side, a warning identifies that open side. Report the open interval, or fix the correlation from independent information and use `mean_log_R_ci = "t"`.
+
+A refit at an endpoint can put another parameter at an optimizer bound, such as the upper bound of the SD of log recruitment, usually with the correlation close to 1. A warning names the parameter, and the interval then depends on that bound. The column `at_bound` of `attr(p, "profile")` lists such parameters for each refit. If |r| at the point nearest the endpoint differs from c by more than 0.001, a warning identifies that endpoint. Check a finer grid near it with `profile_model()` before using the interval.
+
+Under the default positive range, a short series often puts the correlation estimate at 0, the lower end of the range, and the fit fails the numerical checks. If negative correlations are plausible, refit with `structure = list(correlation_range = "symmetric")`. The estimate is then usually inside the range.
+
+In simulated surveys of 8 to 20 years with a true correlation of 0.25, nominal 95% profile intervals covered the true mean in 95% to 96% of passing fits. They covered it less often when the correlation was strong for the length of the series: in 88% of fits for a correlation of 0.8 over 12 years and in 90% for 0.6 over 20 years. A studentized parametric bootstrap takes the critical value from simulated surveys instead. Use `self_test()` with `process = "resample"`, the original starts and the same missing observations. Each refit estimates the correlation again. Choose plausible generating correlations from independent information before examining the intervals. A single run without `recruitment_rho` uses the fitted correlation, which can be poorly estimated in a short series.
+
+```r
+compare_recruitment_ci <- function(fit, rho, nsim = 500L, seed = 123L) {
+  runs <- lapply(seq_along(rho), function(i) {
+    self_test(fit, nsim = nsim, seed = seed + i, process = "resample",
+              recruitment_rho = rho[i], quantities = "Rec")
+  })
+  w <- extract_parameters(fit, scale = "internal")
+  s <- extract_parameters(fit, scale = "internal",
+                          mean_log_R_ci = "bootstrap", calibration = runs)
+  list(intervals = rbind(wald = subset(w, parameter == "mean_log_R"),
+                         bootstrap = subset(s, parameter == "mean_log_R")),
+       scenarios = attr(s, "calibration"), critical = attr(s, "critical_value"))
+}
+```
+
+The example fit `b` fixes the correlation. For your own passing fit with both parameters free, use `compare_recruitment_ci(fit, c(0.20, 0.65))` if those two correlations are appropriate for the stock. This example runs 500 refits per scenario. In simulated 12-year ALSCL surveys with 200 refits for each of the correlations 0.20 and 0.65, this interval covered the true mean in all 39 passing fits for a true correlation of 0.25 and in 32 of 36 for 0.8.
+
+For each passing refit, divide the absolute error in mean log recruitment by its log-scale standard error. Among m usable refits, the critical value is the ordered ratio at rank `ceiling((m + 1) * conf_level)`. If that rank exceeds m, more passing refits are needed. The interval uses the largest of the scenario critical values and the normal quantile. Only the endpoints for `mean_log_R` change. The interval for the correlation itself remains a Wald interval.
+
+Start with several hundred simulations per scenario and check stability with other seeds. Inspect the number of passing refits in each scenario. Coverage is conditional on passing the numerical checks and depends on the generating assumptions. An interval calibrated for strong correlation may be too wide when the correlation is weak, and one calibrated only for correlations weaker than the true one can be too narrow. Use independent surveys to evaluate coverage. Do not count the calibration simulations as validation.
 
 <h2 id="residuals">2. Residual patterns</h2>
 

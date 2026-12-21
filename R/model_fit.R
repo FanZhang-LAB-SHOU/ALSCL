@@ -90,6 +90,92 @@
   if (any(!is.finite(par))) stop("Initial free parameters must be finite.", call. = FALSE)
   list(lower = lower, upper = upper, start = pmax(lower, pmin(upper, par)))
 }
+
+# Optimizer bounds of the estimated scalar parameters of a fit, as the lists
+# parameters.L and parameters.U of a refit. .acl_model_setup() derives some
+# default bounds from the inputs and the starts: the upper bound of
+# log_init_Z from M when no start of log_init_Z is given, and in ACL the
+# bounds of Linf from the length bins and the survey index. A refit from
+# other starts (the estimates) or to other observations would derive other
+# bounds, so the refits of a fit give these bounds explicitly. They are read
+# from fit$par_low_up, which saved fits keep. For a fit without a complete
+# record, or with fit = NULL, they come from `setup`, the setup of the
+# source inputs, or else from the setup of the recipe of the fit. NULL when
+# no bounds are available for every estimated parameter.
+.acl_fit_bounds <- function(fit = NULL, setup = NULL) {
+  free <- if (is.list(fit) && is.list(fit$opt)) names(fit$opt$par)
+  table <- if (is.list(fit)) fit[["par_low_up"]]
+  usable <- function(lower, upper) is.numeric(lower) && is.numeric(upper) &&
+    !anyNA(lower) && !anyNA(upper) && all(lower < upper)
+  if (length(free) && !anyNA(free) && !anyDuplicated(free) && is.matrix(table) &&
+      is.numeric(table) && all(c("lower", "upper") %in% colnames(table)) &&
+      all(free %in% rownames(table))) {
+    lower <- table[free, "lower"]; upper <- table[free, "upper"]
+    if (usable(lower, upper))
+      return(list(lower = as.list(stats::setNames(as.numeric(lower), free)),
+                  upper = as.list(stats::setNames(as.numeric(upper), free))))
+  }
+  if (is.null(setup) && is.list(fit) && is.list(fit[["recipe"]]) && is.list(fit$recipe$args) &&
+      length(fit$recipe$model) == 1L && fit$recipe$model %in% c("acl", "alscl"))
+    setup <- tryCatch(suppressMessages(suppressWarnings(.acl_preflight(
+      .acl_recipe_map_compat(fit$recipe$args, fit$recipe$model), fit$recipe$model)$setup)),
+      error = function(e) NULL)
+  if (!is.list(setup) || !is.list(setup$config)) return(NULL)
+  scalars <- names(setup$config$parameters)
+  if (is.null(free))
+    free <- scalars[vapply(scalars, function(nm)
+      is.null(setup$map[[nm]]) || any(!is.na(setup$map[[nm]])), logical(1))]
+  if (!length(free) || !all(free %in% scalars)) return(NULL)
+  lower <- unlist(setup$config$parameters.L[free]); upper <- unlist(setup$config$parameters.U[free])
+  if (length(lower) != length(free) || length(upper) != length(free) || !usable(lower, upper))
+    return(NULL)
+  list(lower = as.list(stats::setNames(as.numeric(lower), free)),
+       upper = as.list(stats::setNames(as.numeric(upper), free)))
+}
+
+# Fitting arguments with the bounds of .acl_fit_bounds() in parameters.L and
+# parameters.U. Entries of other parameters are kept.
+.acl_with_bounds <- function(args, bounds) {
+  if (is.null(bounds)) return(args)
+  for (side in c("lower", "upper")) {
+    name <- if (side == "lower") "parameters.L" else "parameters.U"
+    values <- args[[name]]
+    if (is.null(values)) values <- list()
+    if (!is.list(values)) next
+    values[names(bounds[[side]])] <- bounds[[side]]
+    args[name] <- list(values)
+  }
+  args
+}
+
+# Fitting arguments whose new starting values do not change the bounds. The
+# bounds that .acl_model_setup() derives with the starts `starts` (see
+# .acl_fit_bounds()) are written into parameters.L and parameters.U where
+# they differ from those derived with the starts of args; with unchanged
+# inputs they are the bounds of the fit that had these starts. Bounds given
+# in args are used by both setups and are kept. Arguments that cannot be set
+# up are returned unchanged, and the fit reports the error.
+.acl_start_bounds <- function(args, starts, model) {
+  derive <- function(a) tryCatch(suppressMessages(suppressWarnings(.acl_preflight(a, model)$setup)),
+                                 error = function(e) NULL)
+  original <- args
+  original["parameters"] <- list(starts)
+  old <- derive(original)
+  new <- derive(args)
+  if (is.null(old) || is.null(new)) return(args)
+  for (name in c("parameters.L", "parameters.U")) {
+    values <- args[[name]]
+    if (is.null(values)) values <- list()
+    if (!is.list(values)) next
+    candidates <- setdiff(names(old$config[[name]]), names(values))
+    changed <- candidates[!vapply(candidates, function(nm)
+      identical(old$config[[name]][[nm]], new$config[[name]][[nm]]), logical(1))]
+    if (!length(changed)) next
+    values[changed] <- old$config[[name]][changed]
+    args[name] <- list(values)
+  }
+  args
+}
 .acl_optimize <- function(obj, start, lower, upper, train_times, control) {
   history <- vector("list", train_times)
   best <- NULL; selected <- NA_integer_
@@ -180,8 +266,9 @@
                            train_times, control, obj = NULL, start_spread = .15) {
   started_at <- as.numeric(Sys.time())
   clock <- proc.time()
-  # Identical starting points regardless of worker count, without changing the
-  # caller's random-number stream during sequential multistart fits.
+  # Identical starting points regardless of worker count; sequential
+  # multistart fits restore the caller's generator kind and .Random.seed
+  # (see .acl_preserve_rng()).
   if (i > 1L) {
     restore_rng <- .acl_preserve_rng()
     on.exit(restore_rng(), add = TRUE)
@@ -208,6 +295,12 @@
   opt$cpu_seconds <- unname(sum(elapsed[c("user.self", "sys.self")]))
   opt
 }
+# Midpoint at which the cumulative survey index reaches 99% of its total.
+.acl_survey_length99 <- function(observations, mid) {
+  by_length <- rowSums(observations, na.rm = TRUE)
+  mid[which(cumsum(by_length) >= .99 * sum(by_length))[1L]]
+}
+
 # Build the exact data, starts, bounds and maps used by both preflight and fitting.
 # This stage never compiles a template or creates a live TMB objective.
 .acl_model_setup <- function(model, prepared, parameters = NULL,
@@ -243,6 +336,7 @@
     for (nm in grep("^logit_", names(p), value = TRUE))
       if (is.null(parameters[[nm]])) p[[nm]] <- stats::qlogis((stats::plogis(p[[nm]]) + 1) / 2)
   max_len <- max(prepared$bins$mid)
+  linf_from_survey <- FALSE
   if (model == "ALSCL") {
     d$len_mid <- prepared$bins$mid; d$len_lower <- prepared$bins$lower
     d$len_upper <- prepared$bins$upper; d$growth_step <- prepared$growth_step
@@ -257,9 +351,9 @@
     # bins can extend well beyond the largest fish, so the start comes from
     # the length below which 99 percent of the summed survey index lies, and
     # the lower bound is never raised above the default.
-    by_length <- rowSums(prepared$observations, na.rm = TRUE)
-    large <- prepared$bins$mid[which(cumsum(by_length) >= .99 * sum(by_length))[1L]]
-    if (is.null(parameters$log_Linf)) p$log_Linf <- log(1.1 * large)
+    large <- .acl_survey_length99(prepared$observations, prepared$bins$mid)
+    linf_from_survey <- is.null(parameters$log_Linf)
+    if (linf_from_survey) p$log_Linf <- log(1.1 * large)
     if (is.null(parameters.L$log_Linf))
       config$parameters.L$log_Linf <- min(config$parameters.L$log_Linf, log(.5 * large))
     if (is.null(parameters.U$log_Linf)) config$parameters.U$log_Linf <- log(2 * max_len)
@@ -298,6 +392,21 @@
   }
   restricted_random <- .acl_check_random_map(mapping, model, F_structure)
   random <- c("dev_log_R", "dev_log_F", "dev_log_N0")
+  # Test the original starts before clipping. Otherwise +/-Inf on a free
+  # parameter can silently become a finite value at an optimizer bound.
+  infinite <- names(p)[vapply(p, function(v) any(!is.finite(v)), logical(1))]
+  if (length(infinite)) {
+    zero <- infinite[startsWith(infinite, "logit_") & vapply(infinite, function(nm)
+      any(p[[nm]] == -Inf), logical(1))]
+    zero <- if (identical(structure$choices$correlation_range, "symmetric")) character() else zero
+    stop("Parameter starts must be finite, including fixed parameters: ",
+         paste(infinite, collapse = ", "), ".", if (length(zero)) paste0(
+         " The default positive correlation range cannot hold a correlation of 0, ",
+         "because qlogis(0) is -Inf. To fix ", zero[1L], " at a correlation of 0, use ",
+         "structure = list(correlation_range = \"symmetric\") with ", zero[1L], " = 0, ",
+         "and give any other supplied correlation start on that scale, qlogis((1 + rho) / 2)."),
+         call. = FALSE)
+  }
   # Clamp all starting values to the valid named bounds before building the tape,
   # and record every start that was moved.
   clamped <- NULL
@@ -314,7 +423,7 @@
   list(data = d, parameters = p, config = config, map = mapping,
        random = random, F_structure = F_structure, structure = structure$choices,
        clamped_starts = clamped, restricted_random = restricted_random, t0_lower = t0_lower,
-       mean_log_R_shift = mean_log_R_shift)
+       linf_from_survey = linf_from_survey, mean_log_R_shift = mean_log_R_shift)
 }
 
 # Tell the user about starting values that were moved into the bounds. A start
@@ -358,7 +467,8 @@
 
 .acl_fit <- function(model, prepared, parameters, parameters.L, parameters.U, map,
                      train_times, ncores, silent, output, control, nstarts = ncores,
-                     F_structure = c("group_year", "year"), polish = TRUE) {
+                     F_structure = c("group_year", "year"), polish = TRUE,
+                     algorithm = "original") {
   F_structure <- .acl_match_choice(F_structure, partial = TRUE)
   start_spread <- .acl_start_spread(if (is.null(prepared$start_spread)) .15 else prepared$start_spread)
   .acl_check_fit_flags(polish, silent, output)
@@ -371,8 +481,7 @@
   started <- proc.time()[["elapsed"]]
   setup <- .acl_model_setup(model, prepared, parameters, parameters.L,
                             parameters.U, map, F_structure)
-  config <- setup$config; p <- setup$parameters; d <- setup$data
-  mapping <- setup$map; random <- setup$random
+  d <- setup$data
   .acl_report_clamped(setup$clamped_starts, silent)
   .acl_partial_set_note(prepared$structure, model, silent)
   .acl_q_age_start_note(setup$mean_log_R_shift, d$q_age, silent)
@@ -389,6 +498,104 @@
   if (silent) {
     invisible(utils::capture.output(info <- .acl_compile(model)))
   } else info <- .acl_compile(model)
+  # Select the objective after setup, so every worker sees the same data.
+  # On a retry, rebuild from the same starts, never from the suspect mode.
+  attempt <- function(data) .acl_fit_attempt(data, setup, prepared, info, model,
+    F_structure, nstarts, workers, train_times, control, start_spread, polish, silent, started)
+  use_length <- model == "ALSCL" && algorithm == "auto" && .acl_length_eligible(d)
+  reason <- NULL
+  if (use_length) {
+    fast_data <- d
+    fast_data$index_by_length <- 1L
+    result <- tryCatch(attempt(fast_data), error = identity)
+    reason <- .acl_retry_reason(result)
+    if (length(reason)) {
+      if (!silent) message("Repeating ALSCL with the original algorithm: ", reason)
+      result <- NULL
+      gc(verbose = FALSE)
+      use_length <- FALSE
+    }
+  }
+  if (!use_length) result <- attempt(d)
+  if (model == "ALSCL") {
+    result$algorithm <- if (use_length) "length" else "original"
+    result$algorithm_fallback <- reason
+  }
+  # Warn only about the result returned to the caller. A failed first
+  # attempt may have been replaced by a fit with complete uncertainty.
+  if (length(result$sd_error))
+    warning("Standard errors could not be calculated (", result$sd_error,
+            "), so the fit has none and fails the numerical checks; see summary(fit).", call. = FALSE)
+  if (!silent && length(result$diagnostics$issues)) {
+    text <- paste(result$diagnostics$issues, collapse = "; ")
+    if (length(result$diagnostics$advice))
+      text <- paste0(text, ". ", paste(result$diagnostics$advice, collapse = " "))
+    # The muffled optimizer warnings are reported only for a fit that fails
+    # the numerical checks.
+    nan_note <- if (!isTRUE(result$diagnostics$numerical_ok)) .acl_nan_note(result$nan_evaluations)
+    if (!is.null(nan_note)) text <- paste0(text, if (endsWith(text, ".")) " " else ". ", nan_note)
+    message("Fit diagnostics: ", text)
+  }
+  # Notes do not change the verdict, for example the code of nlminb() of a
+  # fit that passes the numerical checks after the refinement.
+  if (!silent && length(result$diagnostics$notes))
+    message("Fit note: ", paste(result$diagnostics$notes, collapse = " "))
+  if (!silent && nrow(result$diagnostics$plausibility))
+    message("Plausibility notes: ", paste(result$diagnostics$plausibility$note, collapse = " "))
+  result$growth_check <- .acl_growth_check(result)
+  if (!silent && isTRUE(result$growth_check$stalled)) message(result$growth_check$message)
+  .acl_single_start_note(nstarts, silent)
+  if (output) .acl_save_output(result, prepared$data.CatL, silent)
+  result
+}
+
+# Age-specific mortality or catchability generally requires the full state.
+# Require exact equality across ages for every length and time step.
+.acl_length_eligible <- function(d) {
+  if (!is.null(d$q_age)) return(FALSE)
+  m <- d$M_LAY
+  if (is.null(m)) return(TRUE)
+  all(vapply(seq_len(d$A)[-1L], function(a) all(m[, a, ] == m[, 1L, ]), logical(1)))
+}
+
+# TRUE when a fit fails the numerical checks because a parameter reached an
+# optimizer bound or a limit of its natural range, or a correlation interval
+# spans both limits, and no objective evaluation returned NaN.
+.acl_limit_failure <- function(fit) {
+  diag <- fit$diagnostics
+  limit <- isTRUE(fit$bound_hit) || isTRUE(diag$natural_boundary) || isTRUE(diag$at_limit) ||
+    length(diag$wide_correlation_intervals) > 0L
+  limit && isTRUE(fit$nan_evaluations == 0)
+}
+
+.acl_retry_reason <- function(fit, level = .acl_se_level()) {
+  if (inherits(fit, "error")) return(conditionMessage(fit))
+  if (length(fit$sd_error)) return(paste("standard errors failed", fit$sd_error))
+  diag <- fit$diagnostics
+  # Workflows that deliberately omit uncertainty have no Hessian verdict.
+  ok <- if (level == "none")
+    isTRUE(diag$stationary) && !fit$bound_hit && !diag$natural_boundary && !diag$at_limit else
+    isTRUE(diag$numerical_ok)
+  finite <- isTRUE(is.finite(fit$opt$objective))
+  # Skip the retry only for a limit alone. A limit can coincide with a
+  # large gradient, invalid uncertainty, or an indefinite covariance.
+  valid_se <- level != "full" || (!is.null(fit$est_std) && all(is.finite(fit$est_std)) &&
+                                   all(fit$est_std[, 2L] >= 0))
+  if (!ok || !finite) {
+    other_checks_ok <- isTRUE(diag$stationary) &&
+      (level == "none" || (isTRUE(fit$pdHess) && isTRUE(diag$covariance_ok)))
+    if (finite && valid_se && other_checks_ok && .acl_limit_failure(fit)) return(NULL)
+    return(paste(c("numerical checks failed", diag$issues,
+                   if (!valid_se) "missing or invalid estimates or standard errors"), collapse = "; "))
+  }
+  if (!valid_se) return("missing or invalid estimates or standard errors")
+  NULL
+}
+
+.acl_fit_attempt <- function(d, setup, prepared, info, model, F_structure, nstarts,
+                             workers, train_times, control, start_spread, polish, silent, started) {
+  config <- setup$config; p <- setup$parameters
+  mapping <- setup$map; random <- setup$random
   make_obj <- function() TMB::MakeADFun(d, p, random = random, map = mapping,
     DLL = info$dll_name, inner.control = list(trace = FALSE, maxit = 500), silent = TRUE)
   obj <- make_obj(); bounds <- .acl_bounds(obj$par, config)
@@ -433,11 +640,12 @@
   muffle_nan <- function(w) if (grepl("NaNs produced", conditionMessage(w), fixed = TRUE))
     invokeRestart("muffleWarning")
   sdresult <- tryCatch(withCallingHandlers(.acl_sdreport(obj, opt$par), warning = muffle_nan),
-    error = function(e) {
-      warning("Standard errors could not be calculated (", sub("[.[:space:]]+$", "", conditionMessage(e)),
-              "), so the fit has none and fails the numerical checks; see summary(fit).", call. = FALSE)
-      NULL
-    })
+                       error = identity)
+  sd_error <- NULL
+  if (inherits(sdresult, "error")) {
+    sd_error <- sub("[.[:space:]]+$", "", conditionMessage(sdresult))
+    sdresult <- NULL
+  }
   # Numerical Hessian evaluations can leave the live TMB object at a perturbed
   # parameter, including after a failed standard-error calculation. Restore the
   # fitted joint mode before returning it for downstream report/evaluation use.
@@ -475,33 +683,15 @@
     start_spread = start_spread, clamped_starts = setup$clamped_starts,
     zero_observations = prepared$zero_observations,
     restricted_random = setup$restricted_random)
+  result$sd_error <- sd_error
   result$diagnostics <- .acl_fit_diagnostics(result)
   if (isTRUE(result$start_summary$objective_range > 2))
     result$diagnostics$issues <- c(result$diagnostics$issues, sprintf(
       "starts converged to different optima (objective range %.3g over %d converged starts; the lowest is reported)",
       result$start_summary$objective_range, result$start_summary$converged))
-  if (!silent && length(result$diagnostics$issues)) {
-    text <- paste(result$diagnostics$issues, collapse = "; ")
-    if (length(result$diagnostics$advice))
-      text <- paste0(text, ". ", paste(result$diagnostics$advice, collapse = " "))
-    # The muffled optimizer warnings are reported only for a fit that fails
-    # the numerical checks.
-    nan_note <- if (!isTRUE(result$diagnostics$numerical_ok)) .acl_nan_note(nan_evaluations)
-    if (!is.null(nan_note)) text <- paste0(text, if (endsWith(text, ".")) " " else ". ", nan_note)
-    message("Fit diagnostics: ", text)
-  }
-  # Notes do not change the verdict, for example the code of nlminb() of a
-  # fit that passes the numerical checks after the refinement.
-  if (!silent && length(result$diagnostics$notes))
-    message("Fit note: ", paste(result$diagnostics$notes, collapse = " "))
-  if (!silent && nrow(result$diagnostics$plausibility))
-    message("Plausibility notes: ", paste(result$diagnostics$plausibility$note, collapse = " "))
-  result$growth_check <- .acl_growth_check(result)
-  if (!silent && isTRUE(result$growth_check$stalled)) message(result$growth_check$message)
-  .acl_single_start_note(nstarts, silent)
-  if (output) .acl_save_output(result, prepared$data.CatL, silent)
   result
 }
+
 # With growth_transition = "midpoint" every fish of a length bin grows from the
 # bin midpoint, so a bin is not left when the growth increment in one time
 # step is well below half the bin width. Growth then stops at that length

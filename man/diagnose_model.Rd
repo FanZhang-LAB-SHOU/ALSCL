@@ -83,6 +83,8 @@ their standard errors can be used. For fits that store them, the
 numbers of parameters at their limit in practice and of plausibility
 notes are added; the Details of \code{\link[=run_acl]{run_acl()}} and
 \code{model_result$diagnostics} describe each check.
+A fit also fails if a correlation's 95 percent Wald interval spans both
+practical limits on the logit scale, even for an interior estimate.
 Input observations are checked against available fitted time, length and
 observation metadata by \code{diagnostic_metrics()}; known mismatches are errors.
 }

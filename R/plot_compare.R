@@ -4,7 +4,7 @@ utils::globalVariables(c(
   "LenBin", "YearIdx", "F_value", "Label", "Residual",
   "Observed", "Predicted", "Metric_Name", "Metric_Value",
   "abs_resid", "year_fct", "MeanF", "Selectivity", "Source",
-  "mean_r", "sd_r", "Width", "Height", "Text", "hjust"
+  "mean_r", "sd_r", "Width", "Height", "Text", "hjust", "Bottom", "Top", "Row", "Text_x"
 ))
 
 # ---------------------------------------------------------------------------
@@ -161,7 +161,8 @@ utils::globalVariables(c(
 #'   A model with one estimate in a panel is drawn as a point, with an error
 #'   bar when se = TRUE. Models with multiple estimates retain lines and ribbons.
 #'   With the global y_zero setting (TRUE under the default style) the y axis
-#'   of every panel starts at zero.
+#'   of every panel includes zero; it starts at zero unless the panel holds
+#'   negative values.
 #'
 #'   No survey observation informs F in the last time step, so catch (CN and
 #'   CB) in that time step, and in every time step from the last one with a
@@ -170,7 +171,15 @@ utils::globalVariables(c(
 #'   the last one with a survey observation.
 #'   These time steps are drawn as dotted lines with open points, because the
 #'   two models already differ by line type, and a caption says so. With
-#'   return_data = TRUE the data mark them in the column extrapolated.
+#'   return_data = TRUE the data mark them in the column extrapolated. When
+#'   every value drawn is a prediction, the legend keys are dotted lines with
+#'   open points.
+#'
+#'   One legend names the models in the order of the arguments, model1 first,
+#'   with the color, line type and interval of each. A time of model2 that
+#'   matches a time step of model1 to within one hundredth of a time step is
+#'   drawn at that time step, so fits that read the same monthly times with
+#'   different rounding share the x axis.
 #' @export
 #'
 #' @examples
@@ -278,12 +287,22 @@ plot_compare_ts <- function(model1, model2,
   }
   df <- do.call(rbind, df_list)
   df$Quantity <- factor(df$Quantity, levels = unique(df$Quantity))
+  # A time of the second fit that matches a time step of the first to within
+  # one hundredth of a time step (.acl_time_index()), as when one fit read
+  # monthly labels with three decimals, is drawn at that time step. The predicted
+  # time steps are marked above on the time steps of each fit.
+  step1 <- .acl_grid_step(year1, model1$growth_step)
+  drawn2 <- function(years) .acl_snap_times(years, year1, step1)
+  df$Year[df$Model == model2_name] <- drawn2(df$Year[df$Model == model2_name])
+  # One order of the models, the order of the arguments, for the colours,
+  # the line types and the interval fills, so that they share one legend.
+  model_order <- c(model1_name, model2_name)
 
   p <- ggplot2::ggplot(df, ggplot2::aes(x = Year, y = Value,
                                          color = Model, linetype = Model)) +
     ggplot2::geom_line(linewidth = cfg$line_size) +
-    ggplot2::scale_color_manual(values = cfg$colors) +
-    ggplot2::scale_linetype_manual(values = cfg$linetypes) +
+    ggplot2::scale_color_manual(values = cfg$colors, limits = model_order) +
+    ggplot2::scale_linetype_manual(values = cfg$linetypes, limits = model_order) +
     ggplot2::facet_wrap(~Quantity, ncol = cfg$facet_ncol, scales = cfg$facet_scales) +
     ggplot2::labs(title = .acl_plot_title(title, "compare_ts", model1_name, model2_name),
                   x = .acl_lab("x", "year"), y = "Estimate",
@@ -303,7 +322,7 @@ plot_compare_ts <- function(model1, model2,
         label <- .acl_quantity_name(q)
         bounds <- .acl_interval(ss[, "Estimate"], ss[, "Std. Error"], interval)
         ribbon_list[[length(ribbon_list) + 1]] <- data.frame(
-          Year = years, estimate = ss[, "Estimate"],
+          Year = if (identical(info$name, model2_name)) drawn2(years) else years, estimate = ss[, "Estimate"],
           lower = bounds$lower, upper = bounds$upper,
           Model = info$name, Quantity = label, stringsAsFactors = FALSE)
       }
@@ -315,7 +334,7 @@ plot_compare_ts <- function(model1, model2,
         data = ribbon_df,
         ggplot2::aes(x = Year, ymin = lower, ymax = upper, fill = Model),
         alpha = cfg$se_alpha, inherit.aes = FALSE
-      ) + ggplot2::scale_fill_manual(values = cfg$colors, limits = names(cfg$colors))
+      ) + ggplot2::scale_fill_manual(values = cfg$colors, limits = model_order)
     }
   }
 
@@ -359,6 +378,15 @@ plot_compare_ts <- function(model1, model2,
 #'   fitted length bins. An ACL fit and an ALSCL fit have different rows, so
 #'   their heatmaps cannot be compared row by row. For a summary of both fits
 #'   over the same ages, use \code{plot_compare_F_ts(basis = "age")}.
+#'
+#'   Each panel shows the rows of its own fit in the order of that fit, the
+#'   youngest age or the shortest length bin at the top, also when the two
+#'   fits have different length bins. When the panels share one y axis (the
+#'   compare_facet_scales setting "fixed" or "free_x" of
+#'   \code{\link{acl_theme_set}()}), rows of one kind are ordered by age or
+#'   by length-bin midpoint. The first and the last length bin are open, and
+#'   their labels give the border they share with the next bin, for example
+#'   "<17.5", read from \code{len_border} of the fit.
 #' @return A ggplot object.
 #' @examples
 #' \donttest{
@@ -411,13 +439,20 @@ plot_compare_F <- function(model1, model2,
            "use the len_label that run_acl() or run_alscl() stored in the fit.", call. = FALSE)
     df <- data.frame(Year = rep(years, each = nrow(Fmat)),
                      F_value = as.numeric(Fmat),
-                     Label = factor(rep(labels, ncol(Fmat)), levels = rev(labels)))
+                     Label = factor(rep(labels, ncol(Fmat)), levels = rev(labels)),
+                     RowIndex = rep(seq_len(nrow(Fmat)), ncol(Fmat)))
     df$Model <- mname
+    # The position of each row on a shared axis: the age of an ACL row, the
+    # length-bin midpoint of an ALSCL row, NA when the fit does not record it.
+    mids <- model$len_mid
+    attr(df, "position") <- stats::setNames(if (!is_alscl) as.numeric(age) else
+      if (is.numeric(mids) && length(mids) == nrow(Fmat) && all(is.finite(mids))) as.numeric(mids) else
+        rep(NA_real_, nrow(Fmat)), labels)
     if (!is_alscl) attr(df, "ages") <- stats::setNames(age, labels)
     # Tick labels of the rows: "Age 15+" and "Length bin 6", or the age and
     # the bin alone when the axis title names them.
     attr(df, "display") <- stats::setNames(
-      if (is_alscl) .acl_fix_len_labels(labels) else labels, labels)
+      if (is_alscl) .acl_fix_len_labels(labels, border = .acl_len_borders(model, nrow(Fmat))) else labels, labels)
     attr(df, "dim_type") <- dim_type
     return(df)
   }
@@ -439,28 +474,47 @@ plot_compare_F <- function(model1, model2,
   # in their tick labels and need no axis title.
   row_label <- if (length(dim_types) > 1L) NULL else
     if (dim_types == "age") .acl_lab("x", "age") else "Length bin"
-  display <- c(attr(df1, "display"), attr(df2, "display"))
-  display <- display[!duplicated(names(display))]
-  row_ticks <- function(x) {
-    out <- unname(display[x])
-    out[is.na(out)] <- x[is.na(out)]
+  shorten <- function(out) {
     if (length(dim_types) > 1L) return(out)
     sub(if (dim_types == "age") "^Age (?=[0-9])" else "^Length bin ", "", out, perl = TRUE)
   }
   bases <- unique(c(.acl_rate_basis(model1), .acl_rate_basis(model2)))
   fill_label <- .acl_F_label(if (length(bases) == 1L) bases else "per time step")
 
+  parts <- list(df1, df2)
   df <- rbind(df1, df2)
-  # Combining factors appends new levels. Reorder ages numerically so panels
-  # with overlapping annual and subannual age grids both keep their own order.
-  ages <- c(attr(df1, "ages"), attr(df2, "ages"))
-  if (length(ages)) {
-    labels <- union(names(sort(ages, decreasing = TRUE)), levels(df$Label))
-    df$Label <- factor(df$Label, levels = labels)
-  }
   df$Model <- factor(df$Model, levels = c(model1_name, model2_name))
+  if (cfg$facet_scales %in% c("free", "free_y")) {
+    # Each panel has its own rows, in the order of its fit: a row is keyed
+    # by the model and its row number, so that a label that both fits use
+    # does not take its place from the other fit, and the tick labels are
+    # the labels of the rows.
+    key_of <- function(k, rows) paste0(k, ":", rows)
+    keys <- unlist(lapply(1:2, function(k) key_of(k, rev(seq_along(attr(parts[[k]], "display"))))))
+    df$Row <- factor(key_of(as.integer(df$Model), df$RowIndex), levels = keys)
+    tick_text <- unlist(lapply(1:2, function(k) rev(unname(attr(parts[[k]], "display")))))
+    names(tick_text) <- keys
+  } else {
+    # On a shared axis the same input interval can mean an open bin in
+    # one fit and an interior bin in the other. Give each displayed bin
+    # its own row, keeping the original labels in df$Label.
+    display <- unlist(lapply(parts, attr, "display"), use.names = FALSE)
+    position <- unlist(lapply(parts, attr, "position"), use.names = FALSE)
+    labels <- unique(display)
+    if (length(dim_types) == 1L && all(is.finite(position)))
+      labels <- labels[order(position[match(labels, display)], labels)]
+    row_values <- unlist(lapply(parts, function(d) attr(d, "display")[d$RowIndex]), use.names = FALSE)
+    df$Row <- factor(row_values, levels = rev(labels))
+    tick_text <- stats::setNames(labels, labels)
+  }
+  row_ticks <- function(x) {
+    out <- unname(tick_text[x])
+    out[is.na(out)] <- x[is.na(out)]
+    shorten(out)
+  }
+  df$RowIndex <- NULL
 
-  p <- ggplot2::ggplot(df, ggplot2::aes(x = Year, y = Label, fill = F_value)) +
+  p <- ggplot2::ggplot(df, ggplot2::aes(x = Year, y = Row, fill = F_value)) +
     ggplot2::geom_tile() + ggplot2::scale_y_discrete(labels = row_ticks) +
     .acl_fill_continuous(palette, name = fill_label, horizontal = cfg$legend_pos %in% c("bottom", "top")) +
     ggplot2::facet_wrap(~Model, ncol = cfg$facet_ncol, scales = cfg$facet_scales) +
@@ -627,15 +681,19 @@ plot_compare_residuals <- function(model1, model2, data.CatL,
     ggplot2::expand_limits(x = range(year))
 
   # P4: |Residual| by length bin
+  borders <- lapply(list(model1, model2), .acl_len_borders, n = length(unique(len_label)))
+  shared_borders <- if (is.null(borders[[2L]]) || isTRUE(all.equal(borders[[1L]], borders[[2L]])))
+    borders[[1L]] else if (is.null(borders[[1L]])) borders[[2L]]
   df$abs_resid <- abs(df$Residual)
   df$LenBin <- factor(df$LenBin, levels = unique(len_label))
 
   p4 <- ggplot2::ggplot(df, ggplot2::aes(x = LenBin, y = abs_resid, fill = Model)) +
     ggplot2::geom_boxplot(alpha = 0.6, outlier.size = 0.5) +
     ggplot2::scale_fill_manual(values = cfg$colors) +
-    # The open-ended first and last bins of interval labels read "<7" and ">49".
+    # The open-ended first and last bins of interval labels read "<7" and
+    # ">49", at the borders that both fits record.
     ggplot2::scale_x_discrete(labels = stats::setNames(
-      trimws(.acl_fix_len_labels(unique(len_label), prefix = "")), unique(len_label))) +
+      trimws(.acl_fix_len_labels(unique(len_label), prefix = "", border = shared_borders)), unique(len_label))) +
     ggplot2::labs(title = "Absolute log residual by length bin", x = "Length bin",
                   y = "Absolute log residual") +
     base_layers + .acl_panel_title_theme(position = "panel") + no_legend +
@@ -837,7 +895,9 @@ plot_compare_residuals <- function(model1, model2, data.CatL,
 #'   fish caught in the survey.
 #'   Letter case does not matter.
 #' @param years NULL (all time steps of each fit) or the time steps over which
-#'   the values are averaged. They must be time steps of both fits.
+#'   the values are averaged. They must be time steps of both fits. The
+#'   `year` of a row of `observed` matches one of them to within one
+#'   hundredth of the shorter time step of the two fits.
 #' @param observed_name Character. Name of the points of `observed` in the
 #'   legend, distinct from both model labels and from `ref_name`. Default is
 #'   "Age readings".
@@ -845,8 +905,12 @@ plot_compare_residuals <- function(model1, model2, data.CatL,
 #' @details Both panels need the ages, the length-bin midpoints and the time
 #'   steps of each fit, and an ALSCL fit needs its numbers at length and age
 #'   in each time step. Results without them give an error. The heatmap
-#'   cells sit at the ages in \code{model$age} and at the length-bin
-#'   midpoints in \code{model$len_mid}. For an ACL fit on the population
+#'   cells sit at the ages in \code{model$age} and span the length bins:
+#'   from border to border (\code{model$len_border}), so that bins of
+#'   unequal width meet without gaps or overlaps. The first and the last bin
+#'   are open; each is drawn as wide on the outer side of its midpoint as on
+#'   the inner side. A fit without borders takes the points halfway between
+#'   the midpoints in \code{model$len_mid}. For an ACL fit on the population
 #'   basis, the heatmap is its age-length probability matrix
 #'   (\code{report$pla}). For an ALSCL fit it is the proportion of each age
 #'   class in each length bin from the fitted numbers, averaged over the time
@@ -921,7 +985,11 @@ plot_compare_growth <- function(model1, model2, age_range = NULL,
     .acl_check_series_name(observed_name, "observed_name")
     if (observed_name %in% c(model_names, if (!is.null(ref_data)) ref_name))
       stop("observed_name must be distinct from both model names and from ref_name.", call. = FALSE)
-    obs <- .acl_observed_years(obs, years)
+    # Readings match the selected time steps within one hundredth of the
+    # shorter time step of the two fits (.acl_time_index()).
+    obs <- .acl_observed_years(obs, years, suppressWarnings(min(
+      .acl_grid_step(model1$year, model1$growth_step), .acl_grid_step(model2$year, model2$growth_step),
+      na.rm = TRUE)))
   }
   cfg <- .acl_compare_defaults(colors = colors, linetypes = linetypes,
                                line_size = line_size, point_size = point_size,
@@ -1108,28 +1176,44 @@ plot_compare_growth <- function(model1, model2, age_range = NULL,
       stop(name, " must have increasing length-bin midpoints.", call. = FALSE)
     list(pla = .acl_length_given_age(model, basis, x), ages = x$ages, mids = mids)
   }, list(model1, model2), series, list("model1", "model2"))
-  # Cell size from the spacing of the coordinates; edge cells mirror their
-  # inner half-width.
+  # Cell width from the spacing of the ages; edge cells mirror their inner
+  # half-width.
   cell_size <- function(x) {
     if (length(x) < 2L) return(rep(1, length(x)))
     half <- diff(x) / 2
     c(half[1L], half) + c(half, half[length(half)])
   }
-  pla_df <- do.call(rbind, Map(function(part, name) {
+  # A cell spans its length bin, between the borders of the fit
+  # (len_border), so that bins of unequal width meet without gaps or
+  # overlaps. The open first and last bins are drawn to the inner border
+  # mirrored about their midpoint, as from 0 to 20 for a first bin with
+  # midpoint 10 and border 20. A fit without borders takes them halfway
+  # between the midpoints.
+  cell_bounds <- function(model, mids) {
+    n <- length(mids)
+    if (n < 2L) return(list(bottom = mids - 0.5, top = mids + 0.5))
+    borders <- .acl_len_borders(model, n) %||% ((mids[-1L] + mids[-n]) / 2)
+    list(bottom = c(2 * mids[1L] - borders[1L], borders),
+         top = c(borders, 2 * mids[n] - borders[n - 1L]))
+  }
+  pla_df <- do.call(rbind, Map(function(part, model, name) {
     long <- .acl_matrix_long(part$pla, c("Length", "Age", "Probability"))
+    bounds <- cell_bounds(model, part$mids)
     long$Width <- cell_size(part$ages)[long$Age]
-    long$Height <- cell_size(part$mids)[long$Length]
+    long$Bottom <- bounds$bottom[long$Length]
+    long$Top <- bounds$top[long$Length]
+    long$Height <- long$Top - long$Bottom
     long$Age <- part$ages[long$Age]
     long$Length <- part$mids[long$Length]
     long$Model <- rep(name, nrow(long))
     long
-  }, pla_parts, list(model1_name, model2_name)))
+  }, pla_parts, list(model1, model2), list(model1_name, model2_name)))
   if (selected_ages)
     pla_df <- pla_df[pla_df$Age >= age_range[1L] - 1e-8 & pla_df$Age <= age_range[2L] + 1e-8, , drop = FALSE]
   pla_df$Model <- factor(pla_df$Model, levels = c(model1_name, model2_name))
 
   p_pla <- ggplot2::ggplot(pla_df, ggplot2::aes(x = Age, y = Length, fill = Probability)) +
-    ggplot2::geom_tile(ggplot2::aes(width = Width, height = Height)) +
+    ggplot2::geom_tile(ggplot2::aes(y = (Bottom + Top) / 2, width = Width, height = Height)) +
     .acl_fill_continuous(horizontal = cfg$legend_pos %in% c("bottom", "top")) +
     age_axis(pla_df$Age, pla_df$Age) +
     ggplot2::facet_wrap(~Model, ncol = cfg$facet_ncol, scales = cfg$facet_scales) +
@@ -1184,7 +1268,9 @@ plot_compare_growth <- function(model1, model2, age_range = NULL,
 #' @param years Numeric vector of the time steps to show; NULL (default) shows
 #'   all of them.
 #'   Use for example \code{years = seq(2000, 2018, by = 2)} to show every second
-#'   year of YTF_example (2000 to 2019).
+#'   year of YTF_example (2000 to 2019). A value matches a time step of model1 to
+#'   within one hundredth of a time step, so monthly times written with three
+#'   decimals (2000.083) match.
 #' @param facet_ncol Integer or NULL. Number of columns of panels. NULL
 #'   (default) uses the global compare_facet_ncol setting, which by default
 #'   chooses it from the number of panels.
@@ -1267,7 +1353,9 @@ plot_compare_CatL <- function(model1, model2, data.CatL, years = NULL,
   if (is.null(years)) years <- year
   if (!is.numeric(years) || !length(years) || any(!is.finite(years)))
     stop("years must contain finite numeric values.", call. = FALSE)
-  years <- .acl_select_available(years, year, "years", "data.CatL")
+  # Times given with three decimals (2000.083 for a monthly step) stand for
+  # the time steps of the fits (.acl_time_index()).
+  years <- .acl_select_available(.acl_snap_times(years, year, model1$growth_step), year, "years", "data.CatL")
   pred1 <- exp(model1$report$Elog_index); pred2 <- exp(model2$report$Elog_index)
   if (!identical(dim(pred1), dim(observed)) || !identical(dim(pred2), dim(observed)))
     stop("Prediction dimensions do not match data.CatL.", call. = FALSE)
@@ -1361,7 +1449,10 @@ plot_compare_CatL <- function(model1, model2, data.CatL, years = NULL,
 #'   first model above the second, with each value printed horizontally just
 #'   beyond the end of its bar, with three significant digits. The R-squared
 #'   axis runs from 0 (or from below 0 for a negative R-squared) to 1 plus
-#'   room for the values, and has no tick label above 1.
+#'   room for the values, and has no tick label above 1. A statistic that
+#'   [diagnostic_metrics()] cannot calculate, such as R-squared when the
+#'   observed values do not vary, has no bar, and "NA" is printed at the
+#'   start of its row.
 #'
 #'   \code{title} is the title of the whole figure. The titles of the
 #'   panels stay when it is removed, because they name the panels.
@@ -1464,11 +1555,14 @@ plot_compare_metrics <- function(model1, model2, data.CatL,
     lower <- if (any(negative)) min(lo, min(values[negative]) - f_lo * total) - 0.02 * total else lo
     if (upper <= lower) upper <- lower + 1
     sub_df$hjust <- ifelse(negative, 1, 0)
-    sub_df$Text <- ifelse(is.na(sub_df$Label), NA_character_,
+    # A statistic that is undefined, such as R-squared for constant
+    # observations, has no bar and reads "NA" at zero, the start of the bars.
+    sub_df$Text <- ifelse(!known | is.na(sub_df$Label), " NA",
                           ifelse(negative, paste0(sub_df$Label, " "), paste0(" ", sub_df$Label)))
+    sub_df$Text_x <- ifelse(known, sub_df$Metric_Value, 0)
     ggplot2::ggplot(sub_df, ggplot2::aes(x = Metric_Value, y = Position, fill = Model)) +
       ggplot2::geom_col(orientation = "y", alpha = bar_alpha, width = bar_width / 2, na.rm = TRUE) +
-      ggplot2::geom_text(ggplot2::aes(label = Text, hjust = hjust), vjust = 0.5,
+      ggplot2::geom_text(ggplot2::aes(x = Text_x, label = Text, hjust = hjust), vjust = 0.5,
                          size = text_size, na.rm = TRUE, family = acl_theme("font_family")) +
       (if (any(negative) && any(positive))
         ggplot2::geom_vline(xintercept = 0, colour = acl_theme("hline_color") %||% "grey55",
@@ -1539,11 +1633,25 @@ plot_compare_metrics <- function(model1, model2, data.CatL,
 # one value per length bin, or, when catchability supplied by length and time
 # step differs among time steps, a matrix with one column for each distinct
 # curve in time order. The attribute "curve" then gives the column of each
-# time step.
+# time step. The recipe gives survey_q or sel_L50 and sel_L95; a fit without
+# them in a recipe is read from the data of its TMB object, or of its rebuilt
+# recipe (.acl_fit_data()), as the survey catchability of derived outputs is
+# (.acl_data_catchability()): by length and time step (log_q_LY) first, and
+# every value from zero up, so that supplied catchability above one is kept.
 .acl_plot_catchability <- function(model) {
   lengths <- model$len_mid
   if (!is.numeric(lengths) || !length(lengths) || any(!is.finite(lengths)))
     stop("Catchability plots require finite fitted length midpoints.", call. = FALSE)
+  # Catchability by length and time step: one curve for each distinct column,
+  # in time order.
+  curves <- function(q) {
+    first <- !duplicated(t(q))
+    distinct <- unname(q[, first, drop = FALSE])
+    if (ncol(distinct) == 1L) return(as.numeric(distinct))
+    attr(distinct, "curve") <- match(apply(q, 2L, paste, collapse = " "),
+                                     apply(distinct, 2L, paste, collapse = " "))
+    distinct
+  }
   args <- model$recipe$args
   if (!is.null(args[["survey_q"]])) {
     # Survey catchability at length supplied directly; it can exceed one.
@@ -1554,13 +1662,7 @@ plot_compare_metrics <- function(model1, model2, data.CatL,
       stop("The saved recipe must have one finite positive survey_q value per length midpoint.",
            call. = FALSE)
     if (!by_time) return(as.numeric(q))
-    # By time step: one curve for each distinct column, in time order.
-    first <- !duplicated(t(q))
-    distinct <- unname(q[, first, drop = FALSE])
-    if (ncol(distinct) == 1L) return(as.numeric(distinct))
-    attr(distinct, "curve") <- match(apply(q, 2L, paste, collapse = " "),
-                                     apply(distinct, 2L, paste, collapse = " "))
-    return(distinct)
+    return(curves(q))
   }
   if (!is.null(args[["sel_L50"]]) && !is.null(args[["sel_L95"]])) {
     valid_scalar <- function(x) is.numeric(x) && length(x) == 1L && is.finite(x)
@@ -1568,16 +1670,15 @@ plot_compare_metrics <- function(model1, model2, data.CatL,
         args[["sel_L95"]] <= args[["sel_L50"]])
       stop("The saved recipe must have finite sel_L50 and sel_L95 with sel_L95 greater than sel_L50.",
            call. = FALSE)
-    log_q <- stats::plogis(log(19) * (lengths - args[["sel_L50"]]) /
-                            (args[["sel_L95"]] - args[["sel_L50"]]), log.p = TRUE)
-  } else {
-    log_q <- model$obj$env$data$log_q
+    return(exp(stats::plogis(log(19) * (lengths - args[["sel_L50"]]) /
+                               (args[["sel_L95"]] - args[["sel_L50"]]), log.p = TRUE)))
   }
-  if (!is.numeric(log_q) || length(log_q) != length(lengths) ||
-      anyNA(log_q) || any(log_q > 0))
+  q <- .acl_data_catchability(.acl_fit_data(model))
+  if (is.null(q) || length(q$length) != length(lengths))
     stop("Catchability plots require a complete saved recipe or fitted log_q values matching the length midpoints.",
          call. = FALSE)
-  exp(log_q)
+  if (!is.null(q$length_time)) return(curves(q$length_time))
+  q$length
 }
 
 # ==========================================================================
@@ -1599,9 +1700,11 @@ plot_compare_metrics <- function(model1, model2, data.CatL,
 #'   computed from sel_L50 and sel_L95 of its recipe at the fitted length
 #'   midpoints, or taken from its survey_q when the fit used survey
 #'   catchability at length supplied directly. A fit without a recipe uses
-#'   log_q from its live TMB object. When survey_q was
-#'   supplied by length and time step, one line is drawn for each distinct
-#'   curve and a caption says so. A survey catchability multiplier by age
+#'   the catchability in the data of its live TMB object: log_q_LY, by length
+#'   and time step, when present, and log_q otherwise. Every value from zero
+#'   up is drawn, including values above one. When survey catchability differs
+#'   among time steps, one line is drawn for each distinct curve and a
+#'   caption says so. A survey catchability multiplier by age
 #'   (survey_q_age) is not shown.
 #' @examples
 #' \donttest{
@@ -1690,23 +1793,36 @@ plot_compare_selectivity <- function(model1, model2,
 #'   bins, because F at age combines survival across lengths. Read the time
 #'   pattern of such a pair, not the difference in level.
 #'   \code{"age"} uses F at age for both fits: \code{report$F} for ACL and the
-#'   derived \code{report$FA} for ALSCL. Only the fitted ages and the time
+#'   derived \code{report$FA} for ALSCL. ALSCL F at age is a summary of
+#'   survival by age, not the F that the model applies, which is F at length.
+#'   When M varies with length, it can be lower than F at every length of the
+#'   age class and can be negative (see \code{\link{extract_estimates}}); the
+#'   y axis then extends below zero. Only the fitted ages and the time
 #'   steps present in both fits are summarized. ALSCL F at age covers every age
 #'   and time step when the report contains the inputs described in
 #'   \code{\link{extract_estimates}}. If these inputs are missing, the
-#'   comparison omits the plus group and last time step in both fits. The two
-#'   fits must have the same time step.
+#'   comparison omits the plus group and last time step in both fits.
 #'   Letter case does not matter.
 #' @param point_size Numeric or NULL. Point size. NULL inherits the comparison
 #'   point-size override, if set, or the global point_size setting.
 #' @param ... The deprecated argument name linewidth, accepted with a warning.
 #' @return A ggplot object. With the global y_zero setting (TRUE under the
-#'   default style) the y axis starts at zero.
+#'   default style) the y axis includes zero; it starts at zero unless the
+#'   plotted values are negative.
 #' @details No survey observation informs F in the last time step, nor in
 #'   any time step from the last one with a survey observation on, so F in
 #'   these time steps is a prediction (see [extract_estimates()]). They are
 #'   drawn as dotted lines with open points, because the two models already
 #'   differ by line type, and a caption says so.
+#'
+#'   F is a rate per time step, so the two fits must have the same time step
+#'   with either basis; fits with different time steps, such as an annual and
+#'   a quarterly fit, give an error. Plot each of them with
+#'   [plot_fishing_mortality()], or fit both with the same growth_step. A
+#'   time of model2 that matches a time step of model1 to within one
+#'   hundredth of a time step counts as that time step, so fits that read
+#'   the same monthly times with different rounding share the x axis; with \code{basis = "age"} two times of model2 that match one time
+#'   step of model1 are an error.
 #' @examples
 #' \donttest{
 #' # Fit both models to the last ten years of the example data. The shorter
@@ -1773,45 +1889,66 @@ plot_compare_F_ts <- function(model1, model2,
          plus = if (short) rep(FALSE, length(ages)) else seq_along(ages) == length(ages))
   }
 
+  # F is a rate per time step, so a rate per year and a rate per quarter
+  # cannot share one axis: fits with different time steps stop for every
+  # basis. The check follows the reading of the F matrices, whose messages
+  # about mismatched dimensions come first.
+  steps <- c(.acl_grid_step(model1$year, model1$growth_step), .acl_grid_step(model2$year, model2$growth_step))
+  check_steps <- function() {
+    if (all(is.finite(steps)) && abs(diff(steps)) > 1e-6 * max(steps)) {
+      step_text <- function(x) paste(.acl_sentence_number(x, 4L), if (abs(x - 1) < 1e-8) "year" else "years")
+      stop("plot_compare_F_ts() needs fits with the same time step, because F is a rate per time step: ",
+           model1_name, " has a time step of ", step_text(steps[1L]), " and ", model2_name,
+           " a time step of ", step_text(steps[2L]), ". Plot each fit with plot_fishing_mortality(), ",
+           "or fit both models with the same growth_step.", call. = FALSE)
+    }
+  }
+  # F from the last time step with a survey observation on is predicted. It
+  # is marked on the time steps of each fit, before the time steps of the
+  # second fit are drawn at those of the first.
+  predicted <- function(model, years) .acl_predicted_F_times(model, years)
+
   if (basis == "native") {
     f1 <- get_F(model1, model1_name); f2 <- get_F(model2, model2_name)
+    check_steps()
+    f1$data$extrapolated <- predicted(model1, f1$data$Year)
+    f2$data$extrapolated <- predicted(model2, f2$data$Year)
+    # A time of the second fit that matches a time step of the first to
+    # within one hundredth of a time step (.acl_time_index()), as when one
+    # fit read monthly labels with three decimals, is drawn at that time step.
+    f2$data$Year <- .acl_snap_times(f2$data$Year, f1$data$Year, steps[1L])
     df <- rbind(f1$data, f2$data)
     caption <- paste0(model1_name, " takes the ", summary_name, " across ", f1$groups, " and ",
                       model2_name, " the ", summary_name, " across ", f2$groups, ".")
   } else {
     a1 <- get_F_age(model1, model1_name); a2 <- get_F_age(model2, model2_name)
-    steps <- c(model1$growth_step, model2$growth_step)
-    if (length(steps) == 2L && all(is.finite(steps)) && abs(diff(steps)) > 1e-8)
-      stop("basis = \"age\" needs fits with the same time step, because F is a rate per time step. ",
-           model1_name, " has a step of ", steps[1L], " years and ", model2_name, " a step of ", steps[2L],
-           " years.", call. = FALSE)
+    check_steps()
     key <- function(x) round(x, 8)
     ages <- intersect(key(a1$ages), key(a2$ages))
     # An age that is a plus group in only one fit covers different fish.
     same_kind <- a1$plus[match(ages, key(a1$ages))] == a2$plus[match(ages, key(a2$ages))]
     ages <- ages[same_kind]
-    years <- intersect(key(a1$years), key(a2$years))
-    if (!length(ages) || !length(years))
+    # The time steps that both fits share: each time step of the second fit
+    # matches at most one time step of the first, within one hundredth of a
+    # time step (.acl_time_index()).
+    match2 <- .acl_time_index(a2$years, a1$years, steps[1L], unique = TRUE,
+                              what = paste("time steps of", model2_name), where = model1_name)
+    columns2 <- which(!is.na(match2)); columns1 <- match2[columns2]
+    if (!length(ages) || !length(columns1))
       stop("basis = \"age\" needs at least one fitted age and one time step present in both fits. ",
-           "The fits share ", length(ages), " age(s) and ", length(years),
+           "The fits share ", length(ages), " age(s) and ", length(columns1),
            " time step(s). Use basis = \"native\".", call. = FALSE)
-    age_summary <- function(a, mname) {
-      Fmat <- a$F[match(ages, key(a$ages)), match(years, key(a$years)), drop = FALSE]
-      data.frame(Year = a$years[match(years, key(a$years))], MeanF = summarize(Fmat), Model = mname)
+    age_summary <- function(a, columns, model, mname) {
+      Fmat <- a$F[match(ages, key(a$ages)), columns, drop = FALSE]
+      data.frame(Year = a1$years[columns1], MeanF = summarize(Fmat), Model = mname,
+                 extrapolated = predicted(model, a$years[columns]))
     }
-    df <- rbind(age_summary(a1, model1_name), age_summary(a2, model2_name))
+    df <- rbind(age_summary(a1, columns1, model1, model1_name), age_summary(a2, columns2, model2, model2_name))
     plus <- any(a1$plus[match(ages, key(a1$ages))])
     caption <- paste0("Both fits take the ", summary_name, " across ", length(ages),
       if (length(ages) == 1L) " age (" else " ages (", min(ages),
       if (length(ages) > 1L) paste0(" to ", max(ages), if (plus) "+"), ") in the ",
-      length(years), " time steps that they share.")
-  }
-
-  # F from the last time step with a survey observation on is predicted.
-  df$extrapolated <- FALSE
-  for (k in 1:2) {
-    rows <- df$Model == model_names[k]
-    df$extrapolated[rows] <- .acl_predicted_F_times(list(model1, model2)[[k]], df$Year[rows])
+      length(columns1), " time steps that they share.")
   }
   bases <- unique(c(.acl_rate_basis(model1), .acl_rate_basis(model2)))
   rate_basis <- if (length(bases) == 1L) bases else "per time step"
@@ -1820,8 +1957,8 @@ plot_compare_F_ts <- function(model1, model2,
   p <- ggplot2::ggplot(df, ggplot2::aes(x = Year, y = MeanF, color = Model, linetype = Model)) +
     ggplot2::geom_line(linewidth = cfg$line_size) +
     ggplot2::geom_point(size = cfg$point_size) +
-    ggplot2::scale_color_manual(values = cfg$colors) +
-    ggplot2::scale_linetype_manual(values = cfg$linetypes) +
+    ggplot2::scale_color_manual(values = cfg$colors, limits = model_names) +
+    ggplot2::scale_linetype_manual(values = cfg$linetypes, limits = model_names) +
     ggplot2::labs(title = .acl_plot_title(title, "compare_F_ts", model1_name, model2_name),
                   x = .acl_lab("x", "year"), y = ylab, caption = caption) +
     .acl_base_theme() + .acl_scale_x(values = df$Year, time = TRUE) + .acl_y_zero() +

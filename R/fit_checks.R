@@ -10,6 +10,8 @@
 #    and do not change the verdict of the numerical screen.
 # The thresholds are set in .acl_check_thresholds and nowhere else.
 .acl_check_thresholds <- list(
+  # Distance from a correlation endpoint, or from zero for an SD or CV.
+  natural_boundary = 1e-4,
   # log_t0 below this value: t0 is less than 5e-5 years above t0_lower.
   log_t0 = -10,
   # Logarithm of a standard deviation or of a coefficient of variation
@@ -32,6 +34,22 @@
   growth_cv_reference = c(0.10, 0.25))
 
 .acl_check_number <- function(x) .acl_sentence_number(x, 3L)
+
+# A correlation at the boundary has a nearly flat inverse-logit transform.
+# Even a huge logit-scale SE can then give a small delta-method SE. Separately,
+# an interior estimate may have a 95% Wald interval that reaches both practical
+# limits on the logit scale. This is an uncertainty check, not a boundary hit.
+# Use the same diagnostic level whichever interval level the caller requests.
+.acl_correlation_screen <- function(par, se, symmetric) {
+  th <- .acl_check_thresholds
+  rho <- grepl("^logit_", names(par))
+  x <- par[rho]
+  gap <- (if (symmetric) 2 else 1) * stats::plogis(-abs(x))
+  boundary <- gap <= th$natural_boundary
+  half_width <- .acl_conf_level(.95) * se[rho]
+  wide <- !boundary & is.finite(half_width) & half_width >= abs(x) + th$logit_correlation
+  list(boundary = names(x)[which(boundary)], wide = names(x)[which(wide)])
+}
 
 # Numbers stated in a sentence of a message: `digits` significant digits in
 # decimal form, or in the form 4.7 x 10^-6 where R would print E notation
@@ -96,10 +114,11 @@
       range <- if (settings$symmetric) "-1 to 1" else "0 to 1"
       row <- list(natural = natural,
         description = sprintf("%s = %s (correlation %s)", nm, number(x), shown),
-        advice = sprintf("%s is estimated at %s, a correlation of %s, at the %s end of its range (%s). %s%s and refit.",
+        advice = sprintf(paste0("%s is estimated at %s, a correlation of %s, at the %s end of its range (%s). ",
+          "Its standard error and Wald interval are unreliable. %s%s and refit."),
           nm, number(x), shown, if (upper) "upper" else "lower", range, fix(nm),
-          if (!upper && !settings$symmetric) paste0(", or use structure = list(correlation_range = \"symmetric\"), ",
-            "with which a correlation of zero lies inside the range,") else ""))
+          if (!upper && !settings$symmetric) paste0(", or, if negative correlations are plausible, ",
+            "use structure = list(correlation_range = \"symmetric\") for all correlations") else ""))
     }
     if (!is.null(row))
       out <- rbind(out, data.frame(parameter = nm, estimate = x, natural = row$natural,

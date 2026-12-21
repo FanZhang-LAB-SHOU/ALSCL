@@ -303,6 +303,61 @@ read_survey_csv <- function(folder) {
   }, error = function(e) NULL, warning = function(w) NULL)
 }
 
+# Stop at cells below the header row that hold dates or the values TRUE or
+# FALSE. The tables are read as text, and readxl writes a date as its day
+# number in Excel (45292 for 1 January 2024), which every later check
+# accepts as a survey value. TRUE and FALSE, which the table checks reject
+# as text, are reported here with their cells as well. The type of a cell
+# decides, never its value: the number 45292 in a cell formatted as a
+# number is kept. The sheets are read
+# from cell A1, so that the position of a cell in the result gives its
+# reference, for example data.CatL!B2; readxl drops empty leading rows and
+# columns only when no range is given.
+.acl_excel_typed_cells <- function(file, sheets) {
+  kind_of <- function(v) {
+    if (inherits(v, c("POSIXt", "Date"))) return("date")
+    if (is.logical(v)) return(if (is.na(v)) "empty" else "logical")
+    "other"
+  }
+  column_name <- function(j) {
+    text <- ""
+    while (j > 0) {
+      text <- paste0(LETTERS[(j - 1L) %% 26L + 1L], text)
+      j <- (j - 1L) %/% 26L
+    }
+    text
+  }
+  found <- character()
+  for (sheet in sheets) {
+    cells <- readxl::read_excel(file, sheet = sheet, col_names = FALSE, col_types = "list",
+      range = readxl::cell_limits(c(1L, 1L), c(NA, NA)), .name_repair = "minimal")
+    if (!nrow(cells) || !ncol(cells)) next
+    kind <- matrix(unlist(lapply(cells, function(column) vapply(column, kind_of, character(1))),
+                          use.names = FALSE), nrow(cells))
+    header <- which(rowSums(kind != "empty") > 0L)[1L]
+    if (is.na(header)) next
+    typed <- matrix(kind %in% c("date", "logical"), nrow(kind)) & row(kind) > header
+    if (!any(typed)) next
+    where <- which(typed, arr.ind = TRUE)
+    where <- where[order(where[, 1L], where[, 2L]), , drop = FALSE]
+    found <- c(found, vapply(seq_len(nrow(where)), function(k) {
+      i <- where[k, 1L]; j <- where[k, 2L]
+      v <- cells[[j]][[i]]
+      shown <- if (kind[i, j] == "logical") format(v) else paste("the date",
+        if (inherits(v, "Date") || as.numeric(v) %% 86400 == 0) format(v, "%Y-%m-%d") else
+          format(v, "%Y-%m-%d %H:%M"))
+      paste0(sheet, "!", column_name(j), i, " (", shown, ")")
+    }, character(1)))
+  }
+  if (!length(found)) return(invisible(NULL))
+  shown <- paste(utils::head(found, 10L), collapse = ", ")
+  if (length(found) > 10L) shown <- paste0(shown, " and ", length(found) - 10L, " more")
+  stop("Cells of the survey tables hold dates or the values TRUE or FALSE instead of numbers: ", shown,
+       ". Excel stores a date as a day number (45292 for 1 January 2024), which would be imported as ",
+       "an observation, weight or maturity without a message. Enter these values as numbers and ",
+       "format the cells as numbers or text.", call. = FALSE)
+}
+
 #' Read survey tables from an Excel workbook
 #'
 #' Reads the three survey tables from the sheets `data.CatL`, `data.wgt` and
@@ -327,7 +382,12 @@ read_survey_csv <- function(folder) {
 #'   Time labels stored as dates, for example 1 January 2000, would be read
 #'   as the day numbers of Excel (36526), so a header row with a date is an
 #'   error that names the sheet. Enter the time labels as numbers, for
-#'   example 2000 or 2000.25.
+#'   example 2000 or 2000.25. Below the header row, a cell formatted as a
+#'   date, or a cell that holds TRUE or FALSE, is an error that names the
+#'   sheet and the cell, for example `data.CatL!B2`, because a date would
+#'   otherwise be imported as its day number (45292 for 1 January 2024).
+#'   The format of the cell decides, not its value: the number 45292 in a
+#'   cell formatted as a number is kept.
 #' @seealso [prepare_alscl_data()], [check_alscl_data()]
 #' @examples
 #' # The typical call is not run: the package has no example workbook, and R
@@ -396,6 +456,7 @@ read_survey_excel <- function(file) {
            format(as.Date(cells[[dated[1L]]])), "). Enter the time labels as numbers, for example 2000 or ",
            "2000.25, and format these cells as numbers or text.", call. = FALSE)
   }
+  .acl_excel_typed_cells(file, sheets)
   tables <- stats::setNames(lapply(sheets, function(sheet) readxl::read_excel(file,
     sheet = sheet, col_types = "text", na = c("", "NA"), .name_repair = "minimal")), sheets)
   .acl_input_tables(tables)
@@ -422,7 +483,10 @@ read_survey_excel <- function(file) {
 #'   survey_q can be a vector by length or a matrix by length and time step;
 #'   survey_q_age is an optional survey catchability multiplier by age. See
 #'   [run_alscl()] for these forms and for the column names of the matrices
-#'   by time step. Keep the three tables outside this list.
+#'   by time step. Matrices of M and survey_q are read in order: row names
+#'   that are ages or length labels must follow the age classes or the
+#'   length bins of the model, and [check_alscl_data()] names the first row
+#'   that does not. Keep the three tables outside this list.
 #'   The ALSCL arguments len_lower and len_upper are deprecated; they cannot
 #'   change a fit, ACL fits ignore them, and they will be removed. A setting
 #'   that only one model takes (bounds for ACL, t0_lower for ALSCL) can be
@@ -501,13 +565,12 @@ prepare_alscl_data <- function(data.CatL = NULL, data.wgt = NULL, data.mat = NUL
   structure <- .acl_match_choice(args$F_structure, c("group_year", "year"), "F_structure", partial = TRUE)
   setup <- .acl_model_setup(toupper(model), prepared, args$parameters,
     args$parameters.L, args$parameters.U, args$map, structure)
+  if (model == "alscl") .acl_algorithm(args$algorithm)
   .acl_check_fit_flags(args$polish, args$silent, args$output)
   .acl_fit_control(args$control)
   .acl_start_spread(args$start_spread)
   for (nm in c("train_times", "ncores", "nstarts"))
     .acl_positive_integer(args[[nm]], nm)
-  if (any(!is.finite(unlist(setup$parameters))))
-    stop("Effective parameter starts must be finite, including fixed parameters.", call. = FALSE)
   scalar_names <- names(setup$config$parameters)
   free <- scalar_names[vapply(scalar_names, function(nm)
     is.null(setup$map[[nm]]) || any(!is.na(setup$map[[nm]])), logical(1))]
@@ -610,9 +673,11 @@ inspect_parameters <- function(x, model = c("acl", "alscl")) {
 
 #' Check a complete input bundle for ACL or ALSCL without fitting
 #'
-#' Runs the checks of the tables, time steps, biology, length bins, starting
-#' values, bounds and map that a fit runs, without compiling TMB or running
-#' the optimizer, and returns the errors and warnings instead of stopping.
+#' Runs the checks of the tables, time steps, biology, length bins, natural
+#' mortality rate and survey catchability (including the row and column
+#' names of their matrices), starting values, bounds and map that a fit
+#' runs, without compiling TMB or running the optimizer, and returns the
+#' errors and warnings instead of stopping.
 #' Use it before a fit and after every change of the bundle. A bundle that
 #' passes is consistent; whether the parameters are identifiable and the fit
 #' converges is known only after fitting.

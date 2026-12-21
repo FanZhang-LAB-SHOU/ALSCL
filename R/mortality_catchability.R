@@ -20,8 +20,12 @@
 # Validate M against the dimensions of the data. Returns the form and M in a
 # standard shape: the number, an age-by-time matrix, or the vector by length.
 # `time` and `step` (the time steps of the data and the time step) check the
-# column names of a matrix by time step (.acl_check_time_names()).
-.acl_M_input <- function(M, nage, nlength, ntime, time = NULL, step = NULL) {
+# column names of a matrix by time step (.acl_check_time_names()); `ages`,
+# and `labels` and `mids` (the length labels and midpoints), check the row
+# names of a matrix by age and the names of a vector by length
+# (.acl_check_row_names()).
+.acl_M_input <- function(M, nage, nlength, ntime, time = NULL, step = NULL, ages = NULL,
+                         labels = NULL, mids = NULL) {
   if (is.data.frame(M) || !is.numeric(M) || length(dim(M)) > 2L)
     stop("M must be one of: ", .acl_M_forms_text(nage, nlength, ntime), ". It is ",
          if (is.data.frame(M)) "a data frame (convert it with as.matrix())" else
@@ -36,6 +40,7 @@
            if (nrow(M) == ntime && ncol(M) == nage) " Rows are age classes, so transpose it with t()." else "",
            call. = FALSE)
     .acl_check_time_names(M, time, "M", step)
+    if (!is.null(ages)) .acl_check_row_names(M, "M", ages = ages, step = step)
     value <- matrix(as.numeric(M), nage, ntime)
     form <- "age_time"
   } else {
@@ -44,6 +49,7 @@
            "rate by length and must have ", nlength, " values (one per length bin). For the rate by age, ",
            "supply a matrix with ", nage, " rows and one column, for example matrix(M, ncol = 1).",
            call. = FALSE)
+    if (!is.null(labels)) .acl_check_row_names(M, "M", labels = labels, mids = mids)
     value <- as.numeric(M)
     form <- "length"
   }
@@ -123,13 +129,93 @@
   invisible(NULL)
 }
 
+# Row names of an input by age or by length, or the names of a vector by age
+# or by length, must name the age classes or the length bins of the model in
+# their order. The models apply the rows by position, so a matrix whose rows
+# were reordered together with their names would otherwise change the fit
+# without a message. Without names, or with descriptive names (no name is a
+# number, an age or a length label), the rows are read in order, as before.
+#
+# By age (`ages`, the ages of the model, and `step`, the time step): a name
+# that is a number is an age; the last name may end in "+" (a plus group).
+# If any name is an age, every name must equal the age of its row, to within
+# one hundredth of a time step (as for the time steps of the columns).
+# By length (`labels`, the length labels of data.CatL, and `mids`, the
+# midpoints of the bins): each name must equal the label or the midpoint of
+# its row, or the label as a number. The message names the first row whose
+# name differs, and why: the name repeats another row, belongs to another
+# row (wrong order), or names no age class or length bin of the model.
+.acl_check_row_names <- function(x, name, ages = NULL, step = NULL, labels = NULL, mids = NULL) {
+  by_row <- length(dim(x)) == 2L
+  given <- if (by_row) rownames(x) else names(x)
+  if (is.null(given)) return(invisible(NULL))
+  given <- trimws(given)
+  given[is.na(given)] <- ""
+  n <- length(given)
+  number <- function(v) suppressWarnings(as.numeric(v))
+  if (!is.null(ages)) {
+    value <- number(c(given[-n], sub("\\+$", "", given[n])))
+    if (!any(is.finite(value))) return(invisible(NULL))
+    tolerance <- if (is.null(step)) 1e-8 * pmax(1, abs(ages)) else rep(0.01 * step, n)
+    same <- function(i, k) is.finite(value[i]) && abs(value[i] - ages[k]) <= tolerance[k]
+    expected <- .acl_sentence_number(ages, 6L)
+    what <- "age class"
+    group <- "the age classes of the model"
+  } else {
+    labels <- trimws(as.character(labels))
+    value <- number(given)
+    label_value <- number(labels)
+    # A vector of intervals can differ from *every* label, for example
+    # after a change of bin widths or a spreadsheet's change of dashes.
+    # Such names still specify bins. Compare the same interval spelling
+    # across the dash and whitespace variants accepted by .acl_length_bins().
+    bin_name <- function(x) {
+      numeric_bin <- grepl(.acl_length_interval_pattern, x, perl = TRUE) |
+        grepl(paste0("^[<>]\\s*", .acl_length_number_pattern, "$"), x, perl = TRUE)
+      if (any(numeric_bin))
+        x[numeric_bin] <- gsub("\\s+", "", gsub("[\u2013\u2212]", "-", x[numeric_bin]), perl = TRUE)
+      list(key = x, specified = any(numeric_bin))
+    }
+    input_bins <- bin_name(given)
+    if (!input_bins$specified && !any(is.finite(value)) && !any(given %in% labels)) return(invisible(NULL))
+    data_bins <- bin_name(labels)
+    tolerance <- 1e-8 * pmax(1, abs(mids))
+    same <- function(i, k) input_bins$key[i] == data_bins$key[k] || (is.finite(value[i]) &&
+      (abs(value[i] - mids[k]) <= tolerance[k] ||
+         (is.finite(label_value[k]) && abs(value[i] - label_value[k]) <= tolerance[k])))
+    expected <- labels
+    what <- "length bin"
+    group <- "the length bins of data.CatL"
+  }
+  wrong <- which(!vapply(seq_len(n), function(i) same(i, i), logical(1)))
+  if (!length(wrong)) return(invisible(NULL))
+  i <- wrong[1L]
+  unit <- if (by_row) "row" else "element"
+  repeated <- setdiff(which(given == given[i] |
+    (is.finite(value) & is.finite(value[i]) & value == value[i])), i)
+  belongs <- which(vapply(seq_len(n), function(k) same(i, k), logical(1)))
+  reason <- if (length(repeated)) paste0("as is ", unit, " ", repeated[1L]) else
+    if (length(belongs)) paste0("the ", what, " of ", unit, " ", belongs[1L]) else
+      paste0("which is not ", if (is.null(ages)) "a " else "an ", what, " of the model")
+  listing <- if (n > 4L) paste0(paste(expected[1:2], collapse = ", "), ", ..., ", expected[n]) else
+    .acl_word_list(expected)
+  names_of <- if (by_row) "row names" else "names"
+  stop("The ", names_of, " of ", name, " do not match ", group, ": ", unit, " ", i, " is named \"",
+       given[i], "\", ", reason, ", but the model reads ", unit, " ", i, " as the ", what, " ",
+       expected[i], ". Order the ", unit, "s as ", group, " (", listing, ") and name each ", unit,
+       " by its ", if (is.null(ages)) "length label or midpoint" else "age", ", or remove the ",
+       names_of, " to read the ", unit, "s in their order.", call. = FALSE)
+}
+
 # Survey catchability at length supplied directly (survey_q), in place of the
 # logistic curve from sel_L50 and sel_L95. A numeric vector, or a matrix with
 # one column, is survey catchability at length for every time step (form
 # "length"). A matrix with one column per time step is survey catchability by
 # length and time step (form "length_time"). `time` and `step` check the
-# column names of a matrix by time step, as for M.
-.acl_survey_q <- function(survey_q, nlength, ntime, time = NULL, step = NULL) {
+# column names of a matrix by time step, and `labels` and `mids` the row
+# names of a matrix or the names of a vector, as for M.
+.acl_survey_q <- function(survey_q, nlength, ntime, time = NULL, step = NULL, labels = NULL,
+                          mids = NULL) {
   expected <- paste0("survey_q must be a numeric vector with ", nlength,
     " finite positive values (one survey catchability per length bin), or a numeric matrix with ", nlength,
     " rows (one per length bin) and ", ntime, " columns (one per time step).")
@@ -147,15 +233,18 @@
     value <- as.numeric(survey_q)
   }
   if (any(!is.finite(value)) || any(value <= 0)) stop(expected, call. = FALSE)
+  if (!is.null(labels)) .acl_check_row_names(survey_q, "survey_q", labels = labels, mids = mids)
   list(form = if (by_time) "length_time" else "length", q = value)
 }
 
-# Survey catchability multiplier by age (survey_q_age).
-.acl_survey_q_age <- function(survey_q_age, nage) {
+# Survey catchability multiplier by age (survey_q_age). `ages` and `step`
+# check its names (.acl_check_row_names()).
+.acl_survey_q_age <- function(survey_q_age, nage, ages = NULL, step = NULL) {
   if (!is.numeric(survey_q_age) || length(dim(survey_q_age)) > 1L || length(survey_q_age) != nage ||
       any(!is.finite(survey_q_age)) || any(survey_q_age <= 0))
     stop("survey_q_age must be a numeric vector with ", nage,
          " finite positive values, one survey catchability multiplier per age class.", call. = FALSE)
+  if (!is.null(ages)) .acl_check_row_names(survey_q_age, "survey_q_age", ages = ages, step = step)
   as.numeric(survey_q_age)
 }
 
@@ -276,14 +365,21 @@ utils::globalVariables("Curve")
 #'   `length`. For `"logistic"` it holds the values that `sel_L50 = L50` and
 #'   `sel_L95 = L95` give in [run_alscl()]. For `"dome"` it is the product of
 #'   the ascending and the descending curve, divided by the maximum of that
-#'   product over all lengths, so the curve has a maximum of 1. The largest
-#'   returned value is below 1 when no element of `length` lies at the peak.
+#'   product over all lengths (or by its limit for large lengths, when that
+#'   is higher), so the curve has a maximum of 1. The largest returned value
+#'   is below 1 when no element of `length` lies at the peak.
 #' @details For a dome, let `D` be the descending logistic curve. The
 #'   descending factor is `minimum + (1 - minimum) * D`.
 #'   With `minimum = 0.2`, this factor is 0.96 at `L95_desc` and 0.60 at
 #'   `L50_desc`. The function multiplies it by the ascending curve and scales the
 #'   product to a peak of 1. The returned catchability at those lengths can
 #'   therefore differ from 0.96 and 0.60.
+#'
+#'   With a positive `minimum`, the curve approaches `minimum` before
+#'   scaling for large lengths, and it can fall below that value after its
+#'   peak and rise again in the tail. The scaling compares every local
+#'   maximum with this limit. When the limit is higher, the curve has no
+#'   peak at a finite length and approaches 1 only for large lengths.
 #'
 #'   A survey may record few large fish because fewer survived or because
 #'   the gear catches them less efficiently. A relative survey index alone
@@ -371,5 +467,29 @@ survey_catchability <- function(length, shape = c("logistic", "dome"), L50, L95,
   around <- grid[c(max(best - 1L, 1L), min(best + 1L, 4001L))]
   peak <- max(dome(grid[best]),
               stats::optimize(dome, around, maximum = TRUE, tol = 1e-10)$objective)
+  # With minimum = 0 the logarithm of the curve is concave, so the curve has
+  # one maximum, and the search above finds it. With a positive minimum the
+  # curve can fall below minimum after a local maximum and rise back towards
+  # minimum at large lengths. The best grid point can then lie in the right
+  # tail although a narrow local maximum is higher (for example L50 = 10,
+  # L95 = 30, L50_desc = 20, L95_desc = 19 and minimum = 0.7813, with the
+  # local maximum at length 19). Every local maximum of a finer grid around
+  # both curves is therefore refined and compared with the limit of the
+  # right tail, minimum. A candidate replaces the maximum found above only
+  # when it is higher by more than a relative 10^-12, so that two searches of
+  # the same maximum, which can differ by rounding, leave the values of
+  # curves with one maximum unchanged.
+  if (minimum > 0) {
+    narrow <- min(L95 - L50, L50_desc - L95_desc)
+    fine <- sort(unique(c(grid,
+      seq(L50 - 20 * narrow, L95 + 20 * narrow, length.out = 4001L),
+      seq(L95_desc - 20 * narrow, L50_desc + 20 * narrow, length.out = 4001L))))
+    values <- dome(fine)
+    inner <- seq.int(2L, base::length(fine) - 1L)
+    local <- inner[values[inner] > values[inner - 1L] & values[inner] >= values[inner + 1L]]
+    candidates <- c(minimum, values[local], vapply(local, function(i)
+      stats::optimize(dome, fine[c(i - 1L, i + 1L)], maximum = TRUE, tol = 1e-10)$objective, numeric(1)))
+    if (max(candidates) > peak * (1 + 1e-12)) peak <- max(candidates)
+  }
   dome(as.numeric(length)) / peak
 }

@@ -1,3 +1,58 @@
+## ALSCL 2.5.5
+
+### Fitting
+
+- If a parameter reaches a limit and the accelerated fit also has a large gradient, an invalid covariance matrix or invalid standard errors, ALSCL retries the original calculation.
+- `run_alscl()` gains `algorithm`. With the default `"auto"`, when M is the same for all ages within each length bin and time step and `survey_q_age` is not used, the survey likelihood sums the numbers over ages in each length bin before applying growth. The fit keeps the full numbers at age and length for reporting, and `fit$algorithm` gives the calculation used (`"length"` or `"original"`). `algorithm = "original"` follows each age separately in every fit. In 748 paired simulations the two calculations agreed in estimates to within 3.5 × 10⁻⁷ and in standard errors to within 1.1 × 10⁻⁷, and gave the same coverage decision for all 97,782 intervals. This calculation applies only to ALSCL.
+- If the faster fit stops with an error, fails the numerical checks or has nonfinite estimates or standard errors, ALSCL repeats it once with the original calculation from the same starts and gives the reason in `fit$algorithm_fallback`. A fit that fails only because a parameter is at an optimizer bound or at a limit of its natural range, or because a correlation interval spans both limits, is not repeated when no objective evaluation returned NaN: both calculations have the same likelihood and stop at the same limit. In the simulations of the recruitment intervals below, none of the 274 ALSCL fits that were repeated passed the checks afterwards.
+- A fit fails the numerical checks when the 95% Wald interval of an estimated correlation covers both -15 and 15 on the logit scale, also for an estimate inside the range. `diagnostics$wide_correlation_intervals` names such correlations, and `extract_parameters()` and `summary()` give no standard error or interval for them, as for a correlation at a limit of its range.
+- `run_acl()` and `run_alscl()` stop when a parameter, fixed or estimated, has a start that is not finite, as `check_alscl_data()` and `simulate_fit()` already did, and name the parameter. A correlation of 0 cannot be fixed under the default positive range, because `qlogis(0)` is `-Inf`; the message says to use `structure = list(correlation_range = "symmetric")` with the logit set to 0.
+- With `alscl_speed(framework = "TMBad")` and `options(ALSCL.delta_method = "blocked")`, the second derivatives across fixed and random effects follow the calculation of `TMB::sdreport()`. TMBad's lazy gradient tape had given zero values there. If the blocked calculation fails, the fit warns and uses `TMB::sdreport()`. The defaults, CppAD and the exact delta method, are unchanged.
+
+### Recruitment
+
+- The profile interval checks the refit nearest each finite endpoint and warns if the absolute value of the signed root differs from the cutoff by more than 0.001. Older saved fits are also checked for correlation intervals spanning both practical limits.
+- `extract_parameters()` gains `mean_log_R_ci = c("wald", "t", "profile", "bootstrap")`, `calibration` and `ncores`. Only the interval for `mean_log_R` changes; the estimate, its standard error and all other rows are those of the Wald table.
+  - `"t"`, for a fixed recruitment correlation, multiplies the standard error by `qt((1 + conf_level) / 2, n - 1) * sqrt(n / (n - 1))` for n time steps.
+  - `"profile"`, for an estimated correlation, inverts the profile likelihood of `mean_log_R`. About 16 refits with `mean_log_R` fixed re-estimate the other parameters, including the correlation and the process standard deviation. The cutoff for the signed root of the likelihood ratio, `sqrt(n * log(1 + q^2 / (n - 1)))` with `q = qt((1 + conf_level) / 2, n - 1)`, gives the t interval for the mean of n independent normal values with unknown standard deviation. In simulated 12-year ALSCL surveys with a true correlation of 0.25 or 0.6, nominal 95% Wald intervals covered the true value in 84% and 81% of passing fits, and profile intervals in 95% and 94%.
+  - `"bootstrap"` takes the critical value from the `self_test()` runs given in `calibration`: among m passing refits, the ordered studentized error at rank `ceiling((m + 1) * conf_level)`, and the largest over the runs. Coverage depends on the generating correlations chosen: in simulated 12-year ALSCL surveys calibrated with 0.20 and 0.65, the interval covered the true value in all 39 passing fits for a true correlation of 0.25 and in 32 of 36 for 0.8.
+- `simulate_fit()` and `self_test()` gain `recruitment_rho`, the recruitment correlation used to simulate with `process = "resample"`; the refits still estimate it. `self_test()` gains `mean_log_R_ci = c("wald", "t")` for its coverage summary.
+
+### Inputs
+
+- `read_survey_excel()` stops at cells below the header row that are formatted as dates or hold TRUE or FALSE, and names each cell (for example `data.CatL!B2`). A date was imported as its Excel day number (45292 for 1 January 2024) and passed `check_alscl_data()`. The cell format decides, so a number such as 45292 is kept.
+- `run_acl()`, `run_alscl()`, `check_alscl_data()` and, for M, `project_model()` check the row names of M and `survey_q` matrices, and the names of vectors by length or by age (M by length, `survey_q`, `survey_q_age`), against the age classes and length bins of the model. Duplicates, a wrong order or labels that the model does not have stop with a message that names the first row. Rows were applied by position, so a matrix reordered together with its labels changed the fit without a message. Matrices without names, or with descriptive names, are still read in order.
+- `sim_cal()` and `sim_data()` require `cv_L` and, for length-based models, `cv_inc` to be one finite number of at least 0, also after the parameter list is edited by hand. With `cv_inc = -0.3`, half of the fish of the first length bin moved into the last bin in one time step, and the simulations were written without a warning.
+- `survey_catchability(shape = "dome")` with a positive `minimum` compares every local maximum with the limit of the right tail before scaling, so the curve no longer exceeds 1. It reached 1.00009 at length 19 with `L50 = 10`, `L95 = 30`, `L50_desc = 20`, `L95_desc = 19` and `minimum = 0.7813`. Curves with one maximum are unchanged.
+- `project_model()` and `simulate_fit()` treat a fit without stored diagnostics whose stored gradient is infinite or NaN as failing the numerical checks. Such a fit was accepted with the status "unknown".
+
+### Refits
+
+- When ACL derives its starting value for asymptotic length from the survey, retrospective and simulated fits keep that rule while retaining the original bounds.
+- Refits keep the optimizer bounds of the source fit for every estimated parameter: `self_test()` with either `start`, `profile_model()` on both scales, the profile interval of `extract_parameters(mean_log_R_ci = "profile")`, the input bundles of `simulate_fit()` and the peels of `retro_model()`. New starts given to `refit_model()` do not change the bounds. A refit from the estimates lost the bounds that a fit derives from its default starts, M or the data: with M = 1, the upper bound of the initial total mortality rate fell from 2.6 to 1, and the self-test refit stopped at that bound with a maximum gradient of 43.5. Bounds given in `parameters.L` or `parameters.U` are used as before.
+
+### Plots
+
+- When panels show individual time steps, `plot_CatL()` and `plot_residuals()` retain monthly times supplied at full precision. On a shared axis, `plot_compare_F()` distinguishes open length bins from closed intervals with the same input label.
+- `plot_CatL(facet_by = "year")` no longer fails when every observation is isolated by missing values. Isolated observations appear as Observed in the legend.
+- `relative_catch()`, `plot_relative_catch()`, `plot_length_at_age()`, `plot_VB()`, `plot_compare_ts()`, `plot_compare_CatL()`, `plot_compare_growth()` and `plot_compare_F_ts()` match times to the time steps of a fit to within one hundredth of a time step. Monthly times written with three decimals (2000.083) were dropped: `plot_relative_catch()` kept 4 of 12 months and divided by their mean.
+- `plot_compare_growth()` draws each heat-map cell from the lower to the upper border of its length bin, so bins of unequal width leave no gaps or overlaps.
+- Plots by length label the open first and last length bins with the border of the fit (`"<17.5"`, `">52.5"`) instead of the number in the bin label (`"<17"`, `">53"`).
+- `plot_compare_F()` keeps the length bins of each ALSCL fit in their order.
+- `plot_retro()` labels quarterly terminal periods correctly where the year changes from one to two digits (9.75 to 10.25), also in the subtitle that names a failed peel.
+- For a fit without a recipe, `plot_survey_catchability()` and `plot_compare_selectivity()` read survey catchability by length and time step (`log_q_LY`) and draw values above one.
+- Comparison plots keep the model legend when every value is a prediction, and `plot_compare_ts()` shows one legend in argument order. `plot_length_at_age()` with one time step draws the model as filled circles and age readings as open triangles, with a caption. `plot_compare_metrics()` writes NA for an undefined statistic.
+- `plot_compare_F_ts()` stops for fits with different time steps with either `basis`, because F is a rate per time step.
+
+### Documentation
+
+- The home page lets readers compare ACL and ALSCL estimates with the simulated values by year, download the data and choose the R example for either model or both. The function index can be filtered by task and keyword. Switching languages preserves these choices. Figures in the tutorials can be enlarged.
+- The model principles page and the help of `extract_estimates()` explain that ALSCL F at age (`FA`) is a summary derived from survival and can be negative when M varies with length, while the model applies F at length (`FL`).
+- The help of `extract_estimates()` and `relative_catch()` and the model principles page separate F of the last time step that the AR(1) process predicts from F that a `map` ties to an earlier time step or fixes. The standard error of a terminal estimate also carries the uncertainty of the time step before.
+- The model principles page gives the smoothed increment of `structure = "von_bertalanffy"` and describes `Linf` as the asymptotic length, which fish can exceed slightly.
+- With the Box-Muller normal sampler, help pages no longer promise that the random numbers of a session continue unchanged after a seeded simulation: R does not keep its second normal deviate in `.Random.seed`.
+- The help says that the y axis of stock size, recruitment, catch and fishing mortality plots includes zero; it starts at zero unless the plotted values are negative.
+
 ## ALSCL 2.5.4
 
 ### Statistics and comparisons

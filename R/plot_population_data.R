@@ -160,6 +160,10 @@
 # predicted time steps along another variable get no points. Ribbons and
 # error bars are unchanged. One caption sentence names the forms used; it is
 # added, after any caption of the plot, only when predicted steps are drawn.
+# The predicted part of a layer stays out of the legend, which shows the
+# estimated part, unless the layer has no estimated time step: then its
+# predicted part keeps the legend of the layer, so that a comparison of fits
+# whose time steps are all predicted still names each fit in its colour.
 # `series` names the columns that identify one line, as `groups` of
 # .acl_show_singletons(), which has already turned single-step lines into
 # points, so no time step gets two points. Apply it after
@@ -172,7 +176,26 @@
   top <- list()
   keep <- function(...) out <<- c(out, list(...))
   clone <- function(layer, data, ...) do.call(ggplot2::ggproto, c(list(NULL, layer, data = data), list(...)))
-  for (layer in plot$layers) {
+  # ggplot2 draws each legend key only for layers containing that model.
+  # A fit with no estimated values needs a key from the prediction layer,
+  # even when the other fit has estimates. Split just those mixed layers
+  # before assigning the line and point keys below.
+  layers <- plot$layers
+  if ("Model" %in% series) {
+    split_models <- function(layer) {
+      data <- if (inherits(layer$data, "waiver")) plot$data else layer$data
+      if (!inherits(layer$geom, c("GeomLine", "GeomPath", "GeomPoint")) ||
+          !is.data.frame(data) || !is.logical(data$extrapolated) || is.null(data$Model))
+        return(list(layer))
+      estimated <- data$Model[!data$extrapolated %in% TRUE]
+      only_predicted <- !data$Model %in% estimated
+      if (!any(only_predicted) || all(only_predicted)) return(list(layer))
+      list(clone(layer, data[!only_predicted, , drop = FALSE]),
+           clone(layer, data[only_predicted, , drop = FALSE]))
+    }
+    layers <- do.call(c, lapply(layers, split_models))
+  }
+  for (layer in layers) {
     data <- if (inherits(layer$data, "waiver")) plot$data else layer$data
     flagged <- is.data.frame(data) && nrow(data) && is.logical(data$extrapolated) &&
       time %in% names(data) && any(data$extrapolated %in% TRUE)
@@ -185,17 +208,20 @@
     }
     predicted <- data$extrapolated %in% TRUE
     style <- layer$aes_params
+    # The legend of the predicted part: none beside an estimated part, that
+    # of the layer when every time step is predicted.
+    legend <- if (any(!predicted)) FALSE else layer$show.legend
     # Each layer is replaced in place by its estimated and its predicted part.
     if (any(!predicted)) keep(clone(layer, data[!predicted, , drop = FALSE]))
     if (point) {
-      keep(clone(layer, data[predicted, , drop = FALSE], show.legend = FALSE,
+      keep(clone(layer, data[predicted, , drop = FALSE], show.legend = legend,
         aes_params = utils::modifyList(style, list(shape = 21, fill = "white"))))
       forms <- c(forms, "open points")
       next
     }
     if (bar) {
       outline <- if (is.character(style$fill) && length(style$fill) == 1L) style$fill else "grey30"
-      keep(clone(layer, data[predicted, , drop = FALSE], show.legend = FALSE,
+      keep(clone(layer, data[predicted, , drop = FALSE], show.legend = legend,
         aes_params = utils::modifyList(style, list(alpha = 0.35, colour = outline, linetype = "dashed",
                                                    linewidth = 0.4))))
       forms <- c(forms, "light bars with dashed outlines")
@@ -213,7 +239,7 @@
       ahead <- tapply(predicted, key, any)[as.integer(key)]
       draw <- predicted | (ahead & !predicted & data[[time]] == as.numeric(last[as.integer(key)]))
     }
-    keep(clone(layer, data[draw, , drop = FALSE], show.legend = FALSE,
+    keep(clone(layer, data[draw, , drop = FALSE], show.legend = legend,
       aes_params = utils::modifyList(style, list(linetype = linetype))))
     forms <- c(forms, paste(if (identical(linetype, "dotted")) "dotted" else "dashed", "lines"))
     if (along && mark_points != "none") {
@@ -222,7 +248,7 @@
       mapping <- layer$mapping
       mapping$linetype <- NULL
       args <- c(list(data = data[predicted, , drop = FALSE], mapping = mapping,
-                     inherit.aes = layer$inherit.aes, show.legend = FALSE, shape = 21, fill = "white",
+                     inherit.aes = layer$inherit.aes, show.legend = legend, shape = 21, fill = "white",
                      size = point_size), style[intersect("colour", names(style))])
       if (mark_points == "line") keep(do.call(ggplot2::geom_point, args)) else
         top <- c(top, list(do.call(ggplot2::geom_point, args)))

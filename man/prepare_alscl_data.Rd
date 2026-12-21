@@ -33,7 +33,10 @@ number, a matrix by age and time step or, for ALSCL, a vector by length;
 survey_q can be a vector by length or a matrix by length and time step;
 survey_q_age is an optional survey catchability multiplier by age. See
 \code{\link[=run_alscl]{run_alscl()}} for these forms and for the column names of the matrices
-by time step. Keep the three tables outside this list.
+by time step. Matrices of M and survey_q are read in order: row names
+that are ages or length labels must follow the age classes or the
+length bins of the model, and \code{\link[=check_alscl_data]{check_alscl_data()}} names the first row
+that does not. Keep the three tables outside this list.
 The ALSCL arguments len_lower and len_upper are deprecated; they cannot
 change a fit, ACL fits ignore them, and they will be removed. A setting
 that only one model takes (bounds for ACL, t0_lower for ALSCL) can be

@@ -161,7 +161,9 @@ When intervals are requested, its ribbon is replaced by an error bar.
 The point uses the global point_size setting and the estimate's line color.
 
 With the global y_zero setting (TRUE under the default style) the
-y axis of every panel starts at zero.
+y axis of every panel includes zero; it starts at zero unless the panel
+holds negative values, such as the lower bound of a Wald interval
+(interval = "wald").
 
 Every time step after the last one with a survey observation is a
 prediction (see \code{\link[=extract_estimates]{extract_estimates()}}): the plot draws these time steps

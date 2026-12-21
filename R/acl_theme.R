@@ -722,10 +722,11 @@ acl_theme <- function(what = NULL) {
 #' @param bars Logical or NULL. Draw total recruitment and total catch as
 #'   bars (TRUE, "default") or lines (FALSE, "classic"). The geom argument of
 #'   plot_recruitment() and plot_catch() chooses per call.
-#' @param y_zero Logical or NULL. Start the y axis of stock size,
+#' @param y_zero Logical or NULL. Include zero on the y axis of stock size,
 #'   recruitment, catch and fishing mortality plots, and of
-#'   plot_compare_ts() and plot_compare_F_ts(), at zero with no gap below it
-#'   (TRUE, "default"), or let it follow the data (FALSE, "classic").
+#'   plot_compare_ts() and plot_compare_F_ts(): the axis starts at zero with
+#'   no gap below it unless the plotted values are negative (TRUE,
+#'   "default"), or follows the data (FALSE, "classic").
 #' @param strip Character or NULL. Facet strips: \code{"plain"} (bold, left
 #'   aligned black text without a box, "default") or \code{"box"} (the strips of
 #'   the base theme, "classic").
@@ -749,7 +750,7 @@ acl_theme <- function(what = NULL) {
 #'
 #'   \code{"default"} draws stock size, fishing mortality, recruitment and
 #'   catch each in its own color, draws total recruitment and total catch as
-#'   bars, starts the y axis of these plots at zero, puts the legend below
+#'   bars, includes zero on the y axis of these plots, puts the legend below
 #'   the plot, and uses bold left-aligned titles, plain facet labels and a
 #'   black panel border. \code{"classic"} uses the npg palette, centered
 #'   plain titles, lines for every series, y axes that follow the data and
@@ -2122,19 +2123,50 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
 
+# The first and the last length bin of a fit are open: they hold every
+# length below the first border and above the last one. An end label written
+# as an interval, such as "10-15", is therefore shown as "<15" or ">50". With
+# `border` (the borders of the fit, as from .acl_len_borders()) the shown
+# value is the border, so that bins labelled "13-17" and "53-57" with borders
+# 17.5 and 52.5 read "<17.5" and ">52.5". Without `border` the value comes
+# from the label itself, as in "<17" for "13-17". Labels that are not
+# intervals are kept.
 #' Fix length bin labels
 #' @keywords internal
-.acl_fix_len_labels <- function(len_label, prefix = "Length bin") {
+.acl_fix_len_labels <- function(len_label, prefix = "Length bin", border = NULL) {
   labels <- as.character(len_label)
-  if (length(labels) >= 2L) {
-    edges <- c(1L, length(labels))
+  n <- length(labels)
+  if (n >= 2L) {
+    edges <- c(1L, n)
     text <- trimws(labels[edges])
     parts <- regmatches(text, regexec(.acl_length_interval_pattern, text, perl = TRUE))
-    if (length(parts[[1L]]) == 3L) labels[edges[1L]] <- paste0("<", parts[[1L]][3L])
-    if (length(parts[[2L]]) == 3L) labels[edges[2L]] <- paste0(">", parts[[2L]][2L])
+    known <- is.numeric(border) && length(border) == n - 1L && all(is.finite(border))
+    # The number of the label, as written, when it is the border; otherwise
+    # the border.
+    shown <- function(text, at) {
+      if (!known || abs(as.numeric(text) - at) <= 1e-8 * max(1, abs(at))) return(text)
+      format(signif(at, 10), trim = TRUE, scientific = FALSE)
+    }
+    if (length(parts[[1L]]) == 3L)
+      labels[edges[1L]] <- paste0("<", shown(parts[[1L]][3L], border[1L]))
+    if (length(parts[[2L]]) == 3L)
+      labels[edges[2L]] <- paste0(">", shown(parts[[2L]][2L], border[n - 1L]))
     if (anyDuplicated(labels)) labels <- as.character(len_label)
   }
   paste(prefix, labels)
+}
+
+# Borders between the length bins of a fit (fit$len_border, or the upper
+# bounds of its bins but the last), for the end labels of
+# .acl_fix_len_labels(); NULL when the fit has no such borders for its `n`
+# bins, as in results saved by early versions.
+.acl_len_borders <- function(fit, n = length(fit$len_label)) {
+  usable <- function(x) is.numeric(x) && length(x) == n - 1L && all(is.finite(x)) && all(diff(x) > 0)
+  border <- if (is.list(fit)) fit$len_border
+  if (usable(border)) return(as.numeric(border))
+  upper <- if (is.list(fit)) fit$len_upper
+  if (is.numeric(upper) && length(upper) == n && usable(upper[-n])) return(as.numeric(upper[-n]))
+  NULL
 }
 
 
@@ -2207,6 +2239,63 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
 .acl_period_factor <- function(values, times = sort(unique(values)), step = NULL) {
   labels <- .acl_time_labels(times, step = step)
   factor(labels[match(values, times)], levels = labels)
+}
+
+# Time step of a fit in years: `step` (the fitted growth_step) when it is a
+# positive number, otherwise the smallest spacing of its time steps `grid`,
+# or NA for a single time step without a recorded step.
+.acl_grid_step <- function(grid, step = NULL) {
+  if (is.numeric(step) && length(step) == 1L && is.finite(step) && step > 0) return(as.numeric(step))
+  spacing <- diff(sort(unique(grid[is.finite(grid)])))
+  spacing <- spacing[spacing > 0]
+  if (length(spacing)) min(spacing) else NA_real_
+}
+
+# Positions in the time steps of a fit (`grid`, as fit$year) of the times
+# `times`, which a user or another fit supplies, with NA for a time that
+# matches no time step. Every plot that matches times to the time steps of
+# a fit does it here. A time matches the time step within one hundredth of
+# a time step of it, the tolerance with which the input reader takes the
+# time labels of data.CatL (.acl_time_grid()), so that a monthly time
+# written with three decimals (2000.083) matches the time step
+# 2000.08333333. `step` is the time step of the fit (.acl_grid_step()); for
+# a single time step without a recorded step the times match to within
+# 1 x 10^-8 of their size. The tolerance is below half a time step, so a time matches
+# at most one time step. With `unique = TRUE` two of `times` that match the
+# same time step are an error that names them; `what` names the times and
+# `where` the fit in that message.
+.acl_time_index <- function(times, grid, step = NULL, unique = FALSE, what = "times",
+                            where = "the fit") {
+  step <- .acl_grid_step(grid, step)
+  position <- vapply(as.numeric(times), function(time) {
+    if (!is.finite(time) || !length(grid)) return(NA_integer_)
+    tolerance <- if (is.finite(step)) 0.01 * step else 1e-8 * max(1, abs(time))
+    nearest <- which.min(abs(grid - time))
+    if (abs(grid[nearest] - time) <= tolerance) nearest else NA_integer_
+  }, integer(1))
+  if (unique) {
+    matched <- which(!is.na(position))
+    twice <- matched[duplicated(position[matched])]
+    if (length(twice)) {
+      first <- matched[position[matched] == position[twice[1L]]][1L]
+      stop("Two of the ", what, " (", format(times[first], digits = 15), " and ",
+           format(times[twice[1L]], digits = 15), ") stand for the same time step ",
+           format(grid[position[twice[1L]]], digits = 15), " of ", where,
+           ". Give each time step once.", call. = FALSE)
+    }
+  }
+  position
+}
+
+# The times `times` with each one that matches a time step of `grid`
+# (.acl_time_index()) replaced by that time step, so that values given with
+# three decimals and the series of a fit share one time axis. Other times
+# are kept.
+.acl_snap_times <- function(times, grid, step = NULL) {
+  position <- .acl_time_index(times, grid, step)
+  out <- as.numeric(times)
+  out[!is.na(position)] <- grid[position[!is.na(position)]]
+  out
 }
 
 # Fitted ages of the first n age classes. `plus_group = FALSE` is for
@@ -3242,11 +3331,15 @@ acl_get_theme <- function() {
 # 20 keys, as in ggplot2). `position` is the position of the legend, by
 # default that of a legend of series (.acl_series_legend_position()).
 # `order` is the place of the legend among the legends of the plot, as in
-# ggplot2::guide_legend(): 0 leaves it to ggplot2.
-.acl_legend_rows <- function(n, per_row = 6L, position = .acl_series_legend_position(), order = 0L) {
+# ggplot2::guide_legend(): 0 leaves it to ggplot2. `override.aes` sets
+# aesthetics of the keys, as in ggplot2::guide_legend().
+.acl_legend_rows <- function(n, per_row = 6L, position = .acl_series_legend_position(), order = 0L,
+                             override.aes = list()) {
   if (isTRUE(position %in% c("left", "right")))
-    return(ggplot2::guide_legend(ncol = max(1L, ceiling(n / 20)), order = order))
-  ggplot2::guide_legend(nrow = max(1L, ceiling(n / per_row)), byrow = TRUE, order = order)
+    return(ggplot2::guide_legend(ncol = max(1L, ceiling(n / 20)), order = order,
+                                 override.aes = override.aes))
+  ggplot2::guide_legend(nrow = max(1L, ceiling(n / per_row)), byrow = TRUE, order = order,
+                        override.aes = override.aes)
 }
 
 # The dash pattern of a line type as grid draws it: the lengths of its

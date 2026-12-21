@@ -42,10 +42,11 @@ length_label, estimate, std_error, conf_low, conf_high, numerical_ok and
 extrapolated. Unavailable standard errors stay NA, and F is neither
 averaged nor converted to an annual rate. numerical_ok is the verdict of
 the numerical checks of the fit, the same that summary() reports.
-extrapolated is TRUE for rows that are predictions of the model rather
-than estimates that the survey informs, namely rows that depend on the
-fishing mortality rate (F) of the last time step and every row after the
-last time step with a survey observation (see Details).
+extrapolated is TRUE for rows that no later survey observation informs
+directly, namely rows that depend on the fishing mortality rate (F) of
+the last time step and every row after the last time step with a survey
+observation. The column marks this position in time; how such a value
+is obtained depends on the map of the F deviations (see Details).
 }
 \description{
 Returns the estimated population quantities of a fit (spawning stock
@@ -65,20 +66,33 @@ Wald intervals are not truncated at zero. FA is labelled with the age
 and time step at the start of the survival interval of the cohort, not
 at its end.
 
-No observation informs F in the last time step. The survey index of a
-time step measures abundance at its start, which depends on F in earlier
-time steps only. The reported F of the last time step (F and FL) is
-therefore the first-order autoregressive (AR(1)) prediction from the
-time step before, and its standard error reflects the F process, not
-data. Catch in number (CN, CNA, CNL, CNLA) and catch in weight (CB, CBA,
-CBL, CBLA) of the last time step are the product of an abundance that
-the data inform and this predicted F. These rows have
-extrapolated = TRUE, as do the rows of ALSCL F at age (FA) of the last
-time step. When the last time steps have no positive survey observation,
-F and catch are predictions from the last time step with an observation
-onwards, and every other quantity (SSB, B, N, Rec and the quantities at
-age and at length) is a prediction in the time steps after it; all
-these rows have extrapolated = TRUE.
+The survey index of a time step measures abundance at its start, so F
+of a time step affects the index only from the next time step on. No
+later survey observation therefore informs F in the last time step, and
+how the reported F of that time step (F and FL) is obtained depends on
+the map of the log F deviations (dev_log_F). When the deviations of the
+last time step are estimated freely, as in the default map, F of each
+age class or length bin is the first-order autoregressive (AR(1))
+prediction from the time step before, exp(mean_log_F + phi * d), with d
+the deviation of that time step and phi the correlation over time
+(phi_log_F_y in the report). Its standard error combines the process
+error of the last time step with the uncertainty of d and of the
+estimated parameters, which the data of earlier time steps inform, so
+it is larger than the standard error of the process error alone. When
+map ties the deviations of the last time step to those of an earlier
+time step, both time steps share one F, which the survey informs through
+the earlier time step, and a change in the last survey observation
+changes both. When map fixes them, F is exp(mean_log_F + d) with the
+fixed value d, and its standard error reflects only the uncertainty of
+mean_log_F (zero when mean_log_F is fixed as well). Catch in number (CN,
+CNA, CNL, CNLA) and catch in weight (CB, CBA, CBL, CBLA) of the last time
+step are the product of an abundance that the data inform and this F.
+These rows have extrapolated = TRUE whatever the map, as do the rows of
+ALSCL F at age (FA) of the last time step. When the last time steps have
+no positive survey observation, the same applies to F and catch from the
+last time step with an observation onwards, and every other quantity
+(SSB, B, N, Rec and the quantities at age and at length) is a prediction
+in the time steps after it; all these rows have extrapolated = TRUE.
 
 For ALSCL, FA covers every age, including the plus group, and every time
 step. The fitted report (\code{fit$report$FA}) holds the ages before
@@ -90,6 +104,20 @@ the array of natural mortality rates (M_LAY). F at age is then total
 mortality at age minus the mean M weighted by numbers at each length
 of that age at the start of the time step. Standard errors for the
 added cells are NA.
+
+FA is a summary derived from the fit; survival and catch in the model
+use FL. With M that varies with length, FA can be negative, in the
+reported and in the added cells. The survival of an age class averages
+exp(-M) over its lengths before the logarithm is taken, so the
+subtracted mean M is larger than the rate at which the age class would
+decline without fishing, and FA is negative when this difference exceeds
+the fishing mortality that the survival implies. Do not read a negative
+FA as a negative fishing rate or set it to zero. The rate
+\code{log(sum(N * exp(-M)) / sum(N * exp(-M - FL)))} over the length bins
+of the age class, with N from NLA at the start of the time step and M from
+M_LAY, is never negative; the function does not report it, and the
+standard errors of FA do not apply to it. See
+\url{https://fanzhang-lab-shou.github.io/ALSCL/articles/model-theory.html#growth}.
 }
 \examples{
 \donttest{

@@ -56,8 +56,12 @@ parameters; study them with \code{\link[=fit_scenarios]{fit_scenarios()}}.
 At least one other scalar parameter must be estimated. Grid
 values must lie within the optimizer bounds of the original fit. The
 other estimated parameters start from the fitted optimum, and fixed
-parameters and named NULL releases of the map are kept. A delta_nll
-below -1 x 10^-6 gives a warning to check the original fit; very small
+parameters and named NULL releases of the map are kept. Every grid fit
+uses the optimizer bounds of the original fit (\code{fit$par_low_up}) for the
+estimated parameters, also the bounds that the original fit derived from
+M or the data, such as the upper bound of log_init_Z for a large M (see
+\code{\link[=run_acl]{run_acl()}}); \code{settings} holds them in parameters.L and parameters.U.
+A delta_nll below -1 x 10^-6 gives a warning to check the original fit; very small
 negative differences can come from roundoff. Check the numerical checks
 of each grid fit as well. The profile is conditional on the model and on
 the fixed parameters. It gives no confidence interval or chi-square

@@ -259,6 +259,13 @@ survey index reaches 99 percent of its total (see \code{\link[=run_acl]{run_acl(
 default start of \code{log_init_Z} uses M in the first time step, which
 every peel keeps.
 
+Every peel uses the optimizer bounds of the full fit for the estimated
+parameters. In ACL the default bounds of Linf can come from the survey
+index (see \code{\link[=run_acl]{run_acl()}}), and with the bounds of the full fit they do not
+change as time steps are removed. The other bounds that a fit derives
+from its inputs depend on M in the first time step, the ages or the
+length bins, which every peel keeps.
+
 Warnings raised while fitting are recorded in \code{fit_diagnostics$warnings}
 for the fit that raised them, also for fits on socket workers, and one
 summary warning names these fits.

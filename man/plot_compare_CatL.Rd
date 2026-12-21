@@ -38,7 +38,9 @@ followed by one column of survey indices per time step.}
 \item{years}{Numeric vector of the time steps to show; NULL (default) shows
 all of them.
 Use for example \code{years = seq(2000, 2018, by = 2)} to show every second
-year of YTF_example (2000 to 2019).}
+year of YTF_example (2000 to 2019). A value matches a time step of model1 to
+within one hundredth of a time step, so monthly times written with three
+decimals (2000.083) match.}
 
 \item{model1_name, model2_name}{Character. Labels of the two fits; NULL
 takes them from the model types.}

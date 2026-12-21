@@ -53,6 +53,15 @@ follow the
 fitted length bins. An ACL fit and an ALSCL fit have different rows, so
 their heatmaps cannot be compared row by row. For a summary of both fits
 over the same ages, use \code{plot_compare_F_ts(basis = "age")}.
+
+Each panel shows the rows of its own fit in the order of that fit, the
+youngest age or the shortest length bin at the top, also when the two
+fits have different length bins. When the panels share one y axis (the
+compare_facet_scales setting "fixed" or "free_x" of
+\code{\link{acl_theme_set}()}), rows of one kind are ordered by age or
+by length-bin midpoint. The first and the last length bin are open, and
+their labels give the border they share with the next bin, for example
+"<17.5", read from \code{len_border} of the fit.
 }
 \examples{
 \donttest{

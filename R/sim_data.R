@@ -23,7 +23,11 @@
 #'   into the working directory.
 #' @param iter_range Distinct nonnegative integer replicate IDs, also used as
 #'   random seeds (default 4:100). Zero is valid. The same IDs can be passed to
-#'   sim_model(), sim_acl() or sim_alscl() to fit the saved replicates.
+#'   sim_model(), sim_acl() or sim_alscl() to fit the saved replicates. Each
+#'   replicate sets its own seed and generator, and the caller's generator
+#'   kind and `.Random.seed` are restored after the call (with the Box-Muller
+#'   normal sampler, a normal deviate that R kept after an odd number of
+#'   draws is lost).
 #' @param return_iter Integer or NULL. Replicate ID to return in memory;
 #'   NULL returns the replicate with ID max(iter_range). All requested
 #'   replicates are still saved to output_dir.
@@ -118,8 +122,9 @@ sim_data <- function(bio_vars, params, sim_year = NULL,
       !is.finite(return_iter) || !(return_iter %in% iter_range))
     stop("return_iter must be NULL or one of the replicate IDs in iter_range.", call. = FALSE)
   dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
-  # Each replicate sets its own seed; leave the caller's random-number stream
-  # and generator settings as they were.
+  # Each replicate sets its own seed; restore the caller's generator kind and
+  # .Random.seed afterwards (see .acl_preserve_rng() for the Box-Muller
+  # sampler).
   restore_rng <- .acl_preserve_rng()
   on.exit(restore_rng(), add = TRUE)
 

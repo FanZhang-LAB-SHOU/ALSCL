@@ -41,6 +41,10 @@ F_{s,t}=\exp(\mu_F+d_{s,t}),\qquad
 
 这里 $`\sigma_F`$ 是 TMB 可分离 AR(1) 密度经缩放后的边际标准差；相关参数描述组间和时间上的相关性。该式已经包含边际方差，无需再除以 $`1-\phi^2`$ 因子，那是新息方差参数化的写法。模型不估计自然死亡率 M。它作为输入给出，可以是一个数、一个按年龄组和时间步的矩阵，或者（仅 ALSCL）一个按体长组的向量（[准备调查数据](data-preparation.html#bundle)）。
 
+某个时间步的调查指数反映该时间步开始时的丰度，所以一个时间步的 F 从下一个时间步起才影响调查指数，没有更晚的调查观测为最后一个时间步 $`T`$ 的 F 提供信息。过程偏差自由估计时（默认的 `map` 即如此），$`d_{s,T}`$ 的估计值是由前一个时间步的估计值按 AR(1) 得到的预测 $`\phi_T d_{s,T-1}`$。其标准误同时包含时间步 $`T`$ 的过程误差，以及 $`d_{s,T-1}`$ 和所估计标量参数的不确定性，后两者由之前各时间步的数据提供信息。若 `map` 把 $`d_{s,T}`$ 与较早某个时间步的偏差绑定，两者取同一个值，调查通过较早的时间步为这个值提供信息。若 `map` 固定 $`d_{s,T}`$，它保持固定值。在这两种情况下，最后一个时间步的 F 都不是 AR(1) 预测。无论哪种情况，`extract_estimates()` 都把最后一个时间步标为 `extrapolated`：这一列表示时间位置，不说明 F 是如何得到的。
+
+在一项有四个年度时间步的试验中，除平均对数补充量和 F 偏差外，其余参数都固定。ACL 使用 `F_structure = "year"`、$`\phi_T=0.2`$ 和 `map$dev_log_F = factor(c(1, 2, 3, 3))`，第 3 和第 4 个时间步的 F 都估计为 0.640，而由第 3 个时间步按 AR(1) 预测得到 0.349。把最后一次调查观测从起始值下期望指数的 0.7 倍改为 1.2 倍后，两个时间步的 F 都变为 0.160。ALSCL 的表现相同。不绑定偏差、取 $`\phi_T=0.9`$ 并使用较大的最后一次观测时，第 4 个时间步的 F 为 0.197，标准误为 0.0785；只计第 4 个时间步的过程误差则为 0.0687。
+
 <h3 id="recruitment">补充量</h3>
 
 拟合模型用 AR(1) 对数偏差描述补充量。与边际标准差 $`\sigma_R`$ 一致的平稳形式为：
@@ -110,7 +114,13 @@ N_{j,A,t+1}=\sum_l G_{j,l}\left\{N_{l,A-1,t}\exp[-(M_{l,A-1,t}+F_{l,t})]+N_{l,A,
 {1+\exp\!\left(-\log(19)\frac{L-0.5L_\infty}{0.05L_\infty-0.5L_\infty}\right)}.
 ```
 
-默认设置采用 Zhang 和 Cadigan (2022) 式 6 的 logistic 曲线。软件包设定[两个特征体长](#difference-increment)，[按时间步长换算增量](#difference-step)，并以组中点为起始体长。使用 `structure = "von_bertalanffy"` 时，若起始体长低于 $`L_\infty`$，ALSCL 采用增量 $`(L_\infty-L)(1-e^{-k\Delta t})`$，假定起始体长在组内均匀分布，同时调整两项初始条件（[选择拟合设置](fitting-controls.html#structure)）。
+默认设置采用 Zhang 和 Cadigan (2022) 式 6 的 logistic 曲线。软件包设定[两个特征体长](#difference-increment)，[按时间步长换算增量](#difference-step)，并以组中点为起始体长。使用 `structure = "von_bertalanffy"` 时，ALSCL 假定起始体长在组内均匀分布，并采用 von Bertalanffy 增量，但把剩余生长量 $`L_\infty-L`$ 平滑化，使增量保持为正且可导。这一选项同时调整两项初始条件（[选择拟合设置](fitting-controls.html#structure)）。令 $`s=0.01L_\infty`$，增量为
+
+```math
+\mu_{\Delta L}(L)=\left(1-e^{-k\Delta t}\right)s\log\!\left[1+\exp\!\left(\frac{L_\infty-L}{s}\right)\right].
+```
+
+$`(L_\infty-L)/s`$ 大于 30 时，软件包直接使用 $`L_\infty-L`$。体长比 $`L_\infty`$ 小 5% 以上时，这一增量与 von Bertalanffy 增量 $`(L_\infty-L)(1-e^{-k\Delta t})`$ 相差不到 0.2%。更接近 $`L_\infty`$ 时，它比后者大；体长超过 $`L_\infty`$ 后，它逐渐趋近于零，但不会变为负值。取 $`L_\infty=60`$、$`k=0.2`$（每年）和 $`\Delta t=1`$ 时，$`L=59.4`$ 处的增量为 0.143，而不是 0.109；$`L=60`$ 处为 0.075，而不是零。因此 $`L_\infty`$ 是 von Bertalanffy 曲线的渐近体长，不是不可超越的上限：模型中的个体可以略微长过它。
 
 `pla` 给出特定年龄的体长分布。`G` 给出从某个体长组出发，一个时间步后的体长分布。ALSCL 报告体长别捕捞死亡率（`FL`），并根据同一世代的存活比例推算年龄别捕捞死亡率（`FA`）。
 
@@ -122,6 +132,24 @@ M 随年龄或体长变化时，年龄别 F 和体长别总死亡率需要另行
 Z^{A}_{i,t}=\log\sum_l N_{l,i,t}-\log\sum_l N_{l,i,t}\exp[-(M_{l,i,t}+F_{l,t})],\qquad
 F^{A}_{i,t}=Z^{A}_{i,t}-\frac{\sum_l N_{l,i,t}M_{l,i,t}}{\sum_l N_{l,i,t}}.
 ```
+
+`FA` 是由拟合结果推算的汇总量。种群动态和渔获量都使用体长别 F（`FL`），`FA` 不进入其中任何一项。M 在同一年龄组的各体长之间不同时，`FA` 可以为负。以 $`Z^{0}_{i,t}`$ 表示该年龄组在没有捕捞时的下降率，以 $`F^{S}_{i,t}`$ 表示比较该年龄组有无捕捞时的存活得到的死亡率：
+
+```math
+Z^{0}_{i,t}=\log\sum_l N_{l,i,t}-\log\sum_l N_{l,i,t}\exp(-M_{l,i,t}),\qquad
+F^{S}_{i,t}=\log\frac{\sum_l N_{l,i,t}\exp(-M_{l,i,t})}{\sum_l N_{l,i,t}\exp[-(M_{l,i,t}+F_{l,t})]}=Z^{A}_{i,t}-Z^{0}_{i,t},
+```
+
+```math
+F^{A}_{i,t}=F^{S}_{i,t}-\left(\bar M_{i,t}-Z^{0}_{i,t}\right),\qquad
+\bar M_{i,t}=\frac{\sum_l N_{l,i,t}M_{l,i,t}}{\sum_l N_{l,i,t}}.
+```
+
+$`Z^{0}_{i,t}`$ 先在各体长上平均存活率，再取对数，所以它不会大于加权平均值 $`\bar M_{i,t}`$；同一年龄组各体长的 M 相同时，两者相等。没有捕捞时 $`F^{S}_{i,t}`$ 为零，它不会为负；同一年龄组各体长的 F 相同时，它等于该 F。因此 `FA` 不会大于 $`F^{S}_{i,t}`$，当 $`F^{S}_{i,t}`$ 小于 $`\bar M_{i,t}-Z^{0}_{i,t}`$ 时，`FA` 为负。
+
+用 `F_structure = "year"` 拟合 `YTF_example`，并用 `lorenzen_M(mid, M_ref = 0.35, L_ref = 40)` 给出按体长的 M（`mid` 为体长组中点），300 个 `FA` 值中有 20 个为负，全部在 1 龄。2014 年各体长的 F 均为 0.0149，所以 1 龄的 $`F^{S}_{i,t}`$ 为 0.0149。$`Z^{0}_{i,t}`$ 为每年 1.3237，$`\bar M_{i,t}`$ 为每年 1.3675，两者之差 0.0438 使 `FA` 等于 -0.0289。该拟合通过了数值检查，但数值检查并不使 `FA` 成为捕捞死亡率。
+
+不要把负的 `FA` 读作负的捕捞死亡率，也不要把它截为零。查看 `FL` 和 `M_LAY` 可以了解是哪些体长造成的。软件包不报告 $`F^{S}_{i,t}`$。可以用拟合中的 `NLA`、`FL` 和 `M_LAY` 计算它，但 `FA` 的标准误不适用于它。
 
 体长别总死亡率（`ZL`）等于体长别 F 加上 M 在各年龄组上的平均值，以该体长组的年龄别尾数为权重：
 
@@ -229,9 +257,9 @@ $`\phi_S`$ 表示相邻年龄组（ACL）或体长组（ALSCL）之间对数 F �
 
 按公式计算时请留意指数的符号。第 1123 页式 6 后将最大增量印为 $`(1-e^{k})L_\infty`$。代入表 2 中正的 $`k`$ 会得到负值。软件包采用 $`(1-e^{-k})L_\infty`$，与 [Dong 等 (2025)](https://doi.org/10.3354/meps14923) 式 4 后的写法一致。
 
-时间步为一年时，体长达到 $`L_\infty`$ 的 5%、50% 和 95% 时，默认的 logistic 增量与 von Bertalanffy 增量 $`(L_\infty-L)(1-e^{-k})`$ 相等。体长达到 $`L_\infty`$ 的 25% 时，两种增量分别为最大增量的 84% 和 75%。达到 75% 时，两种增量分别为 16% 和 25%。在 $`L_\infty`$ 处，logistic 增量仍为最大值的 3.7%，而 von Bertalanffy 增量为零。采用 logistic 增量时，个体可以长到 $`L_\infty`$ 以上。
+时间步为一年时，体长达到 $`L_\infty`$ 的 5%、50% 和 95% 时，默认的 logistic 增量与 von Bertalanffy 增量 $`(L_\infty-L)(1-e^{-k})`$ 相等。体长达到 $`L_\infty`$ 的 25% 时，两种增量分别为最大增量的 84% 和 75%。达到 75% 时，两种增量分别为 16% 和 25%。在 $`L_\infty`$ 处，logistic 增量仍为最大值的 3.7%，而 von Bertalanffy 增量为零（按软件包的平滑方式为最大值的 0.7%）。采用 logistic 增量时，个体可以长到 $`L_\infty`$ 以上。
 
-论文选用 logistic 形式，是因为体长组高于 $`L_\infty`$ 时 von Bertalanffy 增量为负。软件包把这两个体长作为原始结构的一部分保留。对采用原始结构的 ALSCL 拟合，不要把 $`L_\infty`$ 和 $`k`$ 当作各年龄平均体长的 von Bertalanffy 曲线参数，也不要把它们与用年龄鉴定资料拟合的曲线或 ACL 拟合的参数相比较。应比较 `length_at_age()` 给出的各年龄平均体长（[评估工作流](assessment-workflows.html#outputs)）。`structure = "von_bertalanffy"` 采用 von Bertalanffy 增量（[选择拟合设置](fitting-controls.html#structure)）。
+论文选用 logistic 形式，是因为体长组高于 $`L_\infty`$ 时 von Bertalanffy 增量为负。软件包把这两个体长作为原始结构的一部分保留。对采用原始结构的 ALSCL 拟合，不要把 $`L_\infty`$ 和 $`k`$ 当作各年龄平均体长的 von Bertalanffy 曲线参数，也不要把它们与用年龄鉴定资料拟合的曲线或 ACL 拟合的参数相比较。应比较 `length_at_age()` 给出的各年龄平均体长（[评估工作流](assessment-workflows.html#outputs)）。`structure = "von_bertalanffy"` 采用在 $`L_\infty`$ 附近平滑化的 von Bertalanffy 增量（[生长转移矩阵](#growth)，[选择拟合设置](fitting-controls.html#structure)）。
 
 <h3 id="difference-step">增量乘以时间步长</h3>
 

@@ -80,7 +80,8 @@
 #'   When intervals are requested, its ribbon is replaced by an error bar.
 #'   The point uses the global point_size setting and the estimate's line color.
 #' @details With the global y_zero setting (TRUE under the default style) the
-#'   y axis starts at zero.
+#'   y axis includes zero; it starts at zero unless the plotted values are
+#'   negative, such as the lower bound of a Wald interval (interval = "wald").
 #' @details Every time step after the last one with a survey observation is a
 #'   prediction (see [extract_estimates()]): the plot draws these time steps
 #'   as a dashed line with an open point at each of them, or as light bars

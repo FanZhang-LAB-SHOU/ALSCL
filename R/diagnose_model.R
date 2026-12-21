@@ -64,6 +64,8 @@
 #'   numbers of parameters at their limit in practice and of plausibility
 #'   notes are added; the Details of [run_acl()] and
 #'   \code{model_result$diagnostics} describe each check.
+#'   A fit also fails if a correlation's 95 percent Wald interval spans both
+#'   practical limits on the logit scale, even for an interior estimate.
 #'   Input observations are checked against available fitted time, length and
 #'   observation metadata by \code{diagnostic_metrics()}; known mismatches are errors.
 #' @examples
@@ -93,7 +95,7 @@ diagnose_model <- function(data.CatL, model_result) {
                                                   "Maximum absolute gradient", "Positive-definite Hessian"),
                             Value = c(bound, if (is.na(code)) NA else code == 0L, gradient, hessian)))
   if (!is.null(model_result$diagnostics)) {
-    d <- model_result$diagnostics
+    d <- .acl_stored_diagnostics(model_result)
     cat("Numerical checks:", d$numerical_ok, "\nNatural-scale boundary:",
         d$natural_boundary, "\nRefinement:", model_result$refinement$status, "\n")
     result <- rbind(result, data.frame(Metric = c("Numerical checks passed",

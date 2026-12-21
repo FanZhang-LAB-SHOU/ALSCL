@@ -1,0 +1,38 @@
+(() => {
+  'use strict';
+
+  const choice = document.querySelector('.fit-choice');
+  if (!choice) return;
+  const radios = [...choice.querySelectorAll('input[name="fit-model"]')];
+  const views = document.querySelectorAll('[data-fit-view]');
+
+  function select(key) {
+    for (const view of views) view.hidden = view.dataset.fitView !== key;
+  }
+
+  function restore() {
+    const key = new URL(location.href).searchParams.get('fit');
+    const radio = radios.find(item => item.value === key) || radios.find(item => item.defaultChecked);
+    radio.checked = true;
+    select(radio.value);
+  }
+
+  choice.addEventListener('change', event => {
+    const key = event.target.value;
+    select(key);
+    const url = new URL(location.href);
+    if (key === 'both') url.searchParams.delete('fit');
+    else url.searchParams.set('fit', key);
+    try {
+      history.replaceState(history.state, '', url);
+    } catch {
+      // Some browsers restrict query changes when opening local HTML files.
+      return;
+    }
+    window.dispatchEvent(new Event('alscl:location'));
+  });
+
+  window.addEventListener('popstate', restore);
+  restore();
+  choice.hidden = false;
+})();

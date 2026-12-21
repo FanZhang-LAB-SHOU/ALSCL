@@ -56,12 +56,15 @@ low-F groups, and a maximum over ages need not equal a maximum over length
 bins, because F at age combines survival across lengths. Read the time
 pattern of such a pair, not the difference in level.
 \code{"age"} uses F at age for both fits: \code{report$F} for ACL and the
-derived \code{report$FA} for ALSCL. Only the fitted ages and the time
+derived \code{report$FA} for ALSCL. ALSCL F at age is a summary of
+survival by age, not the F that the model applies, which is F at length.
+When M varies with length, it can be lower than F at every length of the
+age class and can be negative (see \code{\link{extract_estimates}}); the
+y axis then extends below zero. Only the fitted ages and the time
 steps present in both fits are summarized. ALSCL F at age covers every age
 and time step when the report contains the inputs described in
 \code{\link{extract_estimates}}. If these inputs are missing, the
-comparison omits the plus group and last time step in both fits. The two
-fits must have the same time step.
+comparison omits the plus group and last time step in both fits.
 Letter case does not matter.}
 
 \item{title}{Character, FALSE or NULL. NULL (default) draws the default
@@ -71,7 +74,8 @@ described in \code{\link{acl_theme_set}()}.}
 }
 \value{
 A ggplot object. With the global y_zero setting (TRUE under the
-default style) the y axis starts at zero.
+default style) the y axis includes zero; it starts at zero unless the
+plotted values are negative.
 }
 \description{
 Plots one summary of the fishing mortality rate (F) per time step for each
@@ -86,6 +90,15 @@ any time step from the last one with a survey observation on, so F in
 these time steps is a prediction (see \code{\link[=extract_estimates]{extract_estimates()}}). They are
 drawn as dotted lines with open points, because the two models already
 differ by line type, and a caption says so.
+
+F is a rate per time step, so the two fits must have the same time step
+with either basis; fits with different time steps, such as an annual and
+a quarterly fit, give an error. Plot each of them with
+\code{\link[=plot_fishing_mortality]{plot_fishing_mortality()}}, or fit both with the same growth_step. A
+time of model2 that matches a time step of model1 to within one
+hundredth of a time step counts as that time step, so fits that read
+the same monthly times with different rounding share the x axis; with \code{basis = "age"} two times of model2 that match one time
+step of model1 are an error.
 }
 \examples{
 \donttest{

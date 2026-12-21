@@ -148,7 +148,7 @@ plot_residuals <- function(model_result, f = 0.4, line_color = NULL, smooth_colo
 
   if (facet_by == "length") {
 
-    fixed_len_labels <- .acl_fix_len_labels(len_label)
+    fixed_len_labels <- .acl_fix_len_labels(len_label, border = .acl_len_borders(model_result, length(len_label)))
     num_indices <- dim(model_result[["report"]][["resid_index"]])[1]
     plot_data <- data.frame()
     for(i in seq_len(num_indices)){
@@ -191,9 +191,11 @@ plot_residuals <- function(model_result, f = 0.4, line_color = NULL, smooth_colo
     resid_index <- model_result[["report"]][["resid_index"]]
     year <- model_result[["year"]]
     len_mid <- model_result[["len_mid"]]
-    # Transform the matrix into a data frame and add column names
+    # Use the time labels directly. Parsing numeric column names back to
+    # doubles can change the last digits of monthly times such as 2000 + 1/12.
+    year_levels <- .acl_time_labels(year, step = model_result$growth_step)
     df <- as.data.frame(resid_index)
-    colnames(df) <- year
+    colnames(df) <- year_levels
     df$len_mid <- len_mid
     # Reshape the data from wide to long format
     df_long <- tidyr::pivot_longer(df, -len_mid, names_to = "year", values_to = "residuals")
@@ -203,8 +205,7 @@ plot_residuals <- function(model_result, f = 0.4, line_color = NULL, smooth_colo
     df_long$residual_drawn <- .acl_cap_residuals(df_long$residual, resid_cap,
                                                  len_label[match(df_long$length, len_mid)])
 
-    year_levels <- .acl_time_labels(year, step = model_result$growth_step)
-    df_long$Year <- factor(year_levels[match(as.numeric(df_long$Year), year)], levels = year_levels)
+    df_long$Year <- factor(df_long$Year, levels = year_levels)
     runs <- .acl_observed_plot_runs(df_long, "Year", "length", "residual")
     p <- ggplot2::ggplot(df_long, ggplot2::aes(x=length, y=residual_drawn)) +
       ggplot2::geom_line(data = runs[runs$run_size > 1L, , drop = FALSE],

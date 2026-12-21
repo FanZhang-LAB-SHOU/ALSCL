@@ -4,7 +4,7 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/06-Fitting) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/08-Population-Plots)
 
-**ALSCL 2.5.4 · 简体中文 / English**
+**ALSCL 2.5.5 · 简体中文 / English**
 
 请准备[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)中的输入列表 `x`、ACL 拟合 `a` 和 ALSCL 拟合 `b`。先检查数值结果，再检查残差、比较拟合并改变固定输入。第 5 节介绍如何检查结果随时间的稳定性。单个模型的检查以 `b` 为例，换成 `a` 即可检查 ACL。
 
@@ -75,6 +75,10 @@ a_note$diagnostics$check_thresholds
 
 **A parameter near its limit.** In `a_limit` the estimated correlation of F across ages is 19.1 on the logit scale, which corresponds to a correlation very close to 1. The covariance matrix also fails the positive-definiteness check. Here `numerical_ok` is `FALSE`.
 
+若相关系数估计值与任一端点的距离不超过 0.0001，或 logit 尺度的 95% Wald 区间同时覆盖 −15 和 15，拟合未通过数值检查。`extract_parameters()` 和 `summary()` 保留该估计值，将其标准误和区间标为 `NA`。原始协方差矩阵保留在 `fit$vcov` 中。若有理由考虑负相关，可另用 `structure = list(correlation_range = "symmetric")` 拟合并比较。这个设置会改变所有 AR(1) 相关系数的取值范围，需要用户明确指定。
+
+If an estimated correlation is within 0.0001 of either endpoint, or its 95% Wald interval on the logit scale covers both −15 and 15, the fit fails the numerical checks. `extract_parameters()` and `summary()` retain that estimate but show `NA` for its standard error and interval. The raw covariance remains in `fit$vcov`. If negative correlations are plausible, compare a separate fit with `structure = list(correlation_range = "symmetric")`. This changes the range of all AR(1) correlations and is never selected automatically.
+
 即使参数没有触及优化器边界，换算到自然尺度后也可能已接近极限。`diagnostics$limit_parameters` 列出两种尺度上的值。除了自然尺度上的边界检查，软件包还检查下列变换后的值。
 
 A parameter can approach a limit on its natural scale before reaching an optimizer bound. `diagnostics$limit_parameters` reports both scales. The package checks the following transformed values as well as natural-scale boundaries.
@@ -122,9 +126,107 @@ The four notes below leave `numerical_ok` unchanged. Except for the mean length 
 
 The 0.10 to 0.25 range mentioned in the `cv_len` note comes from the example parameter bounds for young and old fish in the [Stock Synthesis 3.30.26 manual, section 8.5.10](https://nmfs-ost.github.io/ss3-doc/SS330_User_Manual_release.html#read-biology-parameters). These bounds apply to that example. Use age data for your stock to assess whether its fitted variation in length is plausible.
 
-阈值保存在 `diagnostics$check_thresholds` 中。它们是本软件包选定的筛查值，并非取自文献。`diagnose_model()` 报告已到极限的参数个数和提示条数，`summarize_simulations()` 把参数到达极限计入失败原因。保存的拟合保留拟合时存下的检查结论。
+阈值保存在 `diagnostics$check_thresholds` 中。它们是本软件包选定的筛查值，并非取自文献。`diagnose_model()` 报告已到极限的参数个数和提示条数，`summarize_simulations()` 把参数到达极限计入失败原因。旧版检查通过的拟合如果有相关系数的 Wald 区间同时覆盖两个实际界限，按当前标准会判为未通过。原来未通过的拟合仍判为未通过。
 
-The thresholds are stored in `diagnostics$check_thresholds`. They are screening values chosen for this package and are not taken from the literature. `diagnose_model()` reports the number of parameters at their limit and the number of notes, and `summarize_simulations()` counts a parameter at its limit among the reasons for failure. A saved fit keeps the verdict stored when it was fitted.
+The thresholds are stored in `diagnostics$check_thresholds`. They are screening values chosen for this package and are not taken from the literature. `diagnose_model()` reports the number of parameters at their limit and the number of notes, and `summarize_simulations()` counts a parameter at its limit among the reasons for failure. A saved fit that passed an earlier version of the numerical checks can fail the current check if the Wald interval for an estimated correlation spans both practical limits. A recorded failure stays a failure.
+
+<a id="diagnostics-recruitment-ci"></a>
+
+#### 平均对数补充量的区间对计算方法有多敏感？ / How sensitive is the interval for mean log recruitment?
+
+调查时间序列较短时，可用 `mean_log_R_ci = "t"` 与默认的 Wald 区间比较。只有平均对数补充量的区间发生变化。换算到自然尺度后，区间对应补充量的中位数 `exp(mean_log_R)`。逐年补充量的区间和报告的标准误保持不变。
+
+For short surveys, compare the default Wald interval with `mean_log_R_ci = "t"`. This changes only the interval for mean log recruitment. On the natural scale the endpoints describe median recruitment, `exp(mean_log_R)`. Annual recruitment intervals and the reported standard errors stay the same.
+
+使用此近似方法时，拟合必须通过数值检查，同时估计 `mean_log_R` 和补充量过程标准差，固定补充量的 AR(1) 相关系数（`logit_log_R`），并让每个时间步有单独的补充量偏差。每个时间步至少要有一个正的调查观测值。只有独立资料支持该相关系数的取值时才将其固定。
+
+Use this approximation only when the fit passes the numerical checks, estimates both `mean_log_R` and the recruitment process standard deviation, fixes the recruitment AR(1) coefficient (`logit_log_R`) and allows a separate recruitment deviation at each time step. Each step needs at least one positive survey observation. Fix the correlation only when independent information supports the value.
+
+```r
+wald <- extract_parameters(b, scale = "internal")
+small <- extract_parameters(b, scale = "internal", mean_log_R_ci = "t")
+rbind(wald = subset(wald, parameter == "mean_log_R"),
+      t = subset(small, parameter == "mean_log_R"))
+```
+
+设模型有 n 个时间步，对数尺度上的区间半宽为 `qt((1 + conf_level) / 2, n - 1) * sqrt(n / (n - 1)) * SE`。推导假设直接观测到服从正态分布的对数补充量，且相关矩阵已知。平方根因子将方差的分母从 n 调整为 n − 1。ACL 和 ALSCL 从调查数据推断补充量，实际覆盖率可能偏离名义置信水平。
+
+For n model time steps the half-width on the log scale is `qt((1 + conf_level) / 2, n - 1) * sqrt(n / (n - 1)) * SE`. The formula follows from fitting a mean to directly observed Gaussian values with a known correlation matrix. The square root changes the variance divisor from n to n − 1. In ACL and ALSCL recruitment is inferred from the survey, so coverage can differ from the nominal level.
+
+检验平均对数补充量的区间覆盖率时，设置 `process = "resample"`，让每次模拟重新抽取补充量偏差。用相同的种子和模拟次数比较 `mean_log_R_ci = "wald"` 和 `mean_log_R_ci = "t"`。查看 `parameter_summary` 中的 `mean_log_R` 行，同时核对 `screen` 中通过检查的拟合次数。未通过检查的拟合不提供 t 区间，也不计入覆盖率。
+
+To check coverage of mean log recruitment, set `process = "resample"` so each simulation draws new recruitment deviations. Compare `mean_log_R_ci = "wald"` and `mean_log_R_ci = "t"` with the same seed and number of simulations. Read the `mean_log_R` row in `parameter_summary` alongside the number of refits that passed in `screen`. Failed refits have no t interval and do not enter the coverage calculation.
+
+<a id="diagnostics-recruitment-ar1"></a>
+
+#### 同时估计补充量的相关系数 / When the recruitment correlation is also estimated
+
+如果模型同时估计 `mean_log_R` 和 `logit_log_R`，短时间序列往往低估相关系数。`mean_log_R` 的 Wald 标准误因此偏小，Wald 区间覆盖真实均值的比例低于名义水平。剖面区间让相关系数和过程标准差随均值一起变化。
+
+If the model estimates both `mean_log_R` and `logit_log_R`, a short series tends to underestimate the correlation. The Wald standard error of `mean_log_R` is then too small, and the Wald interval covers the true mean less often than the nominal level. The profile interval lets the correlation and the process standard deviation change with the mean.
+
+下面用 `x` 中的同一份模拟调查数据重新拟合 ACL。在 `map` 中解除对 `logit_log_R` 的固定，并允许相关系数取正值或负值。在这个尺度上，初值 0 对应相关系数 0。原来的拟合 `a` 保持不变。
+
+The example below fits ACL to the same simulated survey in `x`. It releases `logit_log_R` in the map and allows positive and negative correlations. On this scale the starting value 0 corresponds to a correlation of 0. The original fit `a` is unchanged.
+
+```r
+cfg <- x$fit_config$acl
+cfg$map["logit_log_R"] <- list(NULL)
+cfg$parameters$logit_log_R <- 0
+fit <- run_acl(x, parameters = cfg$parameters, map = cfg$map,
+               structure = list(correlation_range = "symmetric"), silent = TRUE)
+fit$diagnostics$numerical_ok
+p <- extract_parameters(fit, scale = "internal", mean_log_R_ci = "profile")
+subset(p, parameter == "mean_log_R")
+attr(p, "profile")
+```
+
+`attr(p, "profile")` 中 r = 0 的一行记录原拟合的最优点。其余各行都是从该点出发，固定 `mean_log_R` 重新拟合的结果。设 r 为负对数似然增量两倍的带符号平方根。区间包含 |r| 不超过 `c = sqrt(n * log(1 + q^2 / (n - 1)))` 的取值，其中 `q = qt((1 + conf_level) / 2, n - 1)`，n 为模型的时间步数。对 n 个标准差未知的独立正态值，这个临界值给出其均值的 t 区间。大约需要重新拟合 16 次，`ncores` 可让这些拟合并行运行。
+
+The row with r = 0 in `attr(p, "profile")` records the original optimum. The other rows come from refits with `mean_log_R` fixed, starting from that optimum. Let r be the signed square root of twice the increase in the negative log likelihood. The interval holds the values with |r| at most `c = sqrt(n * log(1 + q^2 / (n - 1)))`, where `q = qt((1 + conf_level) / 2, n - 1)` and n is the number of model time steps. For n independent normal values with unknown standard deviation, this gives the t interval for their mean. About 16 refits are needed, and `ncores` runs them in parallel.
+
+如果某一侧在 10 个标准误或参数边界以内的所有剖面点上 |r| 都低于 c，区间在这一侧是开放的，程序会给出警告。可以报告开放的区间，或依据独立资料固定相关系数，再使用 `mean_log_R_ci = "t"`。
+
+If |r| stays below c within 10 standard errors or the parameter bounds on one side, a warning identifies that open side. Report the open interval, or fix the correlation from independent information and use `mean_log_R_ci = "t"`.
+
+端点处的重新拟合可能使其他参数到达优化器边界，例如对数补充量标准差的上界，此时相关系数通常接近 1。警告会指出该参数，区间也就取决于这个边界。`attr(p, "profile")` 的 `at_bound` 列列出每次重新拟合中到达边界的参数。如果离端点最近的剖面点上 |r| 与 c 相差超过 0.001，警告会指出该端点。使用区间前，先用 `profile_model()` 在端点附近加密取值，检查剖面。
+
+A refit at an endpoint can put another parameter at an optimizer bound, such as the upper bound of the SD of log recruitment, usually with the correlation close to 1. A warning names the parameter, and the interval then depends on that bound. The column `at_bound` of `attr(p, "profile")` lists such parameters for each refit. If |r| at the point nearest the endpoint differs from c by more than 0.001, a warning identifies that endpoint. Check a finer grid near it with `profile_model()` before using the interval.
+
+在默认的正相关范围下，短时间序列常把相关系数估计在范围下端 0，拟合因此未通过数值检查。如果负相关是合理的，可用 `structure = list(correlation_range = "symmetric")` 重新拟合。估计值通常会落在范围以内。
+
+Under the default positive range, a short series often puts the correlation estimate at 0, the lower end of the range, and the fit fails the numerical checks. If negative correlations are plausible, refit with `structure = list(correlation_range = "symmetric")`. The estimate is then usually inside the range.
+
+在模拟的 8 至 20 年调查中，真实相关系数为 0.25 时，名义 95% 的剖面区间在 95% 至 96% 的通过检查的拟合中覆盖真实均值。相对于序列长度而言相关较强时，覆盖率偏低：12 年、相关系数 0.8 时为 88%，20 年、相关系数 0.6 时为 90%。学生化参数自助法则从模拟调查中取临界值。在 `self_test()` 中设置 `process = "resample"`，沿用原始初值和缺失观测位置。每次拟合都重新估计相关系数。比较区间前，先根据独立资料选择合理的模拟相关系数。省略 `recruitment_rho` 时，模拟采用拟合得到的相关系数。短时间序列中这个估计值可能很不准确。
+
+In simulated surveys of 8 to 20 years with a true correlation of 0.25, nominal 95% profile intervals covered the true mean in 95% to 96% of passing fits. They covered it less often when the correlation was strong for the length of the series: in 88% of fits for a correlation of 0.8 over 12 years and in 90% for 0.6 over 20 years. A studentized parametric bootstrap takes the critical value from simulated surveys instead. Use `self_test()` with `process = "resample"`, the original starts and the same missing observations. Each refit estimates the correlation again. Choose plausible generating correlations from independent information before examining the intervals. A single run without `recruitment_rho` uses the fitted correlation, which can be poorly estimated in a short series.
+
+```r
+compare_recruitment_ci <- function(fit, rho, nsim = 500L, seed = 123L) {
+  runs <- lapply(seq_along(rho), function(i) {
+    self_test(fit, nsim = nsim, seed = seed + i, process = "resample",
+              recruitment_rho = rho[i], quantities = "Rec")
+  })
+  w <- extract_parameters(fit, scale = "internal")
+  s <- extract_parameters(fit, scale = "internal",
+                          mean_log_R_ci = "bootstrap", calibration = runs)
+  list(intervals = rbind(wald = subset(w, parameter == "mean_log_R"),
+                         bootstrap = subset(s, parameter == "mean_log_R")),
+       scenarios = attr(s, "calibration"), critical = attr(s, "critical_value"))
+}
+```
+
+前面的示例拟合 `b` 固定了相关系数。若自己的拟合通过数值检查且这两个参数均为自由参数，可在两个相关系数符合种群实际情况时调用 `compare_recruitment_ci(fit, c(0.20, 0.65))`。示例中每个情境重新拟合 500 次。在模拟的 12 年 ALSCL 调查中，对相关系数 0.20 和 0.65 各重新拟合 200 次，真实相关系数为 0.25 时，这种区间在全部 39 次通过检查的拟合中覆盖真实均值；为 0.8 时在 36 次中覆盖 32 次。
+
+The example fit `b` fixes the correlation. For your own passing fit with both parameters free, use `compare_recruitment_ci(fit, c(0.20, 0.65))` if those two correlations are appropriate for the stock. This example runs 500 refits per scenario. In simulated 12-year ALSCL surveys with 200 refits for each of the correlations 0.20 and 0.65, this interval covered the true mean in all 39 passing fits for a true correlation of 0.25 and in 32 of 36 for 0.8.
+
+每次重新拟合通过检查后，将平均对数补充量的绝对估计误差除以该次拟合在对数尺度上的标准误。将 m 个有效比值从小到大排序，取第 `ceiling((m + 1) * conf_level)` 个作为临界值。若序号超过 m，需要更多通过检查的拟合。计算区间时取各情境临界值和正态分位数中的最大值。只有 `mean_log_R` 的区间端点改变，相关系数本身仍采用 Wald 区间。
+
+For each passing refit, divide the absolute error in mean log recruitment by its log-scale standard error. Among m usable refits, the critical value is the ordered ratio at rank `ceiling((m + 1) * conf_level)`. If that rank exceeds m, more passing refits are needed. The interval uses the largest of the scenario critical values and the normal quantile. Only the endpoints for `mean_log_R` change. The interval for the correlation itself remains a Wald interval.
+
+每个情境可先模拟数百次，再换种子检查结果是否稳定。请核对各情境中通过检查的次数。覆盖率只针对通过数值检查的拟合，并取决于模拟假设。为强相关情境计算的区间在弱相关时可能偏宽；若各情境的相关系数都低于真实值，区间可能偏窄。请用独立模拟的调查数据验证覆盖率，校准所用的数据不计入验证。
+
+Start with several hundred simulations per scenario and check stability with other seeds. Inspect the number of passing refits in each scenario. Coverage is conditional on passing the numerical checks and depends on the generating assumptions. An interval calibrated for strong correlation may be too wide when the correlation is weak, and one calibrated only for correlations weaker than the true one can be too narrow. Use independent surveys to evaluate coverage. Do not count the calibration simulations as validation.
 
 <a id="diagnostics-residuals"></a>
 

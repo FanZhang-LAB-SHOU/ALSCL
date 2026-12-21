@@ -39,8 +39,9 @@ A numeric vector with one survey catchability per element of
 \code{length}. For \code{"logistic"} it holds the values that \code{sel_L50 = L50} and
 \code{sel_L95 = L95} give in \code{\link[=run_alscl]{run_alscl()}}. For \code{"dome"} it is the product of
 the ascending and the descending curve, divided by the maximum of that
-product over all lengths, so the curve has a maximum of 1. The largest
-returned value is below 1 when no element of \code{length} lies at the peak.
+product over all lengths (or by its limit for large lengths, when that
+is higher), so the curve has a maximum of 1. The largest returned value
+is below 1 when no element of \code{length} lies at the peak.
 }
 \description{
 Compute survey catchability at length, the factor by which the models
@@ -55,6 +56,12 @@ With \code{minimum = 0.2}, this factor is 0.96 at \code{L95_desc} and 0.60 at
 \code{L50_desc}. The function multiplies it by the ascending curve and scales the
 product to a peak of 1. The returned catchability at those lengths can
 therefore differ from 0.96 and 0.60.
+
+With a positive \code{minimum}, the curve approaches \code{minimum} before
+scaling for large lengths, and it can fall below that value after its
+peak and rise again in the tail. The scaling compares every local
+maximum with this limit. When the limit is higher, the curve has no
+peak at a finite length and approaches 1 only for large lengths.
 
 A survey may record few large fish because fewer survived or because
 the gear catches them less efficiently. A relative survey index alone
