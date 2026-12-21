@@ -64,16 +64,17 @@
   selected
 }
 
+.acl_singleton_rows <- function(data, groups) {
+  if (!length(groups)) return(rep(nrow(data) == 1L, nrow(data)))
+  group <- interaction(data[groups], drop = TRUE, lex.order = TRUE)
+  tabulate(group)[as.integer(group)] == 1L
+}
+
 # Lines and ribbons have no visible extent for a single observation. Apply this
 # only to the estimate layers assembled by our plot functions, keeping their
 # data, facet coordinates and styles intact. Multi-point groups are unchanged.
 .acl_show_singletons <- function(plot, groups = character(),
                                   point_size = acl_theme("point_size")) {
-  singleton_rows <- function(data) {
-    if (!length(groups)) return(rep(nrow(data) == 1L, nrow(data)))
-    group <- interaction(data[groups], drop = TRUE, lex.order = TRUE)
-    tabulate(group)[as.integer(group)] == 1L
-  }
   points <- list()
   # Caps of the replacement error bars: a quarter of the spacing of the x
   # values of the plot, or short ones for a single x value.
@@ -87,7 +88,7 @@
     if (!line && !ribbon) next
     data <- if (inherits(layer$data, "waiver")) plot$data else layer$data
     if (!is.data.frame(data) || !nrow(data)) next
-    single <- singleton_rows(data)
+    single <- .acl_singleton_rows(data, groups)
     if (!any(single)) next
     # Clone the layer rather than modifying a potentially shared ggproto object.
     # ggproto resolves its parent lazily; bind the actual object, not the loop
@@ -99,6 +100,7 @@
     args <- list(data = data[single, , drop = FALSE], mapping = mapping,
       inherit.aes = layer$inherit.aes, show.legend = FALSE)
     if (line) {
+      if (!is.null(mapping$linetype)) args$mapping$linetype <- NULL
       args$show.legend <- layer$show.legend
       args <- c(args, style[intersect(c("colour", "alpha"), names(style))],
         list(size = point_size))
@@ -211,8 +213,25 @@
     # The legend of the predicted part: none beside an estimated part, that
     # of the layer when every time step is predicted.
     legend <- if (any(!predicted)) FALSE else layer$show.legend
-    # Each layer is replaced in place by its estimated and its predicted part.
-    if (any(!predicted)) keep(clone(layer, data[!predicted, , drop = FALSE]))
+    # Splitting a series may leave only one estimate. Keep its point at
+    # the start of the predicted line, without asking geom_line to draw an
+    # isolated value. plot_compare_F_ts already has a separate point layer.
+    x <- layer$mapping$x %||% plot$mapping$x
+    along <- line && !is.null(x) && identical(all.vars(x), time)
+    estimated <- data[!predicted, , drop = FALSE]
+    if (along && nrow(estimated)) {
+      single <- .acl_singleton_rows(estimated, series)
+      if (any(single) && mark_points != "none") {
+        mapping <- layer$mapping
+        if (!is.null(mapping$linetype)) mapping$linetype <- NULL
+        args <- c(list(data = estimated[single, , drop = FALSE], mapping = mapping,
+                       inherit.aes = layer$inherit.aes, show.legend = layer$show.legend,
+                       size = point_size), style[intersect(c("colour", "alpha"), names(style))])
+        top <- c(top, list(do.call(ggplot2::geom_point, args)))
+      }
+      estimated <- estimated[!single, , drop = FALSE]
+    }
+    if (nrow(estimated)) keep(clone(layer, estimated))
     if (point) {
       keep(clone(layer, data[predicted, , drop = FALSE], show.legend = legend,
         aes_params = utils::modifyList(style, list(shape = 21, fill = "white"))))
@@ -227,8 +246,6 @@
       forms <- c(forms, "light bars with dashed outlines")
       next
     }
-    x <- layer$mapping$x %||% plot$mapping$x
-    along <- !is.null(x) && identical(all.vars(x), time)
     draw <- predicted
     if (along) {
       # The segment from the last estimated time step of each line into the
@@ -239,9 +256,13 @@
       ahead <- tapply(predicted, key, any)[as.integer(key)]
       draw <- predicted | (ahead & !predicted & data[[time]] == as.numeric(last[as.integer(key)]))
     }
-    keep(clone(layer, data[draw, , drop = FALSE], show.legend = legend,
-      aes_params = utils::modifyList(style, list(linetype = linetype))))
-    forms <- c(forms, paste(if (identical(linetype, "dotted")) "dotted" else "dashed", "lines"))
+    segment <- data[draw, , drop = FALSE]
+    if (along) segment <- segment[!.acl_singleton_rows(segment, series), , drop = FALSE]
+    if (nrow(segment)) {
+      keep(clone(layer, segment, show.legend = legend,
+        aes_params = utils::modifyList(style, list(linetype = linetype))))
+      forms <- c(forms, paste(if (identical(linetype, "dotted")) "dotted" else "dashed", "lines"))
+    }
     if (along && mark_points != "none") {
       # Points have no line type: a line type mapped by the line (the series
       # of plot_SSB() with maturity_at_age) is left out.

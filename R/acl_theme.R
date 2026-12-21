@@ -1530,11 +1530,13 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
 #' @param axis Kind of axis for the global x_breaks setting: "time", "age",
 #'   "length" or "value". The default is "time" for a time axis and "value"
 #'   otherwise.
+#' @param time_step The time step in years for comparisons of two fits.
+#'   With NULL, infer the step from a single series.
 #' @keywords internal
 .acl_scale_x <- function(x_breaks = NULL, n_breaks = 10, values = NULL,
                          auto_breaks = NULL, labels = ggplot2::waiver(),
                          check_overlap = FALSE, time = FALSE,
-                         axis = if (time) "time" else "value") {
+                         axis = if (time) "time" else "value", time_step = NULL) {
   brks <- if (!is.null(x_breaks)) x_breaks else
     .acl_global_breaks(values, axis)
   expd <- acl_theme("x_expand")
@@ -1544,7 +1546,7 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
   guide <- ggplot2::waiver()
   times <- if (time) .acl_finite_values(values) else numeric()
   if (automatic && length(times)) {
-    info <- list(range = range(times), step = .acl_series_step(times))
+    info <- list(range = range(times), step = time_step %||% .acl_series_step(times))
     axis <- .acl_time_axis(info$range, info$step)
     brks <- .acl_time_breaks(axis$step, info, axis$gap)
     minor <- .acl_time_minor(axis$minor, info$range)

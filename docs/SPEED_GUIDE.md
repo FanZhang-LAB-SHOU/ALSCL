@@ -6,13 +6,13 @@
 
 ## 速度设置 / Speed settings
 
-本页带你确认本会话如何计算标准误、选择核数、决定是否用 TMBad 库编译模型，并了解实测的提速幅度。你需要已安装的软件包和[安装 ALSCL 并完成第一次拟合](USER_GUIDE.md#start)中的输入列表 `x`；第 1 步的 ALSCL 拟合需要一到两分钟。[技术记录](SPEED.md)（英文）说明每项改动的测试和审查方法。
+先用同一份模拟调查数据比较两种似然算法，再查看 R 如何计算标准误。示例会拟合两次。R 和编译器的要求见[安装说明](USER_GUIDE.md#start)。
 
-On this page you check how your session computes standard errors, choose the number of cores, decide whether to compile the models with the TMBad library, and read the measured gains. You need the package installed and the input bundle `x` from [Install ALSCL and run a first fit](USER_GUIDE.md#start); the ALSCL fit in step 1 takes one to two minutes. The [technical record](SPEED.md) explains how each change was tested and reviewed.
+Compare the two likelihood calculations on the same simulated survey, then check how R computes standard errors. The example fits the model twice. See [installation](USER_GUIDE.md#start) for the R and compiler requirements.
 
-默认设置适合日常使用。在支持的会话中，拟合用多个核计算标准误，并行标准误与相同拟合参数处的顺序计算逐位相同。本页的耗时和提速倍数都是 2026 年 10 月在一台 Apple M2 Pro 上按当时的拟合设置测得的；下表中的提速倍数来自比较 ALSCL 2.1.0 与 2.0.0 的基准测试（[实测加速效果](#speed-measured)）。秒数不适用于当前版本；提速倍数没有在当前版本上重新测量，只能看作近似值。可用 `alscl_speed()` 修改下表中的两项设置。
+下表来自 2026 年 10 月在 Apple M2 Pro 上对 ALSCL 2.1.0 和 2.0.0 的比较，涉及标准误和自动微分。请用自己的数据单独测量似然计算耗时。直接将提速倍数相乘会重复计算部分收益。
 
-The defaults suit normal use. Fits use several cores for the standard errors where the session supports it, and the parallel standard errors are identical to the sequential calculation at the same fitted parameters. The times and speed-ups on this page were measured in October 2026 on an Apple M2 Pro, with the fitting settings of that time; the speed-ups in the table below come from a benchmark that compared ALSCL 2.1.0 with 2.0.0 ([Measured speed-up](#speed-measured)). The seconds do not apply to current versions, and the speed-ups have not been measured again for them, so read them as approximate. Use `alscl_speed()` to change either setting in the table.
+The table summarizes the October 2026 comparison of ALSCL 2.1.0 and 2.0.0 on an Apple M2 Pro. Those timings concern standard errors and automatic differentiation. Measure the likelihood calculation separately on your data. Multiplying these speed ratios would count some of the same work twice.
 
 | 设置 / Setting | 默认值 / Default | 结果 / Results | 速度 / Speed | 何时修改 / When to change it |
 |---|---|---|---|---|
@@ -28,27 +28,47 @@ The defaults suit normal use. Fits use several cores for the standard errors whe
 Check `fit$algorithm` to see which calculation produced the result. With the default `algorithm = "auto"`, ALSCL uses `"length"` when M is the same across ages within each length bin and time step and `survey_q_age` is absent. It sums numbers over ages before applying growth in the survey likelihood. Both algorithms retain the full age and length structure for estimates and standard errors. The order of summation can affect rounding. If the faster fit stops with an error or fails the numerical checks, ALSCL retries once from the same starts using `"original"` and records the reason in `fit$algorithm_fallback`. It does not retry when the only problem is a parameter at an optimizer bound or at a limit of its range, or a correlation interval that spans both limits, and no objective evaluation returned NaN: both algorithms have the same likelihood and stop at the same limit. Check `fit$diagnostics$numerical_ok` before using the intervals. To run the original calculation directly, use `run_alscl(x, algorithm = "original")`.
 
 ```r
-fit <- run_alscl(x)
-fit$algorithm
+library(ALSCL)
+x <- YTF_example
+auto_time <- system.time(fit <- run_alscl(x, algorithm = "auto", silent = TRUE))
+original_time <- system.time(original <- run_alscl(x, algorithm = "original", silent = TRUE))
+data.frame(requested = c("auto", "original"),
+           used = c(fit$algorithm, original$algorithm),
+           seconds = c(auto_time[["elapsed"]], original_time[["elapsed"]]),
+           passed = c(fit$diagnostics$numerical_ok, original$diagnostics$numerical_ok))
 fit$algorithm_fallback
-fit$diagnostics$numerical_ok
 ```
+
+两次拟合均通过检查且 `used` 显示不同算法时，才适合比较耗时。首次运行可能包含编译时间。编译完成后，保持相同的速度设置再运行一次。
+
+Interpret the timings only if both fits pass and `used` shows two different algorithms. The first call can include compilation. Run the block again with the compiled model and the same speed settings.
 
 上述似然计算不依赖核数或自动微分库。以下设置也适用于按年龄估计 F 的 `run_acl()`。
 
 The likelihood calculation is independent of the number of cores and of the automatic differentiation library. The settings below also apply to `run_acl()`, which models F by age.
+
+#### 剖面似然区间用几个核？ / How many cores should I use for a profile interval?
+
+建议先用单核。在[同时估计补充量相关系数的例子](USER_GUIDE.md#diagnostics-recruitment-ar1)中，给 `extract_parameters()` 加上 `ncores = 2`，就能并行运行相互独立的重新拟合。同一区间的并行批次共用工作进程。只有一个点时在主进程计算。`sd_cores` 控制单次拟合内标准误计算的核数，两项设置相互独立。
+
+Start with one core. In the [example with an estimated recruitment correlation](USER_GUIDE.md#diagnostics-recruitment-ar1), add `ncores = 2` to `extract_parameters()` to run independent refits in parallel. Parallel batches share the workers for that interval. Single points run in the calling R session. This setting is separate from `sd_cores`, which controls standard errors within a fit.
+
+两组 8 年模拟调查分别用 CppAD 和 TMBad 计算。共用两个工作进程时，每个区间耗时 7.85 至 15.15 秒。每批重新启动两个进程时，耗时 18.03 至 28.05 秒。同一框架下，剖面点和端点与单核结果逐位相同。各设置只在一台同时运行其他任务的 Mac 上计时一次。建议先用 `system.time()` 在自己的数据上计时，再决定核数。
+
+In two eight-year simulations with each of CppAD and TMBad, reusing two workers took 7.85 to 15.15 seconds per interval. Starting a new pair for each batch took 18.03 to 28.05 seconds. Within each framework the profiles and endpoints matched the single-core results exactly. Each setting was timed once on a Mac with other jobs running. Check the time on your own data with `system.time()` before choosing a core count.
 
 <a id="speed-check"></a>
 
 ### 1. 确认本会话的实际情况 / Check what your session does
 
 ```r
-library(ALSCL)
-alscl_speed_info()   # 当前设置在本机上的实际效果 / what the current settings mean on this computer
-x <- YTF_example
-fit <- run_alscl(x, silent = FALSE)
-fit$sd_info          # 标准误的计算方式与耗时 / how the standard errors were computed and how long they took
+alscl_speed_info()
+fit$sd_info
 ```
+
+如果可选的分块 delta 法计算失败，ALSCL 会发出警告并改用 `TMB::sdreport()` 重新计算标准误。请查看 `fit$sd_info` 中的实际计算方法和原因。
+
+If the optional blocked delta method fails, ALSCL issues a warning and recomputes standard errors with `TMB::sdreport()`. Check `fit$sd_info` for the method used and the reason.
 
 `alscl_speed_info()` 打印设置值、计算标准误将使用的核数与方式、收尾优化所用 Hessian 的计算方式（`refinement Hessian` 一行）、原因、自动微分库、不同软件包版本之间估计值可能不同的说明，以及 TMB 版本。`silent = FALSE` 时拟合会打印一行关于标准误的信息，`fit$sd_info` 保存同样的内容：`method`（`"forked processes"`、`"socket workers (delta method)"` 或 `"sequential"`）、`cores`、`seconds`，以及说明为何顺序计算的 `note`。在 macOS 终端中你应看到：
 

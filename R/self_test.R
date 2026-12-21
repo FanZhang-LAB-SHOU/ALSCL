@@ -174,6 +174,11 @@
 #'
 #'   ## Refits
 #'
+#'   For `process = "resample"` with both `mean_log_R` and `logit_log_R`
+#'   estimated, `simulation$recruitment_design` records the survey design,
+#'   effective fixed values and optimizer bounds. [extract_parameters()]
+#'   checks this record before using the refits for a bootstrap interval.
+#'
 #'   Each refit uses the model, structure, map, fixed values and fixed
 #'   inputs of the source fit, from its recipe, and the optimizer bounds of
 #'   the source fit (`fit$par_low_up`) for every estimated parameter, also

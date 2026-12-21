@@ -191,6 +191,11 @@ initial deviations, are also better judged by the time series.
 
 \subsection{Refits}{
 
+For \code{process = "resample"} with both \code{mean_log_R} and \code{logit_log_R}
+estimated, \code{simulation$recruitment_design} records the survey design,
+effective fixed values and optimizer bounds. \code{\link[=extract_parameters]{extract_parameters()}}
+checks this record before using the refits for a bootstrap interval.
+
 Each refit uses the model, structure, map, fixed values and fixed
 inputs of the source fit, from its recipe, and the optimizer bounds of
 the source fit (\code{fit$par_low_up}) for every estimated parameter, also

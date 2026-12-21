@@ -61,6 +61,52 @@ utils::globalVariables(c(
   years
 }
 
+# Use the spacing within each fit, never the smallest gap between the two.
+# A monthly fit whose first time was entered as 2000.083 can extend beyond
+# the other fit at either end. Align those months too, without inventing
+# observations between them. Assess prediction status on the original times.
+.acl_compare_calendar <- function(model1, model2, model_names, F_plot = NULL) {
+  steps <- c(.acl_grid_step(model1$year, model1$growth_step),
+             .acl_grid_step(model2$year, model2$growth_step))
+  different <- all(is.finite(steps)) && abs(diff(steps)) > 1e-6 * max(steps)
+  if (!is.null(F_plot) && different) {
+    step_text <- function(x) paste(.acl_sentence_number(x, 4L), if (abs(x - 1) < 1e-8) "year" else "years")
+    stop(F_plot, "() needs fits with the same time step, because F is a rate per time step: ",
+         model_names[1L], " has a time step of ", step_text(steps[1L]), " and ", model_names[2L],
+         " a time step of ", step_text(steps[2L]), ". Plot each fit with plot_fishing_mortality(), ",
+         "or fit both models with the same growth_step.", call. = FALSE)
+  }
+  years <- list(model1$year, model2$year)
+  step <- if (any(is.finite(steps))) min(steps, na.rm = TRUE) else .acl_series_step(unlist(years))
+  origin <- min(model1$year[1L], model2$year[1L])
+  align <- function(times) {
+    grid <- origin + round((times - origin) / step) * step
+    near <- abs(times - grid) <= 0.01 * step
+    times[near] <- grid[near]
+    times
+  }
+  list(years = lapply(years, align), step = step, steps = steps, different = different)
+}
+
+# Catch and recruitment are totals for one model time step, unlike biomass
+# and abundance at a point in time. Leave the estimates and intervals intact.
+.acl_period_caption <- function(quantities, calendar, model_names) {
+  codes <- intersect(c("CN", "CB", "Rec"), quantities)
+  if (!length(codes)) return(NULL)
+  terms <- .acl_quantity_name(codes)
+  text <- .acl_word_list(tolower(terms))
+  text <- paste0(toupper(substr(text, 1L, 1L)), substring(text, 2L))
+  period <- function(step) {
+    basis <- .acl_rate_basis(list(growth_step = step))
+    if (is.finite(step) && basis == "per time step")
+      paste("per", .acl_sentence_number(step, 4L), "years") else basis
+  }
+  bases <- vapply(calendar$steps, period, character(1))
+  units <- if (calendar$different || bases[1L] != bases[2L])
+    paste(bases[1L], "for", model_names[1L], "and", bases[2L], "for", model_names[2L]) else bases[1L]
+  .acl_caption(paste0(text, if (length(codes) == 1L) " is a total " else " are totals ", units, "."))
+}
+
 # Plots sharing one observed table must use its order. Legacy metric-only
 # results can lack metadata, but known mismatches must never be relabeled.
 .acl_plot_comparison_grid <- function(models, data.CatL, midpoints = FALSE) {
@@ -176,10 +222,12 @@ utils::globalVariables(c(
 #'   open points.
 #'
 #'   One legend names the models in the order of the arguments, model1 first,
-#'   with the color, line type and interval of each. A time of model2 that
-#'   matches a time step of model1 to within one hundredth of a time step is
-#'   drawn at that time step, so fits that read the same monthly times with
-#'   different rounding share the x axis.
+#'   with the color, line type and interval of each. Times within one
+#'   hundredth of a step of the same time on the shared axis are aligned,
+#'   including rounded monthly labels at either end of a series.
+#'   Catch and recruitment are totals for each model's time step. A caption
+#'   gives the periods. Annual and quarterly totals are on different time
+#'   scales. The plot does not convert them to a common period.
 #' @export
 #'
 #' @examples
@@ -258,6 +306,7 @@ plot_compare_ts <- function(model1, model2,
          ". Available, in any letter case: SSB, R or Rec, B or biomass, N or abundance, ",
          "CN or catch, and CB.", call. = FALSE)
   resolved <- unique(unname(qty_aliases[quantities]))
+  calendar <- .acl_compare_calendar(model1, model2, model_names)
 
   df_list <- list()
   for (q in resolved) {
@@ -279,7 +328,7 @@ plot_compare_ts <- function(model1, model2,
     catch <- q %in% c("CN", "CB")
     predicted <- if (catch) .acl_predicted_F_times else .acl_predicted_state_times
     df_list[[length(df_list) + 1]] <- data.frame(
-      Year = c(year1, year2), Value = c(as.numeric(v1), as.numeric(v2)),
+      Year = c(calendar$years[[1L]], calendar$years[[2L]]), Value = c(as.numeric(v1), as.numeric(v2)),
       Model = rep(c(model1_name, model2_name), c(length(year1), length(year2))),
       Quantity = label,
       extrapolated = c(predicted(model1, year1), predicted(model2, year2)),
@@ -287,13 +336,6 @@ plot_compare_ts <- function(model1, model2,
   }
   df <- do.call(rbind, df_list)
   df$Quantity <- factor(df$Quantity, levels = unique(df$Quantity))
-  # A time of the second fit that matches a time step of the first to within
-  # one hundredth of a time step (.acl_time_index()), as when one fit read
-  # monthly labels with three decimals, is drawn at that time step. The predicted
-  # time steps are marked above on the time steps of each fit.
-  step1 <- .acl_grid_step(year1, model1$growth_step)
-  drawn2 <- function(years) .acl_snap_times(years, year1, step1)
-  df$Year[df$Model == model2_name] <- drawn2(df$Year[df$Model == model2_name])
   # One order of the models, the order of the arguments, for the colours,
   # the line types and the interval fills, so that they share one legend.
   model_order <- c(model1_name, model2_name)
@@ -306,9 +348,10 @@ plot_compare_ts <- function(model1, model2,
     ggplot2::facet_wrap(~Quantity, ncol = cfg$facet_ncol, scales = cfg$facet_scales) +
     ggplot2::labs(title = .acl_plot_title(title, "compare_ts", model1_name, model2_name),
                   x = .acl_lab("x", "year"), y = "Estimate",
+                  caption = .acl_period_caption(resolved, calendar, model_names),
                   color = "Model", linetype = "Model") +
     .acl_base_theme() +
-    .acl_scale_x(values = df$Year, time = TRUE) + .acl_y_zero() +
+    .acl_scale_x(values = df$Year, time = TRUE, time_step = calendar$step) + .acl_y_zero() +
     ggplot2::theme(legend.position = cfg$legend_pos,
                    strip.text = ggplot2::element_text(face = "bold"))
 
@@ -322,7 +365,7 @@ plot_compare_ts <- function(model1, model2,
         label <- .acl_quantity_name(q)
         bounds <- .acl_interval(ss[, "Estimate"], ss[, "Std. Error"], interval)
         ribbon_list[[length(ribbon_list) + 1]] <- data.frame(
-          Year = if (identical(info$name, model2_name)) drawn2(years) else years, estimate = ss[, "Estimate"],
+          Year = calendar$years[[match(info$name, model_names)]], estimate = ss[, "Estimate"],
           lower = bounds$lower, upper = bounds$upper,
           Model = info$name, Quantity = label, stringsAsFactors = FALSE)
       }
@@ -378,6 +421,12 @@ plot_compare_ts <- function(model1, model2,
 #'   fitted length bins. An ACL fit and an ALSCL fit have different rows, so
 #'   their heatmaps cannot be compared row by row. For a summary of both fits
 #'   over the same ages, use \code{plot_compare_F_ts(basis = "age")}.
+#'
+#'   F is a rate per model time step. The fits must have the same time step
+#'   to share a color scale. A dashed border encloses predicted F in each
+#'   panel, from the last time step with a survey observation onward. These
+#'   cells have \code{extrapolated = TRUE} in the plot data. Rounded time
+#'   labels are aligned as in [plot_compare_ts()].
 #'
 #'   Each panel shows the rows of its own fit in the order of that fit, the
 #'   youngest age or the shortest length bin at the top, also when the two
@@ -438,6 +487,7 @@ plot_compare_F <- function(model1, model2,
       stop("The len_label of ", mname, " must give each of the ", nrow(Fmat), " length bins its own label; ",
            "use the len_label that run_acl() or run_alscl() stored in the fit.", call. = FALSE)
     df <- data.frame(Year = rep(years, each = nrow(Fmat)),
+                     extrapolated = rep(.acl_predicted_F_times(model, years), each = nrow(Fmat)),
                      F_value = as.numeric(Fmat),
                      Label = factor(rep(labels, ncol(Fmat)), levels = rev(labels)),
                      RowIndex = rep(seq_len(nrow(Fmat)), ncol(Fmat)))
@@ -459,6 +509,9 @@ plot_compare_F <- function(model1, model2,
 
   df1 <- extract_F(model1, model1_name)
   df2 <- extract_F(model2, model2_name)
+  calendar <- .acl_compare_calendar(model1, model2, model_names, "plot_compare_F")
+  df1$Year <- calendar$years[[1L]][match(df1$Year, model1$year)]
+  df2$Year <- calendar$years[[2L]][match(df2$Year, model2$year)]
 
   # Warn if comparing different dimensions
   if (attr(df1, "dim_type") != attr(df2, "dim_type")) {
@@ -514,13 +567,30 @@ plot_compare_F <- function(model1, model2,
   }
   df$RowIndex <- NULL
 
+  # Keep the fill scale unchanged. The white underlay makes the dashed
+  # outline visible even against the darkest cells.
+  bounds <- do.call(rbind, lapply(split(df, df$Model), function(d) {
+    times <- d$Year[d$extrapolated]
+    rows <- if (cfg$facet_scales %in% c("free", "free_y")) droplevels(d$Row) else d$Row
+    data.frame(Model = d$Model[1L],
+               From = min(times) - calendar$step / 2, To = max(times) + calendar$step / 2,
+               Bottom = min(as.integer(rows)) - 0.5, Top = max(as.integer(rows)) + 0.5)
+  }))
+  border <- function(colour, linetype) ggplot2::geom_rect(
+    data = bounds, ggplot2::aes(xmin = From, xmax = To, ymin = Bottom, ymax = Top),
+    inherit.aes = FALSE, fill = NA, colour = colour, linetype = linetype,
+    linewidth = 0.6, show.legend = FALSE)
+
   p <- ggplot2::ggplot(df, ggplot2::aes(x = Year, y = Row, fill = F_value)) +
-    ggplot2::geom_tile() + ggplot2::scale_y_discrete(labels = row_ticks) +
+    ggplot2::geom_tile(width = calendar$step) +
+    border("white", "solid") + border("grey15", "dashed") +
+    ggplot2::scale_y_discrete(labels = row_ticks) +
     .acl_fill_continuous(palette, name = fill_label, horizontal = cfg$legend_pos %in% c("bottom", "top")) +
     ggplot2::facet_wrap(~Model, ncol = cfg$facet_ncol, scales = cfg$facet_scales) +
     ggplot2::labs(title = .acl_plot_title(title, "compare_F", model1_name, model2_name),
-                  x = .acl_lab("x", "year"), y = row_label) +
-    .acl_base_theme() + .acl_scale_x(values = df$Year, time = TRUE) + .acl_no_grid() +
+                  x = .acl_lab("x", "year"), y = row_label,
+                  caption = "Dashed borders enclose predicted fishing mortality rates.") +
+    .acl_base_theme() + .acl_scale_x(values = df$Year, time = TRUE, time_step = calendar$step) + .acl_no_grid() +
     ggplot2::theme(strip.text = ggplot2::element_text(face = "bold"),
                    legend.position = cfg$legend_pos)
 
@@ -1818,11 +1888,10 @@ plot_compare_selectivity <- function(model1, model2,
 #'   F is a rate per time step, so the two fits must have the same time step
 #'   with either basis; fits with different time steps, such as an annual and
 #'   a quarterly fit, give an error. Plot each of them with
-#'   [plot_fishing_mortality()], or fit both with the same growth_step. A
-#'   time of model2 that matches a time step of model1 to within one
-#'   hundredth of a time step counts as that time step, so fits that read
-#'   the same monthly times with different rounding share the x axis; with \code{basis = "age"} two times of model2 that match one time
-#'   step of model1 are an error.
+#'   [plot_fishing_mortality()], or fit both with the same growth_step.
+#'   The axis aligns rounded times as in [plot_compare_ts()]. With
+#'   \code{basis = "age"}, times match to within one hundredth of a time
+#'   step. Two times of model2 that match one time step of model1 are an error.
 #' @examples
 #' \donttest{
 #' # Fit both models to the last ten years of the example data. The shorter
@@ -1889,40 +1958,26 @@ plot_compare_F_ts <- function(model1, model2,
          plus = if (short) rep(FALSE, length(ages)) else seq_along(ages) == length(ages))
   }
 
-  # F is a rate per time step, so a rate per year and a rate per quarter
-  # cannot share one axis: fits with different time steps stop for every
-  # basis. The check follows the reading of the F matrices, whose messages
-  # about mismatched dimensions come first.
-  steps <- c(.acl_grid_step(model1$year, model1$growth_step), .acl_grid_step(model2$year, model2$growth_step))
-  check_steps <- function() {
-    if (all(is.finite(steps)) && abs(diff(steps)) > 1e-6 * max(steps)) {
-      step_text <- function(x) paste(.acl_sentence_number(x, 4L), if (abs(x - 1) < 1e-8) "year" else "years")
-      stop("plot_compare_F_ts() needs fits with the same time step, because F is a rate per time step: ",
-           model1_name, " has a time step of ", step_text(steps[1L]), " and ", model2_name,
-           " a time step of ", step_text(steps[2L]), ". Plot each fit with plot_fishing_mortality(), ",
-           "or fit both models with the same growth_step.", call. = FALSE)
-    }
-  }
+  # Read each matrix first so that malformed dimensions are reported
+  # before comparing the time steps of the two fits.
+  calendar_for_F <- function() .acl_compare_calendar(model1, model2, model_names, "plot_compare_F_ts")
   # F from the last time step with a survey observation on is predicted. It
-  # is marked on the time steps of each fit, before the time steps of the
-  # second fit are drawn at those of the first.
+  # is marked on the time steps of each fit before aligning the two axes.
   predicted <- function(model, years) .acl_predicted_F_times(model, years)
 
   if (basis == "native") {
     f1 <- get_F(model1, model1_name); f2 <- get_F(model2, model2_name)
-    check_steps()
+    calendar <- calendar_for_F()
     f1$data$extrapolated <- predicted(model1, f1$data$Year)
     f2$data$extrapolated <- predicted(model2, f2$data$Year)
-    # A time of the second fit that matches a time step of the first to
-    # within one hundredth of a time step (.acl_time_index()), as when one
-    # fit read monthly labels with three decimals, is drawn at that time step.
-    f2$data$Year <- .acl_snap_times(f2$data$Year, f1$data$Year, steps[1L])
+    f1$data$Year <- calendar$years[[1L]]
+    f2$data$Year <- calendar$years[[2L]]
     df <- rbind(f1$data, f2$data)
     caption <- paste0(model1_name, " takes the ", summary_name, " across ", f1$groups, " and ",
                       model2_name, " the ", summary_name, " across ", f2$groups, ".")
   } else {
     a1 <- get_F_age(model1, model1_name); a2 <- get_F_age(model2, model2_name)
-    check_steps()
+    calendar <- calendar_for_F()
     key <- function(x) round(x, 8)
     ages <- intersect(key(a1$ages), key(a2$ages))
     # An age that is a plus group in only one fit covers different fish.
@@ -1931,7 +1986,7 @@ plot_compare_F_ts <- function(model1, model2,
     # The time steps that both fits share: each time step of the second fit
     # matches at most one time step of the first, within one hundredth of a
     # time step (.acl_time_index()).
-    match2 <- .acl_time_index(a2$years, a1$years, steps[1L], unique = TRUE,
+    match2 <- .acl_time_index(a2$years, a1$years, calendar$step, unique = TRUE,
                               what = paste("time steps of", model2_name), where = model1_name)
     columns2 <- which(!is.na(match2)); columns1 <- match2[columns2]
     if (!length(ages) || !length(columns1))
@@ -1940,7 +1995,7 @@ plot_compare_F_ts <- function(model1, model2,
            " time step(s). Use basis = \"native\".", call. = FALSE)
     age_summary <- function(a, columns, model, mname) {
       Fmat <- a$F[match(ages, key(a$ages)), columns, drop = FALSE]
-      data.frame(Year = a1$years[columns1], MeanF = summarize(Fmat), Model = mname,
+      data.frame(Year = calendar$years[[1L]][columns1], MeanF = summarize(Fmat), Model = mname,
                  extrapolated = predicted(model, a$years[columns]))
     }
     df <- rbind(age_summary(a1, columns1, model1, model1_name), age_summary(a2, columns2, model2, model2_name))
@@ -1954,14 +2009,16 @@ plot_compare_F_ts <- function(model1, model2,
   rate_basis <- if (length(bases) == 1L) bases else "per time step"
   ylab <- paste0(if (method == "apical") "Apical fishing mortality rate (" else
     "Mean fishing mortality rate (", rate_basis, ")")
+  # With one shared time step the existing point layer is sufficient.
+  lines <- df[!.acl_singleton_rows(df, "Model"), , drop = FALSE]
   p <- ggplot2::ggplot(df, ggplot2::aes(x = Year, y = MeanF, color = Model, linetype = Model)) +
-    ggplot2::geom_line(linewidth = cfg$line_size) +
+    ggplot2::geom_line(data = lines, linewidth = cfg$line_size) +
     ggplot2::geom_point(size = cfg$point_size) +
     ggplot2::scale_color_manual(values = cfg$colors, limits = model_names) +
     ggplot2::scale_linetype_manual(values = cfg$linetypes, limits = model_names) +
     ggplot2::labs(title = .acl_plot_title(title, "compare_F_ts", model1_name, model2_name),
                   x = .acl_lab("x", "year"), y = ylab, caption = caption) +
-    .acl_base_theme() + .acl_scale_x(values = df$Year, time = TRUE) + .acl_y_zero() +
+    .acl_base_theme() + .acl_scale_x(values = df$Year, time = TRUE, time_step = calendar$step) + .acl_y_zero() +
     ggplot2::theme(legend.position = cfg$legend_pos)
   p <- .acl_mark_predicted(p, "Year", "Model", linetype = "dotted")
   p <- .acl_tidy_axes(p)

@@ -148,6 +148,8 @@ Each panel shows fishing mortality at length for one time step, with an approxim
 
 Both panels show inputs that you supplied, not estimates. `plot_natural_mortality()` follows the form of `M`. A single value is a horizontal line (as here, with the subtitle "One value for all age classes and time steps"), a rate by age class is drawn against age or, when it changes over time, against the time step with one panel per age class, and a rate by length (ALSCL) is drawn against length. `plot_survey_catchability()` shows the catchability at length from `sel_L50` and `sel_L95` or from `survey_q`. When `survey_q` differs among time steps, it draws one line for each distinct curve and names the time steps of each, and `type = "age"` shows the multiplier by age (`survey_q_age`). The survey index does not inform the split of total mortality into fishing and natural mortality or the level of catchability, so the level of F, catch and abundance depends on these inputs ([Choose the fitting settings](fitting-controls.html)). Show them next to the estimates in a report.
 
+Long lists of years in the legend wrap across lines so that the years assigned to each curve remain visible.
+
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_natural_mortality)
 
 ## Log residuals by length bin

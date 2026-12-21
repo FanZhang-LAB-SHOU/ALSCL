@@ -148,6 +148,8 @@ plot_fishing_mortality(b, type = "length", se = TRUE)
 
 两个面板显示的都是你给定的输入，不是估计值。`plot_natural_mortality()` 的图形随 `M` 的形式而定。单个数值画成水平线（如本例，副标题为“One value for all age classes and time steps”）；按年龄组给定时画 M 随年龄的变化，随时间变化时改为画 M 随时间步的变化，每个年龄组一个面板；按体长给定（ALSCL）时画 M 随体长的变化。`plot_survey_catchability()` 显示由 `sel_L50` 和 `sel_L95` 或由 `survey_q` 给出的体长别可捕性。`survey_q` 各时间步不同时，每条不同的曲线画一条线并标出其适用的时间步；`type = "age"` 显示年龄别调查可捕性乘数（`survey_q_age`）。调查指数不能确定总死亡中捕捞死亡和自然死亡各占多少，也不能确定可捕性的水平，所以 F、渔获量和丰度的水平取决于这两项输入（[选择拟合设置](fitting-controls.html)）。报告中请把它们与估计值一并给出。
 
+当图例列出的年份较多时，年份会分行显示，便于查阅每条曲线对应的调查年份。
+
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_natural_mortality)
 
 ## 按体长组分面的对数残差

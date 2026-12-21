@@ -186,7 +186,9 @@ project_model <- function(fit, F, recruitment, weight, maturity, M = NULL,
          if (model == "ACL") "age class" else "length bin", ") and ",
          if (horizon == 1L) "one column" else paste(horizon, "columns"), ".", call. = FALSE)
   F <- check_names(F, group_values, group_labels, "F")
-  original_M <- fit$recipe$args$M
+  # Recipes retain the inputs as supplied, including a possible 1 x 1 matrix.
+  original_M <- .acl_M_value(fit$recipe$args$M)
+  M <- .acl_M_value(M)
   legacy_M <- is.null(original_M)
   # A natural mortality rate by age or by length, in the fit or in M, follows
   # a separate path; a single fitted rate with a single future rate or one

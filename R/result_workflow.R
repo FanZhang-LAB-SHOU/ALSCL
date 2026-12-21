@@ -242,14 +242,17 @@
 #'   sensitivity analysis with an estimated recruitment process SD and
 #'   a fixed recruitment AR(1) coefficient. Use `"profile"` when the
 #'   correlation is estimated; it refits the model with `mean_log_R` fixed
-#'   at about 16 values. `"bootstrap"` with `calibration` takes the
+#'   over an adaptive grid. `"bootstrap"` with `calibration` takes the
 #'   critical value from simulated surveys. See Details.
 #' @param calibration For `mean_log_R_ci = "bootstrap"`, one [self_test()]
 #'   result or a list of results with `process = "resample"`, original
 #'   starts, the same number of starts and the original observation mask.
+#'   The effective fixed values and optimizer bounds must match the fit.
 #'   Use NULL for the other methods.
 #' @param ncores For `mean_log_R_ci = "profile"`, the maximum number of
-#'   socket workers for the profile refits, as in [profile_model()].
+#'   socket workers for the profile refits. The default runs sequentially.
+#'   Parallel batches share workers only within this interval. A batch
+#'   containing one point runs in the calling R session.
 #' @return A data frame with parameter, scale, status, estimate, std_error,
 #'   conf_low, conf_high and numerical_ok. Fixed parameters are included when
 #'   the fit has a recipe, with NA standard errors and intervals; without a
@@ -289,34 +292,42 @@
 #'   and the default Wald intervals in `summary(fit)`.
 #'
 #'   With `mean_log_R_ci = "profile"`, the interval contains the values of
-#'   `mean_log_R` whose profile likelihood ratio is below a cutoff. Each
+#'   `mean_log_R` for which twice the increase in negative log likelihood
+#'   does not exceed `c^2`. Each
 #'   profile point is a refit with `mean_log_R` fixed, from the fitted
 #'   optimum, that re-estimates all other free parameters, including the
 #'   recruitment correlation and process SD (see [profile_model()]). With
 #'   r the signed square root of twice the increase in the negative log
 #'   likelihood, the endpoints solve r = +c and r = -c with
 #'   `c = sqrt(n * log(1 + q^2 / (n - 1)))`, where
-#'   `q = qt((1 + conf_level) / 2, n - 1)` and n is the number of model time
-#'   steps. For n independent normal values with unknown SD this cutoff gives
+#'   `q = qt((1 + conf_level) / 2, n - 1)`. The count n runs from the first
+#'   model step through the last step with a positive survey observation.
+#'   It includes gaps within the series and excludes subsequent predictions.
+#'   For n independent normal values with unknown SD this cutoff gives
 #'   the t interval for their mean; for large n it approaches the normal
 #'   quantile. A Wald interval uses the SE at the estimated correlation,
 #'   which a short series tends to underestimate, whereas the profile lets
 #'   the correlation change with the mean. The fit must pass the numerical
 #'   checks. The profile starts at 1, 2, 3, 4, 6 and 10 SE on each side of the
-#'   estimate, and up to three further refits per side refine each endpoint.
-#'   If the profile does not reach the cutoff within 10 SE or the bounds of
-#'   `mean_log_R`, that side of the interval is open (0 or Inf on the
-#'   natural scale). If the absolute value of r at the nearest profile
-#'   point differs from the cutoff by more than 0.001, a warning identifies
-#'   the endpoint. Inspect the profile in a finer grid near that endpoint
-#'   with [profile_model()] before interpreting the interval.
-#'   A refit at an endpoint can put another parameter at an
-#'   optimizer bound, such as the upper bound of the SD of log recruitment;
-#'   a warning names it, and the interval then depends on that bound. The
-#'   points used are in `attr(result, "profile")`, with the parameters of
-#'   each refit at a bound in its column `at_bound`, and the cutoff in
-#'   `attr(result, "cutoff")`. Only the endpoints for `mean_log_R` change;
-#'   the reported SE stays the Wald SE.
+#'   estimate. On a side without a crossing the search distance doubles
+#'   until it reaches the cutoff, an optimizer bound or 320 SE. The search
+#'   then refines each crossing with up to 18 refits. Only the endpoints for
+#'   `mean_log_R` change. The reported SE stays the Wald SE.
+#'
+#'   Inspect `attr(result, "profile_n")`, `attr(result, "cutoff")` and
+#'   `attr(result, "profile")` for n, the cutoff and the evaluated points.
+#'   `attr(result, "profile_endpoints")` records the checked point on each
+#'   side on the internal scale, its signed root, the absolute difference
+#'   between its magnitude and the cutoff, and the refit diagnostics.
+#'   A `verified` endpoint passes the numerical checks and differs from
+#'   the cutoff by at most 0.001 in absolute root magnitude. With
+#'   `nuisance_bound`, another parameter reaches its optimizer bound,
+#'   all other numerical checks pass, and the reported endpoint may depend
+#'   on that bound. With `unverified`
+#'   or `refit_failed`, the endpoint is NA. With `parameter_bound` or
+#'   `search_limit`, the interval is open on that side (0 or Inf on the
+#'   natural scale). A crossing may exist beyond the region searched.
+#'   Check warnings with [profile_model()] before interpreting the interval.
 #'
 #'   When the fit estimates both `mean_log_R` and `logit_log_R`, the
 #'   bootstrap alternative uses [self_test()] to simulate new surveys and
@@ -337,6 +348,9 @@
 #'   when it is stronger than all of them, and cannot guarantee coverage
 #'   outside the simulated settings. Keep any simulations used to measure
 #'   coverage separate from calibration.
+#'   The matching checks include fixed values and bounds derived from
+#'   the original survey, even when the inputs left them at their defaults.
+#'   Repeat [self_test()] for older calibration results without this record.
 #'
 #'   Fixed and inactive parameters are listed by inspecting the stored recipe
 #'   with [inspect_parameters()]. A saved fit can hold inputs that the current
@@ -369,6 +383,8 @@ extract_parameters <- function(fit, scale = c("natural", "internal"), conf_level
   if (!is.null(profile)) {
     attr(out, "profile") <- profile$points
     attr(out, "cutoff") <- profile$cutoff
+    attr(out, "profile_n") <- profile$n
+    attr(out, "profile_endpoints") <- profile$endpoints
   }
   if (mean_log_R_ci == "bootstrap") {
     attr(out, "calibration") <- runs

@@ -177,6 +177,29 @@ test_that("the profile interval of a fit with estimated correlation matches refi
   expect_true(all(diff(attr(z, "profile")$r) < 0))
 })
 
+test_that("adding a prediction period leaves the profile interval of a five-year survey intact", {
+  skip_on_cran()
+  observed <- ar1_example()
+  args <- observed$recipe$args
+  for (name in c("data.CatL", "data.wgt", "data.mat")) {
+    d <- args[[name]]
+    for (i in seq_len(5L))
+      d[[as.character(max(observed$year) + i)]] <-
+        if (name == "data.CatL") rep(NA_real_, nrow(d)) else d[[ncol(d)]]
+    args[[name]] <- d
+  }
+  extended <- do.call(run_alscl, args)
+  expect_equal(extended$opt$objective, observed$opt$objective, tolerance = 1e-6)
+  interval <- function(fit) {
+    z <- extract_parameters(fit, "internal", mean_log_R_ci = "profile")
+    expect_identical(attr(z, "profile_n"), 5L)
+    expect_identical(attr(z, "profile_endpoints")$status, c("verified", "verified"))
+    i <- z$parameter == "mean_log_R"
+    c(z$conf_low[i], z$conf_high[i])
+  }
+  expect_equal(interval(observed), interval(extended), tolerance = 1e-6)
+})
+
 test_that("a profile refit stuck at a local optimum does not shrink the interval", {
   skip_on_cran()
   f <- ar1_example()
@@ -204,7 +227,9 @@ test_that("the profile warning names a parameter at an optimizer bound at an end
     fits <- lapply(far, function(x) {
       pl <- f$par_low_up
       if (x) pl[sd_name, "estimate"] <- pl[sd_name, "upper"]
-      list(par_low_up = pl)
+      list(par_low_up = pl, pdHess = TRUE,
+           diagnostics = list(stationary = TRUE, covariance_ok = TRUE, report_ok = TRUE,
+                              natural_boundary = FALSE, at_limit = FALSE))
     })
     list(grid = data.frame(internal_value = values, delta_nll = d, numerical_ok = !far, error = NA),
          fits = fits)
@@ -212,6 +237,8 @@ test_that("the profile warning names a parameter at an optimizer bound at an end
   expect_warning(z <- extract_parameters(f, "internal", mean_log_R_ci = "profile"),
                  paste0(sd_name, " at an optimizer bound"))
   p <- attr(z, "profile")
+  expect_identical(attr(z, "profile_endpoints")$status, rep("nuisance_bound", 2L))
+  expect_true(is.finite(z$conf_low[1]) && is.finite(z$conf_high[1]))
   expect_true(all(p$at_bound[abs(p$value - mu) > se] == sd_name))
   expect_true(all(p$at_bound[abs(p$value - mu) <= se] == ""))
 })
@@ -250,4 +277,61 @@ test_that("confidence levels immediately below one keep finite critical values",
   level <- 1 - .Machine$double.eps / 2
   expect_true(is.finite(ALSCL:::.acl_recruitment_profile_cutoff(12L, level)))
   expect_true(is.finite(ALSCL:::.acl_conf_level(level)))
+})
+
+profile_connection_open <- function(con) tryCatch(isOpen(con), error = function(e) FALSE)
+
+test_that("one interval reuses a socket cluster and preserves every profile point", {
+  skip_on_cran()
+  fit <- ar1_example()
+  start <- ALSCL:::.acl_start_fit_workers
+  launches <- 0L
+  pids <- list()
+  cluster <- NULL
+  apply_batch <- ALSCL:::.acl_batch_apply
+  local_mocked_bindings(
+    .acl_start_fit_workers = function(...) {
+      launches <<- launches + 1L
+      cluster <<- start(...)
+    },
+    .acl_batch_apply = function(settings, model, ncores, .pool = NULL) {
+      ans <- apply_batch(settings, model, ncores, .pool = .pool)
+      if (!is.null(.pool) && length(settings) > 1L)
+        pids[[length(pids) + 1L]] <<- unique(vapply(ans, `[[`, integer(1), "pid"))
+      ans
+    })
+  serial <- extract_parameters(fit, "internal", mean_log_R_ci = "profile")
+  expect_identical(launches, 0L)
+  pooled <- extract_parameters(fit, "internal", mean_log_R_ci = "profile", ncores = 2)
+  expect_identical(pooled, serial)
+  expect_identical(launches, 1L)
+  expect_gt(length(pids), 1L)
+  expect_length(unique(unlist(pids)), 2L)
+  expect_false(Sys.getpid() %in% unlist(pids))
+  expect_true(all(vapply(cluster, function(node) !profile_connection_open(node$con), logical(1))))
+})
+
+test_that("an error or interrupt closes the profile workers and restores the session", {
+  skip_on_cran()
+  fit <- ar1_example()
+  framework <- getOption("ALSCL.framework")
+  cluster <- NULL
+  local_mocked_bindings(.acl_batch_apply = function(settings, model, ncores, .pool = NULL) {
+    .pool$cl <- parallel::makePSOCKcluster(2L)
+    cluster <<- .pool$cl
+    if (interrupt) signalCondition(structure(list(message = "interrupted"),
+                                              class = c("interrupt", "condition")))
+    stop("profile worker failure")
+  })
+  call <- function() extract_parameters(fit, mean_log_R_ci = "profile", ncores = 2)
+  for (interrupt in c(FALSE, TRUE)) {
+    if (interrupt) {
+      expect_true(tryCatch(call(), interrupt = function(e) TRUE))
+    } else {
+      expect_error(call(), "profile worker failure")
+    }
+    expect_length(cluster, 2L)
+    expect_true(all(vapply(cluster, function(node) !profile_connection_open(node$con), logical(1))))
+    expect_identical(getOption("ALSCL.framework"), framework)
+  }
 })

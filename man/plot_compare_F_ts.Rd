@@ -94,11 +94,10 @@ differ by line type, and a caption says so.
 F is a rate per time step, so the two fits must have the same time step
 with either basis; fits with different time steps, such as an annual and
 a quarterly fit, give an error. Plot each of them with
-\code{\link[=plot_fishing_mortality]{plot_fishing_mortality()}}, or fit both with the same growth_step. A
-time of model2 that matches a time step of model1 to within one
-hundredth of a time step counts as that time step, so fits that read
-the same monthly times with different rounding share the x axis; with \code{basis = "age"} two times of model2 that match one time
-step of model1 are an error.
+\code{\link[=plot_fishing_mortality]{plot_fishing_mortality()}}, or fit both with the same growth_step.
+The axis aligns rounded times as in \code{\link[=plot_compare_ts]{plot_compare_ts()}}. With
+\code{basis = "age"}, times match to within one hundredth of a time
+step. Two times of model2 that match one time step of model1 are an error.
 }
 \examples{
 \donttest{

@@ -4,7 +4,7 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/06-Fitting) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/08-Population-Plots)
 
-**ALSCL 2.5.5 · 简体中文 / English**
+**ALSCL 2.5.6 · 简体中文 / English**
 
 请准备[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)中的输入列表 `x`、ACL 拟合 `a` 和 ALSCL 拟合 `b`。先检查数值结果，再检查残差、比较拟合并改变固定输入。第 5 节介绍如何检查结果随时间的稳定性。单个模型的检查以 `b` 为例，换成 `a` 即可检查 ACL。
 
@@ -74,6 +74,10 @@ a_note$diagnostics$check_thresholds
 **参数接近极限。** 在 `a_limit` 中，F 在年龄间的相关系数在 logit 尺度上的估计值为 19.1，换算后非常接近 1。该拟合的协方差矩阵也未通过正定性检查，因此 `numerical_ok` 为 `FALSE`。
 
 **A parameter near its limit.** In `a_limit` the estimated correlation of F across ages is 19.1 on the logit scale, which corresponds to a correlation very close to 1. The covariance matrix also fails the positive-definiteness check. Here `numerical_ok` is `FALSE`.
+
+使用估计值前先查看 `fit$diagnostics$report_ok`。模型输出、估计值或要求计算的标准误含非有限值时，拟合未通过数值检查。按所选输出级别省略的标准误不参加此项检查。
+
+Check `fit$diagnostics$report_ok` before using estimates. Nonfinite values in model output, estimates or requested standard errors cause the numerical checks to fail. A standard error deliberately omitted by the selected reporting level is excluded from this check.
 
 若相关系数估计值与任一端点的距离不超过 0.0001，或 logit 尺度的 95% Wald 区间同时覆盖 −15 和 15，拟合未通过数值检查。`extract_parameters()` 和 `summary()` 保留该估计值，将其标准误和区间标为 `NA`。原始协方差矩阵保留在 `fit$vcov` 中。若有理由考虑负相关，可另用 `structure = list(correlation_range = "symmetric")` 拟合并比较。这个设置会改变所有 AR(1) 相关系数的取值范围，需要用户明确指定。
 
@@ -178,28 +182,39 @@ fit <- run_acl(x, parameters = cfg$parameters, map = cfg$map,
 fit$diagnostics$numerical_ok
 p <- extract_parameters(fit, scale = "internal", mean_log_R_ci = "profile")
 subset(p, parameter == "mean_log_R")
+attr(p, "profile_n")
+attr(p, "cutoff")
+attr(p, "profile_endpoints")
 attr(p, "profile")
 ```
 
-`attr(p, "profile")` 中 r = 0 的一行记录原拟合的最优点。其余各行都是从该点出发，固定 `mean_log_R` 重新拟合的结果。设 r 为负对数似然增量两倍的带符号平方根。区间包含 |r| 不超过 `c = sqrt(n * log(1 + q^2 / (n - 1)))` 的取值，其中 `q = qt((1 + conf_level) / 2, n - 1)`，n 为模型的时间步数。对 n 个标准差未知的独立正态值，这个临界值给出其均值的 t 区间。大约需要重新拟合 16 次，`ncores` 可让这些拟合并行运行。
+使用 `mean_log_R_ci = "profile"` 时，每次重新拟合固定 `mean_log_R`，估计其余自由参数，包括未固定的补充量相关系数。`attr(p, "profile")` 中的 r 为负对数似然相对原最优点增量两倍的带符号平方根。区间包含 |r| 不超过 `c = sqrt(n * log(1 + q^2 / (n - 1)))` 的取值，其中 `q = qt((1 + conf_level) / 2, n - 1)`。对 n 个独立、方差未知的正态观测，这个临界值给出均值的 t 区间。用于这里的资源评估模型时，这是近似区间。
 
-The row with r = 0 in `attr(p, "profile")` records the original optimum. The other rows come from refits with `mean_log_R` fixed, starting from that optimum. Let r be the signed square root of twice the increase in the negative log likelihood. The interval holds the values with |r| at most `c = sqrt(n * log(1 + q^2 / (n - 1)))`, where `q = qt((1 + conf_level) / 2, n - 1)` and n is the number of model time steps. For n independent normal values with unknown standard deviation, this gives the t interval for their mean. About 16 refits are needed, and `ncores` runs them in parallel.
+With `mean_log_R_ci = "profile"`, a refit holds `mean_log_R` fixed and estimates the remaining free parameters, including the recruitment correlation if it is free. In `attr(p, "profile")`, r is the signed square root of twice the increase in negative log likelihood from the original optimum. The interval includes values where |r| does not exceed `c = sqrt(n * log(1 + q^2 / (n - 1)))`, with `q = qt((1 + conf_level) / 2, n - 1)`. For n independent normal observations with unknown variance this gives the t interval for the mean. For these stock assessment models it is an approximation.
 
-如果某一侧在 10 个标准误或参数边界以内的所有剖面点上 |r| 都低于 c，区间在这一侧是开放的，程序会给出警告。可以报告开放的区间，或依据独立资料固定相关系数，再使用 `mean_log_R_ci = "t"`。
+`profile_n` 从首个模型时间步数到最后一个调查指数为正的时间步。调查期间的缺测仍计入时间跨度，后续纯预测期不计入。先向两侧搜索到 10 个标准误，未达到临界值的一侧逐次将搜索距离加倍，直至碰到参数边界或达到 320 个标准误。重新拟合次数取决于剖面形状。默认使用单核。设为 `ncores = 2` 时，同一区间内的各批并行拟合共用两个工作进程。
 
-If |r| stays below c within 10 standard errors or the parameter bounds on one side, a warning identifies that open side. Report the open interval, or fix the correlation from independent information and use `mean_log_R_ci = "t"`.
+`profile_n` counts model time steps from the start through the last step with a positive survey observation. It retains gaps between observations and excludes later prediction periods. Each side starts with a search out to 10 standard errors and doubles the distance if necessary, up to a parameter bound or 320 standard errors. The number of refits depends on the profile. The default is one core. With `ncores = 2` the parallel batches share two socket workers until the interval is complete.
 
-端点处的重新拟合可能使其他参数到达优化器边界，例如对数补充量标准差的上界，此时相关系数通常接近 1。警告会指出该参数，区间也就取决于这个边界。`attr(p, "profile")` 的 `at_bound` 列列出每次重新拟合中到达边界的参数。如果离端点最近的剖面点上 |r| 与 c 相差超过 0.001，警告会指出该端点。使用区间前，先用 `profile_model()` 在端点附近加密取值，检查剖面。
+逐行查看 `attr(p, "profile_endpoints")`，端点按对数尺度给出。`verified` 表示重新拟合通过检查，且 `cutoff_error`（|r| 与 c 之差的绝对值）不超过 0.001。`nuisance_bound` 表示其他参数达到边界，请查看 `at_bound` 并检查区间对该边界的敏感性。`parameter_bound` 和 `search_limit` 分别表示搜索到达参数边界或距离上限仍未找到交点。此时输出开放端点，无法据此认定区间无界。`refit_failed` 或 `unverified` 时，相应端点返回 `NA`。请检查诊断结果，并用 `profile_model()` 在附近加密取值后再解释区间。
 
-A refit at an endpoint can put another parameter at an optimizer bound, such as the upper bound of the SD of log recruitment, usually with the correlation close to 1. A warning names the parameter, and the interval then depends on that bound. The column `at_bound` of `attr(p, "profile")` lists such parameters for each refit. If |r| at the point nearest the endpoint differs from c by more than 0.001, a warning identifies that endpoint. Check a finer grid near it with `profile_model()` before using the interval.
+Read each row of `attr(p, "profile_endpoints")` on the log scale. `verified` means the refit passed and `cutoff_error`, the absolute difference between |r| and c, is at most 0.001. With `nuisance_bound`, another parameter reached a bound. Check `at_bound` and assess sensitivity to that bound. With `parameter_bound` or `search_limit`, the search stopped without a crossing. An open end records this limit of the search and does not prove that the interval is unbounded. `refit_failed` or `unverified` gives `NA` for the affected endpoint. Review the diagnostics and use `profile_model()` on a finer grid before interpreting the interval.
 
 在默认的正相关范围下，短时间序列常把相关系数估计在范围下端 0，拟合因此未通过数值检查。如果负相关是合理的，可用 `structure = list(correlation_range = "symmetric")` 重新拟合。估计值通常会落在范围以内。
 
 Under the default positive range, a short series often puts the correlation estimate at 0, the lower end of the range, and the fit fails the numerical checks. If negative correlations are plausible, refit with `structure = list(correlation_range = "symmetric")`. The estimate is then usually inside the range.
 
+以下历史模拟在原拟合通过数值检查的样本中，用真值处的似然比统计量与临界值比较来判定是否覆盖真值。仅统计两端均经验证的区间时，分母可能不同。
+
+In the earlier simulations, coverage was scored by comparing the likelihood ratio at the true mean with the cutoff among fits that passed the numerical checks. This differs from counting only intervals with two verified endpoints.
+
 在模拟的 8 至 20 年调查中，真实相关系数为 0.25 时，名义 95% 的剖面区间在 95% 至 96% 的通过检查的拟合中覆盖真实均值。相对于序列长度而言相关较强时，覆盖率偏低：12 年、相关系数 0.8 时为 88%，20 年、相关系数 0.6 时为 90%。学生化参数自助法则从模拟调查中取临界值。在 `self_test()` 中设置 `process = "resample"`，沿用原始初值和缺失观测位置。每次拟合都重新估计相关系数。比较区间前，先根据独立资料选择合理的模拟相关系数。省略 `recruitment_rho` 时，模拟采用拟合得到的相关系数。短时间序列中这个估计值可能很不准确。
 
 In simulated surveys of 8 to 20 years with a true correlation of 0.25, nominal 95% profile intervals covered the true mean in 95% to 96% of passing fits. They covered it less often when the correlation was strong for the length of the series: in 88% of fits for a correlation of 0.8 over 12 years and in 90% for 0.6 over 20 years. A studentized parametric bootstrap takes the critical value from simulated surveys instead. Use `self_test()` with `process = "resample"`, the original starts and the same missing observations. Each refit estimates the correlation again. Choose plausible generating correlations from independent information before examining the intervals. A single run without `recruitment_rho` uses the fitted correlation, which can be poorly estimated in a short series.
+
+校准时要核对调查的时间步和体长组、观测位置、模型设置、实际采用的固定参数值和优化边界。例如，两次拟合都用相同的 `map` 固定 `log_Linf`，但根据数据确定的固定值可能不同。若这些条件不一致或旧版校准缺少记录，请用目标拟合重新运行 `self_test()`。
+
+Calibration must match the survey grid, observation mask, model settings, effective fixed values and optimizer bounds. For example, two fits can fix `log_Linf` with the same map but use different values derived from the data. Run `self_test()` again for the target fit when these differ or an older calibration lacks the records.
 
 ```r
 compare_recruitment_ci <- function(fit, rho, nsim = 500L, seed = 123L) {

@@ -26,7 +26,7 @@ library(ALSCL)
 
 拟合时会编译软件包内的 TMB 模型，因此需要与 R 匹配的 C++ 工具链。各操作系统的说明见[安装与编译](articles/getting-started.html)。
 
-网站对应 ALSCL 2.5.5；各版本变化见[更新记录](news/index.html)。
+网站对应 ALSCL 2.5.6；各版本变化见[更新记录](news/index.html)。
 
 <h2 id="models">两种模型结构</h2>
 

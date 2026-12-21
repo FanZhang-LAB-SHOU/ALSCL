@@ -161,6 +161,8 @@ Spawning stock biomass (SSB) sums numbers multiplied by mean weight and the prop
 
 `plot_SSB(b, maturity_at_age = ogive)` adds the SSB calculated from a maturity ogive by age (`ssb_at_age()`) as a dashed line next to the SSB of the model, which uses maturity at length; `ogive` holds one proportion mature per age class ([Assessment workflows](assessment-workflows.html#outputs)). Without this argument the figure is unchanged.
 
+When both maturity schedules are shown, colors distinguish the two SSB series even where both prediction lines are dotted. A single estimate appears as a filled point and a prediction as an open point.
+
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_SSB)
 
 ## Spawning stock biomass SBA

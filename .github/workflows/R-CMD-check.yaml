@@ -143,6 +143,9 @@ jobs:
         run: |
           callr::rcmd("INSTALL", ".", show = TRUE, fail_on_status = TRUE)
           testthat::test_local(filter = "parallel|core-225", stop_on_failure = TRUE)
+      - name: Check recruitment interval coverage summaries
+        if: matrix.docs
+        run: Rscript scripts/test_recruitment_ar1.R
       - name: Check help tests from the source checkout
         if: matrix.docs
         shell: Rscript {0}

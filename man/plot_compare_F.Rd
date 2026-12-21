@@ -54,6 +54,12 @@ fitted length bins. An ACL fit and an ALSCL fit have different rows, so
 their heatmaps cannot be compared row by row. For a summary of both fits
 over the same ages, use \code{plot_compare_F_ts(basis = "age")}.
 
+F is a rate per model time step. The fits must have the same time step
+to share a color scale. A dashed border encloses predicted F in each
+panel, from the last time step with a survey observation onward. These
+cells have \code{extrapolated = TRUE} in the plot data. Rounded time
+labels are aligned as in \code{\link[=plot_compare_ts]{plot_compare_ts()}}.
+
 Each panel shows the rows of its own fit in the order of that fit, the
 youngest age or the shortest length bin at the top, also when the two
 fits have different length bins. When the panels share one y axis (the

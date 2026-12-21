@@ -106,6 +106,15 @@
     hessian_message = hessian_message, second_pass = second_pass)
 }
 
+# With only the Hessian, TMB still returns the estimates but deliberately
+# omits the derived standard errors. With level "none" there is no table.
+.acl_valid_est_std <- function(x, level) {
+  if (level == "none") return(TRUE)
+  if (!is.matrix(x) || !is.numeric(x) || !nrow(x) || ncol(x) < 2L ||
+      any(!is.finite(x[, 1L]))) return(FALSE)
+  level == "hessian" || (all(is.finite(x[, 2L])) && all(x[, 2L] >= 0))
+}
+
 .acl_fit_diagnostics <- function(fit) {
   par <- fit$opt$par
   rho <- grepl("^logit_", names(par))
@@ -161,6 +170,16 @@
   stationary <- is.finite(fit$max_abs_gradient) && fit$max_abs_gradient < 1e-3
   if (!stationary) issues <- c(issues, "large or nonfinite gradient")
   if (!isTRUE(fit$pdHess) || !covariance_ok) issues <- c(issues, "Hessian or covariance unavailable or not positive definite")
+  # The optimum and its Hessian can be sound even when a derived quantity
+  # (for example biomass computed with an extreme weight) or its variance overflows.
+  report_ok <- all(vapply(fit$report, function(x) !is.numeric(x) || all(is.finite(x)), logical(1)))
+  if (!report_ok) issues <- c(issues, "nonfinite values in the model report")
+  if (!is.null(fit$est_std) || !is.null(fit$sd_info)) {
+    if (!.acl_valid_est_std(fit$est_std, fit$sd_info$level %||% "full")) {
+      report_ok <- FALSE
+      issues <- c(issues, "missing or invalid estimates or standard errors")
+    }
+  }
   if (isTRUE(fit$bound_hit)) issues <- c(issues, "optimizer-scale boundary")
   if (any(natural$near_boundary)) issues <- c(issues, "natural-scale boundary")
   wide_advice <- character()
@@ -192,7 +211,7 @@
     if (nrow(limits) > 1L) "parameters at their limit in practice: " else "parameter at its limit in practice: ",
     paste(limits$description, collapse = ", ")))
   # This numerical screen is not a claim of model adequacy or identifiability.
-  numerical_ok <- stationary && isTRUE(fit$pdHess) && covariance_ok && !isTRUE(fit$bound_hit) &&
+  numerical_ok <- stationary && isTRUE(fit$pdHess) && covariance_ok && report_ok && !isTRUE(fit$bound_hit) &&
     !any(natural$near_boundary) && !nrow(limits) && !length(screened$wide)
   # The verdict does not use the code of nlminb(): the refinement can reach
   # its gradient tolerance after nlminb() stopped at its iteration limit. A
@@ -204,7 +223,7 @@
   if (length(optimizer)) {
     if (numerical_ok) notes <- optimizer else issues <- c(optimizer, issues)
   }
-  list(stationary = stationary, covariance_ok = covariance_ok, numerical_ok = numerical_ok,
+  list(stationary = stationary, covariance_ok = covariance_ok, report_ok = report_ok, numerical_ok = numerical_ok,
     natural_parameters = natural, natural_boundary = any(natural$near_boundary),
     wide_correlation_intervals = screened$wide,
     covariance_condition = condition, high_correlations = correlations, issues = issues,

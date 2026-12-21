@@ -20,6 +20,8 @@ plot_compare_ts(a, b, se = TRUE)
 
 Time series of spawning stock biomass (SSB), recruitment, total biomass, total abundance and catch in numbers from two fits, one panel per quantity with its own vertical scale. ACL is the dark blue solid line and ALSCL the orange dashed line (`compare_colors`, `compare_linetypes`), and `se = TRUE` adds each fit's 95% band. In the catch panel the last time step, 2019, is a prediction that no survey observation informs, so the segment into it is dotted and its points are open, as the caption says. Use it to see where the two models disagree. Here the ACL and ALSCL series of total biomass and SSB separate after 2014, and ALSCL SSB is 11% to 16% below ACL SSB from 2015 on; it is also 12% to 16% above ACL SSB in 2000 and in 2010-2011. The free vertical scales make amplitudes comparable within a panel but not across panels.
 
+Catch in numbers (`CN`), catch in weight (`CB`) and recruitment (`Rec`) are totals per model time step. Check the units in the caption. An annual total and a quarterly total cover different periods. The plot leaves both on their original scales. Rounded monthly labels align even if the series start in different months.
+
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_compare_ts)
 
 ## Fishing mortality matrices
@@ -30,6 +32,8 @@ plot_compare_F(a, b)
 ```
 
 [![Fishing mortality matrices](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F.png?raw=true)
+
+Both `plot_compare_F()` and `plot_compare_F_ts()` require the same time step because F is a rate per time step. Dashed borders enclose predicted F in the heat map. These cells have `extrapolated = TRUE` in the plot data.
 
 Heat maps of fishing mortality, one per fit, time on the horizontal axis and the fit's own groups on the vertical axis (age classes for ACL, length bins for ALSCL) with one color scale for the fishing mortality rate. Use it to see when and in which groups fishing was heaviest in each model; the rows are different dimensions, so compare the timing of the dark columns (2007 to 2010 here) rather than single cells, and use the summary F figures to compare each model's group maximum or mean, keeping the age and length definitions explicit. The ACL rows show fitted ages, including fractional ages for seasonal data, and the oldest age class, a plus group, is marked with a plus sign ("Age 15+"). For a fit without age coordinates, the rows are labelled "Age bin 1", "Age bin 2" and so on. For a summary of both fits over the same ages, use `plot_compare_F_ts(basis = "age")`. When both fits are ALSCL fits with different length bins, each heat map keeps the length bins of its own fit in order, the shortest at the top.
 

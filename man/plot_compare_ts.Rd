@@ -119,10 +119,12 @@ every value drawn is a prediction, the legend keys are dotted lines with
 open points.
 
 One legend names the models in the order of the arguments, model1 first,
-with the color, line type and interval of each. A time of model2 that
-matches a time step of model1 to within one hundredth of a time step is
-drawn at that time step, so fits that read the same monthly times with
-different rounding share the x axis.
+with the color, line type and interval of each. Times within one
+hundredth of a step of the same time on the shared axis are aligned,
+including rounded monthly labels at either end of a series.
+Catch and recruitment are totals for each model's time step. A caption
+gives the periods. Annual and quarterly totals are on different time
+scales. The plot does not convert them to a common period.
 }
 \examples{
 \donttest{

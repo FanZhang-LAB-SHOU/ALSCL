@@ -7,7 +7,7 @@
 # results are identical in both cases. Workers also receive the caller's
 # standard-error level (see .acl_se_level()), so that a workflow that scopes
 # options(ALSCL.se_level = ) gets the same level in both modes.
-.acl_cluster_lapply <- function(X, FUN, ncores, model, ...) {
+.acl_cluster_lapply <- function(X, FUN, ncores, model, ..., .pool = NULL) {
   ncores <- .acl_workers(min(.acl_positive_integer(ncores, "ncores"), length(X)))
   if (ncores == 1L) {
     # The fits run in this process: notes about default behaviour are shown
@@ -16,11 +16,20 @@
     on.exit(.acl_notes_end(), add = TRUE)
     return(lapply(X, FUN, ...))
   }
-  info <- .acl_compile(toupper(model))
-  cl <- .acl_start_fit_workers(ncores, cache = dirname(dirname(info$cpp_path)),
-    settings = c(.acl_worker_options(), list(ALSCL.se_level = .acl_se_level(),
-                                             ALSCL.delta_method = .acl_delta_method())))
-  on.exit(parallel::stopCluster(cl), add = TRUE)
+  # Only the successive batches of one profile can share workers. All
+  # batches use the same model, framework, options and compiled template.
+  cl <- .pool$cl
+  if (is.null(cl)) {
+    info <- .acl_compile(toupper(model))
+    cl <- .acl_start_fit_workers(ncores, cache = dirname(dirname(info$cpp_path)),
+      settings = c(.acl_worker_options(), list(ALSCL.se_level = .acl_se_level(),
+                                               ALSCL.delta_method = .acl_delta_method())))
+    if (is.null(.pool)) {
+      on.exit(parallel::stopCluster(cl), add = TRUE)
+    } else {
+      .pool$cl <- cl
+    }
+  }
   parallel::parLapply(cl, X, FUN, ...)
 }
 
@@ -41,7 +50,7 @@
        pid = Sys.getpid(), warnings = unique(warnings))
 }
 
-.acl_batch_apply <- function(settings, model, ncores) {
+.acl_batch_apply <- function(settings, model, ncores, .pool = NULL) {
   # Messages of fits on socket workers do not reach the user, so the notes on
   # single starts, on a part of the set "von_bertalanffy" and on the start of
   # mean_log_R with survey_q_age are given here, once, for fits that are not
@@ -65,7 +74,7 @@
     for (args in settings)
       if (!isTRUE(args$silent) && .acl_t0_lower_start_note(
           .acl_t0_lower_start(args$t0_lower, args$parameters, model, .acl_t0_sources(args)), FALSE)) break
-  .acl_cluster_lapply(settings, .acl_batch_fit, ncores, model, model = model)
+  .acl_cluster_lapply(settings, .acl_batch_fit, ncores, model, model = model, .pool = .pool)
 }
 
 .acl_batch_status <- function(results) {
