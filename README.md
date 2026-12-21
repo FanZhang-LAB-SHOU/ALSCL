@@ -14,7 +14,7 @@
 
 ALSCL is an R package for stock assessment from fishery-independent survey data at length. It fits two population models written in [TMB](https://github.com/kaskr/adcomp): the age-structured catch-at-length model **ACL** and the age- and length-structured statistical catch-at-length model **ALSCL** of [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673). Both models can fit length observations without individual ages. If you use age data to set biological inputs, record which values you fixed or used as starting values.
 
-**Package version 2.5.5 (release candidate)** · [What changed](NEWS.md) · [Website](https://fanzhang-lab-shou.github.io/ALSCL/) · [Wiki](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [Function reference](docs/FUNCTION_REFERENCE.md) · [Plot gallery](docs/PLOT_GALLERY.md)
+**Package version 2.5.5** · [What changed](NEWS.md) · [Website](https://fanzhang-lab-shou.github.io/ALSCL/) · [Wiki](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [Function reference](docs/FUNCTION_REFERENCE.md) · [Plot gallery](docs/PLOT_GALLERY.md)
 
 ## What you can do
 
@@ -67,11 +67,11 @@ ACL gives all fish of one age the same mortality. ALSCL lets mortality depend on
 ```r
 install.packages("remotes")
 remotes::install_github("FanZhang-LAB-SHOU/ALSCL")  # main branch
-# For a specific release, once its tag is available
+# To install this exact release instead
 # remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.5")
 ```
 
-The GitHub command installs `main`. A manual from a release branch can describe a newer build. If you have the matching source archive and the dependencies are installed, run `install.packages(file.choose(), repos = NULL, type = "source")` and select the `.tar.gz` file. Restart R, then check `packageVersion("ALSCL")`. Builds under review can share the same version number, so keep the archive with the analysis.
+If you already have the dependencies and a source archive, run `install.packages(file.choose(), repos = NULL, type = "source")` and select the `.tar.gz` file. Restart R and check `packageVersion("ALSCL")`.
 
 ALSCL is distributed through GitHub. It needs R 4.1 or later, TMB 1.9.17 or later and a C++ compiler that matches R: Rtools on Windows, the Xcode Command Line Tools on macOS, and a C++ compiler and make on Linux. With RcppEigen 0.5.0 or later, TMB must be 1.9.25 or later. [Install ALSCL and run a first fit](https://fanzhang-lab-shou.github.io/ALSCL/articles/getting-started.html) explains each step, including what to answer when R offers to install packages from source on R 4.3 and older, and the extra steps on R 4.1 and 4.2. The package check runs on Linux, macOS and Windows with the current R release, on Windows with the previous release, and on Linux with R 4.1, with the current and with the oldest allowed versions of the dependencies.
 

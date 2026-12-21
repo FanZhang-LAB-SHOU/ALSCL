@@ -70,9 +70,9 @@ ALSCL 发布在 GitHub 而不是 CRAN，因此用 `remotes` 安装，它会一�
 
 ALSCL is published on GitHub, not on CRAN, so `remotes` installs it together with the packages it depends on, among them TMB 1.9.17 or later and ggplot2 4.0.0 or later. Run the same two lines again when a new release appears; the [changelog](../NEWS.md) lists what changed.
 
-上面的 GitHub 命令安装 `main` 分支。发布分支的手册可能对应更新的代码。如果已安装依赖包，并持有与手册配套的源码包，可运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `.tar.gz` 文件。重启 R 后用 `packageVersion("ALSCL")` 核对版本。不同候选版可能使用相同版本号，建议随分析结果保存实际使用的源码包。
+上面的命令从 `main` 分支安装最新正式版。如需安装本手册使用的版本，请运行 `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.5")`。如果已安装依赖包并持有源码包，可运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `.tar.gz` 文件。重启 R 后用 `packageVersion("ALSCL")` 核对版本。
 
-The GitHub command installs `main`. A manual from a release branch can describe a newer build. If you have the matching source archive and the dependencies are installed, run `install.packages(file.choose(), repos = NULL, type = "source")` and select the `.tar.gz` file. Restart R, then check `packageVersion("ALSCL")`. Builds under review can share the same version number, so keep the archive with the analysis.
+The command above installs the latest release from `main`. To install the version used in this manual, run `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.5")`. If you already have the dependencies and a source archive, run `install.packages(file.choose(), repos = NULL, type = "source")` and select the `.tar.gz` file. Restart R and check `packageVersion("ALSCL")`.
 
 在 Windows 和 macOS 上，R 尽量安装现成的二进制包。如果它询问是否从源码安装软件包（`Do you want to install from sources the packages which need compilation?`），按下表中你的 R 版本回答：
 

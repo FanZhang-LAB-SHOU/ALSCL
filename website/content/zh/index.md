@@ -16,7 +16,7 @@
 
 <h2 id="installation">安装</h2>
 
-以下 GitHub 命令安装主分支上的版本。要试用 ALSCL <span class="current-version">{{VERSION}}</span> 候选版，请按照[安装说明](articles/getting-started.html)安装对应的源码包。
+以下命令从 GitHub 安装 ALSCL <span class="current-version">{{VERSION}}</span>。有关编译器要求和旧版 R 的安装步骤，请参阅[安装说明](articles/getting-started.html)。
 
 ```r
 install.packages("remotes")

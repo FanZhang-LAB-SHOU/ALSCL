@@ -16,7 +16,7 @@
 
 <h2 id="installation">Installation</h2>
 
-The GitHub command installs the current main branch. To test the ALSCL <span class="current-version">{{VERSION}}</span> release candidate, install the matching source archive as described in [Get started](articles/getting-started.html).
+The commands below install ALSCL <span class="current-version">{{VERSION}}</span> from GitHub. For compiler requirements and instructions for older versions of R, see [Get started](articles/getting-started.html).
 
 ```r
 install.packages("remotes")
