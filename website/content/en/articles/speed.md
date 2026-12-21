@@ -1,8 +1,8 @@
 # Speed settings
 
-On this page you check how your session computes standard errors, choose the number of cores, decide whether to compile the models with the TMBad library, and read the measured gains. You need the package installed and the input bundle `x` from [Install ALSCL and run a first fit](getting-started.html); the ALSCL fit in step 1 takes one to two minutes. The [technical record](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md) explains how each change was tested and reviewed.
+Compare the two likelihood calculations on the same simulated survey, then check how R computes standard errors. The example fits the model twice. See [installation](getting-started.html) for the R and compiler requirements.
 
-The defaults suit normal use. Fits use several cores for the standard errors where the session supports it, and the parallel standard errors are identical to the sequential calculation at the same fitted parameters. The times and speed-ups on this page were measured in October 2026 on an Apple M2 Pro, with the fitting settings of that time; the speed-ups in the table below come from a benchmark that compared ALSCL 2.1.0 with 2.0.0 ([Measured speed-up](#measured)). The seconds do not apply to current versions, and the speed-ups have not been measured again for them, so read them as approximate. Use `alscl_speed()` to change either setting in the table.
+The table summarizes the October 2026 comparison of ALSCL 2.1.0 and 2.0.0 on an Apple M2 Pro. Those timings concern standard errors and automatic differentiation. Measure the likelihood calculation separately on your data. Multiplying these speed ratios would count some of the same work twice.
 
 | Setting | Default | Results | Speed | When to change it |
 |---|---|---|---|---|
@@ -14,23 +14,35 @@ The defaults suit normal use. Fits use several cores for the standard errors whe
 Check `fit$algorithm` to see which calculation produced the result. With the default `algorithm = "auto"`, ALSCL uses `"length"` when M is the same across ages within each length bin and time step and `survey_q_age` is absent. It sums numbers over ages before applying growth in the survey likelihood. Both algorithms retain the full age and length structure for estimates and standard errors. The order of summation can affect rounding. If the faster fit stops with an error or fails the numerical checks, ALSCL retries once from the same starts using `"original"` and records the reason in `fit$algorithm_fallback`. It does not retry when the only problem is a parameter at an optimizer bound or at a limit of its range, or a correlation interval that spans both limits, and no objective evaluation returned NaN: both algorithms have the same likelihood and stop at the same limit. Check `fit$diagnostics$numerical_ok` before using the intervals. To run the original calculation directly, use `run_alscl(x, algorithm = "original")`.
 
 ```r
-fit <- run_alscl(x)
-fit$algorithm
+library(ALSCL)
+x <- YTF_example
+auto_time <- system.time(fit <- run_alscl(x, algorithm = "auto", silent = TRUE))
+original_time <- system.time(original <- run_alscl(x, algorithm = "original", silent = TRUE))
+data.frame(requested = c("auto", "original"),
+           used = c(fit$algorithm, original$algorithm),
+           seconds = c(auto_time[["elapsed"]], original_time[["elapsed"]]),
+           passed = c(fit$diagnostics$numerical_ok, original$diagnostics$numerical_ok))
 fit$algorithm_fallback
-fit$diagnostics$numerical_ok
 ```
 
+Interpret the timings only if both fits pass and `used` shows two different algorithms. The first call can include compilation. Run the block again with the compiled model and the same speed settings.
+
 The likelihood calculation is independent of the number of cores and of the automatic differentiation library. The settings below also apply to `run_acl()`, which models F by age.
+
+### How many cores should I use for a profile interval?
+
+Start with one core. In the [example with an estimated recruitment correlation](diagnostics.html#recruitment-ar1), add `ncores = 2` to `extract_parameters()` to run independent refits in parallel. Parallel batches share the workers for that interval. Single points run in the calling R session. This setting is separate from `sd_cores`, which controls standard errors within a fit.
+
+In two eight-year simulations with each of CppAD and TMBad, reusing two workers took 7.85 to 15.15 seconds per interval. Starting a new pair for each batch took 18.03 to 28.05 seconds. Within each framework the profiles and endpoints matched the single-core results exactly. Each setting was timed once on a Mac with other jobs running. Check the time on your own data with `system.time()` before choosing a core count.
 
 <h2 id="check">1. Check what your session does</h2>
 
 ```r
-library(ALSCL)
-alscl_speed_info()   # what the current settings mean on this computer
-x <- YTF_example
-fit <- run_alscl(x, silent = FALSE)
-fit$sd_info          # how the standard errors were computed and how long they took
+alscl_speed_info()
+fit$sd_info
 ```
+
+If the optional blocked delta method fails, ALSCL issues a warning and recomputes standard errors with `TMB::sdreport()`. Check `fit$sd_info` for the method used and the reason.
 
 `alscl_speed_info()` prints the setting, the cores and the method for the standard errors, the method for the Hessian of the optimizer refinement (`refinement Hessian`), the reason, the AD library, a note that estimates can differ between package versions, and the TMB version. With `silent = FALSE` the fit prints one line about the standard errors, and `fit$sd_info` stores the same information: `method` (`"forked processes"`, `"socket workers (delta method)"` or `"sequential"`), `cores`, `seconds` and a `note` that explains a sequential calculation. On macOS in a terminal you should see:
 

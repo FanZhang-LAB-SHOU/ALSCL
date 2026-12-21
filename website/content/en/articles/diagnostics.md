@@ -51,6 +51,8 @@ a_note$diagnostics$check_thresholds
 
 **A parameter near its limit.** In `a_limit` the estimated correlation of F across ages is 19.1 on the logit scale, which corresponds to a correlation very close to 1. The covariance matrix also fails the positive-definiteness check. Here `numerical_ok` is `FALSE`.
 
+Check `fit$diagnostics$report_ok` before using estimates. Nonfinite values in model output, estimates or requested standard errors cause the numerical checks to fail. A standard error deliberately omitted by the selected reporting level is excluded from this check.
+
 If an estimated correlation is within 0.0001 of either endpoint, or its 95% Wald interval on the logit scale covers both −15 and 15, the fit fails the numerical checks. `extract_parameters()` and `summary()` retain that estimate but show `NA` for its standard error and interval. The raw covariance remains in `fit$vcov`. If negative correlations are plausible, compare a separate fit with `structure = list(correlation_range = "symmetric")`. This changes the range of all AR(1) correlations and is never selected automatically.
 
 A parameter can approach a limit on its natural scale before reaching an optimizer bound. `diagnostics$limit_parameters` reports both scales. The package checks the following transformed values as well as natural-scale boundaries.
@@ -117,18 +119,25 @@ fit <- run_acl(x, parameters = cfg$parameters, map = cfg$map,
 fit$diagnostics$numerical_ok
 p <- extract_parameters(fit, scale = "internal", mean_log_R_ci = "profile")
 subset(p, parameter == "mean_log_R")
+attr(p, "profile_n")
+attr(p, "cutoff")
+attr(p, "profile_endpoints")
 attr(p, "profile")
 ```
 
-The row with r = 0 in `attr(p, "profile")` records the original optimum. The other rows come from refits with `mean_log_R` fixed, starting from that optimum. Let r be the signed square root of twice the increase in the negative log likelihood. The interval holds the values with |r| at most `c = sqrt(n * log(1 + q^2 / (n - 1)))`, where `q = qt((1 + conf_level) / 2, n - 1)` and n is the number of model time steps. For n independent normal values with unknown standard deviation, this gives the t interval for their mean. About 16 refits are needed, and `ncores` runs them in parallel.
+With `mean_log_R_ci = "profile"`, a refit holds `mean_log_R` fixed and estimates the remaining free parameters, including the recruitment correlation if it is free. In `attr(p, "profile")`, r is the signed square root of twice the increase in negative log likelihood from the original optimum. The interval includes values where |r| does not exceed `c = sqrt(n * log(1 + q^2 / (n - 1)))`, with `q = qt((1 + conf_level) / 2, n - 1)`. For n independent normal observations with unknown variance this gives the t interval for the mean. For these stock assessment models it is an approximation.
 
-If |r| stays below c within 10 standard errors or the parameter bounds on one side, a warning identifies that open side. Report the open interval, or fix the correlation from independent information and use `mean_log_R_ci = "t"`.
+`profile_n` counts model time steps from the start through the last step with a positive survey observation. It retains gaps between observations and excludes later prediction periods. Each side starts with a search out to 10 standard errors and doubles the distance if necessary, up to a parameter bound or 320 standard errors. The number of refits depends on the profile. The default is one core. With `ncores = 2` the parallel batches share two socket workers until the interval is complete.
 
-A refit at an endpoint can put another parameter at an optimizer bound, such as the upper bound of the SD of log recruitment, usually with the correlation close to 1. A warning names the parameter, and the interval then depends on that bound. The column `at_bound` of `attr(p, "profile")` lists such parameters for each refit. If |r| at the point nearest the endpoint differs from c by more than 0.001, a warning identifies that endpoint. Check a finer grid near it with `profile_model()` before using the interval.
+Read each row of `attr(p, "profile_endpoints")` on the log scale. `verified` means the refit passed and `cutoff_error`, the absolute difference between |r| and c, is at most 0.001. With `nuisance_bound`, another parameter reached a bound. Check `at_bound` and assess sensitivity to that bound. With `parameter_bound` or `search_limit`, the search stopped without a crossing. An open end records this limit of the search and does not prove that the interval is unbounded. `refit_failed` or `unverified` gives `NA` for the affected endpoint. Review the diagnostics and use `profile_model()` on a finer grid before interpreting the interval.
 
 Under the default positive range, a short series often puts the correlation estimate at 0, the lower end of the range, and the fit fails the numerical checks. If negative correlations are plausible, refit with `structure = list(correlation_range = "symmetric")`. The estimate is then usually inside the range.
 
+In the earlier simulations, coverage was scored by comparing the likelihood ratio at the true mean with the cutoff among fits that passed the numerical checks. This differs from counting only intervals with two verified endpoints.
+
 In simulated surveys of 8 to 20 years with a true correlation of 0.25, nominal 95% profile intervals covered the true mean in 95% to 96% of passing fits. They covered it less often when the correlation was strong for the length of the series: in 88% of fits for a correlation of 0.8 over 12 years and in 90% for 0.6 over 20 years. A studentized parametric bootstrap takes the critical value from simulated surveys instead. Use `self_test()` with `process = "resample"`, the original starts and the same missing observations. Each refit estimates the correlation again. Choose plausible generating correlations from independent information before examining the intervals. A single run without `recruitment_rho` uses the fitted correlation, which can be poorly estimated in a short series.
+
+Calibration must match the survey grid, observation mask, model settings, effective fixed values and optimizer bounds. For example, two fits can fix `log_Linf` with the same map but use different values derived from the data. Run `self_test()` again for the target fit when these differ or an older calibration lacks the records.
 
 ```r
 compare_recruitment_ci <- function(fit, rho, nsim = 500L, seed = 123L) {

@@ -12,7 +12,8 @@
   labels = ggplot2::waiver(),
   check_overlap = FALSE,
   time = FALSE,
-  axis = if (time) "time" else "value"
+  axis = if (time) "time" else "value",
+  time_step = NULL
 )
 }
 \arguments{
@@ -43,6 +44,9 @@ them, with the labels of \code{.acl_time_labels()} ("2000.08",
 \item{axis}{Kind of axis for the global x_breaks setting: "time", "age",
 "length" or "value". The default is "time" for a time axis and "value"
 otherwise.}
+
+\item{time_step}{The time step in years for comparisons of two fits.
+With NULL, infer the step from a single series.}
 }
 \description{
 Explicit breaks from the plot call are always used. The global x_breaks

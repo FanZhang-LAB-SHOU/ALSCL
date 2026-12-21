@@ -598,9 +598,7 @@ print.alscl_speed_info <- function(x, ...) {
 .acl_delta_blocked <- function(obj, par, Vtheta, ncores = 1L, chunk_size = 500L) {
   s <- .acl_delta_state(obj, par, Vtheta)
   if (is.null(s)) return(list(value = numeric(0), sd = numeric(0), method = "sequential", cores = 1L))
-  if (!is.null(s$r))
-    s$H_fixed_random <- tryCatch(.acl_mixed_hessian(obj, par),
-      error = function(e) stop(.acl_parallel_error(conditionMessage(e))))
+  if (!is.null(s$r)) s$H_fixed_random <- .acl_mixed_hessian(obj, par)
   index <- seq_along(s$phi)
   chunks <- split(index, ceiling(index / chunk_size))
   if (ncores > 1L && length(chunks) < ncores && length(index) >= ncores)
@@ -675,9 +673,16 @@ print.alscl_speed_info <- function(x, ...) {
     same <- if (is.null(r)) identical(unname(par), unname(par.fixed))
             else identical(unname(par[-r]), unname(par.fixed)) &&
                  identical(unname(par[r]), unname(ans$par.random))
-    delta_sd <- if (!same) NULL
-                else if (blocked) .acl_delta_blocked(obj, par, ans$cov.fixed, fork_cores)
-                else .acl_delta_sd(obj, par, ans$cov.fixed, ncores, backend)
+    # Only errors in the optional blocked calculation qualify for this
+    # fallback. Include local solves and assembly as well as fork failures.
+    # Interrupts and failures of TMB::sdreport() itself propagate unchanged.
+    delta_sd <- if (!same) NULL else if (blocked) tryCatch({
+      out <- .acl_delta_blocked(obj, par, ans$cov.fixed, fork_cores)
+      if (!is.numeric(out$sd) || length(out$sd) != length(ans$value))
+        stop("incomplete blocked standard errors", call. = FALSE)
+      out
+    }, error = function(e) stop(.acl_parallel_error(conditionMessage(e))))
+    else .acl_delta_sd(obj, par, ans$cov.fixed, ncores, backend)
     if (!same || !identical(unname(delta_sd$value), unname(ans$value)))
       stop(.acl_parallel_error("the parameter or reported values differ from those in TMB::sdreport()"))
     ans$sd <- delta_sd$sd

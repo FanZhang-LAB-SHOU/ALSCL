@@ -37,6 +37,12 @@
   x
 }
 
+# A single rate can arrive as a one-element array or a one-cell matrix.
+# Keep the dimensions of grouped inputs for the usual shape and name checks.
+.acl_M_value <- function(M) {
+  if (is.numeric(M) && length(M) == 1L && length(dim(M)) %in% 1:2) as.numeric(M) else M
+}
+
 # Convert each time column separately. Converting a mixed-type data frame to a
 # character matrix first formats its numeric columns using getOption("digits")
 # and can silently alter observations, weights and maturity before fitting.
@@ -225,7 +231,8 @@
   rec.age <- .acl_scalar(rec.age, "rec.age", 0, TRUE)
   # A single number is the constant natural mortality rate. The other forms
   # (see .acl_M_input) are checked below, once the data dimensions are known.
-  M_single <- is.null(M) || (is.atomic(M) && length(M) == 1L)
+  M <- .acl_M_value(M)
+  M_single <- is.null(M) || (is.atomic(M) && is.null(dim(M)) && length(M) == 1L)
   if (M_single) M <- .acl_scalar(M, "M", 0)
   if (is.null(growth_step)) growth_step <- if (rec.age < 1) rec.age else 1
   growth_step <- .acl_scalar(growth_step, "growth_step", 0, TRUE)

@@ -120,9 +120,10 @@ test_that("time-series and F plots preserve each fit's calendar and dimensions",
     expect_equal(p$data$MeanF, unname(c(summary(m1), summary(m3))))
     expect_length(unique(ggplot2::ggplot_build(p)$data[[1L]]$group), 2L)
   }
-  heatmap <- plot_compare_F(m1, m2)
-  expect_equal(heatmap$data$Year, rep(c(m1$year, m2$year), each = 3L))
-  expect_equal(heatmap$data$F_value, c(as.numeric(m1$report$FL), as.numeric(m2$report$FL)))
+  expect_error(plot_compare_F(m1, m2), "same time step")
+  heatmap <- plot_compare_F(m1, m3)
+  expect_equal(heatmap$data$Year, rep(c(m1$year, m3$year), each = 3L))
+  expect_equal(heatmap$data$F_value, c(as.numeric(m1$report$FL), as.numeric(m3$report$FL)))
   expect_silent(ggplot2::ggplot_build(heatmap))
 
   m2$year <- m2$year[-1L]

@@ -121,8 +121,8 @@ Letter case does not matter.}
 \item{maturity_at_age}{NULL (default) or the proportion mature at age, as
 \code{maturity} in \code{\link[=ssb_at_age]{ssb_at_age()}}: a vector with one value per age class or a
 matrix by age class and time step. With \code{type = "SSB"}, the SSB from this
-maturity ogive by age is added as a dashed line, and a legend names the
-two series. It is an error with the other types.}
+maturity ogive by age is added in a second color, normally as a dashed
+line. A legend names the two series. It is an error with the other types.}
 
 \item{weight_at_age}{NULL or mean weight at age, as \code{weight} in
 \code{\link[=ssb_at_age]{ssb_at_age()}}, used with \code{maturity_at_age}.}
@@ -187,7 +187,9 @@ holds negative values, such as the lower bound of a Wald interval
 Every time step after the last one with a survey observation is a
 prediction (see \code{\link[=extract_estimates]{extract_estimates()}}): the plot draws these time steps
 as a dashed line with an open point at each of them (a dotted line with
-\code{maturity_at_age}, whose series is dashed), a caption says so, and the
+\code{maturity_at_age}). Both series keep their colors through the predicted
+time steps. A single estimate before the predictions is drawn as a filled
+point. A caption identifies the predictions and the
 data returned with return_data = TRUE mark them in the column
 extrapolated.
 }

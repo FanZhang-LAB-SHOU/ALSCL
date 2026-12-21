@@ -313,7 +313,11 @@ Spawning stock biomass (SSB) sums numbers multiplied by mean weight and the prop
 
 `plot_SSB(b, maturity_at_age = ogive)` 把按年龄别成熟比例算出的 SSB（`ssb_at_age()`）加画为虚线，与模型按体长别成熟比例算出的 SSB 并列；`ogive` 给出每个年龄组的成熟比例（[评估工作流](ASSESSMENT_WORKFLOWS.md#assessment-workflows-outputs)）。不给这个参数时图形不变。
 
+同时绘制两种成熟比例对应的 SSB 时，预测段都用点线，颜色区分两条曲线。单个估计值用实心点，预测值用空心点。
+
 `plot_SSB(b, maturity_at_age = ogive)` adds the SSB calculated from a maturity ogive by age (`ssb_at_age()`) as a dashed line next to the SSB of the model, which uses maturity at length; `ogive` holds one proportion mature per age class ([Assessment workflows](ASSESSMENT_WORKFLOWS.md#assessment-workflows-outputs)). Without this argument the figure is unchanged.
+
+When both maturity schedules are shown, colors distinguish the two SSB series even where both prediction lines are dotted. A single estimate appears as a filled point and a prediction as an open point.
 
 [参数及默认值 / Arguments and defaults](FUNCTION_REFERENCE.md#plot_SSB)
 
@@ -673,7 +677,11 @@ Each panel shows fishing mortality at length for one time step, with an approxim
 
 两个面板显示的都是你给定的输入，不是估计值。`plot_natural_mortality()` 的图形随 `M` 的形式而定：单个数值画成水平线（如本例）；按年龄组给定时画 M 随年龄的变化，随时间变化时改为画 M 随时间步的变化，每个年龄组一个面板；按体长给定（ALSCL）时画 M 随体长的变化。`plot_survey_catchability()` 显示由 `sel_L50` 和 `sel_L95` 或由 `survey_q` 给出的体长别可捕性。`survey_q` 各时间步不同时，每条不同的曲线画一条线并标出其适用的时间步；`type = "age"` 显示年龄别乘数（`survey_q_age`）。调查指数不能确定总死亡中捕捞死亡和自然死亡各占多少，也不能确定可捕性的水平，所以 F、渔获量和丰度的水平取决于这两项输入（[选择拟合设置](USER_GUIDE.md#fitting)）。报告中请把它们与估计值一并给出。
 
+当图例列出的年份较多时，年份会分行显示，便于查阅每条曲线对应的调查年份。
+
 Both panels show inputs that you supplied, not estimates. `plot_natural_mortality()` follows the form of `M`: a single value is a horizontal line (as here), a rate by age class is drawn against age or, when it changes over time, against the time step with one panel per age class, and a rate by length (ALSCL) is drawn against length. `plot_survey_catchability()` shows the catchability at length from `sel_L50` and `sel_L95` or from `survey_q`. When `survey_q` differs among time steps, it draws one line for each distinct curve and names the time steps of each, and `type = "age"` shows the multiplier by age (`survey_q_age`). The survey index does not inform the split of total mortality into fishing and natural mortality or the level of catchability, so the level of F, catch and abundance depends on these inputs ([Choose the fitting settings](USER_GUIDE.md#fitting)). Show them next to the estimates in a report.
+
+Long lists of years in the legend wrap across lines so that the years assigned to each curve remain visible.
 
 [参数及默认值 / Arguments and defaults](FUNCTION_REFERENCE.md#plot_natural_mortality) · [`plot_survey_catchability()`](FUNCTION_REFERENCE.md#plot_survey_catchability)
 
@@ -852,7 +860,11 @@ plot_compare_ts(a, b, se = TRUE)
 
 两次拟合的产卵生物量、补充量、总生物量、总丰度和渔获尾数时间序列，每个量一个面板，纵轴各自取值：ACL 为深蓝实线，ALSCL 为橙色虚线（`compare_colors`、`compare_linetypes`），`se = TRUE` 时加上各自的 95% 区间。渔获尾数面板中，最后一个时间步（2019 年）是没有调查观测提供信息的预测值，所以通向它的一段画成点线，该时间步的点为空心，图注说明了这一点。用它看两个模型在哪里分歧；本例生物量和产卵生物量在 2014 年后分开，自由纵轴使振幅只能在面板内比较，不能跨面板比较。
 
+渔获尾数（`CN`）、渔获重量（`CB`）和补充量（`Rec`）均为每个模型时间步的总量。请查看图注中的单位。年度总量与季度总量对应的时长不同，图中保留各自的原始尺度。即使两组月数据的起始月份不同，经过舍入的月份也会对齐。
+
 Time series of spawning stock biomass (SSB), recruitment, total biomass, total abundance and catch in numbers from two fits, one panel per quantity with its own vertical scale: ACL is the dark blue solid line and ALSCL the orange dashed line (`compare_colors`, `compare_linetypes`), and `se = TRUE` adds each fit's 95% band. In the catch panel the last time step, 2019, is a prediction that no survey observation informs, so the segment into it is dotted and its points are open, as the caption says. Use it to see where the two models disagree; the ACL and ALSCL series separate after 2014 in biomass and SSB here, and the free vertical scales make amplitudes comparable within a panel but not across panels.
+
+Catch in numbers (`CN`), catch in weight (`CB`) and recruitment (`Rec`) are totals per model time step. Check the units in the caption. An annual total and a quarterly total cover different periods. The plot leaves both on their original scales. Rounded monthly labels align even if the series start in different months.
 
 [参数及默认值 / Arguments and defaults](FUNCTION_REFERENCE.md#plot_compare_ts)
 
@@ -870,7 +882,11 @@ plot_compare_F(a, b)
 
 两次拟合各一张捕捞死亡率热图，横轴为时间，纵轴为各自的组（ACL 为年龄组，ALSCL 为体长组），共用一个 `F` 色标。用它看每个模型中捕捞在何时、哪些组最重；两图的行是不同维度，所以比较深色列的时间（本例 2007 至 2010 年）而不是逐格比较，F 汇总图可比较各模型的组间最大值或均值，解读时须区分年龄组和体长组的定义。ACL 热图按拟合使用的年龄标示各行，季度数据可显示小数年龄；最大的年龄组是末组（plus group），用加号标出（“Age 15+”）。旧拟合缺少年龄坐标时，行标签为“Age bin 1”这样的年龄组序号。要在相同年龄上汇总两次拟合，使用 `plot_compare_F_ts(basis = "age")`。
 
+F 是每个时间步的捕捞死亡率，因此 `plot_compare_F()` 和 `plot_compare_F_ts()` 都要求两个模型的时间步长相同。热图用虚线框标出预测的 F，对应图中数据的 `extrapolated = TRUE`。
+
 Heat maps of fishing mortality, one per fit, time on the horizontal axis and the fit's own groups on the vertical axis (age classes for ACL, length bins for ALSCL) with one color scale for `F`. Use it to see when and in which groups fishing was heaviest in each model; the rows are different dimensions, so compare the timing of the dark columns (2007 to 2010 here) rather than single cells, and use the summary F figures to compare each model's group maximum or mean, keeping the age and length definitions explicit. The ACL rows show fitted ages, including fractional ages for seasonal data, and the oldest age class, a plus group, is marked with a plus sign ("Age 15+"). For an older fit without age coordinates, the rows are labelled with numbered age bins, such as "Age bin 1". For a summary of both fits over the same ages, use `plot_compare_F_ts(basis = "age")`.
+
+Both `plot_compare_F()` and `plot_compare_F_ts()` require the same time step because F is a rate per time step. Dashed borders enclose predicted F in the heat map. These cells have `extrapolated = TRUE` in the plot data.
 
 [参数及默认值 / Arguments and defaults](FUNCTION_REFERENCE.md#plot_compare_F)
 

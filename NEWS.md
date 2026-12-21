@@ -1,3 +1,43 @@
+# ALSCL 2.5.6
+
+### Recruitment intervals
+
+- The profile interval for `mean_log_R` searches beyond 10 standard errors when necessary. It checks both endpoints by refitting the model. Inspect `attr(p, "profile_endpoints")` for the signed root, its distance from the cutoff and the reason a search stopped. A search limit alone cannot establish that an interval is unbounded.
+- `attr(p, "profile_n")` counts time steps through the last positive survey observation. Gaps within the survey retain their original spacing. Adding prediction periods alone no longer raises this count.
+- With `ncores > 1`, parallel batches reuse socket workers within one interval. The default remains one core. The profile search and the numerical checks are the same in both modes.
+- Bootstrap calibration checks the actual fixed parameter values and optimizer bounds as well as the survey design. Repeat `self_test()` if an older calibration lacks these records. The Wald interval remains the default.
+
+### Fitting and projection
+
+- `project_model()` and hindcasts accept a one-cell matrix or single-element array for constant natural mortality, as the fitting functions do.
+- If the optional blocked delta method fails, the fit warns and retries with `TMB::sdreport()`. Check `fit$sd_info` for the method and reason. Nonfinite model output or requested estimates or standard errors fail the numerical checks. Inspect `fit$diagnostics$report_ok`.
+
+### Figures and documentation
+
+- Both fishing mortality comparisons require the same time step. Dashed borders mark predicted F in heat maps. Population comparisons give the time units of catch and recruitment. Rounded monthly labels align across fits, including at either end.
+- SSB curves based on maturity at age and at length use distinct colors through prediction periods. Isolated estimates remain visible. Long survey catchability legends wrap to fit. Plots retain the default style without grid lines.
+- The manuals clarify the checks on estimated correlations, the bootstrap critical value and the symbols for age readings. The timing example compares the two likelihood algorithms on the same data.
+
+### 2.5.6 · 简体中文
+
+#### 补充量区间
+
+- `mean_log_R` 的剖面似然区间在必要时会向外搜索到 10 个标准误以外，并在两个端点重新拟合。用 `attr(p, "profile_endpoints")` 查看带符号的似然比统计量平方根、与临界值的偏差和停止原因。仅凭达到搜索上限无法断定区间无界。
+- `attr(p, "profile_n")` 记录从首个时间步到最后一次正调查观测的步数。调查期间的缺测保留原有时间间隔。单独追加预测期不会增加步数。
+- 使用 `ncores > 1` 时，同一个区间的各批并行拟合共用工作进程。默认仍用单核，两种方式的搜索规则和数值检查相同。
+- 自助法校准除核对调查设计外，还核对实际采用的固定参数值和优化边界。旧校准结果缺少这些记录时，请重新运行 `self_test()`。默认区间仍为 Wald 区间。
+
+#### 拟合与预测
+
+- 与拟合函数一致，`project_model()` 和留出验证可以用单个元素的矩阵或数组表示恒定的自然死亡率。
+- 可选的分块 delta 法计算失败时，程序发出警告，并改用 `TMB::sdreport()`。实际方法和原因见 `fit$sd_info`。若模型输出、所要求的估计值或标准误出现非有限值，拟合未通过数值检查。可查看 `fit$diagnostics$report_ok`。
+
+#### 绘图与文档
+
+- 两种捕捞死亡率比较图均要求时间步长相同。热图用虚线框标出预测的 F。种群时间序列比较图注明渔获量和补充量的时间单位。两个模型的月份经过舍入后仍能对齐，包括序列两端。
+- 按年龄别和体长别成熟比例计算的 SSB 用不同颜色表示，预测期也能区分。单独一个估计值用点标出。调查可捕性图的长图例会换行。所有图默认不显示网格线。
+- 手册补充了相关系数的数值检查、自助法临界值和年龄鉴定资料的图例说明。计时示例用同一份数据比较两种似然算法。
+
 # ALSCL 2.5.5
 
 ### Fitting
@@ -15,7 +55,7 @@
 - `extract_parameters()` gains `mean_log_R_ci = c("wald", "t", "profile", "bootstrap")`, `calibration` and `ncores`. Only the interval for `mean_log_R` changes; the estimate, its standard error and all other rows are those of the Wald table.
   - `"t"`, for a fixed recruitment correlation, multiplies the standard error by `qt((1 + conf_level) / 2, n - 1) * sqrt(n / (n - 1))` for n time steps.
   - `"profile"`, for an estimated correlation, inverts the profile likelihood of `mean_log_R`. About 16 refits with `mean_log_R` fixed re-estimate the other parameters, including the correlation and the process standard deviation. The cutoff for the signed root of the likelihood ratio, `sqrt(n * log(1 + q^2 / (n - 1)))` with `q = qt((1 + conf_level) / 2, n - 1)`, gives the t interval for the mean of n independent normal values with unknown standard deviation. In simulated 12-year ALSCL surveys with a true correlation of 0.25 or 0.6, nominal 95% Wald intervals covered the true value in 84% and 81% of passing fits, and profile intervals in 95% and 94%.
-  - `"bootstrap"` takes the critical value from the `self_test()` runs given in `calibration`: among m passing refits, the ordered studentized error at rank `ceiling((m + 1) * conf_level)`, and the largest over the runs. Coverage depends on the generating correlations chosen: in simulated 12-year ALSCL surveys calibrated with 0.20 and 0.65, the interval covered the true value in all 39 passing fits for a true correlation of 0.25 and in 32 of 36 for 0.8.
+  - `"bootstrap"` takes the critical value from the `self_test()` runs given in `calibration`: among m passing refits, the ordered absolute studentized error at rank `ceiling((m + 1) * conf_level)`. The interval uses the largest of these values and the standard normal quantile for the Wald interval. Coverage depends on the generating correlations chosen: in simulated 12-year ALSCL surveys calibrated with 0.20 and 0.65, the interval covered the true value in all 39 passing fits for a true correlation of 0.25 and in 32 of 36 for 0.8.
 - `simulate_fit()` and `self_test()` gain `recruitment_rho`, the recruitment correlation used to simulate with `process = "resample"`; the refits still estimate it. `self_test()` gains `mean_log_R_ci = c("wald", "t")` for its coverage summary.
 
 ### Inputs
@@ -41,7 +81,7 @@
 - `plot_compare_F()` keeps the length bins of each ALSCL fit in their order.
 - `plot_retro()` labels quarterly terminal periods correctly where the year changes from one to two digits (9.75 to 10.25), also in the subtitle that names a failed peel.
 - For a fit without a recipe, `plot_survey_catchability()` and `plot_compare_selectivity()` read survey catchability by length and time step (`log_q_LY`) and draw values above one.
-- Comparison plots keep the model legend when every value is a prediction, and `plot_compare_ts()` shows one legend in argument order. `plot_length_at_age()` with one time step draws the model as filled circles and age readings as open triangles, with a caption. `plot_compare_metrics()` writes NA for an undefined statistic.
+- Comparison plots keep the model legend when every value is a prediction, and `plot_compare_ts()` shows one legend in argument order. For one time step, `plot_length_at_age()` distinguishes model estimates and age readings by the colors of the filled circles in the default age panels. With `facet_by = "none"` it uses filled circles for estimates and open triangles for observations and adds a caption. `plot_compare_metrics()` writes NA for an undefined statistic.
 - `plot_compare_F_ts()` stops for fits with different time steps with either `basis`, because F is a rate per time step.
 
 ### Documentation
@@ -70,7 +110,7 @@
 - `extract_parameters()` 新增 `mean_log_R_ci = c("wald", "t", "profile", "bootstrap")`、`calibration` 和 `ncores`。只有 `mean_log_R` 的区间改变；估计值、标准误和其他各行与 Wald 表相同。
   - `"t"` 用于固定补充量相关系数的情况，对 n 个时间步把标准误乘以 `qt((1 + conf_level) / 2, n - 1) * sqrt(n / (n - 1))`。
   - `"profile"` 用于估计相关系数的情况，对 `mean_log_R` 的剖面似然求逆。大约 16 次固定 `mean_log_R` 的重新拟合会重新估计其他参数，包括相关系数和过程标准差。似然比带符号平方根的临界值为 `sqrt(n * log(1 + q^2 / (n - 1)))`，其中 `q = qt((1 + conf_level) / 2, n - 1)`；对 n 个标准差未知的独立正态值，它给出均值的 t 区间。在模拟的 12 年 ALSCL 调查中，真实相关系数为 0.25 或 0.6 时，名义 95% 的 Wald 区间分别在 84% 和 81% 的通过检查的拟合中覆盖真值，剖面区间为 95% 和 94%。
-  - `"bootstrap"` 从 `calibration` 提供的 `self_test()` 结果取临界值：在 m 次通过检查的重新拟合中，取排序后第 `ceiling((m + 1) * conf_level)` 个学生化误差，再取各次结果中的最大值。覆盖率取决于所选的模拟相关系数：在模拟的 12 年 ALSCL 调查中，以 0.20 和 0.65 校准时，真实相关系数为 0.25 时区间在全部 39 次通过检查的拟合中覆盖真值，为 0.8 时在 36 次中覆盖 32 次。
+  - `"bootstrap"` 从 `calibration` 提供的 `self_test()` 结果取临界值：在 m 次通过检查的重新拟合中，取排序后第 `ceiling((m + 1) * conf_level)` 个学生化误差绝对值。计算区间时，取各次临界值和 Wald 区间所用标准正态分位数中的最大值。覆盖率取决于所选的模拟相关系数：在模拟的 12 年 ALSCL 调查中，以 0.20 和 0.65 校准时，真实相关系数为 0.25 时区间在全部 39 次通过检查的拟合中覆盖真值，为 0.8 时在 36 次中覆盖 32 次。
 - `simulate_fit()` 和 `self_test()` 新增 `recruitment_rho`，即 `process = "resample"` 模拟时使用的补充量相关系数；重新拟合仍估计相关系数。`self_test()` 新增 `mean_log_R_ci = c("wald", "t")`，用于覆盖率汇总。
 
 #### 输入
@@ -96,7 +136,7 @@
 - `plot_compare_F()` 按各自顺序排列每个 ALSCL 拟合的体长组。
 - 年份由一位数变为两位数时（9.75 到 10.25），`plot_retro()` 正确标注季度终端时间步，指出未通过检查的一轮的副标题同样如此。
 - 对没有保存输入和设置的拟合，`plot_survey_catchability()` 和 `plot_compare_selectivity()` 读取按体长和时间步的调查可捕性（`log_q_LY`），并画出大于 1 的值。
-- 全为预测值的比较图保留模型图例，`plot_compare_ts()` 只显示一个按参数顺序排列的图例。只有一个时间步时，`plot_length_at_age()` 用实心圆表示模型、空心三角表示年龄鉴定资料，并加图注。`plot_compare_metrics()` 对无定义的指标写出 NA。
+- 全为预测值的比较图保留模型图例，`plot_compare_ts()` 只显示一个按参数顺序排列的图例。只有一个时间步时，`plot_length_at_age()` 默认按年龄分面，以不同颜色的实心圆区分模型估计值和年龄鉴定资料。使用 `facet_by = "none"` 时，实心圆表示模型估计值，空心三角表示观测值，图注说明两种符号的含义。`plot_compare_metrics()` 对无定义的指标写出 NA。
 - 无论 `basis` 取何值，`plot_compare_F_ts()` 遇到时间步长不同的拟合都会停止，因为 F 是每个时间步的速率。
 
 #### 文档

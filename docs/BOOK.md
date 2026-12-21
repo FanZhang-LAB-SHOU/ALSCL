@@ -6,11 +6,11 @@
 
 **调查体长数据的种群评估 · Survey catch-at-length stock assessment**
 
-**ALSCL 2.5.5 · 简体中文与英文 · 18 章 / chapters**
+**ALSCL 2.5.6 · 简体中文与英文 · 18 章 / chapters**
 
-本手册按主题整理模型原理、数据、拟合、诊断、绘图、模拟与预测验证。第一次使用可按下面的路线完成操作，再查阅需要的技术细节。本手册对应 ALSCL 2.5.5。
+本手册按主题整理模型原理、数据、拟合、诊断、绘图、模拟与预测验证。第一次使用可按下面的路线完成操作，再查阅需要的技术细节。本手册对应 ALSCL 2.5.6。
 
-This manual groups model principles, data, fitting, diagnostics, plotting, simulation and prediction checks by task. Follow a reading path below, then consult the technical sections you need. The manual describes ALSCL 2.5.5.
+This manual groups model principles, data, fitting, diagnostics, plotting, simulation and prediction checks by task. Follow a reading path below, then consult the technical sections you need. The manual describes ALSCL 2.5.6.
 
 [开始使用 · Getting started](#chapter-01) · [仓库主页 · Repository](https://github.com/FanZhang-LAB-SHOU/ALSCL/tree/main) · [单页书稿 · Single-page book](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/BOOK.md) · [Excel 示例 · Workbook](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/data/ALSCL_Data_Entry_Example.xlsx)
 
@@ -100,9 +100,9 @@ ALSCL 发布在 GitHub 而不是 CRAN，因此用 `remotes` 安装，它会一�
 
 ALSCL is published on GitHub, not on CRAN, so `remotes` installs it together with the packages it depends on, among them TMB 1.9.17 or later and ggplot2 4.0.0 or later. Run the same two lines again when a new release appears; the [changelog](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/NEWS.md) lists what changed.
 
-上面的命令从 `main` 分支安装最新正式版。如需安装本手册使用的版本，请运行 `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.5")`。如果已安装依赖包并持有源码包，可运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `.tar.gz` 文件。重启 R 后用 `packageVersion("ALSCL")` 核对版本。
+上面的命令安装 `main` 分支上的版本。本手册使用本地的 2.5.6 候选版。请先安装依赖包，再运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `ALSCL_2.5.6.tar.gz` 并重启 R。
 
-The command above installs the latest release from `main`. To install the version used in this manual, run `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.5")`. If you already have the dependencies and a source archive, run `install.packages(file.choose(), repos = NULL, type = "source")` and select the `.tar.gz` file. Restart R and check `packageVersion("ALSCL")`.
+The command above installs the version on `main`. To follow this manual with the local 2.5.6 candidate, install the dependencies first. Run `install.packages(file.choose(), repos = NULL, type = "source")`, select `ALSCL_2.5.6.tar.gz` and restart R.
 
 在 Windows 和 macOS 上，R 尽量安装现成的二进制包。如果它询问是否从源码安装软件包（`Do you want to install from sources the packages which need compilation?`），按下表中你的 R 版本回答：
 
@@ -155,9 +155,9 @@ str(YTF_example[c("data.CatL", "data.wgt", "data.mat")])
 
 Start every session with `library(ALSCL)`. `YTF_example` is a simulated teaching dataset generated with the biological settings of yellowtail flounder (*Limanda ferruginea*, [species page](https://www.fisheries.noaa.gov/species/yellowtail-flounder)) stored in `YTF`. It contains the survey index table `data.CatL`, the weight table `data.wgt` and the maturity table `data.mat`, with one row per length bin.
 
-使用本手册时，请确认版本号为 2.5.5 或更高，每张表显示 `23 obs. of 21 variables`，即 23 个体长组和 21 列，第一列是体长组标签，其余各列依次是 2000 至 2019 年。这一步不编译任何东西，只确认安装可用。
+使用本手册时，请确认版本号为 2.5.6 或更高，每张表显示 `23 obs. of 21 variables`，即 23 个体长组和 21 列，第一列是体长组标签，其余各列依次是 2000 至 2019 年。这一步不编译任何东西，只确认安装可用。
 
-For this manual, check that the installed version is 2.5.5 or later, and `23 obs. of 21 variables` for each table, that is 23 length bins and 21 columns, the first for the length-bin labels and one for each year from 2000 to 2019. Nothing is compiled yet; this step only confirms that the installation works.
+For this manual, check that the installed version is 2.5.6 or later, and `23 obs. of 21 variables` for each table, that is 23 length bins and 21 columns, the first for the length-bin labels and one for each year from 2000 to 2019. Nothing is compiled yet; this step only confirms that the installation works.
 
 如果加载时出现警告，说 TMB 构建时用的是另一个 Matrix ABI 版本，说明 TMB 的二进制包与已安装的 Matrix 不匹配，之后每次拟合都可能失败，错误信息以 `All optimization starts failed` 开头，并说明目标函数出现了 NA 或 NaN。运行 `install.packages(c("Matrix", "TMB"))` 并重启 R。如果警告仍在，用 `install.packages("TMB", type = "source")` 编译 TMB（在 macOS 上需要第 2 步提到的 GNU Fortran 编译器），重启 R 后重新加载软件包。
 
@@ -1215,7 +1215,7 @@ comparison$comparison
 comparison$length_at_age
 ```
 
-![ACL 与 ALSCL 的产卵生物量、补充量、总生物量、总丰度和渔获尾数 / Spawning stock biomass, recruitment, total biomass, total abundance and catch in numbers of ACL and ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_ts.png?raw=true&v=217cb15fa1b9)
+![ACL 与 ALSCL 的产卵生物量、补充量、总生物量、总丰度和渔获尾数 / Spawning stock biomass, recruitment, total biomass, total abundance and catch in numbers of ACL and ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_ts.png?raw=true&v=6277cf00c1cc)
 
 图中是两个模型的产卵生物量、补充量、总生物量、总丰度和渔获尾数及其 95% 置信区间，ACL 为深蓝色实线，ALSCL 为橙色虚线。最后一个时间步的渔获尾数是没有调查观测提供信息的预测值，画成点线和空心点。轨迹相似说明两种种群结构对趋势的判断一致；若两者的水平持续不同，应进一步比较两种结构的生长、死亡率和年龄-体长转换假设。
 
@@ -1708,9 +1708,9 @@ a_sym$structure$correlation_range
 subset(extract_parameters(a_sym), parameter == "logit_log_R")
 ```
 
-默认 `correlation_range = "positive"` 时，每个 AR(1) 相关系数（补充量在时间上的相关；F 在时间上以及在年龄或体长之间的相关）都在 0 和 1 之间，因为相关系数是对应 `logit_*` 参数的 logistic 变换。如果某个种群的补充量偏差没有自相关或呈负自相关，估计值会落到下限，拟合报告自然尺度边界，无法通过数值检查。`correlation_range = "symmetric"` 时，相关系数在 -1 和 1 之间。此时相关系数为零对应 `logit_*` 等于 0，不在边界上；负相关可以估计；数值检查只在相关系数接近 -1 或 1 时给出标记。上面的代码估计示例数据的补充量相关系数。估计值为 0.18，标准误为 0.23，95% 区间为 -0.27 到 0.57，包含零和负值。
+默认 `correlation_range = "positive"` 时，每个 AR(1) 相关系数（补充量在时间上的相关；F 在时间上以及在年龄或体长之间的相关）都在 0 和 1 之间，因为相关系数是对应 `logit_*` 参数的 logistic 变换。如果某个种群的补充量偏差没有自相关或呈负自相关，估计值会落到下限，拟合报告自然尺度边界，无法通过数值检查。`correlation_range = "symmetric"` 时，相关系数在 -1 和 1 之间。此时相关系数为零对应 `logit_*` 等于 0，不在边界上；负相关可以估计；若估计值与任一端点的距离不超过 0.0001，或 logit 尺度的 95% Wald 区间同时覆盖 −15 和 15，拟合未通过数值检查。上面的代码估计示例数据的补充量相关系数。估计值为 0.18，标准误为 0.23，95% 区间为 -0.27 到 0.57，包含零和负值。
 
-With the default `correlation_range = "positive"`, every AR(1) correlation (recruitment over time; F over time and over ages or lengths) lies between 0 and 1, because the correlation is the logistic transform of its `logit_*` parameter. When the recruitment deviations of a stock have no autocorrelation or a negative one, the estimate then runs to the lower limit, the fit reports a natural-scale boundary and it fails the numerical checks. With `correlation_range = "symmetric"` the correlations lie between -1 and 1. A correlation of zero is then an interior value, at a `logit_*` value of 0, a negative correlation can be estimated, and the numerical checks flag a correlation only when it is close to -1 or 1. The block estimates the recruitment correlation of the example. The estimate is 0.18 with a standard error of 0.23, and the 95% interval from -0.27 to 0.57 includes zero and negative values.
+With the default `correlation_range = "positive"`, every AR(1) correlation (recruitment over time; F over time and over ages or lengths) lies between 0 and 1, because the correlation is the logistic transform of its `logit_*` parameter. When the recruitment deviations of a stock have no autocorrelation or a negative one, the estimate then runs to the lower limit, the fit reports a natural-scale boundary and it fails the numerical checks. With `correlation_range = "symmetric"` the correlations lie between -1 and 1. A correlation of zero is then an interior value, at a `logit_*` value of 0, a negative correlation can be estimated, and the numerical checks flag a correlation within 0.0001 of either limit or one whose 95% Wald interval on the logit scale covers both −15 and 15. The block estimates the recruitment correlation of the example. The estimate is 0.18 with a standard error of 0.23, and the 95% interval from -0.27 to 0.57 includes zero and negative values.
 
 `logit_*` 的初值或固定值在两种设置下含义不同。相关系数 `rho` 在 `"positive"` 下写 `qlogis(rho)`，在 `"symmetric"` 下写 `qlogis((rho + 1) / 2)`。你自己给出的每个 `logit_*` 值都要换算，如代码中设置 `logit_log_R` 的那一行所示。没有给出的初值在两种设置下保持原来的自然尺度取值；本例中 F 的两个相关系数仍固定在 0.75。`inspect_parameters()`、`extract_parameters()`、`profile_model()` 和 `simulate_fit()` 使用输入列表或拟合结果的变换，因此它们在自然尺度上显示或接受的值在两种设置下都是相关系数。把这项选择和换算后的值一起保存，例如存入 `x$fit_config$acl$structure` 和 `x$fit_config$acl$parameters`，这样该输入列表之后的拟合会同时使用两者。
 
@@ -1924,6 +1924,10 @@ a_note$diagnostics$check_thresholds
 
 **A parameter near its limit.** In `a_limit` the estimated correlation of F across ages is 19.1 on the logit scale, which corresponds to a correlation very close to 1. The covariance matrix also fails the positive-definiteness check. Here `numerical_ok` is `FALSE`.
 
+使用估计值前先查看 `fit$diagnostics$report_ok`。模型输出、估计值或要求计算的标准误含非有限值时，拟合未通过数值检查。按所选输出级别省略的标准误不参加此项检查。
+
+Check `fit$diagnostics$report_ok` before using estimates. Nonfinite values in model output, estimates or requested standard errors cause the numerical checks to fail. A standard error deliberately omitted by the selected reporting level is excluded from this check.
+
 若相关系数估计值与任一端点的距离不超过 0.0001，或 logit 尺度的 95% Wald 区间同时覆盖 −15 和 15，拟合未通过数值检查。`extract_parameters()` 和 `summary()` 保留该估计值，将其标准误和区间标为 `NA`。原始协方差矩阵保留在 `fit$vcov` 中。若有理由考虑负相关，可另用 `structure = list(correlation_range = "symmetric")` 拟合并比较。这个设置会改变所有 AR(1) 相关系数的取值范围，需要用户明确指定。
 
 If an estimated correlation is within 0.0001 of either endpoint, or its 95% Wald interval on the logit scale covers both −15 and 15, the fit fails the numerical checks. `extract_parameters()` and `summary()` retain that estimate but show `NA` for its standard error and interval. The raw covariance remains in `fit$vcov`. If negative correlations are plausible, compare a separate fit with `structure = list(correlation_range = "symmetric")`. This changes the range of all AR(1) correlations and is never selected automatically.
@@ -2027,28 +2031,39 @@ fit <- run_acl(x, parameters = cfg$parameters, map = cfg$map,
 fit$diagnostics$numerical_ok
 p <- extract_parameters(fit, scale = "internal", mean_log_R_ci = "profile")
 subset(p, parameter == "mean_log_R")
+attr(p, "profile_n")
+attr(p, "cutoff")
+attr(p, "profile_endpoints")
 attr(p, "profile")
 ```
 
-`attr(p, "profile")` 中 r = 0 的一行记录原拟合的最优点。其余各行都是从该点出发，固定 `mean_log_R` 重新拟合的结果。设 r 为负对数似然增量两倍的带符号平方根。区间包含 |r| 不超过 `c = sqrt(n * log(1 + q^2 / (n - 1)))` 的取值，其中 `q = qt((1 + conf_level) / 2, n - 1)`，n 为模型的时间步数。对 n 个标准差未知的独立正态值，这个临界值给出其均值的 t 区间。大约需要重新拟合 16 次，`ncores` 可让这些拟合并行运行。
+使用 `mean_log_R_ci = "profile"` 时，每次重新拟合固定 `mean_log_R`，估计其余自由参数，包括未固定的补充量相关系数。`attr(p, "profile")` 中的 r 为负对数似然相对原最优点增量两倍的带符号平方根。区间包含 |r| 不超过 `c = sqrt(n * log(1 + q^2 / (n - 1)))` 的取值，其中 `q = qt((1 + conf_level) / 2, n - 1)`。对 n 个独立、方差未知的正态观测，这个临界值给出均值的 t 区间。用于这里的资源评估模型时，这是近似区间。
 
-The row with r = 0 in `attr(p, "profile")` records the original optimum. The other rows come from refits with `mean_log_R` fixed, starting from that optimum. Let r be the signed square root of twice the increase in the negative log likelihood. The interval holds the values with |r| at most `c = sqrt(n * log(1 + q^2 / (n - 1)))`, where `q = qt((1 + conf_level) / 2, n - 1)` and n is the number of model time steps. For n independent normal values with unknown standard deviation, this gives the t interval for their mean. About 16 refits are needed, and `ncores` runs them in parallel.
+With `mean_log_R_ci = "profile"`, a refit holds `mean_log_R` fixed and estimates the remaining free parameters, including the recruitment correlation if it is free. In `attr(p, "profile")`, r is the signed square root of twice the increase in negative log likelihood from the original optimum. The interval includes values where |r| does not exceed `c = sqrt(n * log(1 + q^2 / (n - 1)))`, with `q = qt((1 + conf_level) / 2, n - 1)`. For n independent normal observations with unknown variance this gives the t interval for the mean. For these stock assessment models it is an approximation.
 
-如果某一侧在 10 个标准误或参数边界以内的所有剖面点上 |r| 都低于 c，区间在这一侧是开放的，程序会给出警告。可以报告开放的区间，或依据独立资料固定相关系数，再使用 `mean_log_R_ci = "t"`。
+`profile_n` 从首个模型时间步数到最后一个调查指数为正的时间步。调查期间的缺测仍计入时间跨度，后续纯预测期不计入。先向两侧搜索到 10 个标准误，未达到临界值的一侧逐次将搜索距离加倍，直至碰到参数边界或达到 320 个标准误。重新拟合次数取决于剖面形状。默认使用单核。设为 `ncores = 2` 时，同一区间内的各批并行拟合共用两个工作进程。
 
-If |r| stays below c within 10 standard errors or the parameter bounds on one side, a warning identifies that open side. Report the open interval, or fix the correlation from independent information and use `mean_log_R_ci = "t"`.
+`profile_n` counts model time steps from the start through the last step with a positive survey observation. It retains gaps between observations and excludes later prediction periods. Each side starts with a search out to 10 standard errors and doubles the distance if necessary, up to a parameter bound or 320 standard errors. The number of refits depends on the profile. The default is one core. With `ncores = 2` the parallel batches share two socket workers until the interval is complete.
 
-端点处的重新拟合可能使其他参数到达优化器边界，例如对数补充量标准差的上界，此时相关系数通常接近 1。警告会指出该参数，区间也就取决于这个边界。`attr(p, "profile")` 的 `at_bound` 列列出每次重新拟合中到达边界的参数。如果离端点最近的剖面点上 |r| 与 c 相差超过 0.001，警告会指出该端点。使用区间前，先用 `profile_model()` 在端点附近加密取值，检查剖面。
+逐行查看 `attr(p, "profile_endpoints")`，端点按对数尺度给出。`verified` 表示重新拟合通过检查，且 `cutoff_error`（|r| 与 c 之差的绝对值）不超过 0.001。`nuisance_bound` 表示其他参数达到边界，请查看 `at_bound` 并检查区间对该边界的敏感性。`parameter_bound` 和 `search_limit` 分别表示搜索到达参数边界或距离上限仍未找到交点。此时输出开放端点，无法据此认定区间无界。`refit_failed` 或 `unverified` 时，相应端点返回 `NA`。请检查诊断结果，并用 `profile_model()` 在附近加密取值后再解释区间。
 
-A refit at an endpoint can put another parameter at an optimizer bound, such as the upper bound of the SD of log recruitment, usually with the correlation close to 1. A warning names the parameter, and the interval then depends on that bound. The column `at_bound` of `attr(p, "profile")` lists such parameters for each refit. If |r| at the point nearest the endpoint differs from c by more than 0.001, a warning identifies that endpoint. Check a finer grid near it with `profile_model()` before using the interval.
+Read each row of `attr(p, "profile_endpoints")` on the log scale. `verified` means the refit passed and `cutoff_error`, the absolute difference between |r| and c, is at most 0.001. With `nuisance_bound`, another parameter reached a bound. Check `at_bound` and assess sensitivity to that bound. With `parameter_bound` or `search_limit`, the search stopped without a crossing. An open end records this limit of the search and does not prove that the interval is unbounded. `refit_failed` or `unverified` gives `NA` for the affected endpoint. Review the diagnostics and use `profile_model()` on a finer grid before interpreting the interval.
 
 在默认的正相关范围下，短时间序列常把相关系数估计在范围下端 0，拟合因此未通过数值检查。如果负相关是合理的，可用 `structure = list(correlation_range = "symmetric")` 重新拟合。估计值通常会落在范围以内。
 
 Under the default positive range, a short series often puts the correlation estimate at 0, the lower end of the range, and the fit fails the numerical checks. If negative correlations are plausible, refit with `structure = list(correlation_range = "symmetric")`. The estimate is then usually inside the range.
 
+以下历史模拟在原拟合通过数值检查的样本中，用真值处的似然比统计量与临界值比较来判定是否覆盖真值。仅统计两端均经验证的区间时，分母可能不同。
+
+In the earlier simulations, coverage was scored by comparing the likelihood ratio at the true mean with the cutoff among fits that passed the numerical checks. This differs from counting only intervals with two verified endpoints.
+
 在模拟的 8 至 20 年调查中，真实相关系数为 0.25 时，名义 95% 的剖面区间在 95% 至 96% 的通过检查的拟合中覆盖真实均值。相对于序列长度而言相关较强时，覆盖率偏低：12 年、相关系数 0.8 时为 88%，20 年、相关系数 0.6 时为 90%。学生化参数自助法则从模拟调查中取临界值。在 `self_test()` 中设置 `process = "resample"`，沿用原始初值和缺失观测位置。每次拟合都重新估计相关系数。比较区间前，先根据独立资料选择合理的模拟相关系数。省略 `recruitment_rho` 时，模拟采用拟合得到的相关系数。短时间序列中这个估计值可能很不准确。
 
 In simulated surveys of 8 to 20 years with a true correlation of 0.25, nominal 95% profile intervals covered the true mean in 95% to 96% of passing fits. They covered it less often when the correlation was strong for the length of the series: in 88% of fits for a correlation of 0.8 over 12 years and in 90% for 0.6 over 20 years. A studentized parametric bootstrap takes the critical value from simulated surveys instead. Use `self_test()` with `process = "resample"`, the original starts and the same missing observations. Each refit estimates the correlation again. Choose plausible generating correlations from independent information before examining the intervals. A single run without `recruitment_rho` uses the fitted correlation, which can be poorly estimated in a short series.
+
+校准时要核对调查的时间步和体长组、观测位置、模型设置、实际采用的固定参数值和优化边界。例如，两次拟合都用相同的 `map` 固定 `log_Linf`，但根据数据确定的固定值可能不同。若这些条件不一致或旧版校准缺少记录，请用目标拟合重新运行 `self_test()`。
+
+Calibration must match the survey grid, observation mask, model settings, effective fixed values and optimizer bounds. For example, two fits can fix `log_Linf` with the same map but use different values derived from the data. Run `self_test()` again for the target fit when these differ or an older calibration lacks the records.
 
 ```r
 compare_recruitment_ci <- function(fit, rho, nsim = 500L, seed = 123L) {
@@ -2502,7 +2517,11 @@ Spawning stock biomass (SSB) sums numbers multiplied by mean weight and the prop
 
 `plot_SSB(b, maturity_at_age = ogive)` 把按年龄别成熟比例算出的 SSB（`ssb_at_age()`）加画为虚线，与模型按体长别成熟比例算出的 SSB 并列；`ogive` 给出每个年龄组的成熟比例（[评估工作流](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md#assessment-workflows-outputs)）。不给这个参数时图形不变。
 
+同时绘制两种成熟比例对应的 SSB 时，预测段都用点线，颜色区分两条曲线。单个估计值用实心点，预测值用空心点。
+
 `plot_SSB(b, maturity_at_age = ogive)` adds the SSB calculated from a maturity ogive by age (`ssb_at_age()`) as a dashed line next to the SSB of the model, which uses maturity at length; `ogive` holds one proportion mature per age class ([Assessment workflows](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md#assessment-workflows-outputs)). Without this argument the figure is unchanged.
+
+When both maturity schedules are shown, colors distinguish the two SSB series even where both prediction lines are dotted. A single estimate appears as a filled point and a prediction as an open point.
 
 [参数及默认值 / Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_SSB)
 
@@ -2870,7 +2889,11 @@ Each panel shows fishing mortality at length for one time step, with an approxim
 
 两个面板显示的都是你给定的输入，不是估计值。`plot_natural_mortality()` 的图形随 `M` 的形式而定：单个数值画成水平线（如本例）；按年龄组给定时画 M 随年龄的变化，随时间变化时改为画 M 随时间步的变化，每个年龄组一个面板；按体长给定（ALSCL）时画 M 随体长的变化。`plot_survey_catchability()` 显示由 `sel_L50` 和 `sel_L95` 或由 `survey_q` 给出的体长别可捕性。`survey_q` 各时间步不同时，每条不同的曲线画一条线并标出其适用的时间步；`type = "age"` 显示年龄别乘数（`survey_q_age`）。调查指数不能确定总死亡中捕捞死亡和自然死亡各占多少，也不能确定可捕性的水平，所以 F、渔获量和丰度的水平取决于这两项输入（[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting)）。报告中请把它们与估计值一并给出。
 
+当图例列出的年份较多时，年份会分行显示，便于查阅每条曲线对应的调查年份。
+
 Both panels show inputs that you supplied, not estimates. `plot_natural_mortality()` follows the form of `M`: a single value is a horizontal line (as here), a rate by age class is drawn against age or, when it changes over time, against the time step with one panel per age class, and a rate by length (ALSCL) is drawn against length. `plot_survey_catchability()` shows the catchability at length from `sel_L50` and `sel_L95` or from `survey_q`. When `survey_q` differs among time steps, it draws one line for each distinct curve and names the time steps of each, and `type = "age"` shows the multiplier by age (`survey_q_age`). The survey index does not inform the split of total mortality into fishing and natural mortality or the level of catchability, so the level of F, catch and abundance depends on these inputs ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting)). Show them next to the estimates in a report.
+
+Long lists of years in the legend wrap across lines so that the years assigned to each curve remain visible.
 
 [参数及默认值 / Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_natural_mortality) · [`plot_survey_catchability()`](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_survey_catchability)
 
@@ -3056,11 +3079,15 @@ Each model is handled separately: a single estimate uses a point and error bar, 
 plot_compare_ts(a, b, se = TRUE)
 ```
 
-[![种群时间序列比较 / Population time series comparison](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_ts.png?raw=true&v=217cb15fa1b9)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_ts.png?raw=true&v=217cb15fa1b9)
+[![种群时间序列比较 / Population time series comparison](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_ts.png?raw=true&v=6277cf00c1cc)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_ts.png?raw=true&v=6277cf00c1cc)
 
 两次拟合的产卵生物量、补充量、总生物量、总丰度和渔获尾数时间序列，每个量一个面板，纵轴各自取值：ACL 为深蓝实线，ALSCL 为橙色虚线（`compare_colors`、`compare_linetypes`），`se = TRUE` 时加上各自的 95% 区间。渔获尾数面板中，最后一个时间步（2019 年）是没有调查观测提供信息的预测值，所以通向它的一段画成点线，该时间步的点为空心，图注说明了这一点。用它看两个模型在哪里分歧；本例生物量和产卵生物量在 2014 年后分开，自由纵轴使振幅只能在面板内比较，不能跨面板比较。
 
+渔获尾数（`CN`）、渔获重量（`CB`）和补充量（`Rec`）均为每个模型时间步的总量。请查看图注中的单位。年度总量与季度总量对应的时长不同，图中保留各自的原始尺度。即使两组月数据的起始月份不同，经过舍入的月份也会对齐。
+
 Time series of spawning stock biomass (SSB), recruitment, total biomass, total abundance and catch in numbers from two fits, one panel per quantity with its own vertical scale: ACL is the dark blue solid line and ALSCL the orange dashed line (`compare_colors`, `compare_linetypes`), and `se = TRUE` adds each fit's 95% band. In the catch panel the last time step, 2019, is a prediction that no survey observation informs, so the segment into it is dotted and its points are open, as the caption says. Use it to see where the two models disagree; the ACL and ALSCL series separate after 2014 in biomass and SSB here, and the free vertical scales make amplitudes comparable within a panel but not across panels.
+
+Catch in numbers (`CN`), catch in weight (`CB`) and recruitment (`Rec`) are totals per model time step. Check the units in the caption. An annual total and a quarterly total cover different periods. The plot leaves both on their original scales. Rounded monthly labels align even if the series start in different months.
 
 [参数及默认值 / Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_compare_ts)
 
@@ -3073,11 +3100,15 @@ Time series of spawning stock biomass (SSB), recruitment, total biomass, total a
 plot_compare_F(a, b)
 ```
 
-[![捕捞死亡率矩阵比较 / Fishing mortality matrices](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F.png?raw=true&v=1893f444de8d)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F.png?raw=true&v=1893f444de8d)
+[![捕捞死亡率矩阵比较 / Fishing mortality matrices](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F.png?raw=true&v=1eac0f9bb8a7)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F.png?raw=true&v=1eac0f9bb8a7)
 
 两次拟合各一张捕捞死亡率热图，横轴为时间，纵轴为各自的组（ACL 为年龄组，ALSCL 为体长组），共用一个 `F` 色标。用它看每个模型中捕捞在何时、哪些组最重；两图的行是不同维度，所以比较深色列的时间（本例 2007 至 2010 年）而不是逐格比较，F 汇总图可比较各模型的组间最大值或均值，解读时须区分年龄组和体长组的定义。ACL 热图按拟合使用的年龄标示各行，季度数据可显示小数年龄；最大的年龄组是末组（plus group），用加号标出（“Age 15+”）。旧拟合缺少年龄坐标时，行标签为“Age bin 1”这样的年龄组序号。要在相同年龄上汇总两次拟合，使用 `plot_compare_F_ts(basis = "age")`。
 
+F 是每个时间步的捕捞死亡率，因此 `plot_compare_F()` 和 `plot_compare_F_ts()` 都要求两个模型的时间步长相同。热图用虚线框标出预测的 F，对应图中数据的 `extrapolated = TRUE`。
+
 Heat maps of fishing mortality, one per fit, time on the horizontal axis and the fit's own groups on the vertical axis (age classes for ACL, length bins for ALSCL) with one color scale for `F`. Use it to see when and in which groups fishing was heaviest in each model; the rows are different dimensions, so compare the timing of the dark columns (2007 to 2010 here) rather than single cells, and use the summary F figures to compare each model's group maximum or mean, keeping the age and length definitions explicit. The ACL rows show fitted ages, including fractional ages for seasonal data, and the oldest age class, a plus group, is marked with a plus sign ("Age 15+"). For an older fit without age coordinates, the rows are labelled with numbered age bins, such as "Age bin 1". For a summary of both fits over the same ages, use `plot_compare_F_ts(basis = "age")`.
+
+Both `plot_compare_F()` and `plot_compare_F_ts()` require the same time step because F is a rate per time step. Dashed borders enclose predicted F in the heat map. These cells have `extrapolated = TRUE` in the plot data.
 
 [参数及默认值 / Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_compare_F)
 
@@ -3875,9 +3906,9 @@ Survey-fit plots, single-model and comparison, use `ylab$survey`; when it is uns
 <a id="chapter-14"></a>
 ## 14 全部函数与参数 · Complete function reference
 
-对应 ALSCL 2.5.5，覆盖 **81 个公开函数**。签名和默认值从 R 函数提取，每个参数都有中文说明和英文说明。签名中的 `c(...)` 通常列出可选值，第一项为默认值。选项参数和量的名称不区分大小写，例如 `type = "sbl"` 与 `type = "SBL"` 相同。`NULL` 的含义依函数而异，不一定表示停用。
+对应 ALSCL 2.5.6，覆盖 **81 个公开函数**。签名和默认值从 R 函数提取，每个参数都有中文说明和英文说明。签名中的 `c(...)` 通常列出可选值，第一项为默认值。选项参数和量的名称不区分大小写，例如 `type = "sbl"` 与 `type = "SBL"` 相同。`NULL` 的含义依函数而异，不一定表示停用。
 
-All **81 exported functions** of ALSCL 2.5.5 are covered. Signatures and defaults are extracted from the R functions, and each argument has a Chinese and an English description. For a choice argument, `c(...)` lists the options and the first is the default. Choice arguments and quantity names accept any letter case, so `type = "sbl"` gives the same as `type = "SBL"`. What `NULL` means depends on the function; it does not always switch a feature off.
+All **81 exported functions** of ALSCL 2.5.6 are covered. Signatures and defaults are extracted from the R functions, and each argument has a Chinese and an English description. For a choice argument, `c(...)` lists the options and the first is the default. Choice arguments and quantity names accept any letter case, so `type = "sbl"` gives the same as `type = "SBL"`. What `NULL` means depends on the function; it does not always switch a feature off.
 
 [使用指南 / Guide](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md) · [图谱 / Gallery](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PLOT_GALLERY.md)
 
@@ -5196,6 +5227,10 @@ ACL 热图按拟合使用的年龄标示各行，季度数据显示小数年龄�
 
 The ACL rows show fitted ages, including fractional ages for quarterly data. The oldest age class is a plus group and is marked with a plus sign, for example "Age 15+". For a fit without age coordinates, the rows are labelled with numbered age bins, such as "Age bin 1". ALSCL rows follow the fitted length bins. Each panel shows the rows of its own fit in the order of that fit, the youngest age or the shortest length bin at the top, also when two ALSCL fits have different length bins; when the panels share one y axis (the compare_facet_scales setting "fixed" or "free_x"), rows of one kind are ordered by age or length-bin midpoint. The first and the last length bin are open, and their labels give the border they share with the next bin, for example "<17.5". An ACL fit and an ALSCL fit have different rows, so their heatmaps cannot be compared row by row. For a summary of both fits over the same ages, use `plot_compare_F_ts(basis = "age")`.
 
+F 是每个时间步的捕捞死亡率，因此 `plot_compare_F()` 和 `plot_compare_F_ts()` 都要求两个模型的时间步长相同。热图用虚线框标出预测的 F，对应图中数据的 `extrapolated = TRUE`。
+
+Both `plot_compare_F()` and `plot_compare_F_ts()` require the same time step because F is a rate per time step. Dashed borders enclose predicted F in the heat map. These cells have `extrapolated = TRUE` in the plot data.
+
 ```r
 plot_compare_F (model1, model2, model1_name = NULL, model2_name = NULL, palette = NULL, title = NULL)
 ```
@@ -5224,7 +5259,7 @@ Two fits of the same model get distinct default names, such as `ACL (group_year)
 plot_compare_F(a, b)
 ```
 
-![示例图 / Example figure: `plot_compare_F(a, b)`](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F.png?raw=true&v=1893f444de8d)
+![示例图 / Example figure: `plot_compare_F(a, b)`](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F.png?raw=true&v=1eac0f9bb8a7)
 
 [查看实际 YTF 图和解读 / Rendered YTF examples](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PLOT_GALLERY.md#plot_compare_F)。
 
@@ -5546,6 +5581,10 @@ The default quantities are SSB, recruitment, B, N and CN, which both models repo
 
 A fit with only one estimate in a panel is drawn as a point, with an error bar when `se = TRUE`, because a band through one point has no width; fits with several estimates keep their lines and bands. The point size follows the global compare_point_size setting, or point_size when that is NULL. With the global y_zero setting (TRUE under the default style) the y axis of every panel includes zero; it starts at zero unless the panel holds negative values. Grid lines follow the `grid` setting of `acl_theme_set()`.
 
+渔获尾数（`CN`）、渔获重量（`CB`）和补充量（`Rec`）均为每个模型时间步的总量。请查看图注中的单位。年度总量与季度总量对应的时长不同，图中保留各自的原始尺度。即使两组月数据的起始月份不同，经过舍入的月份也会对齐。
+
+Catch in numbers (`CN`), catch in weight (`CB`) and recruitment (`Rec`) are totals per model time step. Check the units in the caption. An annual total and a quarterly total cover different periods. The plot leaves both on their original scales. Rounded monthly labels align even if the series start in different months.
+
 ```r
 plot_compare_ts (model1, model2, quantities = c("SSB", "R", "B", "N", "CN"), se = FALSE,
     model1_name = NULL, model2_name = NULL, colors = NULL, linetypes = NULL, line_size = NULL,
@@ -5589,7 +5628,7 @@ With `se = TRUE` the default interval is lognormal. The log of a positive estima
 plot_compare_ts(a, b, se = TRUE)
 ```
 
-![示例图 / Example figure: `plot_compare_ts(a, b, se = TRUE)`](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_ts.png?raw=true&v=217cb15fa1b9)
+![示例图 / Example figure: `plot_compare_ts(a, b, se = TRUE)`](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_ts.png?raw=true&v=6277cf00c1cc)
 
 [查看实际 YTF 图和解读 / Rendered YTF examples](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PLOT_GALLERY.md#plot_compare_ts)。
 
@@ -6278,6 +6317,10 @@ ALSCL reports SSB, SBL and SBA with standard errors. ACL reports SSB with standa
 
 A panel with only one estimate is drawn as a point. With `se = TRUE` an error bar shows its 95% interval (lognormal by default; see `interval`), because a band through one point has no width. The point size follows the global point_size setting; the point takes the color of the line and the error bar the color of the interval. Grid lines follow the `grid` setting of `acl_theme_set()`.
 
+同时绘制两种成熟比例对应的 SSB 时，预测段都用点线，颜色区分两条曲线。单个估计值用实心点，预测值用空心点。
+
+When both maturity schedules are shown, colors distinguish the two SSB series even where both prediction lines are dotted. A single estimate appears as a filled point and a prediction as an open point.
+
 ```r
 plot_SSB (model_result, line_size = NULL, line_color = NULL, line_type = "solid",
     se = FALSE, se_color = NULL, se_alpha = NULL, type = c("SSB", "SBL", "SBA"),
@@ -6481,6 +6524,10 @@ The figure shows the survey catchability that a fitted ACL or ALSCL model used, 
 体长别可捕性是由 `sel_L50` 和 `sel_L95` 给出的 logistic 曲线，或用 `survey_q` 直接给定的数值，图中把各体长组的数值直接相连。`survey_q` 按体长和时间步给定且各时间步不同时，每条不同的曲线画一条线，图例给出各曲线适用的时间步。没有保存输入和设置的拟合使用其 TMB 对象数据中的可捕性，有按体长和时间步给出的 `log_q_LY` 时取它，否则取 `log_q`，从 0 起的每个值都画出，包括大于 1 的值。`type = "age"` 画年龄别调查可捕性乘数（`survey_q_age`）；拟合没有这一输入时报错。体长别调查指数等于体长别可捕性乘以各年龄组的乘数与体长和年龄别尾数之积的和，所以体长别可捕性对所有年龄组相同。可捕性的水平和下降段是假设。调查指数不能确定它们，而估计丰度的水平取决于它们。`plot_compare_selectivity()` 把两次拟合的体长别可捕性画在一个面板中。标题使用主题键 `survey_q` 和 `survey_q_age`，坐标轴标签使用 `xlab$length` 或 `xlab$age` 以及 `ylab$survey_q` 或 `ylab$survey_q_age`。
 
 Catchability at length is the logistic curve from `sel_L50` and `sel_L95`, or the values supplied as `survey_q`; the values of the length bins are connected directly. When `survey_q` was supplied by length and time step and differs among time steps, one line is drawn for each distinct curve, and the legend gives the time steps of each curve. A fit without stored inputs and settings uses the catchability in the data of its live TMB object, `log_q_LY` by length and time step when present and `log_q` otherwise, and draws every value from zero up, including values above one. `type = "age"` draws the catchability multiplier by age class (`survey_q_age`) and is an error for a fit without this input. The survey index at length is catchability at length multiplied by the sum over age classes of the multiplier by age and numbers at length and age, so catchability at length is one input for all age classes. The level and the descending part of catchability are assumptions. The survey index does not inform them, and the level of the estimated abundance depends on them. `plot_compare_selectivity()` draws catchability at length of two fits in one panel. The titles use the theme keys `survey_q` and `survey_q_age`; the axis labels use `xlab$length` or `xlab$age`, and `ylab$survey_q` or `ylab$survey_q_age`.
+
+当图例列出的年份较多时，年份会分行显示，便于查阅每条曲线对应的调查年份。
+
+Long lists of years in the legend wrap across lines so that the years assigned to each curve remain visible.
 
 ```r
 plot_survey_catchability (fit, type = c("length", "age"), line_size = NULL, line_color = NULL,
@@ -6909,6 +6956,10 @@ rb$rho_text
 
 `run_acl(x)` and `run_alscl(x)` accept an input bundle `x`. For `YTF_example`, each function reads the settings of its own model in `fit_config`; arguments given in the call override stored settings. The three tables and the settings can also be given as separate arguments, or passed with `do.call()`. Both functions use the same settings for standard errors. `a$sd_info` and `b$sd_info` record how the standard errors were computed.
 
+使用估计值前先查看 `fit$diagnostics$report_ok`。模型输出、估计值或要求计算的标准误含非有限值时，拟合未通过数值检查。按所选输出级别省略的标准误不参加此项检查。 如果可选的分块 delta 法计算失败，ALSCL 会发出警告并改用 `TMB::sdreport()` 重新计算标准误。请查看 `fit$sd_info` 中的实际计算方法和原因。
+
+Check `fit$diagnostics$report_ok` before using estimates. Nonfinite values in model output, estimates or requested standard errors cause the numerical checks to fail. A standard error deliberately omitted by the selected reporting level is excluded from this check. If the optional blocked delta method fails, ALSCL issues a warning and recomputes standard errors with `TMB::sdreport()`. Check `fit$sd_info` for the method used and the reason.
+
 ```r
 run_acl (data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50 = NULL, sel_L95 = NULL,
     parameters = NULL, parameters.L = NULL, parameters.U = NULL, map = NULL, len_mid = NULL,
@@ -7009,6 +7060,10 @@ a <- run_acl(x)
 `run_acl(x)` 和 `run_alscl(x)` 接受输入列表 `x`。对 `YTF_example`，每个函数读取 `fit_config` 中本模型的设置；调用中显式给出的参数优先于保存的设置。三张表和各项设置也可以作为单独的参数给出，或用 `do.call()` 传入。两个函数共用标准误计算设置。`a$sd_info` 和 `b$sd_info` 记录标准误的实际计算方式。
 
 `run_acl(x)` and `run_alscl(x)` accept an input bundle `x`. For `YTF_example`, each function reads the settings of its own model in `fit_config`; arguments given in the call override stored settings. The three tables and the settings can also be given as separate arguments, or passed with `do.call()`. Both functions use the same settings for standard errors. `a$sd_info` and `b$sd_info` record how the standard errors were computed.
+
+使用估计值前先查看 `fit$diagnostics$report_ok`。模型输出、估计值或要求计算的标准误含非有限值时，拟合未通过数值检查。按所选输出级别省略的标准误不参加此项检查。 如果可选的分块 delta 法计算失败，ALSCL 会发出警告并改用 `TMB::sdreport()` 重新计算标准误。请查看 `fit$sd_info` 中的实际计算方法和原因。
+
+Check `fit$diagnostics$report_ok` before using estimates. Nonfinite values in model output, estimates or requested standard errors cause the numerical checks to fail. A standard error deliberately omitted by the selected reporting level is excluded from this check. If the optional blocked delta method fails, ALSCL issues a warning and recomputes standard errors with `TMB::sdreport()`. Check `fit$sd_info` for the method used and the reason.
 
 ```r
 run_alscl (data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50 = NULL, sel_L95 = NULL,
@@ -7583,7 +7638,7 @@ extract_parameters (fit, scale = c("natural", "internal"), conf_level = 0.95, me
 | `conf_level` | `0.95` | 近似区间的名义置信水平，严格介于 0 与 1。 | Nominal confidence level of the approximate intervals, strictly between zero and one. |
 | `mean_log_R_ci` | `c("wald", "t", "profile", "bootstrap")` | 平均对数补充量的区间。默认用 Wald 区间。固定补充量相关系数时可选 "t"，估计相关系数时可选 "profile"（剖面似然区间），"bootstrap" 从模拟调查中取临界值。 | Interval for mean log recruitment. The default is "wald". Use "t" with a fixed recruitment correlation and "profile" (profile likelihood) with an estimated correlation; "bootstrap" takes the critical value from simulated surveys. |
 | `calibration` | `NULL` | 选择 "bootstrap" 时提供一个或多个 `self_test()` 结果。多个结果放入列表。用 `attr(result, "calibration")` 查看有效拟合数和各情境临界值。 | For "bootstrap", supply one `self_test()` result or a list of results. Check `attr(result, "calibration")` for passing counts and scenario critical values. |
-| `ncores` | `1` | 选择 "profile" 时剖面重新拟合使用的最多套接字进程数，与 `profile_model()` 相同。 | For "profile", the maximum number of socket workers for the profile refits, as in `profile_model()`. |
+| `ncores` | `1` | 选择 "profile" 时并行重新拟合的最大进程数。默认为单核。同一区间内的并行批次共用工作进程，单点在主进程计算。 | Maximum worker count for "profile". The default runs on one core. Parallel batches share workers within one interval. A single point runs in the calling R session. |
 
 **返回 / Returns:** 数据框，列为 parameter、scale、status（"estimated"、"fixed" 或 "inactive"）、estimate、std_error、conf_low、conf_high 和 numerical_ok（该拟合的数值检查结论，与 summary() 报告的相同）。过程偏差不在表中。
 
@@ -7599,11 +7654,11 @@ A data frame with the columns parameter, scale, status ("estimated", "fixed" or 
 
 设模型有 n 个时间步，对数尺度上的区间半宽为 `qt((1 + conf_level) / 2, n - 1) * sqrt(n / (n - 1)) * SE`。推导假设直接观测到服从正态分布的对数补充量，且相关矩阵已知。平方根因子将方差的分母从 n 调整为 n − 1。ACL 和 ALSCL 从调查数据推断补充量，实际覆盖率可能偏离名义置信水平。
 
-如果模型同时估计 `mean_log_R` 和 `logit_log_R`，短时间序列往往低估相关系数，`mean_log_R` 的 Wald 标准误因此偏小。请使用 `mean_log_R_ci = "profile"`。r = 0 的一行记录原最优点。其余各行是从该点出发，固定 `mean_log_R` 后重新拟合的结果。相关系数、过程标准差和其他自由参数随之重新估计。设 r 为负对数似然增量两倍的带符号平方根。区间包含 |r| 不超过 `c = sqrt(n * log(1 + q^2 / (n - 1)))` 的取值，其中 `q = qt((1 + conf_level) / 2, n - 1)`，n 为模型的时间步数。对 n 个标准差未知的独立正态值，这个临界值给出其均值的 t 区间。拟合必须通过数值检查。大约需要重新拟合 16 次，`ncores` 可让这些拟合并行运行。`attr(result, "profile")` 保存各剖面点，`attr(result, "cutoff")` 保存临界值。
+使用 `mean_log_R_ci = "profile"` 时，每次重新拟合固定 `mean_log_R`，估计其余自由参数，包括未固定的补充量相关系数。`attr(result, "profile")` 中的 r 为负对数似然相对原最优点增量两倍的带符号平方根。区间包含 |r| 不超过 `c = sqrt(n * log(1 + q^2 / (n - 1)))` 的取值，其中 `q = qt((1 + conf_level) / 2, n - 1)`。对 n 个独立、方差未知的正态观测，这个临界值给出均值的 t 区间。用于这里的资源评估模型时，这是近似区间。 `profile_n` 从首个模型时间步数到最后一个调查指数为正的时间步。调查期间的缺测仍计入时间跨度，后续纯预测期不计入。先向两侧搜索到 10 个标准误，未达到临界值的一侧逐次将搜索距离加倍，直至碰到参数边界或达到 320 个标准误。重新拟合次数取决于剖面形状。默认使用单核。设为 `ncores = 2` 时，同一区间内的各批并行拟合共用两个工作进程。
 
-如果某一侧在 10 个标准误或 `mean_log_R` 的边界以内 |r| 都低于 c，区间在这一侧是开放的（自然尺度上为 0 或 Inf），并给出警告。若某次剖面重新拟合的目标函数值高于离估计值更远的一次，该点不予采用，并给出警告。若最靠近端点的剖面点上 |r| 与临界值相差超过 0.001，请按警告提示，用 `profile_model()` 在该端点附近加密取值后再解释结果。端点处的重新拟合可能使其他参数到达优化器边界，例如对数补充量标准差的上界。警告会指出该参数，此时区间取决于这个边界；`attr(result, "profile")` 的 `at_bound` 列列出每次重新拟合中到达边界的参数。
+逐行查看 `attr(result, "profile_endpoints")`，端点按对数尺度给出。`verified` 表示重新拟合通过检查，且 `cutoff_error`（|r| 与 c 之差的绝对值）不超过 0.001。`nuisance_bound` 表示其他参数达到边界，请查看 `at_bound` 并检查区间对该边界的敏感性。`parameter_bound` 和 `search_limit` 分别表示搜索到达参数边界或距离上限仍未找到交点。此时输出开放端点，无法据此认定区间无界。`refit_failed` 或 `unverified` 时，相应端点返回 `NA`。请检查诊断结果，并用 `profile_model()` 在附近加密取值后再解释区间。
 
-学生化参数自助法则从模拟调查中取临界值。在 `self_test()` 中设置 `process = "resample"`，沿用原始初值和缺失观测位置。每次拟合都重新估计相关系数。比较区间前，先根据独立资料选择合理的模拟相关系数。省略 `recruitment_rho` 时，模拟采用拟合得到的相关系数。短时间序列中这个估计值可能很不准确。
+学生化参数自助法则从模拟调查中取临界值。在 `self_test()` 中设置 `process = "resample"`，沿用原始初值和缺失观测位置。每次拟合都重新估计相关系数。比较区间前，先根据独立资料选择合理的模拟相关系数。省略 `recruitment_rho` 时，模拟采用拟合得到的相关系数。短时间序列中这个估计值可能很不准确。 校准时要核对调查的时间步和体长组、观测位置、模型设置、实际采用的固定参数值和优化边界。例如，两次拟合都用相同的 `map` 固定 `log_Linf`，但根据数据确定的固定值可能不同。若这些条件不一致或旧版校准缺少记录，请用目标拟合重新运行 `self_test()`。
 
 每次重新拟合通过检查后，将平均对数补充量的绝对估计误差除以该次拟合在对数尺度上的标准误。将 m 个有效比值从小到大排序，取第 `ceiling((m + 1) * conf_level)` 个作为临界值。若序号超过 m，需要更多通过检查的拟合。计算区间时取各情境临界值和正态分位数中的最大值。只有 `mean_log_R` 的区间端点改变，相关系数本身仍采用 Wald 区间。
 
@@ -7619,11 +7674,11 @@ Use this approximation only when the fit passes the numerical checks, estimates 
 
 For n model time steps the half-width on the log scale is `qt((1 + conf_level) / 2, n - 1) * sqrt(n / (n - 1)) * SE`. The formula follows from fitting a mean to directly observed Gaussian values with a known correlation matrix. The square root changes the variance divisor from n to n − 1. In ACL and ALSCL recruitment is inferred from the survey, so coverage can differ from the nominal level.
 
-If the model estimates both `mean_log_R` and `logit_log_R`, a short series tends to underestimate the correlation, so the Wald standard error of `mean_log_R` is too small. Use `mean_log_R_ci = "profile"`. The row with r = 0 records the original optimum. For the other rows, refits start from that optimum and hold `mean_log_R` fixed while estimating the correlation, process standard deviation and other free parameters. Let r be the signed square root of twice the increase in the negative log likelihood. The interval holds the values with |r| at most `c = sqrt(n * log(1 + q^2 / (n - 1)))`, where `q = qt((1 + conf_level) / 2, n - 1)` and n is the number of model time steps. For n independent normal values with unknown standard deviation, this gives the t interval for their mean. The fit must pass the numerical checks. About 16 refits are needed, and `ncores` runs them in parallel. `attr(result, "profile")` holds the points and `attr(result, "cutoff")` the cutoff.
+With `mean_log_R_ci = "profile"`, a refit holds `mean_log_R` fixed and estimates the remaining free parameters, including the recruitment correlation if it is free. In `attr(result, "profile")`, r is the signed square root of twice the increase in negative log likelihood from the original optimum. The interval includes values where |r| does not exceed `c = sqrt(n * log(1 + q^2 / (n - 1)))`, with `q = qt((1 + conf_level) / 2, n - 1)`. For n independent normal observations with unknown variance this gives the t interval for the mean. For these stock assessment models it is an approximation. `profile_n` counts model time steps from the start through the last step with a positive survey observation. It retains gaps between observations and excludes later prediction periods. Each side starts with a search out to 10 standard errors and doubles the distance if necessary, up to a parameter bound or 320 standard errors. The number of refits depends on the profile. The default is one core. With `ncores = 2` the parallel batches share two socket workers until the interval is complete.
 
-If |r| stays below c within 10 standard errors or the bounds of `mean_log_R` on one side, that side of the interval is open (0 or Inf on the natural scale) and a warning identifies the open side. A warning identifies a refit excluded because its objective was higher than at a point farther from the estimate. If |r| at the nearest point differs from the cutoff by more than 0.001, a warning identifies the endpoint. Use `profile_model()` on a finer grid there before interpreting the result. A refit at an endpoint can put another parameter at an optimizer bound, such as the upper bound of the SD of log recruitment. A warning names it, and the interval then depends on that bound; the column `at_bound` of `attr(result, "profile")` lists such parameters for each refit.
+Read each row of `attr(result, "profile_endpoints")` on the log scale. `verified` means the refit passed and `cutoff_error`, the absolute difference between |r| and c, is at most 0.001. With `nuisance_bound`, another parameter reached a bound. Check `at_bound` and assess sensitivity to that bound. With `parameter_bound` or `search_limit`, the search stopped without a crossing. An open end records this limit of the search and does not prove that the interval is unbounded. `refit_failed` or `unverified` gives `NA` for the affected endpoint. Review the diagnostics and use `profile_model()` on a finer grid before interpreting the interval.
 
-A studentized parametric bootstrap takes the critical value from simulated surveys instead. Use `self_test()` with `process = "resample"`, the original starts and the same missing observations. Each refit estimates the correlation again. Choose plausible generating correlations from independent information before examining the intervals. A single run without `recruitment_rho` uses the fitted correlation, which can be poorly estimated in a short series.
+A studentized parametric bootstrap takes the critical value from simulated surveys instead. Use `self_test()` with `process = "resample"`, the original starts and the same missing observations. Each refit estimates the correlation again. Choose plausible generating correlations from independent information before examining the intervals. A single run without `recruitment_rho` uses the fitted correlation, which can be poorly estimated in a short series. Calibration must match the survey grid, observation mask, model settings, effective fixed values and optimizer bounds. For example, two fits can fix `log_Linf` with the same map but use different values derived from the data. Run `self_test()` again for the target fit when these differ or an older calibration lacks the records.
 
 For each passing refit, divide the absolute error in mean log recruitment by its log-scale standard error. Among m usable refits, the critical value is the ordered ratio at rank `ceiling((m + 1) * conf_level)`. If that rank exceeds m, more passing refits are needed. The interval uses the largest of the scenario critical values and the normal quantile. Only the endpoints for `mean_log_R` change. The interval for the correlation itself remains a Wald interval.
 
@@ -7800,6 +7855,10 @@ p$grid
 ## `project_model`
 
 从拟合的最后一个时间步出发推演给定假设下的确定性种群情景 / Project deterministic population scenarios under stated assumptions from the last time step of a fit
+
+只含一个 `M` 值的矩阵或数组表示所有组和时间步的自然死亡率相同，预测和留出验证也沿用这个值。
+
+A matrix or array with one value of `M` specifies the same natural mortality rate for all groups and time steps, including in projections and hindcasts.
 
 ```r
 project_model (fit, F, recruitment, weight, maturity, M = NULL, allow_failed_fit = FALSE)
@@ -8245,6 +8304,10 @@ simulated$simulations[[1]]$truth$SSB
 ## `self_test`
 
 用从拟合模拟的数据重新拟合同一模型并比较估计值与模拟所用的值 / Refit a model to data simulated from its fit and compare the estimates with the values used to simulate
+
+校准时要核对调查的时间步和体长组、观测位置、模型设置、实际采用的固定参数值和优化边界。例如，两次拟合都用相同的 `map` 固定 `log_Linf`，但根据数据确定的固定值可能不同。若这些条件不一致或旧版校准缺少记录，请用目标拟合重新运行 `self_test()`。
+
+Calibration must match the survey grid, observation mask, model settings, effective fixed values and optimizer bounds. For example, two fits can fix `log_Linf` with the same map but use different values derived from the data. Run `self_test()` again for the target fit when these differ or an older calibration lacks the records.
 
 ```r
 self_test (fit, nsim = 20, seed = NULL, process = c("conditional", "resample"), start = c("original",
@@ -10298,7 +10361,7 @@ comparison$length_at_age
 comparison$growth
 ```
 
-![模拟 YTF 示例的条件种群估计 / Conditional population estimates from the synthetic YTF example](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_ts.png?raw=true&v=217cb15fa1b9)
+![模拟 YTF 示例的条件种群估计 / Conditional population estimates from the synthetic YTF example](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_ts.png?raw=true&v=6277cf00c1cc)
 
 先比较点估计的时间位置、趋势和大小，再检查不确定性；`se = TRUE` 加上各拟合的近似区间。渔获尾数面板中的点线和空心点标出最后一个时间步，它是没有调查观测提供信息的预测值。仅凭重叠不能说明点估计接近，因为很宽的区间即使点估计差异很大也可能重叠。定量比较时，报告同一时间的估计差或比值。由于两次拟合使用同一数据，对差异作统计推断时需要考虑其联合不确定性。本例只描述这一组数据。
 
@@ -10316,7 +10379,7 @@ Compare the timing, trends and magnitudes of the point estimates, then inspect t
 plot_compare_F(a, b)
 ```
 
-![模拟 YTF：ACL 的年龄别捕捞死亡率与 ALSCL 的体长别捕捞死亡率 / Synthetic YTF: fishing mortality rate at age (ACL) and at length (ALSCL)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F.png?raw=true&v=1893f444de8d)
+![模拟 YTF：ACL 的年龄别捕捞死亡率与 ALSCL 的体长别捕捞死亡率 / Synthetic YTF: fishing mortality rate at age (ACL) and at length (ALSCL)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F.png?raw=true&v=1eac0f9bb8a7)
 
 ACL 按年龄估计捕捞死亡率，ALSCL 按体长估计，所以两个面板的单元格只在时间上对应。`plot_compare_F_ts()` 用最大值（`method = "apical"`，默认）或均值汇总每个时间步的各组；季度值仍按季度计。
 

@@ -53,6 +53,11 @@
 #' @export
 profile_model <- function(fit, parameter, values, scale = c("natural", "internal"),
                           ncores = 1) {
+  .acl_profile_model(fit, parameter, values, scale, ncores)
+}
+
+.acl_profile_model <- function(fit, parameter, values, scale = c("natural", "internal"),
+                               ncores = 1, .pool = NULL) {
   scale <- .acl_match_choice(scale, partial = TRUE)
   ncores <- .acl_positive_integer(ncores, "ncores")
   # Name a failure record or a result that holds several fits or none, and
@@ -132,7 +137,8 @@ profile_model <- function(fit, parameter, values, scale = c("natural", "internal
   })
   names(settings) <- paste0("point_", seq_along(values))
   started <- proc.time()[["elapsed"]]
-  results <- .acl_batch_apply(settings, recipe$model, ncores)
+  results <- if (is.null(.pool)) .acl_batch_apply(settings, recipe$model, ncores) else
+    .acl_batch_apply(settings, recipe$model, ncores, .pool = .pool)
   names(results) <- names(settings)
   fits <- lapply(results, `[[`, "fit")
   objective <- vapply(fits, function(x) {

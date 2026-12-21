@@ -1,8 +1,8 @@
 # 速度设置
 
-本页带你确认本会话如何计算标准误、选择核数、决定是否用 TMBad 库编译模型，并了解实测的提速幅度。你需要已安装的软件包和[安装 ALSCL 并完成第一次拟合](getting-started.html)中的输入列表 `x`；第 1 步的 ALSCL 拟合需要一到两分钟。[技术记录](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md)（英文）说明每项改动的测试和审查方法。
+先用同一份模拟调查数据比较两种似然算法，再查看 R 如何计算标准误。示例会拟合两次。R 和编译器的要求见[安装说明](getting-started.html)。
 
-默认设置适合日常使用。在支持的会话中，拟合用多个核计算标准误，并行标准误与相同拟合参数处的顺序计算逐位相同。本页的耗时和提速倍数都是 2026 年 10 月在一台 Apple M2 Pro 上按当时的拟合设置测得的；下表中的提速倍数来自比较 ALSCL 2.1.0 与 2.0.0 的基准测试（[实测加速效果](#measured)）。秒数不适用于当前版本；提速倍数没有在当前版本上重新测量，只能看作近似值。可用 `alscl_speed()` 修改下表中的两项设置。
+下表来自 2026 年 10 月在 Apple M2 Pro 上对 ALSCL 2.1.0 和 2.0.0 的比较，涉及标准误和自动微分。请用自己的数据单独测量似然计算耗时。直接将提速倍数相乘会重复计算部分收益。
 
 | 设置 | 默认值 | 结果 | 速度 | 何时修改 |
 |---|---|---|---|---|
@@ -14,23 +14,35 @@
 查看 `fit$algorithm` 可以确认最终使用的算法。默认采用 `algorithm = "auto"`。同一体长组和时间步内各年龄的自然死亡率 M 相同，且未指定 `survey_q_age` 时，ALSCL 使用 `"length"`，在计算调查指数的似然时先按体长汇总各年龄的尾数，再计算生长转移。两种算法均保留完整的年龄和体长结构，用于计算估计值和标准误。求和顺序不同可能带来舍入差异。加速拟合出错或未通过数值检查时，ALSCL 用相同的初值和原算法重新拟合一次，原因记录在 `fit$algorithm_fallback` 中。若只是参数落在优化边界或取值范围的端点，或相关系数的区间跨越两端，且目标函数没有返回 NaN，则不重新拟合，因为两种算法的似然相同，会停在同一端点。使用区间前请检查 `fit$diagnostics$numerical_ok`。如需直接使用原算法，可运行 `run_alscl(x, algorithm = "original")`。
 
 ```r
-fit <- run_alscl(x)
-fit$algorithm
+library(ALSCL)
+x <- YTF_example
+auto_time <- system.time(fit <- run_alscl(x, algorithm = "auto", silent = TRUE))
+original_time <- system.time(original <- run_alscl(x, algorithm = "original", silent = TRUE))
+data.frame(requested = c("auto", "original"),
+           used = c(fit$algorithm, original$algorithm),
+           seconds = c(auto_time[["elapsed"]], original_time[["elapsed"]]),
+           passed = c(fit$diagnostics$numerical_ok, original$diagnostics$numerical_ok))
 fit$algorithm_fallback
-fit$diagnostics$numerical_ok
 ```
 
+两次拟合均通过检查且 `used` 显示不同算法时，才适合比较耗时。首次运行可能包含编译时间。编译完成后，保持相同的速度设置再运行一次。
+
 上述似然计算不依赖核数或自动微分库。以下设置也适用于按年龄估计 F 的 `run_acl()`。
+
+### 剖面似然区间用几个核？
+
+建议先用单核。在[同时估计补充量相关系数的例子](diagnostics.html#recruitment-ar1)中，给 `extract_parameters()` 加上 `ncores = 2`，就能并行运行相互独立的重新拟合。同一区间的并行批次共用工作进程。只有一个点时在主进程计算。`sd_cores` 控制单次拟合内标准误计算的核数，两项设置相互独立。
+
+两组 8 年模拟调查分别用 CppAD 和 TMBad 计算。共用两个工作进程时，每个区间耗时 7.85 至 15.15 秒。每批重新启动两个进程时，耗时 18.03 至 28.05 秒。同一框架下，剖面点和端点与单核结果逐位相同。各设置只在一台同时运行其他任务的 Mac 上计时一次。建议先用 `system.time()` 在自己的数据上计时，再决定核数。
 
 <h2 id="check">1. 确认本会话的实际情况</h2>
 
 ```r
-library(ALSCL)
-alscl_speed_info()   # 当前设置在本机上的实际效果
-x <- YTF_example
-fit <- run_alscl(x, silent = FALSE)
-fit$sd_info          # 标准误的计算方式与耗时
+alscl_speed_info()
+fit$sd_info
 ```
+
+如果可选的分块 delta 法计算失败，ALSCL 会发出警告并改用 `TMB::sdreport()` 重新计算标准误。请查看 `fit$sd_info` 中的实际计算方法和原因。
 
 `alscl_speed_info()` 打印设置值、计算标准误将使用的核数与方式、收尾优化所用 Hessian 的计算方式（`refinement Hessian` 一行）、原因、自动微分库、不同软件包版本之间估计值可能不同的说明，以及 TMB 版本。`silent = FALSE` 时拟合会打印一行关于标准误的信息，`fit$sd_info` 保存同样的内容：`method`（`"forked processes"`、`"socket workers (delta method)"` 或 `"sequential"`）、`cores`、`seconds`，以及说明为何顺序计算的 `note`。在 macOS 终端中你应看到：
 

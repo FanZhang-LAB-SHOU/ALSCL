@@ -107,7 +107,7 @@ for(typ in c('R','F'))for(lg in c(TRUE,FALSE))
  render(paste0('deviation_',typ,'_',lg),plot_deviance(b,type=typ,log=lg,se=TRUE,point_size=1.2))
 render('ridges',plot_ridges(b))
 render('compare_ts',plot_compare_ts(a,b,se=TRUE),height=5.6)
-render('compare_F',plot_compare_F(a,b))
+render('compare_F',plot_compare_F(a,b),height=4.79)
 render('compare_residuals',plot_compare_residuals(a,b,dat))
 # 参考生长点也是模拟数据 / Reference growth points are synthetic too.
 set.seed(42); ref<-data.frame(Age=rep(1:15,each=5)); ref$Length<-VB_func(60,.2,1/60,ref$Age)+rnorm(nrow(ref),0,2)

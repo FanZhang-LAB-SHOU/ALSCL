@@ -579,14 +579,14 @@
   finite <- isTRUE(is.finite(fit$opt$objective))
   # Skip the retry only for a limit alone. A limit can coincide with a
   # large gradient, invalid uncertainty, or an indefinite covariance.
-  valid_se <- level != "full" || (!is.null(fit$est_std) && all(is.finite(fit$est_std)) &&
-                                   all(fit$est_std[, 2L] >= 0))
-  if (!ok || !finite) {
+  valid_se <- .acl_valid_est_std(fit$est_std, level)
+  report_ok <- !identical(diag$report_ok, FALSE)
+  if (!ok || !finite || !report_ok) {
     other_checks_ok <- isTRUE(diag$stationary) &&
       (level == "none" || (isTRUE(fit$pdHess) && isTRUE(diag$covariance_ok)))
-    if (finite && valid_se && other_checks_ok && .acl_limit_failure(fit)) return(NULL)
-    return(paste(c("numerical checks failed", diag$issues,
-                   if (!valid_se) "missing or invalid estimates or standard errors"), collapse = "; "))
+    if (finite && report_ok && valid_se && other_checks_ok && .acl_limit_failure(fit)) return(NULL)
+    return(paste(unique(c("numerical checks failed", diag$issues,
+                   if (!valid_se) "missing or invalid estimates or standard errors")), collapse = "; "))
   }
   if (!valid_se) return("missing or invalid estimates or standard errors")
   NULL

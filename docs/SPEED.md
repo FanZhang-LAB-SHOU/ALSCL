@@ -1,5 +1,30 @@
 # Speed settings and how the results were checked
 
+## Current likelihood and interval calculations
+
+For `run_alscl()`, `algorithm = "auto"` can sum numbers across ages within each length bin before the growth transition when natural mortality within the bin and time step is the same across ages and `survey_q_age` is absent. The full age and length state is retained for reporting. Check `fit$algorithm`, `fit$algorithm_fallback` and `fit$diagnostics$numerical_ok`. Compare with `algorithm = "original"` on the same inputs, starts, framework and standard-error settings. Leave compilation out of repeat timings.
+
+For `extract_parameters(fit, mean_log_R_ci = "profile", ncores = 2)`, ALSCL 2.5.6 reuses a pair of socket workers across the parallel batches of one interval. A single point runs in the parent process. The workers stop when the call ends, including on errors or interruption. One core remains the default. The speed gain depends on worker startup time and the cost of each refit.
+
+From a checkout with the same package installed, run `Rscript scripts/benchmark-recruitment-profile.R timings.csv`. The script checks each profile against a one-core reference in the same differentiation framework. It stops if a profile point, endpoint or diagnostic differs. The `new` rows start workers for each parallel batch, and the `reuse` rows use the current implementation. The search rules are identical.
+
+### Timing a 95% interval for mean log recruitment
+
+These timings use simulated eight-year ALSCL surveys with a true recruitment correlation of 0.25, re-estimated in every fit. Each configuration ran once on macOS (arm64, R 4.6.0, TMB 1.9.25) with other jobs running. The estimates, signed roots and diagnostics agreed exactly within each framework. The table measures the cost of searching for an interval after the fit. It does not measure the time for a stock assessment or estimate coverage.
+
+| Framework | Seed | Points including optimum | One core (s) | Restart two workers per batch (s) | Reuse two workers (s) |
+|---|---:|---:|---:|---:|---:|
+| CppAD | 832001 | 22 | 15.442 | 18.802 | 12.880 |
+| CppAD | 832018 | 23 | 18.905 | 28.054 | 15.147 |
+| TMBad | 832001 | 22 | 11.540 | 18.025 | 9.205 |
+| TMBad | 832018 | 23 | 9.582 | 20.371 | 7.850 |
+
+### Scoring intervals on independent surveys
+
+To evaluate coverage with independent surveys, add `--profile` to `Rscript scripts/summarize-recruitment-ar1.R HOLDOUT CALIBRATION OUT`. Use calibration records from the current implementation. In each design, `profile_n` in the summary counts intervals with two verified endpoints. In contrast, `attr(p, "profile_n")` for a single interval counts model time steps through the last positive survey observation. The summary gives separate denominators for verified intervals, successful restricted fits at the true mean and all finite likelihood ratios. Report failures and open endpoints alongside coverage.
+
+## Historical benchmarks for standard errors and automatic differentiation
+
 This page records the changes that make `run_acl()` and `run_alscl()` faster, how each change was checked against the original code (ALSCL 2.0.0, commit [`4dc1fc3`](https://github.com/FanZhang-LAB-SHOU/ALSCL/commit/4dc1fc3)), and which candidate changes were rejected. The changes come from the speed-up scheme developed for the tuna version of the model (ALSCLtuna). ALSCL estimates three sets of random effects with the Laplace approximation, which ALSCLtuna does not, so each part of the scheme was tested again here; the parts that were not kept are listed in section 4.
 
 The work had four steps:

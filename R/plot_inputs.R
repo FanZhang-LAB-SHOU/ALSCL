@@ -46,6 +46,39 @@ utils::globalVariables(c("Value", "AgeClass", "Curve", "Year", "Age", "Length"))
     if (length(x) == 1L) x else paste0(x[1L], "-", x[length(x)]), character(1)), collapse = ", ")
 }
 
+# A single curve can apply in alternate years. Measure its list of periods
+# at the legend text size, keep ranges together, and allow for the title,
+# keys and margins at the recommended width. Change only the printed labels.
+.acl_curve_legend <- function(labels, size) {
+  previous <- grDevices::dev.cur()
+  grDevices::pdf(NULL)
+  on.exit({
+    grDevices::dev.off()
+    if (previous > 1L) grDevices::dev.set(previous)
+  }, add = TRUE)
+  width <- function(text) {
+    grob <- grid::textGrob(text, gp = grid::gpar(fontsize = size))
+    grid::convertWidth(grid::grobWidth(grob), "in", valueOnly = TRUE)
+  }
+  side <- .acl_series_legend_position() %in% c("left", "right")
+  available <- if (side) 4 else .acl_single_width - width("Time steps") - 1
+  # Wrap an entry only when it would not fit even on a row of its own.
+  wrap <- function(label) {
+    if (width(label) + 0.6 <= available) return(label)
+    periods <- strsplit(label, ", ", fixed = TRUE)[[1L]]
+    lines <- periods[1L]
+    for (period in periods[-1L]) {
+      i <- length(lines)
+      next_line <- paste(lines[i], period, sep = ", ")
+      if (width(next_line) + 0.6 > available) lines <- c(lines, period) else lines[i] <- next_line
+    }
+    paste(lines, collapse = ",\n")
+  }
+  printed <- vapply(labels, wrap, character(1), USE.NAMES = FALSE)
+  per_row <- max(1L, min(5L, floor(available / (max(vapply(printed, width, numeric(1))) + 0.6))))
+  list(labels = printed, guide = .acl_legend_rows(length(labels), per_row))
+}
+
 #' Plot the natural mortality rate used in a fit
 #'
 #' Plots the natural mortality rate (M) that a fitted ACL or ALSCL model
@@ -203,7 +236,9 @@ plot_natural_mortality <- function(fit, line_size = NULL, line_color = NULL, lin
 #'   supplied values are connected directly. When `survey_q` was supplied by
 #'   length and time step and differs among time steps, one line is drawn
 #'   for each distinct curve, and the legend gives the time steps of each
-#'   curve. A fit without a recipe is read from its live TMB object: it
+#'   curve. Long lists of time steps wrap in the legend. The returned data
+#'   retain each complete label on one line. A fit without a recipe
+#'   is read from its live TMB object. It
 #'   uses log_q_LY, by length and time step, when present and log_q
 #'   otherwise, and every value from zero up is drawn, including values
 #'   above one.
@@ -284,11 +319,12 @@ plot_survey_catchability <- function(fit, type = c("length", "age"),
       data <- data.frame(Length = rep(mid, ncol(q)), Value = as.vector(q),
                          Curve = factor(rep(labels, each = nrow(q)), levels = labels))
       palette <- stats::setNames(.acl_palette(acl_theme("palette") %||% "npg", ncol(q)), labels)
+      legend <- .acl_curve_legend(labels, legend_text_size %||% acl_theme("legend_text_size") %||% 10)
       p <- ggplot2::ggplot(data, ggplot2::aes(x = Length, y = Value, color = Curve)) +
         ggplot2::geom_line(linewidth = line_size, linetype = line_type) +
         ggplot2::geom_point(size = point_size) +
         ggplot2::scale_color_manual(name = "Time steps", values = palette,
-                                    guide = .acl_legend_rows(length(palette), 5L))
+                                    labels = legend$labels, guide = legend$guide)
       subtitle <- "By length and time step, with one line for each distinct curve"
     }
   }

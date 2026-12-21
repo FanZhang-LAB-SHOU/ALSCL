@@ -70,8 +70,8 @@ utils::globalVariables(c("LengthGroup", "Count", "SSB_at_age"))
 #' @param maturity_at_age NULL (default) or the proportion mature at age, as
 #'   `maturity` in [ssb_at_age()]: a vector with one value per age class or a
 #'   matrix by age class and time step. With `type = "SSB"`, the SSB from this
-#'   maturity ogive by age is added as a dashed line, and a legend names the
-#'   two series. It is an error with the other types.
+#'   maturity ogive by age is added in a second color, normally as a dashed
+#'   line. A legend names the two series. It is an error with the other types.
 #' @param weight_at_age NULL or mean weight at age, as `weight` in
 #'   [ssb_at_age()], used with `maturity_at_age`.
 #'
@@ -120,7 +120,9 @@ utils::globalVariables(c("LengthGroup", "Count", "SSB_at_age"))
 #' @details Every time step after the last one with a survey observation is a
 #'   prediction (see [extract_estimates()]): the plot draws these time steps
 #'   as a dashed line with an open point at each of them (a dotted line with
-#'   `maturity_at_age`, whose series is dashed), a caption says so, and the
+#'   `maturity_at_age`). Both series keep their colors through the predicted
+#'   time steps. A single estimate before the predictions is drawn as a filled
+#'   point. A caption identifies the predictions and the
 #'   data returned with return_data = TRUE mark them in the column
 #'   extrapolated.
 #' @return A ggplot object, or a list with plot and data (the plotted values)
@@ -197,12 +199,20 @@ plot_SSB <- function(model_result, line_size = NULL, line_color = NULL, line_typ
       added <- data.frame(Year = by_age$year, SSB_at_age = by_age$SSB,
                           extrapolated = .acl_predicted_state_times(model_result, by_age$year))
       model_line <- which(vapply(p$layers, function(layer) inherits(layer$geom, "GeomLine"), logical(1)))[1L]
-      p$layers[[model_line]] <- ggplot2::geom_line(ggplot2::aes(linetype = series[1L]),
-        linewidth = line_size, color = line_color)
+      # Predicted segments both use dotted lines. Map color independently
+      # so that the legend still identifies each curve, even with just one
+      # estimate followed by predictions.
+      pair <- .acl_palette_roles(acl_theme("palette") %||% "default")$compare_colors
+      accent <- if (all(grDevices::col2rgb(line_color) == grDevices::col2rgb(pair[2L]))) pair[1L] else pair[2L]
+      p$layers[[model_line]] <- ggplot2::geom_line(
+        ggplot2::aes(linetype = series[1L], colour = series[1L]), linewidth = line_size)
       series_types <- c(line_type, if (identical(line_type, "dashed")) "solid" else "dashed")
-      p <- p + ggplot2::geom_line(data = added, ggplot2::aes(x = Year, y = SSB_at_age, linetype = series[2L]),
-                                  linewidth = line_size, color = line_color, inherit.aes = FALSE) +
-        ggplot2::scale_linetype_manual(name = "SSB from", breaks = series,
+      p <- p + ggplot2::geom_line(data = added,
+        ggplot2::aes(x = Year, y = SSB_at_age, linetype = series[2L], colour = series[2L]),
+        linewidth = line_size, inherit.aes = FALSE) +
+        ggplot2::scale_colour_manual(name = "SSB from", breaks = series,
+          values = stats::setNames(c(line_color, accent), series)) +
+        ggplot2::scale_linetype_manual(name = "SSB from", limits = series, breaks = series,
           values = stats::setNames(series_types, series))
       data_out$SSB_at_age <- by_age$SSB
     }
@@ -301,7 +311,7 @@ plot_SSB <- function(model_result, line_size = NULL, line_color = NULL, line_typ
   p <- .acl_tidy_axes(p)
   # The keys of the two series are long enough for their line types (a
   # dash, a gap and a dash for "dashed").
-  if (!is.null(maturity_at_age)) p <- .acl_dashed_key(p, series_types, guides = "linetype")
+  if (!is.null(maturity_at_age)) p <- .acl_dashed_key(p, series_types, guides = c("linetype", "colour"))
   if (return_data) {
     return(list(plot = p, data = data_out))
   } else {

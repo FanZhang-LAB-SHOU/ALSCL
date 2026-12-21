@@ -1,3 +1,23 @@
+## ALSCL 2.5.6
+
+### Recruitment intervals
+
+- The profile interval for `mean_log_R` searches beyond 10 standard errors when necessary. It checks both endpoints by refitting the model. Inspect `attr(p, "profile_endpoints")` for the signed root, its distance from the cutoff and the reason a search stopped. A search limit alone cannot establish that an interval is unbounded.
+- `attr(p, "profile_n")` counts time steps through the last positive survey observation. Gaps within the survey retain their original spacing. Adding prediction periods alone no longer raises this count.
+- With `ncores > 1`, parallel batches reuse socket workers within one interval. The default remains one core. The profile search and the numerical checks are the same in both modes.
+- Bootstrap calibration checks the actual fixed parameter values and optimizer bounds as well as the survey design. Repeat `self_test()` if an older calibration lacks these records. The Wald interval remains the default.
+
+### Fitting and projection
+
+- `project_model()` and hindcasts accept a one-cell matrix or single-element array for constant natural mortality, as the fitting functions do.
+- If the optional blocked delta method fails, the fit warns and retries with `TMB::sdreport()`. Check `fit$sd_info` for the method and reason. Nonfinite model output or requested estimates or standard errors fail the numerical checks. Inspect `fit$diagnostics$report_ok`.
+
+### Figures and documentation
+
+- Both fishing mortality comparisons require the same time step. Dashed borders mark predicted F in heat maps. Population comparisons give the time units of catch and recruitment. Rounded monthly labels align across fits, including at either end.
+- SSB curves based on maturity at age and at length use distinct colors through prediction periods. Isolated estimates remain visible. Long survey catchability legends wrap to fit. Plots retain the default style without grid lines.
+- The manuals clarify the checks on estimated correlations, the bootstrap critical value and the symbols for age readings. The timing example compares the two likelihood algorithms on the same data.
+
 ## ALSCL 2.5.5
 
 ### Fitting
@@ -15,7 +35,7 @@
 - `extract_parameters()` gains `mean_log_R_ci = c("wald", "t", "profile", "bootstrap")`, `calibration` and `ncores`. Only the interval for `mean_log_R` changes; the estimate, its standard error and all other rows are those of the Wald table.
   - `"t"`, for a fixed recruitment correlation, multiplies the standard error by `qt((1 + conf_level) / 2, n - 1) * sqrt(n / (n - 1))` for n time steps.
   - `"profile"`, for an estimated correlation, inverts the profile likelihood of `mean_log_R`. About 16 refits with `mean_log_R` fixed re-estimate the other parameters, including the correlation and the process standard deviation. The cutoff for the signed root of the likelihood ratio, `sqrt(n * log(1 + q^2 / (n - 1)))` with `q = qt((1 + conf_level) / 2, n - 1)`, gives the t interval for the mean of n independent normal values with unknown standard deviation. In simulated 12-year ALSCL surveys with a true correlation of 0.25 or 0.6, nominal 95% Wald intervals covered the true value in 84% and 81% of passing fits, and profile intervals in 95% and 94%.
-  - `"bootstrap"` takes the critical value from the `self_test()` runs given in `calibration`: among m passing refits, the ordered studentized error at rank `ceiling((m + 1) * conf_level)`, and the largest over the runs. Coverage depends on the generating correlations chosen: in simulated 12-year ALSCL surveys calibrated with 0.20 and 0.65, the interval covered the true value in all 39 passing fits for a true correlation of 0.25 and in 32 of 36 for 0.8.
+  - `"bootstrap"` takes the critical value from the `self_test()` runs given in `calibration`: among m passing refits, the ordered absolute studentized error at rank `ceiling((m + 1) * conf_level)`. The interval uses the largest of these values and the standard normal quantile for the Wald interval. Coverage depends on the generating correlations chosen: in simulated 12-year ALSCL surveys calibrated with 0.20 and 0.65, the interval covered the true value in all 39 passing fits for a true correlation of 0.25 and in 32 of 36 for 0.8.
 - `simulate_fit()` and `self_test()` gain `recruitment_rho`, the recruitment correlation used to simulate with `process = "resample"`; the refits still estimate it. `self_test()` gains `mean_log_R_ci = c("wald", "t")` for its coverage summary.
 
 ### Inputs
@@ -41,7 +61,7 @@
 - `plot_compare_F()` keeps the length bins of each ALSCL fit in their order.
 - `plot_retro()` labels quarterly terminal periods correctly where the year changes from one to two digits (9.75 to 10.25), also in the subtitle that names a failed peel.
 - For a fit without a recipe, `plot_survey_catchability()` and `plot_compare_selectivity()` read survey catchability by length and time step (`log_q_LY`) and draw values above one.
-- Comparison plots keep the model legend when every value is a prediction, and `plot_compare_ts()` shows one legend in argument order. `plot_length_at_age()` with one time step draws the model as filled circles and age readings as open triangles, with a caption. `plot_compare_metrics()` writes NA for an undefined statistic.
+- Comparison plots keep the model legend when every value is a prediction, and `plot_compare_ts()` shows one legend in argument order. For one time step, `plot_length_at_age()` distinguishes model estimates and age readings by the colors of the filled circles in the default age panels. With `facet_by = "none"` it uses filled circles for estimates and open triangles for observations and adds a caption. `plot_compare_metrics()` writes NA for an undefined statistic.
 - `plot_compare_F_ts()` stops for fits with different time steps with either `basis`, because F is a rate per time step.
 
 ### Documentation

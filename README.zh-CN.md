@@ -14,7 +14,7 @@
 
 ALSCL 是一个 R 软件包，利用渔业独立调查的体长数据做资源评估。它拟合两个用 [TMB](https://github.com/kaskr/adcomp) 编写的种群模型：年龄结构 catch-at-length 模型 **ACL**，以及 [Zhang 和 Cadigan (2022)](https://doi.org/10.1111/faf.12673) 提出的年龄与体长联合结构统计 catch-at-length 模型 **ALSCL**。两个模型都可以在没有个体年龄记录的情况下拟合体长数据。如果用年龄资料设定生物学参数，请记录哪些值固定、哪些值用作初值。
 
-**软件包版本 2.5.5** · [更新记录](NEWS.md) · [中文网站](https://fanzhang-lab-shou.github.io/ALSCL/zh/) · [Wiki](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [函数参考](docs/FUNCTION_REFERENCE.md) · [图谱](docs/PLOT_GALLERY.md)
+**软件包版本 2.5.6（候选版）** · [更新记录](NEWS.md) · [中文网站](https://fanzhang-lab-shou.github.io/ALSCL/zh/) · [Wiki](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [函数参考](docs/FUNCTION_REFERENCE.md) · [图谱](docs/PLOT_GALLERY.md)
 
 ## 能做什么
 
@@ -67,11 +67,11 @@ ACL 让同一年龄的所有个体死亡率相同。ALSCL 让同一年龄内的�
 ```r
 install.packages("remotes")
 remotes::install_github("FanZhang-LAB-SHOU/ALSCL")  # main 分支
-# 如果需要固定使用本版，可改用下一行命令
-# remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.5")
+# 安装依赖包后，试用本地候选版时请选择 ALSCL_2.5.6.tar.gz
+# install.packages(file.choose(), repos = NULL, type = "source")
 ```
 
-如果已安装依赖包并持有源码包，可运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `.tar.gz` 文件。重启 R 后用 `packageVersion("ALSCL")` 核对版本。
+GitHub 命令安装 `main` 分支上的版本。试用候选版时，请运行上面注释中的安装命令并选择本地源码包。重启 R 后用 `packageVersion("ALSCL")` 核对版本。
 
 ALSCL 通过 GitHub 发布。它需要 R 4.1 或更高版本、TMB 1.9.17 或更高版本，以及与 R 匹配的 C++ 编译器：Windows 装 Rtools，macOS 装 Xcode Command Line Tools，Linux 装 C++ 编译器和 make。使用 RcppEigen 0.5.0 或更高版本时，TMB 必须是 1.9.25 或更高版本。[安装 ALSCL 并完成第一次拟合](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/getting-started.html)逐步说明安装过程，包括在 R 4.3 及更早版本上 R 提示从源码安装软件包时如何回答，以及 R 4.1 和 4.2 上需要的额外步骤。软件包检查在 Linux、macOS 和 Windows 上用当前的 R 版本运行，在 Windows 上也用上一个 R 版本运行，在 Linux 上还用 R 4.1 分别配合依赖包的当前版本和允许的最早版本运行。
 
@@ -154,7 +154,7 @@ ALSCL 在本仓库开发。每个版本在以它命名的分支上准备，例�
 
 Zhang, F. and Cadigan, N. G. (2022). An age- and length-structured statistical catch-at-length model for hard-to-age fisheries stocks. *Fish and Fisheries*, 23(5), 1121-1135. [doi:10.1111/faf.12673](https://doi.org/10.1111/faf.12673)
 
-Lin, H., Zhang, F. and Dong, S. (2026). *ALSCL: Age- and Length-Structured Statistical Catch-at-Length Models*. R package version 2.5.5. [https://github.com/FanZhang-LAB-SHOU/ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL)
+Lin, H., Zhang, F. and Dong, S. (2026). *ALSCL: Age- and Length-Structured Statistical Catch-at-Length Models*. R package version 2.5.6. [https://github.com/FanZhang-LAB-SHOU/ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL)
 
 Dong 等（2025）假设南极磷虾的捕捞死亡率可以忽略，估计的是总死亡率（Z）。本包由用户给定自然死亡率（M），由模型估计捕捞死亡率（F）。解读结果时要区分这两个估计量。 [方法与数据来源](docs/ADVANCED_WORKFLOWS.md#sources)。
 
@@ -174,7 +174,7 @@ Dong, S., Zhang, F. and Zhu, G. (2025). Length-dependent growth and mortality wi
 @Manual{lin2026alscl,
   title={{ALSCL}: Age- and Length-Structured Statistical Catch-at-Length Models},
   author={Lin, Hongyu and Zhang, Fan and Dong, Sisong},
-  note={R package version 2.5.5}, year={2026},
+  note={R package version 2.5.6}, year={2026},
   url={https://github.com/FanZhang-LAB-SHOU/ALSCL}
 }
 
