@@ -260,6 +260,7 @@ saveRDS(list(input = x, scenarios = scenarios, profile = profile_F,
   simulation_truth = simulation_truth, performance = performance,
   validation = validation), file.path(record_dir, "workflow_record.rds"))
 writeLines(capture.output(sessionInfo()), file.path(record_dir, "session.txt"))
+list.files(record_dir)
 ```
 
 Run this after the steps you used, or save the objects you have. The saved fit of step 2 is the assessment; the record adds the scenario and profile fits (lists without a live TMB object), the projections with their assumptions, the simulation truth and performance, the validation scores and the session information, which together with the input bundle make the assessment reproducible.

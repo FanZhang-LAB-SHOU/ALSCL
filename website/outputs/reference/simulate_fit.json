@@ -1,0 +1,38 @@
+{
+ "page": "reference/simulate_fit",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "fit <- run_acl(YTF_example, silent = TRUE)",
+    "simulated <- simulate_fit(fit, nsim = 3, seed = 42, process = \"resample\")",
+    "refitted <- run_acl(simulated$simulations[[1]]$x, silent = TRUE)",
+    "simulated$simulations[[1]]$truth$SSB"
+   ],
+   "results": [
+    {
+     "after": 4,
+     "text": [
+      " [1] 109.42966 100.67830 105.97707 106.54095  94.80983  82.26596  75.10833",
+      " [8]  73.82607  77.65829  85.01820  94.11178 101.83965 109.02316 116.58054",
+      "[15] 121.61116 118.11131 105.85897  91.16710  74.47594  59.55870"
+     ]
+    }
+   ]
+  }
+ ]
+}

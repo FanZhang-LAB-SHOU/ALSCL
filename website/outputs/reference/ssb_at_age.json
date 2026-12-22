@@ -1,0 +1,50 @@
+{
+ "page": "reference/ssb_at_age",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "a <- run_acl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "ogive <- pmin(1, pmax(0, (seq_along(a$age) - 3) / 2))",
+    "ssb <- ssb_at_age(a, maturity = ogive)",
+    "head(ssb)",
+    "cor(log(ssb$SSB), log(ssb$SSB_model))"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "text": [
+      "  year      SSB SSB_model numerical_ok",
+      "1 2000 63.39452  62.37857         TRUE",
+      "2 2001 64.86501  62.87599         TRUE",
+      "3 2002 61.40434  60.04860         TRUE",
+      "4 2003 55.50462  55.01761         TRUE",
+      "5 2004 50.15282  49.87266         TRUE",
+      "6 2005 46.87553  46.84350         TRUE"
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "[1] 0.9967554"
+     ]
+    }
+   ]
+  }
+ ]
+}

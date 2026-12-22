@@ -1,0 +1,462 @@
+{
+ "page": "articles/fitting-controls",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "1",
+   "lines": [
+    "plan <- inspect_parameters(x, \"acl\")",
+    "plan[, c(\"parameter\", \"kind\", \"status\", \"map_source\", \"natural_start\")]",
+    "inspect_parameters(x, \"alscl\")[, c(\"parameter\", \"status\", \"natural_start\")]"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "        parameter          kind status map_source natural_start",
+      "1      log_init_Z  fixed_effect   free   unmapped    0.50000000",
+      "2  log_std_log_N0  fixed_effect  fixed   explicit    0.20000000",
+      "3      mean_log_R  fixed_effect   free   unmapped  488.38077331",
+      "4   log_std_log_R  fixed_effect   free   unmapped    0.20000000",
+      "5     logit_log_R  fixed_effect  fixed   explicit    0.10000000",
+      "6      mean_log_F  fixed_effect   free   unmapped    0.30000000",
+      "7   log_std_log_F  fixed_effect  fixed   explicit    0.30237158",
+      "8   logit_log_F_y  fixed_effect  fixed    default    0.75000000",
+      "9   logit_log_F_a  fixed_effect  fixed    default    0.75000000",
+      "10        log_vbk  fixed_effect  fixed   explicit    0.20000000",
+      "11       log_Linf  fixed_effect  fixed   explicit   60.00000000",
+      "12             t0  fixed_effect  fixed   explicit    0.01666667",
+      "13     log_cv_len  fixed_effect  fixed   explicit    0.20000000",
+      "14  log_std_index  fixed_effect   free   unmapped    0.10000000",
+      "15      dev_log_R random_effect   free   unmapped    1.00000000",
+      "16      dev_log_F random_effect   free   unmapped    1.00000000",
+      "17     dev_log_N0 random_effect   free   unmapped    1.00000000"
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "          parameter status natural_start",
+      "1        log_init_Z   free    0.50000000",
+      "2  log_sigma_log_N0  fixed    0.20000000",
+      "3        mean_log_R   free  488.38077331",
+      "4   log_sigma_log_R   free    1.00000000",
+      "5       logit_log_R  fixed    0.10000000",
+      "6        mean_log_F   free    0.30000000",
+      "7   log_sigma_log_F  fixed    0.30237158",
+      "8     logit_log_F_y  fixed    0.75000000",
+      "9     logit_log_F_l  fixed    0.75000000",
+      "10          log_vbk  fixed    0.20000000",
+      "11         log_Linf  fixed   60.00000000",
+      "12           log_t0  fixed    0.01666667",
+      "13       log_cv_len  fixed    0.20000000",
+      "14      log_cv_grow  fixed    0.20000000",
+      "15  log_sigma_index   free    0.10000000",
+      "16        dev_log_R   free    1.00000000",
+      "17        dev_log_F   free    1.00000000",
+      "18       dev_log_N0   free    1.00000000"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "lines": [
+    "my_map <- list(log_Linf = factor(NA), log_vbk = factor(NA), logit_log_F_y = NULL)",
+    "a_map <- run_acl(x, map = my_map, silent = TRUE)",
+    "extract_parameters(a_map)",
+    "x$fit_config$acl$map <- my_map"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "text": [
+      "        parameter   scale    status     estimate    std_error     conf_low",
+      "1      log_init_Z natural estimated   0.49699087  0.084446081   0.35621869",
+      "2  log_std_log_N0 natural estimated   0.24416826  0.099901641   0.10950133",
+      "3      mean_log_R natural estimated 323.57716150 24.216029078 279.43140544",
+      "4   log_std_log_R natural estimated   0.27734095  0.046241389   0.20002862",
+      "5     logit_log_R natural estimated   0.18374307  0.228409603   0.01125020",
+      "6      mean_log_F natural estimated   0.30949519  0.032615695   0.25173945",
+      "7   logit_log_F_y natural estimated   0.70055764  0.177140931   0.30893763",
+      "8      log_cv_len natural estimated   0.20026753  0.001161893   0.19800316",
+      "9   log_std_index natural estimated   0.09940928  0.003494524   0.09279076",
+      "10  log_std_log_F natural     fixed   0.30237158           NA           NA",
+      "11  logit_log_F_a natural     fixed   0.75000000           NA           NA",
+      "12        log_vbk natural     fixed   0.20000000           NA           NA",
+      "13       log_Linf natural     fixed  60.00000000           NA           NA",
+      "14             t0 natural     fixed   0.01666667           NA           NA",
+      "     conf_high numerical_ok",
+      "1    0.6933940         TRUE",
+      "2    0.5444513         TRUE",
+      "3  374.6972509         TRUE",
+      "4    0.3845350         TRUE",
+      "5    0.8166290         TRUE",
+      "6    0.3805016         TRUE",
+      "7    0.9244916         TRUE",
+      "8    0.2025578         TRUE",
+      "9    0.1064999         TRUE",
+      "10          NA         TRUE",
+      "11          NA         TRUE",
+      "12          NA         TRUE",
+      "13          NA         TRUE",
+      "14          NA         TRUE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "lines": [
+    "a_fixed <- run_acl(YTF_example, silent = TRUE)",
+    "cfg <- YTF_example$fit_config$acl",
+    "cfg$map[\"log_std_log_F\"] <- list(NULL)",
+    "a_free <- run_acl(YTF_example, map = cfg$map, silent = TRUE)",
+    "subset(extract_parameters(a_free), parameter == \"log_std_log_F\")",
+    "c(fixed = a_fixed$opt$objective, estimated = a_free$opt$objective)",
+    "range(a_free$report$SSB / a_fixed$report$SSB)"
+   ],
+   "results": [
+    {
+     "after": 5,
+     "text": [
+      "      parameter   scale    status  estimate  std_error conf_low conf_high",
+      "5 log_std_log_F natural estimated 0.2356272 0.04001878 0.168911 0.3286949",
+      "  numerical_ok",
+      "5         TRUE"
+     ]
+    },
+    {
+     "after": 6,
+     "text": [
+      "    fixed estimated",
+      "-335.1356 -336.1714"
+     ]
+    },
+    {
+     "after": 7,
+     "text": [
+      "[1] 0.9940691 1.0068543"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "lines": [
+    "x$fit_config$acl$parameters$log_Linf <- log(65)",
+    "x$fit_config$acl$parameters.U$log_Linf <- log(90)",
+    "inspect_parameters(x, \"acl\")[, c(\"parameter\", \"natural_start\", \"lower\", \"upper\")]",
+    "wide <- create_parameters(model_type = \"acl\", bounds = \"wide\")",
+    "exp(unlist(wide$parameters.U[c(\"log_init_Z\", \"mean_log_F\", \"log_std_log_N0\",",
+    "                               \"log_std_log_R\", \"log_vbk\")]))"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "text": [
+      "        parameter natural_start      lower      upper",
+      "1      log_init_Z    0.50000000  -4.605170  0.0000000",
+      "2  log_std_log_N0    0.20000000       -Inf  0.0000000",
+      "3      mean_log_R  488.38077331 -20.000000 30.0000000",
+      "4   log_std_log_R    0.20000000  -4.605170  0.0000000",
+      "5     logit_log_R    0.10000000 -30.000000 20.0000000",
+      "6      mean_log_F    0.30000000  -4.605170  0.0000000",
+      "7   log_std_log_F    0.30237158  -4.605170  1.6094379",
+      "8   logit_log_F_y    0.75000000 -20.000000 20.0000000",
+      "9   logit_log_F_a    0.75000000 -20.000000 20.0000000",
+      "10        log_vbk    0.20000000  -2.302585  0.0000000",
+      "11       log_Linf   65.00000000   2.302585  4.4998097",
+      "12             t0    0.01666667  -5.000000  0.9999990",
+      "13     log_cv_len    0.20000000  -4.605170  0.0000000",
+      "14  log_std_index    0.10000000 -20.000000  0.4054651",
+      "15      dev_log_R    1.00000000       -Inf        Inf",
+      "16      dev_log_F    1.00000000       -Inf        Inf",
+      "17     dev_log_N0    1.00000000       -Inf        Inf"
+     ]
+    },
+    {
+     "after": 6,
+     "text": [
+      "    log_init_Z     mean_log_F log_std_log_N0  log_std_log_R        log_vbk",
+      "            10              2             10             10              2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "lines": [
+    "a_year <- run_acl(x, F_structure = \"year\", silent = TRUE)",
+    "diagnose_model(x$data.CatL, a_year)",
+    "plot_fishing_mortality(a_year, se = TRUE)",
+    "plot_deviance(a_year, type = \"F\", se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "Optimizer convergence code: 0",
+      "Maximum absolute gradient: 0.0000000008385",
+      "Positive-definite Hessian: TRUE",
+      "Parameter boundary hit: FALSE",
+      "Numerical checks: TRUE",
+      "Natural-scale boundary: FALSE",
+      "Refinement: gradient_tolerance",
+      "Parameters at their limit in practice: 0",
+      "Plausibility notes: 0",
+      " Metric                                Value",
+      " MSE                                              21.8",
+      " MAE                                             2.913",
+      " MAD                                             11.64",
+      " MASE                                            0.674",
+      " RMSE                                            4.669",
+      " Rsquared                                       0.9003",
+      " MAPE                                            13.61",
+      " SMAPE                                            13.1",
+      " Explained Variance Score                       0.9007",
+      " Max Error                                       19.08",
+      " AIC                                            -160.9",
+      " BIC                                            -123.7",
+      " Parameter boundary hit                          FALSE",
+      " Optimizer converged                              TRUE",
+      " Maximum absolute gradient             0.0000000008385",
+      " Positive-definite Hessian                        TRUE",
+      " Numerical checks passed                          TRUE",
+      " Natural-scale boundary                          FALSE",
+      " Covariance condition number                    14,230",
+      " Highly correlated parameter pairs                   0",
+      " Parameters at their limit in practice               0",
+      " Plausibility notes                                  0",
+      "MSE, RMSE: mean squared error and its square root; MAE: mean absolute error;",
+      "  MAD: mean absolute deviation of the observations from their mean; MASE: MAE",
+      "  divided by the mean absolute change between adjacent time steps; Rsquared:",
+      "  coefficient of determination; MAPE, SMAPE: mean absolute percentage error and",
+      "  its symmetric form; Explained Variance Score: one minus the variance of the",
+      "  errors divided by the variance of the observations; Max Error: largest",
+      "  absolute error; AIC, BIC: Akaike and Bayesian information criteria. The",
+      "  errors compare observed and fitted survey indices; see ?diagnose_model."
+     ]
+    },
+    {
+     "after": 3,
+     "figure": "fitting-controls-1.png",
+     "code": "plot_fishing_mortality(a_year, se = TRUE)"
+    },
+    {
+     "after": 4,
+     "figure": "fitting-controls-2.png",
+     "code": "plot_deviance(a_year, type = \"F\", se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "6",
+   "lines": [
+    "b_structure <- run_alscl(x, structure = \"von_bertalanffy\", silent = TRUE)",
+    "b_structure$structure",
+    "b_structure$growth_check$stalled",
+    "a_structure <- run_acl(x, structure = list(initial_plus_group = \"equilibrium\"),",
+    "                       silent = TRUE)",
+    "a_structure$structure"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "$initial_plus_group",
+      "[1] \"equilibrium\"",
+      "",
+      "$initial_length",
+      "[1] \"growth\"",
+      "",
+      "$growth_increment",
+      "[1] \"von_bertalanffy\"",
+      "",
+      "$growth_transition",
+      "[1] \"bin\"",
+      "",
+      "$correlation_range",
+      "[1] \"positive\""
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "[1] FALSE"
+     ]
+    },
+    {
+     "after": 6,
+     "text": [
+      "$initial_plus_group",
+      "[1] \"equilibrium\"",
+      "",
+      "$correlation_range",
+      "[1] \"positive\""
+     ]
+    }
+   ]
+  },
+  {
+   "id": "7",
+   "lines": [
+    "cfg <- YTF_example$fit_config$acl",
+    "cfg$parameters$logit_log_R <- qlogis((0.1 + 1) / 2)",
+    "cfg$map$logit_log_R <- NULL",
+    "a_sym <- run_acl(YTF_example, parameters = cfg$parameters, map = cfg$map,",
+    "                 structure = list(correlation_range = \"symmetric\"), silent = TRUE)",
+    "a_sym$structure$correlation_range",
+    "subset(extract_parameters(a_sym), parameter == \"logit_log_R\")"
+   ],
+   "results": [
+    {
+     "after": 6,
+     "text": [
+      "[1] \"symmetric\""
+     ]
+    },
+    {
+     "after": 7,
+     "text": [
+      "    parameter   scale    status estimate std_error   conf_low conf_high",
+      "4 logit_log_R natural estimated 0.184436 0.2284882 -0.2701518 0.5717842",
+      "  numerical_ok",
+      "4         TRUE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "8",
+   "lines": [
+    "x_t0 <- YTF_example",
+    "x_t0$fit_config$alscl$t0_lower <- -1",
+    "x_t0$fit_config$alscl$parameters$log_t0 <- log(-0.2 + 1)",
+    "plan_t0 <- inspect_parameters(x_t0, \"alscl\")",
+    "plan_t0[plan_t0$parameter == \"log_t0\", c(\"parameter\", \"natural_start\", \"transform\", \"status\")]",
+    "b_t0 <- run_alscl(x_t0, silent = TRUE)",
+    "subset(extract_parameters(b_t0), parameter == \"log_t0\")",
+    "b_t0$t0_lower"
+   ],
+   "results": [
+    {
+     "after": 5,
+     "text": [
+      "   parameter natural_start    transform status",
+      "12    log_t0          -0.2 t0_lower+exp  fixed"
+     ]
+    },
+    {
+     "after": 7,
+     "text": [
+      "   parameter   scale status estimate std_error conf_low conf_high numerical_ok",
+      "13    log_t0 natural  fixed     -0.2        NA       NA        NA         TRUE"
+     ]
+    },
+    {
+     "after": 8,
+     "text": [
+      "[1] -1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "9",
+   "lines": [
+    "a4 <- run_acl(x, nstarts = 4, ncores = 2, silent = TRUE)",
+    "a4$start_diagnostics",
+    "a4$start_summary",
+    "a4$refinement$status",
+    "a5 <- run_acl(x, nstarts = 5, start_spread = 0.5, ncores = 2, silent = TRUE)",
+    "a5$start_summary"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "  start_id  pid started_at finished_at elapsed cpu_seconds objective",
+      "1        1 6255 1797960607  1797960612   5.557       5.536 -90.73083",
+      "2        2 6255 1797960612  1797960618   5.448       5.424 -90.73083",
+      "3        3 6256 1797960607  1797960612   5.456       5.425 -90.73083",
+      "4        4 6256 1797960612  1797960617   4.543       4.507 -90.73083",
+      "  convergence",
+      "1           0",
+      "2           0",
+      "3           0",
+      "4           0"
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "$nstarts",
+      "[1] 4",
+      "",
+      "$converged",
+      "[1] 4",
+      "",
+      "$best_objective",
+      "[1] -90.73083",
+      "",
+      "$objective_range",
+      "[1] 0.0000000007747758",
+      "",
+      "$agree_with_best",
+      "[1] 4"
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "[1] \"gradient_tolerance\""
+     ]
+    },
+    {
+     "after": 6,
+     "text": [
+      "$nstarts",
+      "[1] 5",
+      "",
+      "$converged",
+      "[1] 5",
+      "",
+      "$best_objective",
+      "[1] -90.73083",
+      "",
+      "$objective_range",
+      "[1] 0.0000000009659971",
+      "",
+      "$agree_with_best",
+      "[1] 5"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "lines": [
+    "x$fit_args$F_structure <- \"year\"",
+    "x$fit_config$acl$map <- my_map",
+    "saveRDS(x, \"my_bundle.rds\")",
+    "a <- run_acl(x, silent = TRUE)",
+    "save_assessment(a, \"my_acl.rds\")",
+    "a$diagnostics$numerical_ok"
+   ],
+   "results": [
+    {
+     "after": 6,
+     "text": [
+      "[1] TRUE"
+     ]
+    }
+   ]
+  }
+ ]
+}

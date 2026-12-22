@@ -1,0 +1,80 @@
+{
+ "page": "reference/hindcast_model",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "validation <- hindcast_model(YTF_example, model = \"acl\", horizon = 1,",
+    "  nfolds = 2, min_train = 8, nstarts = 1, ncores = 1)",
+    "validation$diagnostics",
+    "validation$scores",
+    "head(validation$predictions)"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "text": [
+      "  fold elapsed   pid error warnings convergence_code    max_abs_gradient pdHess",
+      "1    1    3.32 99058                               0 0.00000000497286123   TRUE",
+      "2    2    4.20 99058                               0 0.00000000001542076   TRUE",
+      "  bound_hit natural_boundary numerical_ok issues origin_index origin nstarts",
+      "1     FALSE            FALSE         TRUE                  18   2017       1",
+      "2     FALSE            FALSE         TRUE                  19   2018       1",
+      "  prediction_ok prediction_error",
+      "1          TRUE",
+      "2          TRUE"
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "  horizon n_positive n_prediction  n   log_RMSE    log_MAE naive_log_RMSE",
+      "1       1         46           46 46 0.09678924 0.08093482      0.1722453",
+      "  naive_log_MAE n_scaled  log_MASE naive_log_MASE",
+      "1     0.1467085       46 0.4247341       0.735605"
+     ]
+    },
+    {
+     "after": 5,
+     "text": [
+      "  fold origin_index origin year horizon length length_label    observed",
+      "1    1           18   2017 2018       1      6            6  0.05797964",
+      "2    1           18   2017 2018       1      8            8  0.78675384",
+      "3    1           18   2017 2018       1     10           10  5.30026646",
+      "4    1           18   2017 2018       1     12           12 15.54449254",
+      "5    1           18   2017 2018       1     14           14 23.09767685",
+      "6    1           18   2017 2018       1     16           16 29.12463197",
+      "  observed_log predicted_log    naive_log scale_log scale_pairs    error_log",
+      "1   -2.8476633    -2.6813550 -2.654848223 0.2823454          17 -0.166308319",
+      "2   -0.2398399    -0.1035374  0.003118413 0.2933178          17 -0.136302507",
+      "3    1.6677571     1.7434477  1.979457356 0.3027050          17 -0.075690628",
+      "4    2.7437064     2.7483404  2.860223319 0.2868284          17 -0.004634049",
+      "5    3.1397320     3.0098887  3.027409102 0.1768250          17  0.129843314",
+      "6    3.3715843     3.2248342  3.386004021 0.2157808          17  0.146750096",
+      "  naive_error_log positive_observation included   status",
+      "1     -0.19281507                 TRUE     TRUE included",
+      "2     -0.24295828                 TRUE     TRUE included",
+      "3     -0.31170026                 TRUE     TRUE included",
+      "4     -0.11651692                 TRUE     TRUE included",
+      "5      0.11232294                 TRUE     TRUE included",
+      "6     -0.01441975                 TRUE     TRUE included"
+     ]
+    }
+   ]
+  }
+ ]
+}

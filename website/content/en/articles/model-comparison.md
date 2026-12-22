@@ -65,6 +65,7 @@ The first block simulates the age readings of the reference curve, and the secon
 set.seed(42)
 ref <- data.frame(Age = rep(1:15, each = 5))
 ref$Length <- VB_func(60, .2, 1/60, ref$Age) + rnorm(nrow(ref), 0, 2)
+head(ref)
 ```
 
 ```r
@@ -172,6 +173,7 @@ estimates <- rbind(
     Value=c(a$report$B,a$report$SSB,a$report$Rec),Model="ACL"),
   data.frame(Year=rep(years,3),Quantity=truth$Quantity,
     Value=c(b$report$B,b$report$SSB,b$report$Rec),Model="ALSCL"))
+head(estimates, 3)
 ```
 
 ```r

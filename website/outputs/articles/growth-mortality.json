@@ -1,0 +1,253 @@
+{
+ "page": "articles/growth-mortality",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "1",
+   "lines": [
+    "library(ggplot2)",
+    "library(patchwork)"
+   ],
+   "results": []
+  },
+  {
+   "id": "2",
+   "lines": [
+    "set.seed(42)",
+    "ref <- data.frame(Age = rep(1:15, each = 5))",
+    "ref$Length <- VB_func(60, .2, 1/60, ref$Age) + rnorm(nrow(ref), 0, 2)",
+    "ref$Mid <- b$len_mid[findInterval(ref$Length, b$len_border) + 1]",
+    "readings <- data.frame(age = 1:15,",
+    "  mean_length = as.numeric(tapply(ref$Mid, ref$Age, mean)),",
+    "  sd_length = as.numeric(tapply(ref$Mid, ref$Age, sd)))",
+    "plot_VB(b, observed = readings, parameter_curve = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 8,
+     "figure": "growth-mortality-1.png",
+     "code": "plot_VB(b, observed = readings, parameter_curve = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "lines": [
+    "plot_length_at_age(b, ages = c(2, 5, 8, 11))"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "growth-mortality-2.png",
+     "code": "plot_length_at_age(b, ages = c(2, 5, 8, 11))"
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "lines": [
+    "plot_pla(b)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "growth-mortality-3.png",
+     "code": "plot_pla(b)"
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "lines": [
+    "plot_fishing_mortality(a, type = \"year\", se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "growth-mortality-4.png",
+     "code": "plot_fishing_mortality(a, type = \"year\", se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "6",
+   "lines": [
+    "plot_fishing_mortality(a, type = \"age\", se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "growth-mortality-5.png",
+     "code": "plot_fishing_mortality(a, type = \"age\", se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "7",
+   "lines": [
+    "plot_fishing_mortality(b, type = \"year\", se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "growth-mortality-6.png",
+     "code": "plot_fishing_mortality(b, type = \"year\", se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "8",
+   "lines": [
+    "plot_fishing_mortality(b, type = \"age\", se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "growth-mortality-7.png",
+     "code": "plot_fishing_mortality(b, type = \"age\", se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "9",
+   "lines": [
+    "plot_fishing_mortality(b, type = \"length\", se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "growth-mortality-8.png",
+     "code": "plot_fishing_mortality(b, type = \"length\", se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "lines": [
+    "(plot_natural_mortality(b, title = \"Natural mortality rate\") +",
+    "   expand_limits(y = 0)) |",
+    "  plot_survey_catchability(b, point_size = 1.5,",
+    "    title = \"Survey catchability at length\")"
+   ],
+   "results": [
+    {
+     "after": 4,
+     "figure": "growth-mortality-9.png",
+     "code": "(plot_natural_mortality(b, title = \"Natural mortality rate\") + expand_limits(y = 0)) | plot_survey_catchability(b, point_size = 1.5, title = \"Survey catchability at length\")"
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "lines": [
+    "plot_residuals(b, facet_by = \"length\")"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "growth-mortality-10.png",
+     "code": "plot_residuals(b, facet_by = \"length\")"
+    }
+   ]
+  },
+  {
+   "id": "12",
+   "lines": [
+    "plot_residuals(b, facet_by = \"year\")"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "growth-mortality-11.png",
+     "code": "plot_residuals(b, facet_by = \"year\")"
+    }
+   ]
+  },
+  {
+   "id": "13",
+   "lines": [
+    "plot_deviance(b, type = \"R\", log = TRUE, se = TRUE, point_size = 1.2)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "growth-mortality-12.png",
+     "code": "plot_deviance(b, type = \"R\", log = TRUE, se = TRUE, point_size = 1.2)"
+    }
+   ]
+  },
+  {
+   "id": "14",
+   "lines": [
+    "plot_deviance(b, type = \"R\", log = FALSE, se = TRUE, point_size = 1.2)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "growth-mortality-13.png",
+     "code": "plot_deviance(b, type = \"R\", log = FALSE, se = TRUE, point_size = 1.2)"
+    }
+   ]
+  },
+  {
+   "id": "15",
+   "lines": [
+    "plot_deviance(b, type = \"F\", log = TRUE, se = TRUE, point_size = 1.2)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "growth-mortality-14.png",
+     "code": "plot_deviance(b, type = \"F\", log = TRUE, se = TRUE, point_size = 1.2)"
+    }
+   ]
+  },
+  {
+   "id": "16",
+   "lines": [
+    "plot_deviance(b, type = \"F\", log = FALSE, se = TRUE, point_size = 1.2)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "growth-mortality-15.png",
+     "code": "plot_deviance(b, type = \"F\", log = FALSE, se = TRUE, point_size = 1.2)"
+    }
+   ]
+  },
+  {
+   "id": "17",
+   "lines": [
+    "plot_ridges(b)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "growth-mortality-16.png",
+     "code": "plot_ridges(b)"
+    }
+   ]
+  },
+  {
+   "id": "18",
+   "lines": [
+    "lengths <- seq(10, 90, 10)",
+    "years <- 2000:2003",
+    "log_index <- outer(lengths, seq(35, 50, 5),",
+    "  function(length, center) -((length - center) / 18)^2)",
+    "ridge_example <- list(year = years, len_mid = lengths,",
+    "  observations = exp(log_index), report = list(Elog_index = log_index))",
+    "ridge_example$observations[c(1, 2, 8, 9), ] <- NA_real_",
+    "ridge_example$observations[, 1L] <- NA_real_",
+    "plot_ridges(ridge_example, ridges_scale = 1,",
+    "  x_breaks = seq(10, 90, 20))"
+   ],
+   "results": []
+  }
+ ]
+}

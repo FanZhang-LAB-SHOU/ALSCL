@@ -1,0 +1,124 @@
+{
+ "page": "articles/speed",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "1",
+   "lines": [
+    "library(ALSCL)",
+    "x <- YTF_example",
+    "auto_time <- system.time(fit <- run_alscl(x, algorithm = \"auto\", silent = TRUE))",
+    "original_time <- system.time(original <- run_alscl(x, algorithm = \"original\", silent = TRUE))",
+    "data.frame(requested = c(\"auto\", \"original\"),",
+    "           used = c(fit$algorithm, original$algorithm),",
+    "           seconds = c(auto_time[[\"elapsed\"]], original_time[[\"elapsed\"]]),",
+    "           passed = c(fit$diagnostics$numerical_ok, original$diagnostics$numerical_ok))",
+    "fit$algorithm_fallback"
+   ],
+   "results": [
+    {
+     "after": 8,
+     "text": [
+      "  requested     used seconds passed",
+      "1      auto   length  24.716   TRUE",
+      "2  original original  68.709   TRUE"
+     ]
+    },
+    {
+     "after": 9,
+     "text": [
+      "NULL"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "lines": [
+    "alscl_speed_info()",
+    "fit$sd_info"
+   ],
+   "results": [],
+   "skip": "the next block shows the output"
+  },
+  {
+   "id": "3",
+   "lines": [
+    "alscl_speed_info()"
+   ],
+   "results": [],
+   "skip": "the block is itself an output"
+  },
+  {
+   "id": "4",
+   "lines": [
+    "alscl_speed(sd_cores = 2)",
+    "alscl_speed_info()",
+    "alscl_speed(sd_cores = \"auto\")"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "ALSCL speed settings",
+      "  sd_cores setting:                  2",
+      "  cores for standard errors:         2",
+      "  standard errors computed by:       forked processes on 2 cores: Hessian and delta method",
+      "  refinement Hessian:                up to 2 forked processes, limited by the number of free fixed effects",
+      "  reason:                            forked processes are safe here (macOS or Linux outside a GUI front-end)",
+      "  framework:                         CppAD",
+      "  cross-version numerical identity:  not guaranteed across package versions (the optimizer refinement can change estimates at numerical precision)",
+      "  TMB version:                       1.9.25 (checked)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "lines": [
+    "args <- x",
+    "alscl_speed(framework = \"CppAD\"); fit_cppad <- run_alscl(args)",
+    "alscl_speed(framework = \"TMBad\"); fit_tmbad <- run_alscl(args)",
+    "max(abs(fit_tmbad$opt$par - fit_cppad$opt$par) / abs(fit_cppad$opt$par))",
+    "max(abs(fit_tmbad$est_std[, 2] - fit_cppad$est_std[, 2]) / fit_cppad$est_std[, 2],",
+    "    na.rm = TRUE)",
+    "alscl_speed(framework = \"CppAD\")"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "Fitting ALSCL with 1 start(s) on 1 worker(s).",
+      "Standard errors: forked processes on 4 cores, 3.5 s.",
+      "One start was used (nstarts = 1). A single start can stop at a local optimum that passes every numerical check. For results that will be reported, use at least three starts with a wider spread of the starting values, for example nstarts = 3 and start_spread = 0.5, and compare the objectives in start_diagnostics."
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "Fitting ALSCL with 1 start(s) on 1 worker(s).",
+      "Standard errors: forked processes on 4 cores, 2.2 s.",
+      "One start was used (nstarts = 1). A single start can stop at a local optimum that passes every numerical check. For results that will be reported, use at least three starts with a wider spread of the starting values, for example nstarts = 3 and start_spread = 0.5, and compare the objectives in start_diagnostics."
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "[1] 0.000000000000003751688"
+     ]
+    },
+    {
+     "after": 6,
+     "text": [
+      "[1] 0.0000000000003291827"
+     ]
+    }
+   ]
+  }
+ ]
+}

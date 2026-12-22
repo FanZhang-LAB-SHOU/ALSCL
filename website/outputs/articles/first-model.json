@@ -1,0 +1,467 @@
+{
+ "page": "articles/first-model",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "1",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "a <- run_acl(x, silent = TRUE)",
+    "b <- run_alscl(x, silent = TRUE)",
+    "summary(a)"
+   ],
+   "results": [
+    {
+     "after": 6,
+     "text": [
+      "ACL fit",
+      "Time steps 2000 to 2019 (annual), 20 time steps",
+      "F structure: group_year (one F deviation per age class and time step)",
+      "Numerical checks: passed",
+      " Check                                  Value",
+      " Optimizer convergence code             0",
+      " Maximum absolute gradient              0.000000005606",
+      " Positive-definite Hessian              TRUE",
+      " Parameter at an optimizer bound        FALSE",
+      " Parameter at a natural-scale boundary  FALSE",
+      "",
+      "Estimated parameters (natural scale, 95% confidence interval):",
+      " Parameter                  Estimate  Std. error    Lower   Upper  Name in code",
+      " Initial total mortality      0.4902     0.06899   0.3721   0.646  log_init_Z",
+      "   rate",
+      " Median recruitment            324.4       22.21    283.6     371  mean_log_R",
+      " Standard deviation of log    0.2754     0.04459   0.2005  0.3782  log_std_log_R",
+      "   recruitment",
+      " Median fishing mortality     0.3091     0.03504   0.2475   0.386  mean_log_F",
+      "   rate",
+      " Standard deviation of the   0.09952    0.003487  0.09291  0.1066  log_std_index",
+      "   observation error (log",
+      "   scale)",
+      "",
+      "Fixed parameters (natural scale):",
+      " Parameter                                                 Value  Name in code",
+      " Standard deviation of the deviations of initial log         0.2  log_std_log_N0",
+      "   numbers at age",
+      " Correlation of log recruitment between time steps           0.1  logit_log_R",
+      " Standard deviation of log fishing mortality rate         0.3024  log_std_log_F",
+      " Correlation of log fishing mortality rate between time     0.75  logit_log_F_y",
+      "   steps",
+      " Correlation of log fishing mortality rate between ages     0.75  logit_log_F_a",
+      " Growth rate (k, per year)                                   0.2  log_vbk",
+      " Asymptotic length (Linf)                                     60  log_Linf",
+      " Age at length zero (t0)                                 0.01667  t0",
+      " Coefficient of variation of length at age                   0.2  log_cv_len"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "lines": [
+    "diagnose_model(x$data.CatL, a)",
+    "a$diagnostics$numerical_ok",
+    "a$diagnostics$issues",
+    "a$diagnostics$advice",
+    "a$diagnostics$plausibility$note"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "Optimizer convergence code: 0",
+      "Maximum absolute gradient: 0.000000005606",
+      "Positive-definite Hessian: TRUE",
+      "Parameter boundary hit: FALSE",
+      "Numerical checks: TRUE",
+      "Natural-scale boundary: FALSE",
+      "Refinement: gradient_tolerance",
+      "Parameters at their limit in practice: 0",
+      "Plausibility notes: 0",
+      " Metric                                Value",
+      " MSE                                            6.172",
+      " MAE                                            1.636",
+      " MAD                                            11.64",
+      " MASE                                          0.3786",
+      " RMSE                                           2.484",
+      " Rsquared                                      0.9718",
+      " MAPE                                           7.534",
+      " SMAPE                                          7.496",
+      " Explained Variance Score                      0.9718",
+      " Max Error                                      12.68",
+      " AIC                                           -660.3",
+      " BIC                                           -639.6",
+      " Parameter boundary hit                         FALSE",
+      " Optimizer converged                             TRUE",
+      " Maximum absolute gradient             0.000000005606",
+      " Positive-definite Hessian                       TRUE",
+      " Numerical checks passed                         TRUE",
+      " Natural-scale boundary                         FALSE",
+      " Covariance condition number                    21.37",
+      " Highly correlated parameter pairs                  0",
+      " Parameters at their limit in practice              0",
+      " Plausibility notes                                 0",
+      "MSE, RMSE: mean squared error and its square root; MAE: mean absolute error;",
+      "  MAD: mean absolute deviation of the observations from their mean; MASE: MAE",
+      "  divided by the mean absolute change between adjacent time steps; Rsquared:",
+      "  coefficient of determination; MAPE, SMAPE: mean absolute percentage error and",
+      "  its symmetric form; Explained Variance Score: one minus the variance of the",
+      "  errors divided by the variance of the observations; Max Error: largest",
+      "  absolute error; AIC, BIC: Akaike and Bayesian information criteria. The",
+      "  errors compare observed and fitted survey indices; see ?diagnose_model."
+     ]
+    },
+    {
+     "after": 2,
+     "text": [
+      "[1] TRUE"
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "character(0)"
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "character(0)"
+     ]
+    },
+    {
+     "after": 5,
+     "text": [
+      "character(0)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "lines": [
+    "estimates <- extract_estimates(a)",
+    "head(estimates)",
+    "subset(estimates, quantity == \"SSB\")",
+    "extract_parameters(a)",
+    "plot_SSB(a, se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "  quantity report_name year age length length_label estimate std_error conf_low",
+      "1      SSB         SSB 2000  NA     NA         <NA> 62.37857  2.153766 58.29693",
+      "2      SSB         SSB 2001  NA     NA         <NA> 62.87599  1.574415 59.86469",
+      "3      SSB         SSB 2002  NA     NA         <NA> 60.04860  1.514869 57.15172",
+      "4      SSB         SSB 2003  NA     NA         <NA> 55.01761  1.439832 52.26675",
+      "5      SSB         SSB 2004  NA     NA         <NA> 49.87266  1.321183 47.34926",
+      "6      SSB         SSB 2005  NA     NA         <NA> 46.84350  1.211082 44.52896",
+      "  conf_high numerical_ok extrapolated",
+      "1  66.74599         TRUE        FALSE",
+      "2  66.03876         TRUE        FALSE",
+      "3  63.09232         TRUE        FALSE",
+      "4  57.91326         TRUE        FALSE",
+      "5  52.53053         TRUE        FALSE",
+      "6  49.27835         TRUE        FALSE"
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "   quantity report_name year age length length_label estimate std_error",
+      "1       SSB         SSB 2000  NA     NA         <NA> 62.37857 2.1537664",
+      "2       SSB         SSB 2001  NA     NA         <NA> 62.87599 1.5744154",
+      "3       SSB         SSB 2002  NA     NA         <NA> 60.04860 1.5148694",
+      "4       SSB         SSB 2003  NA     NA         <NA> 55.01761 1.4398320",
+      "5       SSB         SSB 2004  NA     NA         <NA> 49.87266 1.3211825",
+      "6       SSB         SSB 2005  NA     NA         <NA> 46.84350 1.2110823",
+      "7       SSB         SSB 2006  NA     NA         <NA> 46.42479 1.1529844",
+      "8       SSB         SSB 2007  NA     NA         <NA> 47.84475 1.1844173",
+      "9       SSB         SSB 2008  NA     NA         <NA> 45.60817 1.1949097",
+      "10      SSB         SSB 2009  NA     NA         <NA> 37.76338 1.0504485",
+      "11      SSB         SSB 2010  NA     NA         <NA> 33.15352 0.8990502",
+      "12      SSB         SSB 2011  NA     NA         <NA> 33.56454 0.8432699",
+      "13      SSB         SSB 2012  NA     NA         <NA> 41.17032 0.9336918",
+      "14      SSB         SSB 2013  NA     NA         <NA> 50.33701 1.1279193",
+      "15      SSB         SSB 2014  NA     NA         <NA> 63.31682 1.3831446",
+      "16      SSB         SSB 2015  NA     NA         <NA> 77.62246 1.7091653",
+      "17      SSB         SSB 2016  NA     NA         <NA> 82.76645 1.9653209",
+      "18      SSB         SSB 2017  NA     NA         <NA> 82.74057 2.0696013",
+      "19      SSB         SSB 2018  NA     NA         <NA> 79.68271 2.0709982",
+      "20      SSB         SSB 2019  NA     NA         <NA> 75.49108 2.4061741",
+      "   conf_low conf_high numerical_ok extrapolated",
+      "1  58.29693  66.74599         TRUE        FALSE",
+      "2  59.86469  66.03876         TRUE        FALSE",
+      "3  57.15172  63.09232         TRUE        FALSE",
+      "4  52.26675  57.91326         TRUE        FALSE",
+      "5  47.34926  52.53053         TRUE        FALSE",
+      "6  44.52896  49.27835         TRUE        FALSE",
+      "7  44.21910  48.74051         TRUE        FALSE",
+      "8  45.57875  50.22341         TRUE        FALSE",
+      "9  43.32530  48.01132         TRUE        FALSE",
+      "10 35.75966  39.87938         TRUE        FALSE",
+      "11 31.43742  34.96329         TRUE        FALSE",
+      "12 31.95179  35.25869         TRUE        FALSE",
+      "13 39.38040  43.04161         TRUE        FALSE",
+      "14 48.17417  52.59695         TRUE        FALSE",
+      "15 60.66312  66.08660         TRUE        FALSE",
+      "16 74.34382  81.04570         TRUE        FALSE",
+      "17 79.00275  86.70945         TRUE        FALSE",
+      "18 78.78206  86.89799         TRUE        FALSE",
+      "19 75.72528  83.84696         TRUE        FALSE",
+      "20 70.91935  80.35752         TRUE        FALSE"
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "        parameter   scale    status     estimate   std_error     conf_low",
+      "1      log_init_Z natural estimated   0.49024199  0.06899465   0.37206249",
+      "2      mean_log_R natural estimated 324.38271708 22.21111346 283.64444819",
+      "3   log_std_log_R natural estimated   0.27535510  0.04459176   0.20046900",
+      "4      mean_log_F natural estimated   0.30911567  0.03503548   0.24753977",
+      "5   log_std_index natural estimated   0.09951851  0.00348678   0.09291391",
+      "6  log_std_log_N0 natural     fixed   0.20000000          NA           NA",
+      "7     logit_log_R natural     fixed   0.10000000          NA           NA",
+      "8   log_std_log_F natural     fixed   0.30237158          NA           NA",
+      "9   logit_log_F_y natural     fixed   0.75000000          NA           NA",
+      "10  logit_log_F_a natural     fixed   0.75000000          NA           NA",
+      "11        log_vbk natural     fixed   0.20000000          NA           NA",
+      "12       log_Linf natural     fixed  60.00000000          NA           NA",
+      "13             t0 natural     fixed   0.01666667          NA           NA",
+      "14     log_cv_len natural     fixed   0.20000000          NA           NA",
+      "     conf_high numerical_ok",
+      "1    0.6459592         TRUE",
+      "2  370.9719961         TRUE",
+      "3    0.3782152         TRUE",
+      "4    0.3860087         TRUE",
+      "5    0.1065926         TRUE",
+      "6           NA         TRUE",
+      "7           NA         TRUE",
+      "8           NA         TRUE",
+      "9           NA         TRUE",
+      "10          NA         TRUE",
+      "11          NA         TRUE",
+      "12          NA         TRUE",
+      "13          NA         TRUE",
+      "14          NA         TRUE"
+     ]
+    },
+    {
+     "after": 5,
+     "figure": "first-model-1.png",
+     "code": "plot_SSB(a, se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "lines": [
+    "plot_CatL(a, facet_by = \"year\", facet_ncol = 5)",
+    "plot_residuals(a, facet_by = \"year\", facet_ncol = 5)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "first-model-2.png",
+     "code": "plot_CatL(a, facet_by = \"year\", facet_ncol = 5)"
+    },
+    {
+     "after": 2,
+     "figure": "first-model-3.png",
+     "code": "plot_residuals(a, facet_by = \"year\", facet_ncol = 5)"
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "lines": [
+    "plot_compare_ts(a, b, se = TRUE)",
+    "comparison <- compare_models(a, b, x$data.CatL)",
+    "comparison$comparison",
+    "comparison$length_at_age"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "",
+      " ============================================================",
+      "  Model Comparison: ACL vs ALSCL",
+      "============================================================",
+      "",
+      "--- Convergence & Information Criteria ---",
+      "          Metric                          ACL                        ALSCL",
+      "      Model Type                          ACL                        ALSCL",
+      "     Convergence code 0, relative convergence code 0, relative convergence",
+      "    Boundary Hit                        FALSE                        FALSE",
+      " Objective (NLL)                      -335.14                       -28.59",
+      "    N Parameters                            5                            5",
+      "  N Observations                          460                          460",
+      "             AIC                      -660.27                       -47.19",
+      "             BIC                      -639.62                       -26.53",
+      "       Delta AIC                      0 (ref)                       613.09",
+      "       Delta BIC                      0 (ref)                       613.09",
+      "  Max |Gradient|               0.000000005606            0.000000000008029",
+      "  Run Time Ratio                    1.0 (ref)                       4.2877",
+      "",
+      "--- Growth and observation error parameters, by model ---",
+      "ACL:",
+      " Parameter    Estimate  Meaning",
+      " Linf               60  asymptote of the von Bertalanffy curve of mean length at",
+      "                          age (length unit)",
+      " k (vbk)           0.2  growth coefficient of that curve (per year)",
+      " t0             0.0167  age at which mean length on that curve is zero (years)",
+      " cv_len            0.2  coefficient of variation of length at age",
+      " sigma_index    0.0995  standard deviation of the observation error of the log",
+      "                          survey index",
+      "ALSCL:",
+      " Parameter    Estimate  Meaning",
+      " Linf               60  sets the growth increment at length and the mean length",
+      "                          of recruits (length unit)",
+      " k (vbk)           0.2  sets the growth increment at length and the mean length",
+      "                          of recruits (per year)",
+      " t0             0.0167  sets the mean length of recruits (years)",
+      " cv_len            0.2  coefficient of variation of the length of recruits",
+      " cv_grow           0.2  coefficient of variation of the growth increment",
+      " sigma_index    0.1761  standard deviation of the observation error of the log",
+      "                          survey index",
+      "Linf, k and t0 are different quantities in ACL and ALSCL and are not compared."
+     ],
+     "more": 53
+    },
+    {
+     "after": 3,
+     "text": [
+      "$data_verified",
+      "[1] TRUE",
+      "",
+      "$eligible",
+      "[1] TRUE",
+      "",
+      "$preferred",
+      "[1] \"ACL\"",
+      "",
+      "$issues",
+      "character(0)",
+      "",
+      "$delta_aic",
+      "[1] 613.0852",
+      "",
+      "$aic_threshold",
+      "[1] 2",
+      "",
+      "$reason",
+      "[1] NA"
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "   Age  Basis      ACL    ALSCL",
+      "1    1 survey 12.83679 12.83679",
+      "2    2 survey 20.62857 20.67539",
+      "3    3 survey 27.26406 28.13562",
+      "4    4 survey 33.05773 34.04082",
+      "5    5 survey 37.73972 38.39912",
+      "6    6 survey 41.17023 41.64106",
+      "7    7 survey 43.49722 44.07970",
+      "8    8 survey 45.03238 46.11251",
+      "9    9 survey 46.05072 47.84362",
+      "10  10 survey 46.74029 49.03100",
+      "11  11 survey 47.21917 49.49598",
+      "12  12 survey 47.56016 49.64036",
+      "13  13 survey 47.80853 49.70434",
+      "14  14 survey 47.99304 49.74290",
+      "15  15 survey 48.13245 49.77872"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "6",
+   "lines": [
+    "save_assessment(a, \"ytf_acl.rds\")",
+    "saved <- read_assessment(\"ytf_acl.rds\")",
+    "plot_SSB(saved, se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "figure": "first-model-4.png",
+     "code": "plot_SSB(saved, se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "7",
+   "lines": [
+    "a4 <- run_acl(x, nstarts = 4, ncores = 2, M = 0.25)",
+    "q_dome <- survey_catchability(x$fit_args$len_mid, \"dome\", L50 = 15, L95 = 20,",
+    "                              L50_desc = 42, L95_desc = 34, minimum = 0.2)",
+    "a_dome <- run_acl(x, survey_q = q_dome, sel_L50 = NULL, sel_L95 = NULL, silent = TRUE)",
+    "summary(a_dome)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "Fitting ACL with 4 start(s) on 2 worker(s).",
+      "Standard errors: forked processes on 4 cores, 0.8 s."
+     ]
+    },
+    {
+     "after": 5,
+     "text": [
+      "ACL fit",
+      "Time steps 2000 to 2019 (annual), 20 time steps",
+      "F structure: group_year (one F deviation per age class and time step)",
+      "Numerical checks: passed",
+      " Check                                  Value",
+      " Optimizer convergence code             0",
+      " Maximum absolute gradient              0.000000000003379",
+      " Positive-definite Hessian              TRUE",
+      " Parameter at an optimizer bound        FALSE",
+      " Parameter at a natural-scale boundary  FALSE",
+      "",
+      "Fixed inputs: survey catchability at length supplied as survey_q",
+      "",
+      "Estimated parameters (natural scale, 95% confidence interval):",
+      " Parameter                  Estimate  Std. error    Lower   Upper  Name in code",
+      " Initial total mortality      0.2153     0.06315   0.1212  0.3826  log_init_Z",
+      "   rate",
+      " Median recruitment            312.6       21.22    273.7   357.1  mean_log_R",
+      " Standard deviation of log    0.2652     0.04546   0.1895  0.3711  log_std_log_R",
+      "   recruitment",
+      " Median fishing mortality     0.1072      0.0127  0.08499  0.1352  mean_log_F",
+      "   rate",
+      " Standard deviation of the    0.1852    0.006992    0.172  0.1994  log_std_index",
+      "   observation error (log",
+      "   scale)",
+      "",
+      "Fixed parameters (natural scale):",
+      " Parameter                                                 Value  Name in code",
+      " Standard deviation of the deviations of initial log         0.2  log_std_log_N0",
+      "   numbers at age",
+      " Correlation of log recruitment between time steps           0.1  logit_log_R",
+      " Standard deviation of log fishing mortality rate         0.3024  log_std_log_F",
+      " Correlation of log fishing mortality rate between time     0.75  logit_log_F_y",
+      "   steps",
+      " Correlation of log fishing mortality rate between ages     0.75  logit_log_F_a",
+      " Growth rate (k, per year)                                   0.2  log_vbk",
+      " Asymptotic length (Linf)                                     60  log_Linf",
+      " Age at length zero (t0)                                 0.01667  t0",
+      " Coefficient of variation of length at age                   0.2  log_cv_len"
+     ]
+    }
+   ]
+  }
+ ]
+}

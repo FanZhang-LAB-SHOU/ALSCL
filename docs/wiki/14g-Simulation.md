@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.7 · 简体中文 / English**
+**ALSCL 2.5.8 · 简体中文 / English**
 
 [VB_func](#fn-vb_func) · [mat_func](#fn-mat_func) · [initialize_params](#fn-initialize_params) · [sim_cal](#fn-sim_cal) · [sim_data](#fn-sim_data) · [simulation_to_tables](#fn-simulation_to_tables) · [simulate_example_data](#fn-simulate_example_data)
 
@@ -168,6 +168,7 @@ In the full simulator, `F_mean` is a multiplicative baseline per model time step
 ```r
 # 调用示例；变量按上文创建 / Use objects defined above
 pa <- initialize_params(species = "flatfish", nyear = 100, burn_in = 80)
+str(pa)
 ```
 
 <a id="fn-sim_cal"></a>
@@ -200,6 +201,7 @@ Keep `t0` below the recruitment age `rec.age` so that mean length at recruitment
 ```r
 # 调用示例；变量按上文创建 / Use objects defined above
 bio <- sim_cal(pa)
+str(bio, max.level = 1)
 ```
 
 
@@ -257,6 +259,7 @@ If you edit `params`, set `observation_error` to `"independent"` for separate er
 # 调用示例；变量按上文创建 / Use objects defined above
 sm <- sim_data(bio, pa, iter_range = 4:5, return_iter = 4,
                output_dir = "simulation_examples/flatfish")
+str(sm, max.level = 1)
 ```
 
 ![示例图 / Example figure: `sim_data(sim_cal(pa), pa, iter_range = 4, return_iter = 4)`](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/cases/flatfish_truth.png?raw=true&v=6eeac4608762)

@@ -1,3 +1,15 @@
+## ALSCL 2.5.8
+
+### Speed
+
+- TMB 1.9.27 joins the TMB versions checked for parallel standard errors. With earlier ALSCL releases, TMB 1.9.27 makes the standard errors run on one core; the results are the same and a fit takes longer.
+- The speed guide gives fit times measured with this release for ACL and ALSCL on four simulated cases, with the original algorithm, with one core and with `framework = "TMBad"`. On an Apple M2 Pro the default ALSCL fits took 24 to 48 s, 2.8 to 2.9 times faster than with `algorithm = "original"`.
+
+### Documentation
+
+- The website shows the results of its examples. Printed output follows the line of code that prints it, marked with `#>`, and plots follow the block that draws them. The results come from running the displayed code with this release. The copy button leaves the results out.
+- The North Sea whiting case uses results and run times of this release. Its two sensitivity fits do not pass the check of the recruitment correlation interval that ALSCL 2.5.5 introduced, and the article now says so. The estimates are unchanged.
+
 ## ALSCL 2.5.7
 
 ### Fitting and uncertainty

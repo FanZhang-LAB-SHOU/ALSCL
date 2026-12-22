@@ -4,7 +4,7 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/06-Fitting) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/08-Population-Plots)
 
-**ALSCL 2.5.7 · 简体中文 / English**
+**ALSCL 2.5.8 · 简体中文 / English**
 
 请准备[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)中的输入列表 `x`、ACL 拟合 `a` 和 ALSCL 拟合 `b`。先检查数值结果，再检查残差、比较拟合并改变固定输入。第 5 节介绍如何检查结果随时间的稳定性。单个模型的检查以 `b` 为例，换成 `a` 即可检查 ACL。
 

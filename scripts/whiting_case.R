@@ -4,8 +4,8 @@
 #   Rscript scripts/whiting_case.R              # fit, then write numbers and figures
 #   Rscript scripts/whiting_case.R fit quick    # one fit only (see whiting_case_fits)
 #   Rscript scripts/whiting_case.R report       # numbers and figures from saved fits
-# One start on the complete series takes about 10 minutes, and the six fits
-# together about 45 minutes on five cores (ALSCL_WHITING_CORES sets the number
+# One start on the complete series takes about 3 minutes, and the six fits
+# together about 20 minutes on five cores (ALSCL_WHITING_CORES sets the number
 # of cores). The fits are therefore saved in output/whiting-case, which is not
 # under version control (ALSCL_WHITING_CASE names another folder), and a fit
 # with a saved file is not repeated. scripts/whiting_case_report.R holds the

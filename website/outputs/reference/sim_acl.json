@@ -1,0 +1,50 @@
+{
+ "page": "reference/sim_acl",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "pa <- initialize_params(species = \"flatfish\")",
+    "bio <- sim_cal(pa)",
+    "sm <- sim_data(bio, pa, iter_range = 4:5, return_iter = 4,",
+    "               output_dir = \"simulation_examples/flatfish\")"
+   ],
+   "results": [
+    {
+     "after": 7,
+     "text": [
+      "Simulated replicates: 4 to 5 ( 2 replicates )",
+      "Returned iteration: 4"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "example",
+   "lines": [
+    "fits <- do.call(sim_acl, c(list(iter_range = 4:5,",
+    "  sim_data_path = \"simulation_examples/flatfish\",",
+    "  output_dir = \"simulation_examples/fit\", M = pa$M), x$fit_config$acl))",
+    "sapply(fits, function(fit) fit$diagnostics$numerical_ok)"
+   ],
+   "results": [
+    {
+     "after": 4,
+     "text": [
+      "result_rep_4 result_rep_5",
+      "        TRUE         TRUE"
+     ]
+    }
+   ]
+  }
+ ]
+}

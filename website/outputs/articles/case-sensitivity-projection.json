@@ -1,0 +1,337 @@
+{
+ "page": "articles/case-sensitivity-projection",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "1",
+   "lines": [
+    "library(ALSCL)",
+    "library(ggplot2)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "check_alscl_data(x, \"acl\")$summary",
+    "check_alscl_data(x, \"alscl\")$summary",
+    "a <- run_acl(x, silent = TRUE)",
+    "b <- run_alscl(x, silent = TRUE)",
+    "summary(a)",
+    "summary(b)"
+   ],
+   "results": [
+    {
+     "after": 5,
+     "text": [
+      "  length_bins time_steps positive zeros missing unobserved_periods",
+      "1          23         20      460     0       0                  0",
+      "  unobserved_bins free_fixed free_random",
+      "1               0          5         334"
+     ]
+    },
+    {
+     "after": 6,
+     "text": [
+      "  length_bins time_steps positive zeros missing unobserved_periods",
+      "1          23         20      460     0       0                  0",
+      "  unobserved_bins free_fixed free_random",
+      "1               0          5         494"
+     ]
+    },
+    {
+     "after": 9,
+     "text": [
+      "ACL fit",
+      "Time steps 2000 to 2019 (annual), 20 time steps",
+      "F structure: group_year (one F deviation per age class and time step)",
+      "Numerical checks: passed",
+      " Check                                  Value",
+      " Optimizer convergence code             0",
+      " Maximum absolute gradient              0.000000005606",
+      " Positive-definite Hessian              TRUE",
+      " Parameter at an optimizer bound        FALSE",
+      " Parameter at a natural-scale boundary  FALSE",
+      "",
+      "Estimated parameters (natural scale, 95% confidence interval):",
+      " Parameter                  Estimate  Std. error    Lower   Upper  Name in code",
+      " Initial total mortality      0.4902     0.06899   0.3721   0.646  log_init_Z",
+      "   rate",
+      " Median recruitment            324.4       22.21    283.6     371  mean_log_R",
+      " Standard deviation of log    0.2754     0.04459   0.2005  0.3782  log_std_log_R",
+      "   recruitment",
+      " Median fishing mortality     0.3091     0.03504   0.2475   0.386  mean_log_F",
+      "   rate",
+      " Standard deviation of the   0.09952    0.003487  0.09291  0.1066  log_std_index",
+      "   observation error (log",
+      "   scale)",
+      "",
+      "Fixed parameters (natural scale):",
+      " Parameter                                                 Value  Name in code",
+      " Standard deviation of the deviations of initial log         0.2  log_std_log_N0",
+      "   numbers at age",
+      " Correlation of log recruitment between time steps           0.1  logit_log_R",
+      " Standard deviation of log fishing mortality rate         0.3024  log_std_log_F",
+      " Correlation of log fishing mortality rate between time     0.75  logit_log_F_y",
+      "   steps",
+      " Correlation of log fishing mortality rate between ages     0.75  logit_log_F_a",
+      " Growth rate (k, per year)                                   0.2  log_vbk",
+      " Asymptotic length (Linf)                                     60  log_Linf",
+      " Age at length zero (t0)                                 0.01667  t0",
+      " Coefficient of variation of length at age                   0.2  log_cv_len"
+     ]
+    },
+    {
+     "after": 10,
+     "text": [
+      "ALSCL fit",
+      "Time steps 2000 to 2019 (annual), 20 time steps",
+      "F structure: group_year (one F deviation per length bin and time step)",
+      "Numerical checks: passed",
+      " Check                                  Value",
+      " Optimizer convergence code             0",
+      " Maximum absolute gradient              0.000000000008029",
+      " Positive-definite Hessian              TRUE",
+      " Parameter at an optimizer bound        FALSE",
+      " Parameter at a natural-scale boundary  FALSE",
+      "",
+      "Estimated parameters (natural scale, 95% confidence interval):",
+      " Parameter                 Estimate  Std. error   Lower   Upper  Name in code",
+      " Initial total mortality     0.4367     0.06891  0.3205  0.5949  log_init_Z",
+      "   rate",
+      " Median recruitment           351.3        21.6   311.4   396.3  mean_log_R",
+      " Standard deviation of       0.2404     0.04076  0.1724  0.3351  log_sigma_log_R",
+      "   log recruitment",
+      " Median fishing mortality    0.2466     0.02114  0.2084  0.2917  mean_log_F",
+      "   rate",
+      " Standard deviation of       0.1761    0.006841  0.1632    0.19  log_sigma_index",
+      "   the observation error",
+      "   (log scale)",
+      "",
+      "Fixed parameters (natural scale):",
+      " Parameter                                               Value  Name in code",
+      " Standard deviation of the deviations of initial log       0.2  log_sigma_log_N0",
+      "   numbers at age",
+      " Correlation of log recruitment between time steps         0.1  logit_log_R",
+      " Standard deviation of log fishing mortality rate       0.3024  log_sigma_log_F",
+      " Correlation of log fishing mortality rate between        0.75  logit_log_F_y",
+      "   time steps",
+      " Correlation of log fishing mortality rate between        0.75  logit_log_F_l",
+      "   length bins",
+      " Growth rate (k, per year)                                 0.2  log_vbk",
+      " Asymptotic length (Linf)                                   60  log_Linf",
+      " Age at length zero (t0)                               0.01667  log_t0",
+      " Coefficient of variation of length at age                 0.2  log_cv_len",
+      " Coefficient of variation of the growth increment          0.2  log_cv_grow"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "lines": [
+    "scenarios <- fit_scenarios(x, list(",
+    "  reference = list(),",
+    "  low_M = list(M = 0.15),",
+    "  shared_F = list(F_structure = \"year\")",
+    "), model = \"acl\", ncores = 1, nstarts = 1,",
+    "   F_summary = \"mean\", silent = TRUE)",
+    "scenarios$status",
+    "head(scenarios$estimates)",
+    "scenario_ids <- c(\"reference\", \"low_M\", \"shared_F\")",
+    "scenario_ssb <- subset(scenarios$estimates, quantity == \"SSB\")",
+    "scenario_ssb$scenario <- factor(scenario_ssb$scenario, levels = scenario_ids)",
+    "p_scenarios <- ggplot(scenario_ssb, aes(year, estimate, color = scenario)) +",
+    "  geom_line(linewidth = 0.8) +",
+    "  scale_x_continuous(breaks = c(seq(2000, 2016, by = 2), 2019), minor_breaks = 2000:2019,",
+    "                     guide = guide_axis(minor.ticks = TRUE),",
+    "                     expand = expansion(mult = acl_theme(\"x_expand\"))) +",
+    "  labs(x = \"Year\", y = \"Spawning stock biomass (SSB)\", color = \"Scenario\",",
+    "       title = \"ACL spawning stock biomass under three model settings\") +",
+    "  scale_colour_manual(values = setNames(acl_palette(3), scenario_ids), breaks = scenario_ids,",
+    "    labels = c(reference = \"Reference\",",
+    "      low_M = \"Natural mortality rate 0.15 per year\",",
+    "      shared_F = \"Fishing mortality by year only\")) +",
+    "  expand_limits(y = 0) + theme_acl(quantity = \"stock\") +",
+    "  theme(plot.margin = margin(5.5, 13, 5.5, 5.5))",
+    "p_scenarios",
+    "acl_save_plot(p_scenarios, \"scenario-SSB.png\")"
+   ],
+   "results": [
+    {
+     "after": 7,
+     "text": [
+      "   scenario elapsed  pid error warnings convergence_code    max_abs_gradient",
+      "1 reference   5.172 2504                               0 0.00000000560559885",
+      "2     low_M   4.876 2504                               0 0.00000000036910741",
+      "3  shared_F   0.965 2504                               0 0.00000000005703146",
+      "  pdHess bound_hit natural_boundary numerical_ok issues",
+      "1   TRUE     FALSE            FALSE         TRUE",
+      "2   TRUE     FALSE            FALSE         TRUE",
+      "3   TRUE     FALSE            FALSE         TRUE"
+     ]
+    },
+    {
+     "after": 8,
+     "text": [
+      "   scenario quantity year estimate summary numerical_ok",
+      "1 reference      SSB 2000 62.37857   total         TRUE",
+      "2 reference      SSB 2001 62.87599   total         TRUE",
+      "3 reference      SSB 2002 60.04860   total         TRUE",
+      "4 reference      SSB 2003 55.01761   total         TRUE",
+      "5 reference      SSB 2004 49.87266   total         TRUE",
+      "6 reference      SSB 2005 46.84350   total         TRUE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "lines": [
+    "profile_values <- exp(a$opt$par[[\"mean_log_F\"]]) * c(0.9, 1, 1.1)",
+    "profile_F <- profile_model(a, \"mean_log_F\", profile_values,",
+    "                           scale = \"natural\", ncores = 1)",
+    "profile_F$grid",
+    "p_profile <- ggplot(profile_F$grid, aes(value, delta_nll)) +",
+    "  geom_line(linewidth = 0.8, colour = acl_palette(role = \"primary\")) +",
+    "  geom_point(size = 2.5, colour = acl_palette(role = \"primary\")) +",
+    "  labs(x = \"Median fishing mortality rate (per year)\",",
+    "       y = \"Change in negative log likelihood\",",
+    "       title = \"ACL likelihood profile of the median fishing mortality rate\",",
+    "       caption = \"Other parameters are refitted at each point; no interval is inferred.\") +",
+    "  theme_acl()",
+    "p_profile",
+    "acl_save_plot(p_profile, \"profile-F.png\")"
+   ],
+   "results": [
+    {
+     "after": 4,
+     "text": [
+      "      value internal_value objective             delta_nll scenario elapsed",
+      "1 0.2782041       -1.27940 -334.7033  0.432260275340695443  point_1   3.398",
+      "2 0.3091157       -1.17404 -335.1356 -0.000000000005002221  point_2   1.875",
+      "3 0.3400272       -1.07873 -334.7822  0.353398008706449218  point_3   2.536",
+      "   pid error warnings convergence_code     max_abs_gradient pdHess bound_hit",
+      "1 2504                               0 0.000000005888020502   TRUE     FALSE",
+      "2 2504                               0 0.000000000002388364   TRUE     FALSE",
+      "3 2504                               0 0.000000032667969663   TRUE     FALSE",
+      "  natural_boundary numerical_ok issues",
+      "1            FALSE         TRUE",
+      "2            FALSE         TRUE",
+      "3            FALSE         TRUE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "lines": [
+    "h <- 4L",
+    "w <- as.matrix(x$data.wgt[-1L])",
+    "mat <- as.matrix(x$data.mat[-1L])",
+    "future_w <- matrix(w[, ncol(w)], nrow(w), h)",
+    "future_mat <- matrix(mat[, ncol(mat)], nrow(mat), h)",
+    "future_rec <- rep(tail(b$report$Rec, 1), h)",
+    "low_F <- project_model(b, F = rep(0.10, h), recruitment = future_rec,",
+    "                       weight = future_w, maturity = future_mat)",
+    "higher_F <- project_model(b, F = rep(0.25, h), recruitment = future_rec,",
+    "                          weight = future_w, maturity = future_mat)",
+    "low_F$summary",
+    "higher_F$summary",
+    "low_F$assumptions",
+    "projection_ssb <- rbind(",
+    "  transform(low_F$summary, scenario = \"0.10\"),",
+    "  transform(higher_F$summary, scenario = \"0.25\"))",
+    "p_projection <- ggplot(projection_ssb, aes(year, SSB, color = scenario)) +",
+    "  geom_line(linewidth = 0.8) + geom_point(size = 2) +",
+    "  scale_x_continuous(breaks = 2020:2023, expand = expansion(mult = 0.03)) +",
+    "  labs(x = \"Year\", y = \"Spawning stock biomass (SSB)\",",
+    "       color = \"Future fishing mortality rate (per year)\",",
+    "       title = \"ALSCL projection of spawning stock biomass\",",
+    "       caption = paste(\"Biomass at the start of each year. Recruitment, weight and maturity are held\",",
+    "                       \"at their last values by assumption; no uncertainty bands are shown.\")) +",
+    "  scale_colour_manual(values = acl_palette(2)) +",
+    "  expand_limits(y = 0) + theme_acl(quantity = \"stock\") +",
+    "  theme(plot.margin = margin(5.5, 13, 5.5, 5.5))",
+    "p_projection",
+    "acl_save_plot(p_projection, \"projection-SSB.png\")"
+   ],
+   "results": [
+    {
+     "after": 11,
+     "text": [
+      "  year         N        B       SSB      Rec        CN        CB F_mean",
+      "1 2020  891.5049 107.6044  66.14292 372.2637  77.02061  9.296362    0.1",
+      "2 2021 1032.7068 130.2715  75.78523 372.2637  89.21959 11.254670    0.1",
+      "3 2022 1137.3117 157.2263  91.62848 372.2637  98.25682 13.583396    0.1",
+      "4 2023 1214.8050 184.9004 114.10171 372.2637 104.95177 15.974267    0.1",
+      "  F_apical",
+      "1      0.1",
+      "2      0.1",
+      "3      0.1",
+      "4      0.1"
+     ]
+    },
+    {
+     "after": 12,
+     "text": [
+      "  year        N        B      SSB      Rec       CN       CB F_mean F_apical",
+      "1 2020 891.5049 107.6044 66.14292 372.2637 179.4757 21.66266   0.25     0.25",
+      "2 2021 940.7123 112.5680 65.22895 372.2637 189.3820 22.66193   0.25     0.25",
+      "3 2022 972.0884 119.1179 67.88218 372.2637 195.6986 23.98055   0.25     0.25",
+      "4 2023 992.0946 125.4821 72.97397 372.2637 199.7262 25.26178   0.25     0.25"
+     ]
+    },
+    {
+     "after": 13,
+     "text": [
+      "$deterministic",
+      "[1] TRUE",
+      "",
+      "$uncertainty",
+      "[1] \"none\"",
+      "",
+      "$recruitment",
+      "[1] \"explicitly supplied numbers\"",
+      "",
+      "$growth",
+      "[1] \"fixed fitted pla and growth matrix\"",
+      "",
+      "$terminal_F",
+      " [1] 0.2417186 0.2560098 0.3065075 0.3345642 0.3222926 0.3234590 0.3452129",
+      " [8] 0.3859679 0.4107800 0.4101235 0.4097843 0.4126002 0.4006067 0.3739531",
+      "[15] 0.3555531 0.3467715 0.3210372 0.2841873 0.2406637 0.1929143 0.1596078",
+      "[22] 0.1415965 0.1343352",
+      "",
+      "$terminal_M",
+      "[1] 0.2",
+      "",
+      "$terminal_M_source",
+      "[1] \"original fit recipe\"",
+      "",
+      "$natural_mortality",
+      "[1] \"single rate per period\"",
+      "",
+      "$state_timing",
+      "[1] \"start of each future period\"",
+      "",
+      "$mortality_timing",
+      "[1] \"terminal fitted F/M produce first future state; future F[t]/M[t] produce catch[t] and survival to t+1\"",
+      "",
+      "$mortality_units",
+      "[1] \"instantaneous per model time step; not annualized\"",
+      "",
+      "$source_fit_numerical_ok",
+      "[1] TRUE",
+      "",
+      "$source_fit_status",
+      "[1] \"passed\"",
+      ""
+     ],
+     "more": 2
+    }
+   ]
+  }
+ ]
+}

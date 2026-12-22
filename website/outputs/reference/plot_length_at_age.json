@@ -1,0 +1,37 @@
+{
+ "page": "reference/plot_length_at_age",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "b <- run_alscl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "plot_length_at_age(b, ages = c(2, 5, 8, 11))",
+    "readings <- subset(length_at_age(b, basis = \"survey\"), age %in% c(2, 5) & year %% 2 == 0)",
+    "readings$mean_length <- readings$mean_length + rep(c(-1, 1), length.out = nrow(readings))",
+    "plot_length_at_age(b, observed = readings, basis = \"survey\", ages = c(2, 5))"
+   ],
+   "results": [
+    {
+     "after": 4,
+     "figure": "plot_length_at_age-1.png",
+     "code": "plot_length_at_age(b, observed = readings, basis = \"survey\", ages = c(2, 5))"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,87 @@
+{
+ "page": "reference/retro_acl",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "ra <- retro_acl(x, nyear = 3)",
+    "ra$fit_diagnostics",
+    "ra$rho_text"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "Fitting full ACL model...",
+      "  Full model: 5.4 sec",
+      "Running 3 retrospective peels sequentially...",
+      "  Peel 1: 4.6 sec",
+      "  Peel 2: 3.5 sec",
+      "  Peel 3: 3.5 sec",
+      "Retrospective analysis complete: 17.1 sec."
+     ]
+    },
+    {
+     "after": 2,
+     "text": [
+      "  Peel RetrospectiveYear elapsed error convergence_code    max_abs_gradient",
+      "1    0              2019   5.410                      0 0.00000000560559885",
+      "2    1              2018   4.591                      0 0.00000000001542076",
+      "3    2              2017   3.524                      0 0.00000000497286123",
+      "4    3              2016   3.531                      0 0.00000000022359581",
+      "  pdHess bound_hit natural_boundary numerical_ok issues",
+      "1   TRUE     FALSE            FALSE         TRUE",
+      "2   TRUE     FALSE            FALSE         TRUE",
+      "3   TRUE     FALSE            FALSE         TRUE",
+      "4   TRUE     FALSE            FALSE         TRUE",
+      "         optimizer_message selected_pass optimizer_codes",
+      "1 relative convergence (4)             1               0",
+      "2 relative convergence (4)             1               0",
+      "3 relative convergence (4)             1               0",
+      "4 relative convergence (4)             1               0",
+      "        optimizer_messages  refinement_status refinement_steps",
+      "1 relative convergence (4) gradient_tolerance                1",
+      "2 relative convergence (4) gradient_tolerance                1",
+      "3 relative convergence (4) gradient_tolerance                1",
+      "4 relative convergence (4) gradient_tolerance                1",
+      "  pre_refinement_max_gradient warnings positive_removed positive_removed_total",
+      "1               0.00105188028                         0                      0",
+      "2               0.00004746104                        23                     23",
+      "3               0.00034836650                        23                     46",
+      "4               0.00013729585                        23                     69",
+      "  last_observed",
+      "1          2019",
+      "2          2018",
+      "3          2017",
+      "4          2016"
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "  Variable          Rho   Year Valid ValidPeels RequestedPeels",
+      "1        B  0.005384098 2003.8  TRUE          3              3",
+      "2      Rec -0.010504435 2003.8  TRUE          3              3",
+      "3      SSB  0.007008061 2003.8  TRUE          3              3",
+      "4        N -0.001780955 2003.8  TRUE          3              3"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "page": "reference/simulate_example_data",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "sim <- simulate_example_data(years = 2000:2019, seed = 42, save_csv = TRUE,",
+    "                             output_dir = tempfile(\"quick_simulation\"))",
+    "names(sim)"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "Saved to: tempdir/quick_simulation180673ebfd40f",
+      "  data.CatL.csv",
+      "  data.wgt.csv",
+      "  data.mat.csv",
+      "Simulated data: 9 length bins x 20 years",
+      "  Bins: 0-20, 20-25, 25-30, 30-35, 35-40, 40-45, 45-50, 50-55, 55-60",
+      "  Years: 2000-2019",
+      "  True VB: Linf=55.0, k=0.450, t0=-0.10",
+      "  True M=0.80, mean F=0.30"
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "[1] \"data.CatL\"   \"data.wgt\"    \"data.mat\"    \"true_params\""
+     ]
+    }
+   ]
+  }
+ ]
+}

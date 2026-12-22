@@ -1,0 +1,36 @@
+{
+ "page": "reference/plot_CatL",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "b <- run_alscl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "plot_CatL(b, facet_by = \"length\", exp_transform = FALSE,",
+    "  point_size = 1, line_size = 0.6,",
+    "  ylab = \"Log survey index\")"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "figure": "plot_CatL-1.png",
+     "code": "plot_CatL(b, facet_by = \"length\", exp_transform = FALSE, point_size = 1, line_size = 0.6, ylab = \"Log survey index\")"
+    }
+   ]
+  }
+ ]
+}

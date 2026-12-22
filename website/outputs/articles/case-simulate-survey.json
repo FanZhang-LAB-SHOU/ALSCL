@@ -1,0 +1,228 @@
+{
+ "page": "articles/case-simulate-survey",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "1",
+   "lines": [
+    "library(ALSCL)",
+    "quick <- simulate_example_data(",
+    "  years = 2000:2019, seed = 42, bin_breaks = seq(5, 51, 2),",
+    "  Linf = 60, vbk = 0.2, t0 = 1/60, M = 0.2, nage = 15,",
+    "  L50_sel = 15, L95_sel = 20, L50_mat = 35, L95_mat = 40,",
+    "  wgt_a = exp(-12), wgt_b = 3, mean_F = 0.3,",
+    "  cv_catch = 0.2, rec_sigma = 0.3,",
+    "  save_csv = TRUE, output_dir = \"my_annual_simulation\")",
+    "str(quick, max.level = 1)"
+   ],
+   "results": [
+    {
+     "after": 8,
+     "text": [
+      "Saved to: my_annual_simulation",
+      "  data.CatL.csv",
+      "  data.wgt.csv",
+      "  data.mat.csv",
+      "Simulated data: 23 length bins x 20 years",
+      "  Bins: 5-7, 7-9, 9-11, 11-13, 13-15, 15-17, 17-19, 19-21, 21-23, 23-25, 25-27, 27-29, 29-31, 31-33, 33-35, 35-37, 37-39, 39-41, 41-43, 43-45, 45-47, 47-49, 49-51",
+      "  Years: 2000-2019",
+      "  True VB: Linf=60.0, k=0.200, t0=0.02",
+      "  True M=0.20, mean F=0.30"
+     ]
+    },
+    {
+     "after": 9,
+     "text": [
+      "List of 4",
+      " $ data.CatL  :'data.frame':\t23 obs. of  21 variables:",
+      " $ data.wgt   :'data.frame':\t23 obs. of  21 variables:",
+      " $ data.mat   :'data.frame':\t23 obs. of  21 variables:",
+      " $ true_params:List of 22"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "lines": [
+    "pa <- initialize_params(species = \"flatfish\", first.year = 2000,",
+    "                        observation_error = \"independent\")",
+    "bio <- sim_cal(pa)",
+    "sm <- sim_data(bio, pa, iter_range = 4:5, return_iter = 4,",
+    "               output_dir = \"my_full_simulation\")",
+    "inputs <- simulation_to_tables(sm, pa)",
+    "saveRDS(list(parameters = pa, truth = sm, inputs = inputs),",
+    "        \"my_full_simulation/truth_and_inputs.rds\")",
+    "str(inputs)"
+   ],
+   "results": [
+    {
+     "after": 5,
+     "text": [
+      "Simulated replicates: 4 to 5 ( 2 replicates )",
+      "Returned iteration: 4"
+     ]
+    },
+    {
+     "after": 9,
+     "text": [
+      "List of 3",
+      " $ data.CatL:'data.frame':\t23 obs. of  21 variables:",
+      "  ..$ LengthBin: chr [1:23] \"6\" \"8\" \"10\" \"12\" ...",
+      "  ..$ 2000     : num [1:23] 0.0522 0.5923 4.5141 10.2845 18.1781 ...",
+      "  ..$ 2001     : num [1:23] 0.0577 0.483 3.039 12.7627 17.5664 ...",
+      "  ..$ 2002     : num [1:23] 0.0471 0.7308 4.9164 13.5861 17.2159 ...",
+      "  ..$ 2003     : num [1:23] 0.0409 0.6699 4.9236 11.3204 14.7578 ...",
+      "  ..$ 2004     : num [1:23] 0.0725 0.9473 5.6269 20.7491 18.6679 ...",
+      "  ..$ 2005     : num [1:23] 0.0754 0.7718 5.6979 14.2155 13.1155 ...",
+      "  ..$ 2006     : num [1:23] 0.0382 0.6184 4.2259 9.4141 15.902 ...",
+      "  ..$ 2007     : num [1:23] 0.0424 0.4654 4.4323 7.4773 20.7246 ...",
+      "  ..$ 2008     : num [1:23] 0.0656 0.9246 5.2086 15.7899 18.6776 ..."
+     ],
+     "more": 55
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "lines": [
+    "library(ggplot2)",
+    "years <- as.numeric(names(inputs$data.CatL)[-1])",
+    "observations <- data.frame(",
+    "  Year = rep(years, each = length(pa$len_mid)),",
+    "  Length = rep(pa$len_mid, length(years)),",
+    "  Index = as.vector(as.matrix(inputs$data.CatL[-1])))",
+    "p_data <- ggplot(observations, aes(Year, Length, fill = log10(Index))) +",
+    "  geom_tile() +",
+    "  scale_x_continuous(breaks = c(seq(2000, 2016, by = 2), 2019), minor_breaks = years,",
+    "                     guide = guide_axis(minor.ticks = TRUE),",
+    "                     expand = expansion(mult = acl_theme(\"x_expand\"))) +",
+    "  scale_fill_gradient(low = \"white\", high = acl_palette(role = \"primary\")) +",
+    "  labs(x = \"Year\", y = \"Length (cm)\", fill = \"Survey index (log10)\",",
+    "       title = \"Simulated survey index of the flatfish case\") +",
+    "  theme_acl() +",
+    "  theme(legend.key.width = unit(1.6, \"cm\"), plot.margin = margin(5.5, 13, 5.5, 5.5))",
+    "p_data",
+    "acl_save_plot(p_data, \"my_full_simulation/survey.png\")"
+   ],
+   "results": []
+  },
+  {
+   "id": "4",
+   "lines": [
+    "F_marginal_sd <- pa$F_sd / sqrt(1 - pa$F_ar^2)",
+    "pA <- list(log_Linf = log(pa$Linf), log_vbk = log(pa$vbk), t0 = pa$t0,",
+    "           log_cv_len = log(pa$cv_L), log_std_log_F = log(F_marginal_sd),",
+    "           log_std_log_N0 = log(pa$std_logN0), logit_log_R = qlogis(pa$R_ar))",
+    "pB <- list(log_Linf = log(pa$Linf), log_vbk = log(pa$vbk), log_t0 = log(pa$t0),",
+    "           log_cv_len = log(pa$cv_L), log_cv_grow = log(pa$cv_inc),",
+    "           log_sigma_log_F = log(F_marginal_sd), log_sigma_log_N0 = log(pa$std_logN0),",
+    "           logit_log_R = qlogis(pa$R_ar))",
+    "mA <- lapply(pA, function(value) factor(NA))",
+    "mB <- lapply(pB, function(value) factor(NA))",
+    "mB$logit_log_F_l <- mB$logit_log_F_y <- factor(NA)",
+    "x <- prepare_alscl_data(inputs,",
+    "  fit_args = list(rec.age = pa$rec.age, nage = pa$nage, M = pa$M,",
+    "    sel_L50 = pa$q_surv_L50, sel_L95 = pa$q_surv_L95,",
+    "    len_mid = pa$len_mid, len_border = pa$len_border[-c(1, length(pa$len_border))],",
+    "    growth_step = pa$growth_step, train_times = 2, ncores = 1, silent = TRUE),",
+    "  fit_config = list(acl = list(parameters = pA, map = mA),",
+    "                    alscl = list(parameters = pB, map = mB)))",
+    "for (model in c(\"acl\", \"alscl\")) print(check_alscl_data(x, model)$summary)",
+    "a <- run_acl(x)",
+    "b <- run_alscl(x)",
+    "checks <- list(ACL = diagnose_model(x$data.CatL, a),",
+    "               ALSCL = diagnose_model(x$data.CatL, b))",
+    "c(a$diagnostics$numerical_ok, b$diagnostics$numerical_ok)"
+   ],
+   "results": [
+    {
+     "after": 19,
+     "text": [
+      "  length_bins time_steps positive zeros missing unobserved_periods",
+      "1          23         20      460     0       0                  0",
+      "  unobserved_bins free_fixed free_random",
+      "1               0          5         334",
+      "  length_bins time_steps positive zeros missing unobserved_periods",
+      "1          23         20      460     0       0                  0",
+      "  unobserved_bins free_fixed free_random",
+      "1               0          5         494"
+     ]
+    },
+    {
+     "after": 23,
+     "text": [
+      "Optimizer convergence code: 0",
+      "Maximum absolute gradient: 0.00000000008325",
+      "Positive-definite Hessian: TRUE",
+      "Parameter boundary hit: FALSE",
+      "Numerical checks: TRUE",
+      "Natural-scale boundary: FALSE",
+      "Refinement: gradient_tolerance",
+      "Parameters at their limit in practice: 0",
+      "Plausibility notes: 0",
+      "Optimizer convergence code: 0",
+      "Maximum absolute gradient: 0.00000000005648",
+      "Positive-definite Hessian: TRUE",
+      "Parameter boundary hit: FALSE",
+      "Numerical checks: TRUE",
+      "Natural-scale boundary: FALSE",
+      "Refinement: gradient_tolerance",
+      "Parameters at their limit in practice: 0",
+      "Plausibility notes: 0"
+     ]
+    },
+    {
+     "after": 24,
+     "text": [
+      "[1] TRUE TRUE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "lines": [
+    "panels <- c(\"Total biomass\", \"Spawning stock biomass (SSB)\", \"Recruitment\")",
+    "truth <- data.frame(Year = rep(years, 3),",
+    "  Quantity = factor(rep(panels, each = length(years)), levels = panels),",
+    "  Truth = c(sm$TB, sm$SSB, sm$Rec))",
+    "estimates <- rbind(",
+    "  data.frame(Year = rep(years, 3), Quantity = truth$Quantity,",
+    "    Value = c(a$report$B, a$report$SSB, a$report$Rec), Model = \"ACL\"),",
+    "  data.frame(Year = rep(years, 3), Quantity = truth$Quantity,",
+    "    Value = c(b$report$B, b$report$SSB, b$report$Rec), Model = \"ALSCL\"))",
+    "series <- rbind(estimates, data.frame(Year = truth$Year, Quantity = truth$Quantity,",
+    "                                      Value = truth$Truth, Model = \"Simulated value\"))",
+    "series$Model <- factor(series$Model, levels = c(\"ACL\", \"ALSCL\", \"Simulated value\"))",
+    "p_truth <- ggplot(series, aes(Year, Value, color = Model, linetype = Model)) +",
+    "  geom_line() +",
+    "  scale_color_manual(values = c(setNames(acl_theme(\"compare_colors\"), c(\"ACL\", \"ALSCL\")),",
+    "                                \"Simulated value\" = \"black\")) +",
+    "  scale_linetype_manual(values = c(ACL = \"solid\", ALSCL = \"solid\",",
+    "                                   \"Simulated value\" = \"dashed\")) +",
+    "  scale_x_continuous(breaks = c(seq(2000, 2016, by = 2), 2019), minor_breaks = years,",
+    "                     guide = guide_axis(minor.ticks = TRUE),",
+    "                     expand = expansion(mult = acl_theme(\"x_expand\"))) +",
+    "  scale_y_continuous(breaks = scales::breaks_extended(n = 5)) +",
+    "  expand_limits(y = 0) +",
+    "  facet_wrap(~ Quantity, scales = \"free_y\", ncol = 1) +",
+    "  labs(x = \"Year\", y = \"Estimate\", color = NULL, linetype = NULL,",
+    "       title = \"Estimated and simulated population of the flatfish case\") +",
+    "  theme_acl() +",
+    "  theme(plot.margin = margin(5.5, 13, 5.5, 5.5))",
+    "p_truth",
+    "acl_save_plot(p_truth, \"my_full_simulation/truth_comparison.png\")",
+    "saveRDS(list(parameters = pa, truth = sm, inputs = inputs, checks = checks,",
+    "             ACL_report = a$report, ALSCL_report = b$report),",
+    "        \"my_full_simulation/assessment_summary.rds\")"
+   ],
+   "results": []
+  }
+ ]
+}

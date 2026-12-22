@@ -1,0 +1,85 @@
+{
+ "page": "reference/prepare_alscl_data",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "tables <- YTF_example[c(\"data.CatL\", \"data.wgt\", \"data.mat\")]",
+    "x <- prepare_alscl_data(tables, fit_args = YTF_example$fit_args,",
+    "                        fit_config = YTF_example$fit_config)",
+    "check_alscl_data(x, \"acl\")$valid",
+    "inspect_parameters(x, \"alscl\")"
+   ],
+   "results": [
+    {
+     "after": 4,
+     "text": [
+      "[1] TRUE"
+     ]
+    },
+    {
+     "after": 5,
+     "text": [
+      "          parameter          kind      start natural_start      lower",
+      "1        log_init_Z  fixed_effect -0.6931472    0.50000000  -4.605170",
+      "2  log_sigma_log_N0  fixed_effect -1.6094379    0.20000000       -Inf",
+      "3        mean_log_R  fixed_effect  6.1910954  488.38077331 -20.000000",
+      "4   log_sigma_log_R  fixed_effect  0.0000000    1.00000000  -4.605170",
+      "5       logit_log_R  fixed_effect -2.1972246    0.10000000 -30.000000",
+      "6        mean_log_F  fixed_effect -1.2039728    0.30000000  -4.605170",
+      "7   log_sigma_log_F  fixed_effect -1.1960986    0.30237158  -4.605170",
+      "8     logit_log_F_y  fixed_effect  1.0986123    0.75000000 -20.000000",
+      "9     logit_log_F_l  fixed_effect  1.0986123    0.75000000 -20.000000",
+      "10          log_vbk  fixed_effect -1.6094379    0.20000000  -2.995732",
+      "11         log_Linf  fixed_effect  4.0943446   60.00000000   3.555348",
+      "12           log_t0  fixed_effect -4.0943446    0.01666667 -20.000000",
+      "13       log_cv_len  fixed_effect -1.6094379    0.20000000  -4.605170",
+      "14      log_cv_grow  fixed_effect -1.6094379    0.20000000  -4.605170",
+      "15  log_sigma_index  fixed_effect -2.3025851    0.10000000  -4.605170",
+      "16        dev_log_R random_effect  0.0000000    1.00000000       -Inf",
+      "17        dev_log_F random_effect  0.0000000    1.00000000       -Inf",
+      "18       dev_log_N0 random_effect  0.0000000    1.00000000       -Inf",
+      "             upper transform status map_source size dimensions n_free n_fixed",
+      "1   2.302585092994       exp   free   unmapped    1          1      1       0",
+      "2   2.302585092994       exp  fixed   explicit    1          1      0       1",
+      "3  30.000000000000       exp   free   unmapped    1          1      1       0",
+      "4   2.302585092994       exp   free   unmapped    1          1      1       0",
+      "5  20.000000000000    plogis  fixed   explicit    1          1      0       1",
+      "6   0.693147180560       exp   free   unmapped    1          1      1       0",
+      "7   1.609437912434       exp  fixed   explicit    1          1      0       1",
+      "8  20.000000000000    plogis  fixed   explicit    1          1      0       1",
+      "9  20.000000000000    plogis  fixed   explicit    1          1      0       1",
+      "10  0.693147180560       exp  fixed   explicit    1          1      0       1",
+      "11  4.605170185988       exp  fixed   explicit    1          1      0       1",
+      "12 -0.000001000001       exp  fixed   explicit    1          1      0       1",
+      "13  0.000000000000       exp  fixed   explicit    1          1      0       1",
+      "14  0.000000000000       exp  fixed   explicit    1          1      0       1",
+      "15  0.405465108108       exp   free   unmapped    1          1      1       0",
+      "16             Inf       exp   free   unmapped   20         20     20       0",
+      "17             Inf       exp   free   unmapped  460    23 x 20    460       0",
+      "18             Inf       exp   free   unmapped   14         14     14       0",
+      "   n_tied",
+      "1       0",
+      "2       0",
+      "3       0"
+     ],
+     "more": 15
+    }
+   ]
+  }
+ ]
+}

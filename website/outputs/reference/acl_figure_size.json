@@ -1,0 +1,45 @@
+{
+ "page": "reference/acl_figure_size",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "a <- run_acl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "p <- plot_SSB(a, se = TRUE)",
+    "acl_figure_size(p)",
+    "acl_figure_size(p, width = 6)"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      " width height",
+      "  8.00   4.47"
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      " width height",
+      "  6.00   3.47"
+     ]
+    }
+   ]
+  }
+ ]
+}

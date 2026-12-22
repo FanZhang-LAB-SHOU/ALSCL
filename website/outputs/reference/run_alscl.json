@@ -1,0 +1,36 @@
+{
+ "page": "reference/run_alscl",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "b <- run_alscl(x)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "Fitting ALSCL with 1 start(s) on 1 worker(s).",
+      "Standard errors: forked processes on 4 cores, 4.0 s.",
+      "One start was used (nstarts = 1). A single start can stop at a local optimum that passes every numerical check. For results that will be reported, use at least three starts with a wider spread of the starting values, for example nstarts = 3 and start_spread = 0.5, and compare the objectives in start_diagnostics."
+     ]
+    }
+   ]
+  }
+ ]
+}

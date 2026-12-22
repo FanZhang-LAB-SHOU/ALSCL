@@ -1,0 +1,57 @@
+{
+ "page": "reference/summarize_simulations",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "x <- YTF_example",
+    "a <- run_acl(x, silent = TRUE)",
+    "fits <- list(example = a)",
+    "truth <- list(example = list(year = as.numeric(names(x$data.CatL)[-1]),",
+    "  SSB = x$truth$SSB, Rec = x$truth$Rec))",
+    "performance <- summarize_simulations(fits, truth)",
+    "performance$summary",
+    "performance$replicates"
+   ],
+   "results": [
+    {
+     "after": 7,
+     "text": [
+      "  quantity n_replicates n_valid_fits failure_rate n_points n_valid_pairs",
+      "1      SSB            1            1            0       20            20",
+      "2      Rec            1            1            0       20            20",
+      "  n_relative_pairs n_intervals      bias relative_bias      rmse coverage",
+      "1               20          20 0.3759185   0.007872942  1.242479     0.95",
+      "2               20          20 4.9645227   0.011279248 20.534521     0.80",
+      "  mean_elapsed",
+      "1        5.664",
+      "2        5.664"
+     ]
+    },
+    {
+     "after": 8,
+     "text": [
+      "  replicate elapsed error convergence_code  max_abs_gradient pdHess bound_hit",
+      "1   example   5.664                      0 0.000000005605599   TRUE     FALSE",
+      "  natural_boundary numerical_ok issues converged failure_reasons",
+      "1            FALSE         TRUE             TRUE"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "page": "reference/project_model",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "b <- run_alscl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "h <- 4L",
+    "w <- as.matrix(x$data.wgt[-1L])",
+    "mat <- as.matrix(x$data.mat[-1L])",
+    "future_w <- matrix(w[, ncol(w)], nrow(w), h)",
+    "future_mat <- matrix(mat[, ncol(mat)], nrow(mat), h)",
+    "scenario <- project_model(b, F = rep(0.15, h),",
+    "  recruitment = rep(tail(b$report$Rec, 1), h),",
+    "  weight = future_w, maturity = future_mat)",
+    "scenario$summary"
+   ],
+   "results": [
+    {
+     "after": 9,
+     "text": [
+      "  year         N        B      SSB      Rec       CN       CB F_mean F_apical",
+      "1 2020  891.5049 107.6044 66.14292 372.2637 112.8309 13.61865   0.15     0.15",
+      "2 2021 1000.4966 124.0730 72.08914 372.2637 126.6251 15.70295   0.15     0.15",
+      "3 2022 1077.3018 143.2702 82.90970 372.2637 136.3457 18.13260   0.15     0.15",
+      "4 2023 1131.4254 162.2649 98.30204 372.2637 143.1957 20.53661   0.15     0.15"
+     ]
+    }
+   ]
+  }
+ ]
+}

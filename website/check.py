@@ -195,6 +195,7 @@ for prefix in ('', 'zh/'):
 # within half a unit of the last decimal of the value in the file.
 sys.path.insert(0,str(ROOT/'scripts'))
 from build_manual import DATA_TABLE,data_table_lines
+from example_output import FIGURES,PLAN,load,pages as example_pages,without_results
 n_tables=0
 for language in ['en','zh']:
     for source in sorted((ROOT/'website/content'/language/'articles').glob('*.md')):
@@ -228,6 +229,25 @@ for language in ['en','zh']:
 for path in sorted((ROOT/'docs').rglob('*.md'))+[ROOT/'README.md',ROOT/'README.zh-CN.md']:
     if data_table_lines(path.read_text(encoding='utf-8')):
         errors.append(f'{path.relative_to(ROOT).as_posix()}: unrendered data-table line; data tables belong in the article pairs under website/content')
+# Recorded results: every R block was run with the code now on the page, or
+# plan.json says why not, and every recorded plot is used.
+recorded_figures=set(); n_results=0
+listed=example_pages()
+for name in set(PLAN['pages'])-set(listed):errors.append(f'website/outputs/plan.json: no such page {name}')
+for name,page_blocks in listed.items():
+    record=load(name); rerun=f'run Rscript scripts/record_manual_outputs.R {name}'
+    if record is None:errors.append(f'website/outputs/{name}.json is missing; {rerun}');continue
+    if [(b['id'],b['lines']) for b in page_blocks]!=[(b['id'],b['lines']) for b in record['blocks']]:
+        errors.append(f'website/outputs/{name}.json: the code of the page changed; {rerun}');continue
+    for now,then in zip(page_blocks,record['blocks']):
+        n_results+=len(then['results'])
+        if now['skip']!=then.get('skip'):errors.append(f'website/outputs/{name}.json: block {now["id"]} is skipped for another reason; {rerun}')
+        # A block with plots=[] shows its plot as a figure of the page.
+        if not now['skip'] and not then['results'] and now['plots']!=[] and now['id']!='setup' and now['id'] not in PLAN['pages'].get(name,{}).get('silent',{}):
+            errors.append(f'{name}: block {now["id"]} shows no result; print one, or give the reason under "silent" in website/outputs/plan.json')
+        recorded_figures|={r['figure'] for r in then['results'] if 'figure' in r}
+present={p.name for p in (ROOT/FIGURES).glob('*.png')}
+for figure in sorted(recorded_figures^present):errors.append(f'{FIGURES}/{figure}: '+('missing' if figure in recorded_figures else 'not used by any page'))
 reference_examples = {}
 for language in ['','zh/']:
     for f in functions:
@@ -261,7 +281,7 @@ for language in ['','zh/']:
             continue
         # Highlighting must not insert spaces into calls, names or the $ operator.
         for code in page.select('main pre code'):
-            if ' '.join(code.get_text().split()) not in entry['text']:
+            if ' '.join(without_results(code.get_text()).split()) not in entry['text']:
                 errors.append(f"{language}{entry['url']}: search index does not preserve the displayed code")
                 break
 

@@ -1,0 +1,57 @@
+{
+ "page": "reference/fit_scenarios",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "x <- YTF_example",
+    "z <- fit_scenarios(x, list(reference = list(), low_M = list(M = 0.15),",
+    "  common_F = list(F_structure = \"year\")), model = \"alscl\", ncores = 1,",
+    "  F_summary = \"mean\", silent = TRUE)",
+    "z$status",
+    "head(z$estimates)"
+   ],
+   "results": [
+    {
+     "after": 5,
+     "text": [
+      "   scenario elapsed  pid error warnings convergence_code     max_abs_gradient",
+      "1 reference  29.469 7341                               0 0.000000000008029133",
+      "2     low_M  29.342 7341                               0 0.000000000128701605",
+      "3  common_F   5.015 7341                               0 0.000000000069166894",
+      "  pdHess bound_hit natural_boundary numerical_ok issues",
+      "1   TRUE     FALSE            FALSE         TRUE",
+      "2   TRUE     FALSE            FALSE         TRUE",
+      "3   TRUE     FALSE            FALSE         TRUE"
+     ]
+    },
+    {
+     "after": 6,
+     "text": [
+      "   scenario quantity year estimate summary numerical_ok",
+      "1 reference      SSB 2000 70.16863   total         TRUE",
+      "2 reference      SSB 2001 64.20653   total         TRUE",
+      "3 reference      SSB 2002 58.76019   total         TRUE",
+      "4 reference      SSB 2003 53.66607   total         TRUE",
+      "5 reference      SSB 2004 49.63900   total         TRUE",
+      "6 reference      SSB 2005 46.96574   total         TRUE"
+     ]
+    }
+   ]
+  }
+ ]
+}

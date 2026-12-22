@@ -4,6 +4,34 @@
 
 For `run_alscl()`, `algorithm = "auto"` can sum numbers across ages within each length bin before the growth transition when natural mortality within the bin and time step is the same across ages and `survey_q_age` is absent. The full age and length state is retained for reporting. Check `fit$algorithm`, `fit$algorithm_fallback` and `fit$diagnostics$numerical_ok`. Compare with `algorithm = "original"` on the same inputs, starts, framework and standard-error settings. Leave compilation out of repeat timings.
 
+### Fit times and agreement in 2.5.8
+
+ACL and ALSCL were fitted with the default fit settings to four simulated cases: `YTF_example` with 5 and with 10 estimated scalar parameters, and the flatfish and tuna cases of `docs/data/cases`. Each column of the table changes one speed setting from the default. Every fit ran twice, in opposite order, two at a time, in fresh R processes in a macOS terminal (Apple M2 Pro, R 4.6.0, TMB 1.9.25). The table gives the faster time in seconds, with standard errors and without compilation.
+
+| Model | Data | Parameters | `algorithm = "original"` | `sd_cores = 1` | Default | `framework = "TMBad"` |
+|---|---|---:|---:|---:|---:|---:|
+| ALSCL | YTF_example | 5 | 69.6 | 32.9 | 25.2 | 14.2 |
+| ALSCL | YTF_example | 10 | 140.2 | 64.6 | 47.8 | 26.7 |
+| ALSCL | flatfish | 5 | 66.8 | 32.2 | 24.1 | 13.1 |
+| ALSCL | tuna | 5 | 119.9 | 52.3 | 41.0 | 18.7 |
+| ACL | YTF_example | 5 | | 6.3 | 5.3 | 5.4 |
+| ACL | YTF_example | 10 | | 11.8 | 9.5 | 9.6 |
+| ACL | flatfish | 5 | | 6.2 | 5.1 | 5.5 |
+| ACL | tuna | 5 | | 10.0 | 8.1 | 8.6 |
+
+![Fit time by speed setting](figures/speed/algorithms.png)
+
+All 56 fits passed the numerical checks without returning to the original algorithm. The reference fits use the original algorithm for ALSCL and sequential standard errors for ACL, both with CppAD. With CppAD, the length algorithm differed from the original by at most 7.2 × 10⁻¹⁴ in the parameter estimates and 9.1 × 10⁻¹³ in the standard errors (relative), and by at most 1.3 × 10⁻¹² in the objective function. One core and four gave identical results. TMBad differed from the reference fits by at most 6.0 × 10⁻¹⁴ in the parameter estimates and 1.8 × 10⁻¹² in the standard errors (relative), and by at most 8.6 × 10⁻¹² in the objective function. The values of each case are in [algorithms_258.csv](results/speed/algorithms_258.csv).
+
+These differences between the AD libraries are smaller than those in the historical benchmark below, because the optimizer refinement (`polish = TRUE`), added later, brings both libraries to the same optimum.
+
+To repeat the comparison (about 15 minutes) and redraw the figure:
+
+```bash
+Rscript scripts/benchmark_algorithms.R output/speed-algorithms.csv 2 2
+Rscript scripts/plot_algorithms_benchmark.R output/speed-algorithms.csv output/speed-algorithms.png
+```
+
 ### Optional profile search in 2.5.7
 
 For `extract_parameters(fit, mean_log_R_ci = "profile")`, every search point has full standard errors by default. With `options(ALSCL.profile_method = "auto")` the search computes fixed-effect covariance but defers the delta method for derived quantities. The endpoints or search limits and all flagged points are refitted with full standard errors. When the source uses the ALSCL length algorithm, the first point at or beyond the cutoff on each side of the initial grid also receives a full check. The search uses full standard errors throughout for a prior algorithm fallback, a Hessian-only fit or a report too large to square. A change in a signed root, a bound or a screening decision triggers a repeat with full standard errors throughout. Rejected points retain any additional reasons for failure from the full refit. Inspect `attr(result, "profile_info")` and `attr(result, "profile_endpoints")`. Restore the default with `options(ALSCL.profile_method = "full")`. An explicitly requested blocked delta method uses the full search.
@@ -95,7 +123,7 @@ On the 20-year ALSCL fit compiled with CppAD, the standard errors took 9.0 s on 
 The automatic choice avoids forking on Windows, in GUI front-ends and when the BLAS may use multiple OpenMP threads. In those sessions socket workers can share the per-quantity delta method (section 3.3). With the default settings, the following cases use sequential `TMB::sdreport()`.
 
 - one core (`sd_cores = 1`, or fits on the parallel socket workers of `retro_model()`, `sim_acl()` and `fit_scenarios()`, that is with `ncores` greater than 1; with `ncores = 1` these functions fit in the main process and use the `sd_cores` of the session);
-- TMB versions other than those the parallel delta method was checked against (`.acl_tmb_checked`, currently 1.9.21 and 1.9.25). The test that compares the two with `identical()` runs the parallel code with any installed TMB, for both AD libraries, and fails if the parallel code falls back to the sequential calculation, so a new version can be added after the tests pass with it;
+- TMB versions other than those the parallel delta method was checked against (`.acl_tmb_checked`, currently 1.9.21, 1.9.25 and 1.9.27). The test that compares the two with `identical()` runs the parallel code with any installed TMB, for both AD libraries, and fails if the parallel code falls back to the sequential calculation, so a new version can be added after the tests pass with it;
 - any failure of the parallel calculation, including a failure to start forked processes or socket workers, with a warning.
 
 ### 3.2 TMBad automatic differentiation (`framework`)
@@ -274,3 +302,7 @@ The tests compile both templates with both AD libraries, which takes several min
 The checked TMB versions are 1.9.21 and 1.9.25. TMB 1.9.25 passed the strict, no-fallback parallel-equivalence tests for both models and both AD frameworks in the existing Windows, macOS and Linux checks; Windows uses socket workers and skips Unix-fork tests. Other TMB versions retain the sequential safety fallback. This extends eligibility for acceleration, without promising a speed-up for small fits; inspect `fit$sd_info` for the actual method.
 
 After standard-error calculation, the returned live TMB objective is restored to the final fitted parameters. In the fitting R session, `fit$obj$report()` therefore describes the same fitted state as `fit$report`, including sequential standard errors and a fallback from parallel calculation. This does not change the saved estimates or standard errors. Serialized fits still require refitting before using a live TMB objective.
+
+## 12. Changes in 2.5.8
+
+TMB 1.9.27 joins the checked versions, so parallel standard errors stay on after an update of TMB. Its `R/sdreport.R` is identical to that of 1.9.25. The strict comparisons with `TMB::sdreport()`, which do not allow a fallback to the sequential calculation, passed with 1.9.27 for both models and both AD frameworks in the package checks on macOS and Windows of 22 December 2026. The forked comparisons are skipped on Windows. The check on Ubuntu also passed with 1.9.27. Earlier releases compute standard errors sequentially with TMB 1.9.27; their results are the same, and a fit takes longer.

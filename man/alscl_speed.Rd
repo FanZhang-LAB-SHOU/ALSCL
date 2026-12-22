@@ -43,8 +43,9 @@ parallel socket workers (for example \code{retro_model()},
 than 1) use one core each. The same functions with \code{ncores = 1} fit
 in the main process and use this setting. Set \code{sd_cores = 1} when
 you run fits in your own parallel loop.
-Parallel standard errors are enabled for checked TMB versions 1.9.21 and
-1.9.25; other versions use sequential standard errors until validated.
+Parallel standard errors are enabled for checked TMB versions 1.9.21,
+1.9.25 and 1.9.27; other versions use sequential standard errors until
+validated.
 Letter case does not matter.}
 
 \item{framework}{Automatic-differentiation library that TMB compiles the
@@ -54,8 +55,10 @@ same parameters. \code{"TMBad"} evaluates the Laplace approximation and
 its gradient several times faster, but the results are not identical. In
 the tests in
 \url{https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md},
-estimates differed by up to 2 x 10^-11 (relative) when 5 scalar
-parameters were estimated and by up to 3 x 10^-8 when 10 were estimated.
+with 5 or 10 scalar parameters estimated and the default optimizer
+refinement, parameter estimates differed by less than 1 x 10^-13 and
+standard errors by less than 1 x 10^-11 (relative). Without the refinement
+(\code{polish = FALSE}) estimates differed by up to 3 x 10^-8.
 A change takes effect at the next fit, which compiles the model once for
 each library.
 Letter case does not matter.}

@@ -1,0 +1,638 @@
+{
+ "page": "articles/diagnostics",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "1",
+   "lines": [
+    "diagnose_model(x$data.CatL, b)",
+    "b$diagnostics$issues",
+    "b$diagnostics$notes",
+    "b$diagnostics$high_correlations",
+    "b$refinement$status",
+    "b$start_diagnostics"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "Optimizer convergence code: 0",
+      "Maximum absolute gradient: 0.000000000008029",
+      "Positive-definite Hessian: TRUE",
+      "Parameter boundary hit: FALSE",
+      "Numerical checks: TRUE",
+      "Natural-scale boundary: FALSE",
+      "Refinement: gradient_tolerance",
+      "Parameters at their limit in practice: 0",
+      "Plausibility notes: 0",
+      " Metric                                Value",
+      " MSE                                               19.15",
+      " MAE                                               2.751",
+      " MAD                                               11.64",
+      " MASE                                             0.6365",
+      " RMSE                                              4.376",
+      " Rsquared                                         0.9124",
+      " MAPE                                              12.34",
+      " SMAPE                                             12.38",
+      " Explained Variance Score                         0.9126",
+      " Max Error                                         23.53",
+      " AIC                                              -47.19",
+      " BIC                                              -26.53",
+      " Parameter boundary hit                            FALSE",
+      " Optimizer converged                                TRUE",
+      " Maximum absolute gradient             0.000000000008029",
+      " Positive-definite Hessian                          TRUE",
+      " Numerical checks passed                            TRUE",
+      " Natural-scale boundary                            FALSE",
+      " Covariance condition number                       19.28",
+      " Highly correlated parameter pairs                     0",
+      " Parameters at their limit in practice                 0",
+      " Plausibility notes                                    0",
+      "MSE, RMSE: mean squared error and its square root; MAE: mean absolute error;",
+      "  MAD: mean absolute deviation of the observations from their mean; MASE: MAE",
+      "  divided by the mean absolute change between adjacent time steps; Rsquared:",
+      "  coefficient of determination; MAPE, SMAPE: mean absolute percentage error and",
+      "  its symmetric form; Explained Variance Score: one minus the variance of the",
+      "  errors divided by the variance of the observations; Max Error: largest",
+      "  absolute error; AIC, BIC: Akaike and Bayesian information criteria. The",
+      "  errors compare observed and fitted survey indices; see ?diagnose_model."
+     ]
+    },
+    {
+     "after": 2,
+     "text": [
+      "character(0)"
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "character(0)"
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "[1] parameter1  parameter2  correlation",
+      "<0 rows> (or 0-length row.names)"
+     ]
+    },
+    {
+     "after": 5,
+     "text": [
+      "[1] \"gradient_tolerance\""
+     ]
+    },
+    {
+     "after": 6,
+     "text": [
+      "  start_id  pid started_at finished_at elapsed cpu_seconds objective",
+      "1        1 3046 1797960300  1797960319  19.596      19.215 -28.59299",
+      "  convergence",
+      "1           0"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "lines": [
+    "cfg <- x$fit_config$acl",
+    "cfg$map[\"logit_log_F_a\"] <- list(NULL)",
+    "a_limit <- run_acl(x, map = cfg$map, silent = TRUE)",
+    "a_limit$diagnostics$numerical_ok",
+    "a_limit$diagnostics$limit_parameters[, c(\"parameter\", \"estimate\", \"natural\")]",
+    "a_limit$diagnostics$advice",
+    "a_note <- run_acl(x, M = 0.5, silent = TRUE)",
+    "a_note$diagnostics$numerical_ok",
+    "a_note$diagnostics$plausibility[, c(\"check\", \"parameter\", \"value\", \"threshold\")]",
+    "a_note$diagnostics$plausibility$note",
+    "a_note$diagnostics$check_thresholds"
+   ],
+   "results": [
+    {
+     "after": 4,
+     "text": [
+      "[1] FALSE"
+     ]
+    },
+    {
+     "after": 5,
+     "text": [
+      "      parameter estimate natural",
+      "1 logit_log_F_a 19.13422       1"
+     ]
+    },
+    {
+     "after": 6,
+     "text": [
+      "[1] \"logit_log_F_a is estimated at 19.1, a correlation of 1 - 0.0000000049, at the upper end of its range (0 to 1). Its standard error and Wald interval are unreliable. Fix logit_log_F_a with map = list(logit_log_F_a = factor(NA)) and a chosen value in parameters and refit.\""
+     ]
+    },
+    {
+     "after": 8,
+     "text": [
+      "[1] TRUE"
+     ]
+    },
+    {
+     "after": 9,
+     "text": [
+      "      check  parameter     value threshold",
+      "1 initial_Z log_init_Z 0.4886131       0.5"
+     ]
+    },
+    {
+     "after": 10,
+     "text": [
+      "[1] \"The initial total mortality rate is estimated at 0.489 per time step (log_init_Z), below the natural mortality rate M = 0.5. The numbers at age in the first time step then decline with age more slowly than natural mortality alone would give, as they do when the older cohorts were large. Check M, the survey catchability and whether recruitment decreased before the first time step.\""
+     ]
+    },
+    {
+     "after": 11,
+     "text": [
+      "$natural_boundary",
+      "[1] 0.0001",
+      "",
+      "$log_t0",
+      "[1] -10",
+      "",
+      "$log_sd",
+      "[1] -9",
+      "",
+      "$logit_correlation",
+      "[1] 15",
+      "",
+      "$recruit_length_bins",
+      "[1] 2",
+      "",
+      "$observation_sd",
+      "[1] 0.9",
+      "",
+      "$growth_cv",
+      "[1] 0.3",
+      "",
+      "$growth_cv_reference",
+      "[1] 0.10 0.25"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "lines": [
+    "wald <- extract_parameters(b, scale = \"internal\")",
+    "small <- extract_parameters(b, scale = \"internal\", mean_log_R_ci = \"t\")",
+    "rbind(wald = subset(wald, parameter == \"mean_log_R\"),",
+    "      t = subset(small, parameter == \"mean_log_R\"))"
+   ],
+   "results": [
+    {
+     "after": 4,
+     "text": [
+      "      parameter    scale    status estimate  std_error conf_low conf_high",
+      "wald mean_log_R internal estimated 5.861584 0.06148414 5.741078  5.982091",
+      "t    mean_log_R internal estimated 5.861584 0.06148414 5.729554  5.993615",
+      "     numerical_ok",
+      "wald         TRUE",
+      "t            TRUE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "lines": [
+    "cfg <- x$fit_config$acl",
+    "cfg$map[\"logit_log_R\"] <- list(NULL)",
+    "cfg$parameters$logit_log_R <- 0",
+    "fit <- run_acl(x, parameters = cfg$parameters, map = cfg$map,",
+    "               structure = list(correlation_range = \"symmetric\"), silent = TRUE)",
+    "fit$diagnostics$numerical_ok",
+    "p <- extract_parameters(fit, scale = \"internal\", mean_log_R_ci = \"profile\")",
+    "subset(p, parameter == \"mean_log_R\")",
+    "attr(p, \"profile_n\")",
+    "attr(p, \"cutoff\")",
+    "attr(p, \"profile_endpoints\")",
+    "attr(p, \"profile_info\")",
+    "attr(p, \"profile\")"
+   ],
+   "results": [
+    {
+     "after": 6,
+     "text": [
+      "[1] TRUE"
+     ]
+    },
+    {
+     "after": 8,
+     "text": [
+      "   parameter    scale    status estimate  std_error conf_low conf_high",
+      "2 mean_log_R internal estimated 5.780718 0.07473243 5.583862  5.965958",
+      "  numerical_ok",
+      "2         TRUE"
+     ]
+    },
+    {
+     "after": 9,
+     "text": [
+      "[1] 20"
+     ]
+    },
+    {
+     "after": 10,
+     "text": [
+      "[1] 2.037027"
+     ]
+    },
+    {
+     "after": 11,
+     "text": [
+      "   side   status internal_value         r     cutoff_error numerical_ok",
+      "1 lower verified       5.583862  2.037027 0.00000001049186         TRUE",
+      "2 upper verified       5.965958 -2.037027 0.00000004012371         TRUE",
+      "  at_bound issues",
+      "1",
+      "2"
+     ]
+    },
+    {
+     "after": 12,
+     "text": [
+      "$method",
+      "[1] \"full\"",
+      "",
+      "$full_values",
+      " [1] 5.033393 5.332323 5.481788 5.556520 5.580474 5.583860 5.583862 5.584119",
+      " [9] 5.631253 5.705985 5.855450 5.930182 5.965523 5.965958 5.965962 5.969786",
+      "[17] 6.004915 6.079647 6.229112 6.528042"
+     ]
+    },
+    {
+     "after": 13,
+     "text": [
+      "      value          r numerical_ok at_bound bound_only issues",
+      "1  5.033393  3.3026558         TRUE               FALSE",
+      "2  5.332323  2.9473336         TRUE               FALSE",
+      "3  5.481788  2.5450134         TRUE               FALSE",
+      "4  5.556520  2.2012756         TRUE               FALSE",
+      "5  5.580474  2.0587227         TRUE               FALSE",
+      "6  5.583860  2.0370426         TRUE               FALSE",
+      "7  5.583862  2.0370275         TRUE               FALSE",
+      "8  5.584119  2.0353667         TRUE               FALSE",
+      "9  5.631253  1.6888396         TRUE               FALSE",
+      "10 5.705985  0.9475086         TRUE               FALSE",
+      "11 5.780718  0.0000000         TRUE               FALSE",
+      "12 5.855450 -0.9690779         TRUE               FALSE",
+      "13 5.930182 -1.7504939         TRUE               FALSE",
+      "14 5.965523 -2.0338680         TRUE               FALSE",
+      "15 5.965958 -2.0370275         TRUE               FALSE",
+      "16 5.965962 -2.0370609         TRUE               FALSE",
+      "17 5.969786 -2.0645325         TRUE               FALSE",
+      "18 6.004915 -2.2911835         TRUE               FALSE",
+      "19 6.079647 -2.6465827         TRUE               FALSE",
+      "20 6.229112 -3.0458914         TRUE               FALSE",
+      "21 6.528042 -3.3763390         TRUE               FALSE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "lines": [
+    "compare_recruitment_ci <- function(fit, rho, nsim = 500L, seed = 123L) {",
+    "  runs <- lapply(seq_along(rho), function(i) {",
+    "    self_test(fit, nsim = nsim, seed = seed + i, process = \"resample\",",
+    "              recruitment_rho = rho[i], quantities = \"Rec\")",
+    "  })",
+    "  w <- extract_parameters(fit, scale = \"internal\")",
+    "  s <- extract_parameters(fit, scale = \"internal\",",
+    "                          mean_log_R_ci = \"bootstrap\", calibration = runs)",
+    "  list(intervals = rbind(wald = subset(w, parameter == \"mean_log_R\"),",
+    "                         bootstrap = subset(s, parameter == \"mean_log_R\")),",
+    "       scenarios = attr(s, \"calibration\"), critical = attr(s, \"critical_value\"))",
+    "}"
+   ],
+   "results": []
+  },
+  {
+   "id": "6",
+   "lines": [
+    "plot_residuals(b, facet_by = \"year\", facet_ncol = 5)",
+    "plot_residuals(b, facet_by = \"length\", facet_ncol = 4)",
+    "checks <- check_fit(b, max_lag = 4)",
+    "checks$plots$heatmap",
+    "checks$plots$lag",
+    "checks$plots$qq",
+    "checks$lag_correlations"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "diagnostics-1.png",
+     "code": "plot_residuals(b, facet_by = \"year\", facet_ncol = 5)"
+    },
+    {
+     "after": 2,
+     "figure": "diagnostics-2.png",
+     "code": "plot_residuals(b, facet_by = \"length\", facet_ncol = 4)"
+    },
+    {
+     "after": 4,
+     "figure": "diagnostics-3.png",
+     "code": "checks$plots$heatmap"
+    },
+    {
+     "after": 5,
+     "figure": "diagnostics-4.png",
+     "code": "checks$plots$lag"
+    },
+    {
+     "after": 6,
+     "figure": "diagnostics-5.png",
+     "code": "checks$plots$qq"
+    },
+    {
+     "after": 7,
+     "text": [
+      "   length length_label lag elapsed_time n_pairs  correlation status",
+      "1       6            6   1            1      19 -0.001923640     ok",
+      "2       6            6   2            2      18 -0.302343830     ok",
+      "3       6            6   3            3      17 -0.106402174     ok",
+      "4       6            6   4            4      16  0.170447747     ok",
+      "5       8            8   1            1      19 -0.035069801     ok",
+      "6       8            8   2            2      18 -0.136501584     ok",
+      "7       8            8   3            3      17 -0.228755395     ok",
+      "8       8            8   4            4      16 -0.165541598     ok",
+      "9      10           10   1            1      19 -0.489488292     ok",
+      "10     10           10   2            2      18  0.100734166     ok",
+      "11     10           10   3            3      17 -0.012170421     ok",
+      "12     10           10   4            4      16 -0.278993764     ok",
+      "13     12           12   1            1      19 -0.156507463     ok"
+     ],
+     "more": 79
+    }
+   ]
+  },
+  {
+   "id": "7",
+   "lines": [
+    "comparison <- compare_models(a, b, x$data.CatL)",
+    "comparison$comparison",
+    "comparison$fit_metrics",
+    "comparison$length_at_age",
+    "comparison$growth",
+    "comparison$correlation",
+    "plot_compare_residuals(a, b, x$data.CatL)",
+    "plot_compare_ts(a, b, quantities = c(\"SSB\", \"Rec\"), se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "",
+      " ============================================================",
+      "  Model Comparison: ACL vs ALSCL",
+      "============================================================",
+      "",
+      "--- Convergence & Information Criteria ---",
+      "          Metric                          ACL                        ALSCL",
+      "      Model Type                          ACL                        ALSCL",
+      "     Convergence code 0, relative convergence code 0, relative convergence",
+      "    Boundary Hit                        FALSE                        FALSE",
+      " Objective (NLL)                      -335.14                       -28.59",
+      "    N Parameters                            5                            5",
+      "  N Observations                          460                          460",
+      "             AIC                      -660.27                       -47.19",
+      "             BIC                      -639.62                       -26.53",
+      "       Delta AIC                      0 (ref)                       613.09",
+      "       Delta BIC                      0 (ref)                       613.09",
+      "  Max |Gradient|               0.000000005606            0.000000000008029",
+      "  Run Time Ratio                    1.0 (ref)                       4.9215",
+      "",
+      "--- Growth and observation error parameters, by model ---",
+      "ACL:",
+      " Parameter    Estimate  Meaning",
+      " Linf               60  asymptote of the von Bertalanffy curve of mean length at",
+      "                          age (length unit)",
+      " k (vbk)           0.2  growth coefficient of that curve (per year)",
+      " t0             0.0167  age at which mean length on that curve is zero (years)",
+      " cv_len            0.2  coefficient of variation of length at age",
+      " sigma_index    0.0995  standard deviation of the observation error of the log",
+      "                          survey index",
+      "ALSCL:",
+      " Parameter    Estimate  Meaning",
+      " Linf               60  sets the growth increment at length and the mean length",
+      "                          of recruits (length unit)",
+      " k (vbk)           0.2  sets the growth increment at length and the mean length",
+      "                          of recruits (per year)",
+      " t0             0.0167  sets the mean length of recruits (years)",
+      " cv_len            0.2  coefficient of variation of the length of recruits",
+      " cv_grow           0.2  coefficient of variation of the growth increment",
+      " sigma_index    0.1761  standard deviation of the observation error of the log",
+      "                          survey index",
+      "Linf, k and t0 are different quantities in ACL and ALSCL and are not compared."
+     ],
+     "more": 53
+    },
+    {
+     "after": 2,
+     "text": [
+      "$data_verified",
+      "[1] TRUE",
+      "",
+      "$eligible",
+      "[1] TRUE",
+      "",
+      "$preferred",
+      "[1] \"ACL\"",
+      "",
+      "$issues",
+      "character(0)",
+      "",
+      "$delta_aic",
+      "[1] 613.0852",
+      "",
+      "$aic_threshold",
+      "[1] 2",
+      "",
+      "$reason",
+      "[1] NA"
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "        Metric        ACL      ALSCL",
+      "1          MSE 6.17174459 19.1516974",
+      "2         RMSE 2.48429962  4.3762652",
+      "3          MAE 1.63623203  2.7508489",
+      "4           R2 0.97178269  0.9124381",
+      "5         MAPE 7.53403511 12.3401504",
+      "6        SMAPE 7.49565091 12.3834862",
+      "7 SD_log_resid 0.09420882  0.1650524"
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "   Age  Basis      ACL    ALSCL",
+      "1    1 survey 12.83679 12.83679",
+      "2    2 survey 20.62857 20.67539",
+      "3    3 survey 27.26406 28.13562",
+      "4    4 survey 33.05773 34.04082",
+      "5    5 survey 37.73972 38.39912",
+      "6    6 survey 41.17023 41.64106",
+      "7    7 survey 43.49722 44.07970",
+      "8    8 survey 45.03238 46.11251",
+      "9    9 survey 46.05072 47.84362",
+      "10  10 survey 46.74029 49.03100",
+      "11  11 survey 47.21917 49.49598",
+      "12  12 survey 47.56016 49.64036",
+      "13  13 survey 47.80853 49.70434",
+      "14  14 survey 47.99304 49.74290",
+      "15  15 survey 48.13245 49.77872"
+     ]
+    },
+    {
+     "after": 5,
+     "text": [
+      "   Model   Parameter Estimate",
+      "1    ACL        Linf  60.0000",
+      "2    ACL     k (vbk)   0.2000",
+      "3    ACL          t0   0.0167",
+      "4    ACL      cv_len   0.2000",
+      "5    ACL sigma_index   0.0995",
+      "6  ALSCL        Linf  60.0000",
+      "7  ALSCL     k (vbk)   0.2000",
+      "8  ALSCL          t0   0.0167",
+      "9  ALSCL      cv_len   0.2000",
+      "10 ALSCL     cv_grow   0.2000",
+      "11 ALSCL sigma_index   0.1761",
+      "                                                                             Meaning",
+      "1         asymptote of the von Bertalanffy curve of mean length at age (length unit)",
+      "2                                        growth coefficient of that curve (per year)",
+      "3                             age at which mean length on that curve is zero (years)",
+      "4                                          coefficient of variation of length at age",
+      "5                standard deviation of the observation error of the log survey index",
+      "6  sets the growth increment at length and the mean length of recruits (length unit)",
+      "7     sets the growth increment at length and the mean length of recruits (per year)",
+      "8                                           sets the mean length of recruits (years)",
+      "9                                 coefficient of variation of the length of recruits",
+      "10                                  coefficient of variation of the growth increment",
+      "11               standard deviation of the observation error of the log survey index"
+     ]
+    },
+    {
+     "after": 6,
+     "text": [
+      "       Quantity Correlation Ratio_Mean",
+      "1           SSB      0.9553     0.9592",
+      "2           Rec      0.9870     1.0752",
+      "3             B      0.9811     0.9772",
+      "4             N      0.9958     1.0054",
+      "5 CN (relative)      0.9088         NA",
+      "6 CB (relative)      0.9013         NA"
+     ]
+    },
+    {
+     "after": 7,
+     "figure": "diagnostics-6.png",
+     "code": "plot_compare_residuals(a, b, x$data.CatL)"
+    },
+    {
+     "after": 8,
+     "figure": "diagnostics-7.png",
+     "code": "plot_compare_ts(a, b, quantities = c(\"SSB\", \"Rec\"), se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "8",
+   "lines": [
+    "scenarios <- fit_scenarios(x, list(reference = list(), low_M = list(M = 0.15), high_M = list(M = 0.25)),",
+    "                           model = \"acl\", ncores = 2)",
+    "scenarios$status",
+    "subset(scenarios$estimates, quantity == \"SSB\" & year == max(year))",
+    "q_dome <- survey_catchability(x$fit_args$len_mid, \"dome\", L50 = 15, L95 = 20,",
+    "                              L50_desc = 42, L95_desc = 34, minimum = 0.2)",
+    "inputs <- fit_scenarios(x, list(",
+    "  reference = list(),",
+    "  M_by_age = list(M = matrix(c(0.4, 0.3, rep(0.2, 13)), ncol = 1)),",
+    "  dome = list(survey_q = q_dome, sel_L50 = NULL, sel_L95 = NULL)),",
+    "  model = \"acl\", ncores = 2, F_summary = \"mean\", silent = TRUE)",
+    "inputs$status[, c(\"scenario\", \"numerical_ok\")]",
+    "mean_F <- subset(inputs$estimates, quantity == \"F\")",
+    "tapply(mean_F$estimate, mean_F$scenario, mean)",
+    "ssb <- subset(inputs$estimates, quantity == \"SSB\")",
+    "tapply(ssb$estimate, ssb$scenario, mean)",
+    "tapply(ssb$estimate, ssb$scenario, function(v) v[length(v)] / mean(v))"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "One start was used (nstarts = 1). A single start can stop at a local optimum that passes every numerical check. For results that will be reported, use at least three starts with a wider spread of the starting values, for example nstarts = 3 and start_spread = 0.5, and compare the objectives in start_diagnostics."
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "   scenario elapsed  pid error warnings convergence_code    max_abs_gradient",
+      "1 reference   8.515 5273                               0 0.00000000560559885",
+      "2     low_M   7.900 5275                               0 0.00000000036910741",
+      "3    high_M   7.936 5275                               0 0.00000000003670775",
+      "  pdHess bound_hit natural_boundary numerical_ok issues",
+      "1   TRUE     FALSE            FALSE         TRUE",
+      "2   TRUE     FALSE            FALSE         TRUE",
+      "3   TRUE     FALSE            FALSE         TRUE"
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "     scenario quantity year estimate summary numerical_ok",
+      "20  reference      SSB 2019 75.49108   total         TRUE",
+      "80      low_M      SSB 2019 75.43098   total         TRUE",
+      "140    high_M      SSB 2019 75.57398   total         TRUE"
+     ]
+    },
+    {
+     "after": 12,
+     "text": [
+      "   scenario numerical_ok",
+      "1 reference         TRUE",
+      "2  M_by_age         TRUE",
+      "3      dome         TRUE"
+     ]
+    },
+    {
+     "after": 14,
+     "text": [
+      "     dome  M_by_age reference",
+      "0.1153211 0.2821192 0.3179366"
+     ]
+    },
+    {
+     "after": 16,
+     "text": [
+      "     dome  M_by_age reference",
+      "141.10830  56.89625  56.72618"
+     ]
+    },
+    {
+     "after": 17,
+     "text": [
+      "     dome  M_by_age reference",
+      " 1.193880  1.339681  1.330798"
+     ]
+    }
+   ]
+  }
+ ]
+}

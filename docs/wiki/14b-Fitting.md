@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.7 · 简体中文 / English**
+**ALSCL 2.5.8 · 简体中文 / English**
 
 [run_acl](#fn-run_acl) · [run_alscl](#fn-run_alscl) · [alscl_speed](#fn-alscl_speed) · [alscl_speed_info](#fn-alscl_speed_info) · [create_parameters](#fn-create_parameters) · [create_parameters_alscl](#fn-create_parameters_alscl) · [generate_map](#fn-generate_map) · [lorenzen_M](#fn-lorenzen_m) · [survey_catchability](#fn-survey_catchability)
 
@@ -280,6 +280,7 @@ When the refinement of a fit (`polish = TRUE`) needs a Hessian, it shares the `s
 # 调用示例；变量按上文创建 / Use objects defined above
 old <- alscl_speed(sd_cores = 1)
 alscl_speed(framework = "TMBad")
+alscl_speed_info()
 options(old)
 ```
 

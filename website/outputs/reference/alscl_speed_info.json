@@ -1,0 +1,40 @@
+{
+ "page": "reference/alscl_speed_info",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "alscl_speed_info()"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "ALSCL speed settings",
+      "  sd_cores setting:                  auto",
+      "  cores for standard errors:         4",
+      "  standard errors computed by:       forked processes on 4 cores: Hessian and delta method",
+      "  refinement Hessian:                up to 4 forked processes, limited by the number of free fixed effects",
+      "  reason:                            forked processes are safe here (macOS or Linux outside a GUI front-end)",
+      "  framework:                         CppAD",
+      "  cross-version numerical identity:  not guaranteed across package versions (the optimizer refinement can change estimates at numerical precision)",
+      "  TMB version:                       1.9.25 (checked)"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "page": "reference/extract_estimates",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "b <- run_alscl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "est <- extract_estimates(b, quantities = c(\"SSB\", \"Rec\", \"F\"))",
+    "head(est)"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "  quantity report_name year age length length_label estimate std_error conf_low",
+      "1      SSB         SSB 2000  NA     NA         <NA> 70.16863  3.559832 63.52715",
+      "2      SSB         SSB 2001  NA     NA         <NA> 64.20653  2.491235 59.50484",
+      "3      SSB         SSB 2002  NA     NA         <NA> 58.76019  2.029912 54.91334",
+      "4      SSB         SSB 2003  NA     NA         <NA> 53.66607  1.745937 50.35092",
+      "5      SSB         SSB 2004  NA     NA         <NA> 49.63900  1.558990 46.67558",
+      "6      SSB         SSB 2005  NA     NA         <NA> 46.96574  1.441138 44.22442",
+      "  conf_high numerical_ok extrapolated",
+      "1  77.50445         TRUE        FALSE",
+      "2  69.27972         TRUE        FALSE",
+      "3  62.87653         TRUE        FALSE",
+      "4  57.19950         TRUE        FALSE",
+      "5  52.79057         TRUE        FALSE",
+      "6  49.87698         TRUE        FALSE"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -208,6 +208,7 @@ x$fit_config$acl$map <- my_map
 saveRDS(x, "my_bundle.rds")
 a <- run_acl(x, silent = TRUE)
 save_assessment(a, "my_acl.rds")
+a$diagnostics$numerical_ok
 ```
 
 所有工作流函数都读取输入列表，因此存入 `x` 的选择会被 `retro_acl(x)`、`fit_scenarios(x, ...)`、`hindcast_model(x)` 和模拟函数一致地使用。`save_assessment()` 同时保存拟合结果及重新拟合所需的输入和设置，读者可以看到哪些值被固定，并用 `refit_model()` 重新拟合。

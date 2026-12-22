@@ -1,0 +1,40 @@
+{
+ "page": "reference/acl_theme_set",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "acl_theme_set(base_theme = \"bw\", line_color = \"navy\")",
+    "acl_theme(\"line_color\")",
+    "acl_theme_reset()"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "[1] \"navy\""
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "ALSCL plot theme reset to defaults."
+     ]
+    }
+   ]
+  }
+ ]
+}

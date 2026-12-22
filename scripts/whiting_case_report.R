@@ -119,6 +119,10 @@ report_whiting_case <- function(dir = whiting_case_dir(), out = "docs") {
   num("alscl_worst_start_cv_grow", exp(worst[["log_cv_grow"]]), "cv_grow at the start of the main fit with the highest objective")
   num("alscl_worst_start_Linf", exp(worst[["log_Linf"]]), "Linf (cm) at the start of the main fit with the highest objective")
   num("alscl_worst_start_k", exp(worst[["log_vbk"]]), "k (per year) at the start of the main fit with the highest objective")
+  rho <- extract_parameters(fit$alscl)
+  rho <- rho[rho$parameter == "logit_log_R", ]
+  num("alscl_recruitment_correlation_low", rho$conf_low, "Lower 95% limit of the recruitment correlation, ALSCL")
+  num("alscl_recruitment_correlation_high", rho$conf_high, "Upper 95% limit of the recruitment correlation, ALSCL")
   num("acl_sd_initial_numbers", exp(fit$acl$par_low_up["log_std_log_N0", "estimate"]),
       "Standard deviation of the initial numbers at age estimated by the first ACL fit")
   num("acl_fixed_objective_change", fit$acl_fixed$opt$objective - fit$acl$opt$objective,

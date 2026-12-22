@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.7 · 简体中文 / English**
+**ALSCL 2.5.8 · 简体中文 / English**
 
 [simulate_fit](#fn-simulate_fit) · [self_test](#fn-self_test) · [plot_self_test](#fn-plot_self_test) · [hindcast_model](#fn-hindcast_model) · [sim_model](#fn-sim_model) · [sim_acl](#fn-sim_acl) · [sim_alscl](#fn-sim_alscl) · [summarize_simulations](#fn-summarize_simulations)
 
@@ -313,7 +313,7 @@ sm <- sim_data(bio, pa, iter_range = 1:2, return_iter = 1, output_dir = folder)
 cfg <- x$fit_config$alscl
 fits <- sim_model(1:2, folder, file.path(folder, "fits_alscl"),
   parameters = cfg$parameters, map = cfg$map, M = pa$M, model = "alscl", ncores = 1, nstarts = 3)
-lapply(fits, function(fit) fit$diagnostics)
+sapply(fits, function(fit) fit$diagnostics$numerical_ok)
 ```
 
 <a id="fn-sim_acl"></a>
@@ -375,9 +375,10 @@ Replicate IDs must be distinct nonnegative integers, 0 included, in `sim_data()`
 
 ```r
 # 调用示例；变量按上文创建 / Use objects defined above
-do.call(sim_acl, c(list(iter_range = 4:5,
+fits <- do.call(sim_acl, c(list(iter_range = 4:5,
   sim_data_path = "simulation_examples/flatfish",
   output_dir = "simulation_examples/fit", M = pa$M), x$fit_config$acl))
+sapply(fits, function(fit) fit$diagnostics$numerical_ok)
 ```
 
 <a id="fn-sim_alscl"></a>
@@ -421,7 +422,7 @@ sm <- sim_data(bio, pa, iter_range = 1:2, return_iter = 1, output_dir = folder)
 cfg <- x$fit_config$alscl
 fits <- sim_alscl(1:2, folder, file.path(folder, "fits_alscl"),
   parameters = cfg$parameters, map = cfg$map, M = pa$M, ncores = 1, nstarts = 3)
-lapply(fits, function(fit) fit$diagnostics)
+sapply(fits, function(fit) fit$diagnostics$numerical_ok)
 ```
 
 <a id="fn-summarize_simulations"></a>

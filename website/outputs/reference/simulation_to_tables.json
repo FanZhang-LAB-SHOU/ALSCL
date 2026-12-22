@@ -1,0 +1,49 @@
+{
+ "page": "reference/simulation_to_tables",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "pa <- initialize_params(species = \"flatfish\", nyear = 6, burn_in = 2)",
+    "sm <- sim_data(sim_cal(pa), pa, iter_range = 1, output_dir = tempdir())",
+    "tables <- simulation_to_tables(sm, pa)",
+    "names(tables)",
+    "dim(tables$data.CatL)"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "Simulated replicates: 1 to 1 ( 1 replicates )",
+      "Returned iteration: 1"
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "[1] \"data.CatL\" \"data.wgt\"  \"data.mat\""
+     ]
+    },
+    {
+     "after": 5,
+     "text": [
+      "[1] 23  5"
+     ]
+    }
+   ]
+  }
+ ]
+}

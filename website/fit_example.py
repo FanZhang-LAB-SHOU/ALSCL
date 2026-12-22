@@ -1,5 +1,16 @@
 """Add optional single-model examples to the home page before indexing it."""
 from bs4 import BeautifulSoup
+from example_output import Results
+
+SETUP = 'library(ALSCL)\ndata("YTF_example")\nx <- YTF_example\n'
+# The code shown for one model: the fit, then its checks in the same session.
+SINGLE_MODEL = {
+    key: (SETUP + f'''{fit} <- run_{key}(x, silent = TRUE)
+diagnose_model(x$data.CatL, {fit})
+plot_SSB({fit}, se = TRUE)''',
+          f'''diagnose_model(x$data.CatL, {fit})
+plot_residuals({fit}, facet_by = "year")''')
+    for key, fit in [('acl', 'a'), ('alscl', 'b')]}
 
 
 def add_fit_example(soup, lang, md):
@@ -18,11 +29,15 @@ def add_fit_example(soup, lang, md):
     if not combined.startswith(setup):
         combined = setup + combined
     setup = combined.split('a <- run_acl(', 1)[0]
-    if not setup.endswith('x <- YTF_example\n'):
+    if setup != SETUP:
         raise ValueError('Review the home page model selector after changing the YTF setup.')
     both = code_block(combined)
     first.replace_with(both)
     both['data-fit-view'] = checks['data-fit-view'] = 'both'
+    for node in checks.find_next_siblings():
+        if node.name != 'figure':
+            break
+        node['data-fit-view'] = 'both'
 
     # These parts of the worked example require a comparison between models.
     image = soup.select_one('#basic-use ~ p img[src$="/ytf/compare_ts.png"]')
@@ -59,13 +74,14 @@ def add_fit_example(soup, lang, md):
         link = soup.new_tag('a', href=f'reference/run_{key}.html#arguments')
         link.string = guide
         hint.append(link)
-        script = code_block(setup + f'''{fit} <- run_{key}(x, silent = TRUE)
-diagnose_model(x$data.CatL, {fit})
-plot_SSB({fit}, se = TRUE)''')
-        residuals = code_block(f'''diagnose_model(x$data.CatL, {fit})
-plot_residuals({fit}, facet_by = "year")''')
-        for node in [hint, script, residuals]:
+        # The code and the recorded results of this model.
+        results = Results(f'index-{key}', lang)
+        script, residuals = (
+            BeautifulSoup(results.fill(md('```r\n' + results.code(code, block) + '\n```'))
+                          + results.plots(block), 'html.parser').find_all(recursive=False)
+            for block, code in zip('12', SINGLE_MODEL[key]))
+        for node in [hint, *script, *residuals]:
             node['data-fit-view'] = key
             node['hidden'] = ''
-        both.insert_before(hint, script)
-        checks.insert_before(residuals)
+        both.insert_before(hint, *script)
+        checks.insert_before(*residuals)

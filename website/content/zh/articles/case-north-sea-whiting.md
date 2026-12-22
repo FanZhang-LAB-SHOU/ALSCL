@@ -4,7 +4,7 @@
 
 我们用年龄鉴定资料和国际海洋考察理事会（ICES）的种群评估结果，检查两种模型在哪些方面与这些资料一致。两项比较都涉及拟合所用的第一季度调查，因此只能检验一致性，不能独立验证估计是否准确。
 
-请先[安装 ALSCL](getting-started.html)，并熟悉[理解第一次拟合](first-model.html)中的数值检查。完整序列每组初值约需 10 分钟，所以第 1 步先用较短的序列。
+请先[安装 ALSCL](getting-started.html)，并熟悉[理解第一次拟合](first-model.html)中的数值检查。在 Apple M2 Pro 上，完整序列每组初值约需 3 分钟，所以第 1 步先用较短的序列。
 
 运行 [whiting_case.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case.R) 和 [whiting_case_report.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case_report.R) 可复现分析。各项结果见 [numbers.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/whiting-case/numbers.csv)。
 
@@ -23,7 +23,7 @@ quick$diagnostics$numerical_ok
 
 `whiting_example` 是一个输入列表，包含 18 个体长组、44 年的调查指数表 `data.CatL`、体重表 `data.wgt` 和成熟比例表 `data.mat`，`fit_args` 和 `fit_config` 中的设置，以及第 5、6 步核对时用到的表。`short` 保留 `LengthBin` 列和前 20 年（1983-2002），设置不变。它只是为了节省时间而截取的子集。先用几分钟把本页的代码跑通，再开始拟合完整序列。
 
-`check_alscl_data()` 应显示 18 个体长组、20 个时间步、360 个正观测和 13 个自由标量参数。在记录的这次运行中，三个初值得到相同的目标函数值（负对数似然）245.56，`numerical_ok` 为 `TRUE`。三个初值在三个核上并行，共用 2.8 分钟，每个初值约 2 分钟。核数较少时减小 `ncores`，各初值依次运行。后面各步的结果来自完整序列 `x`，与 `short` 的结果不同。
+`check_alscl_data()` 应显示 18 个体长组、20 个时间步、360 个正观测和 13 个自由标量参数。在记录的这次运行中，三个初值得到相同的目标函数值（负对数似然）245.56，`numerical_ok` 为 `TRUE`。三个初值在三个核上并行，共用 51 秒。核数较少时减小 `ncores`，各初值依次运行。后面各步的结果来自完整序列 `x`，与 `short` 的结果不同。
 
 还可以用同一段 20 年的数据拟合 ACL。如果电脑无法启动并行进程，可将两次拟合的 `ncores` 都设为 `1`，保留三组初值。
 
@@ -43,8 +43,8 @@ pair$comparison[c("eligible", "issues", "preferred")]
 x$provenance[c("survey", "areas", "gear", "index", "incomplete_years")]
 subset(x$survey_coverage, hauls_missing > 2)
 x$fit_args[c("rec.age", "nage", "M", "sel_L50", "sel_L95")]
-x$provenance$settings
-x$provenance$citation
+as.list(x$provenance$settings)
+as.list(x$provenance$citation)
 ```
 
 第一季度的北海国际底拖网调查（NS-IBTS）记录来自 [ICES 拖网调查数据库（DATRAS）](https://datras.ices.dk/)。本例采用调查分区（roundfish areas）1 至 7 中网具登记为 GOV（Grande Ouverture Verticale）底拖网的网次。
@@ -83,7 +83,7 @@ plot_residuals(b, facet_by = "length", facet_ncol = 6)
 
 `nstarts = 5` 从五组不同的初值出发各拟合一次，`ncores = 5` 让它们并行运行。`start_spread = 0.5` 是在优化器尺度上加到第二个及以后各初值上的正态随机数的标准差，默认值为 0.15。拟合保留目标函数值最低的那个初值的结果。
 
-四组初值得到的目标函数值均为 722.59。另一组停在 755.72，生长增量的变异系数 cv_grow 落在下界 0.01，这个解无法通过数值检查。五组初值用五个核并行计算共需 17 分钟。
+四组初值得到的目标函数值均为 722.59。另一组停在 755.72，生长增量的变异系数 cv_grow 落在下界 0.01，这个解无法通过数值检查。五组初值用五个核并行计算共需 4.2 分钟。
 
 `b$diagnostics$issues` 中的 “starts converged to different optima” 表示不同初值得到的解存在分歧。最终保留的解通过了数值检查（`numerical_ok` 为 `TRUE`）。`advice` 和 `plausibility` 均为空。
 
@@ -210,6 +210,7 @@ q_dome <- survey_catchability(x$fit_args$len_mid, "dome", L50 = 10, L95 = 14,
                               L50_desc = 29.5, L95_desc = 22, minimum = 0.22)
 b_q <- run_alscl(x, survey_q = q_dome, sel_L50 = NULL, sel_L95 = NULL,
                  nstarts = 3, ncores = 3, start_spread = 0.5)
+c(M_ices = b_M$diagnostics$numerical_ok, q_dome = b_q$diagnostics$numerical_ok)
 ```
 
 **改变自然死亡率。** 用 `x$ices$M` 中多物种模型估计的分年龄、分年份的自然死亡率替代固定的 M（[ICES 2026，表 22.15](https://doi.org/10.17895/ices.pub.32676345.v2)）。矩阵每个年龄组一行，每年一列。6 至 10 龄取 6 龄及以上合并组的值。1983 至 2022 年的平均 M 在 1 龄为每年 1.18，2 龄为 0.66，6 龄及以上为 0.40。
@@ -237,7 +238,11 @@ b_q <- run_alscl(x, survey_q = q_dome, sel_L50 = NULL, sel_L95 = NULL,
 
 ![主拟合与两次敏感性拟合的产卵生物量、补充量和平均捕捞死亡率](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/whiting-case/sensitivity_results.png?raw=true)
 
-两次敏感性分析的拟合均通过数值检查。SSB 和补充量的对数序列与主拟合的相关系数均不低于 0.97，但均值变化较大。M 按年龄和年份变化时，平均补充量为主拟合的 1.48 倍。降低大鱼的可捕性时，平均 SSB 为主拟合的 1.66 倍。
+两次敏感性分析的拟合都没有通过数值检查。补充量自相关系数（`logit_log_R`）的 95% Wald 区间几乎覆盖 0 到 1 的整个范围，说明调查数据无法确定这个参数。其余检查均符合要求。主拟合的这一区间通过了检查，但范围仍有 0.00005 到 0.98。
+
+这两次拟合在这里只用来观察估计结果如何随输入变化。要报告这类拟合，应先用 `profile_model()` 检查似然，或固定该相关系数后重新拟合。
+
+SSB 和补充量的对数序列与主拟合的相关系数均不低于 0.97，但均值变化较大。M 按年龄和年份变化时，平均补充量为主拟合的 1.48 倍。降低大鱼的可捕性时，平均 SSB 为主拟合的 1.66 倍。
 
 2013 至 2025 年，三次拟合中 2 至 5 龄平均 F 分别为每年 0.36、0.28 和 0.08，ICES 评估值为 0.18。三次拟合的 7 龄平均体长均比年龄鉴定资料的均值高 4 至 5 cm。
 

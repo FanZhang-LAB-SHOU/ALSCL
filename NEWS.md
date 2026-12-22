@@ -1,3 +1,27 @@
+# ALSCL 2.5.8
+
+### Speed
+
+- TMB 1.9.27 joins the TMB versions checked for parallel standard errors. With earlier ALSCL releases, TMB 1.9.27 makes the standard errors run on one core; the results are the same and a fit takes longer.
+- The speed guide gives fit times measured with this release for ACL and ALSCL on four simulated cases, with the original algorithm, with one core and with `framework = "TMBad"`. On an Apple M2 Pro the default ALSCL fits took 24 to 48 s, 2.8 to 2.9 times faster than with `algorithm = "original"`.
+
+### Documentation
+
+- The website shows the results of its examples. Printed output follows the line of code that prints it, marked with `#>`, and plots follow the block that draws them. The results come from running the displayed code with this release. The copy button leaves the results out.
+- The North Sea whiting case uses results and run times of this release. Its two sensitivity fits do not pass the check of the recruitment correlation interval that ALSCL 2.5.5 introduced, and the article now says so. The estimates are unchanged.
+
+### 2.5.8 · 简体中文
+
+#### 速度
+
+- 并行计算标准误所核对的 TMB 版本加入 1.9.27。此前的 ALSCL 版本遇到 TMB 1.9.27 时用单核计算标准误，结果相同，但拟合耗时更长。
+- 速度指南给出用本版本实测的拟合耗时，涵盖四组模拟案例上的 ACL 和 ALSCL，并与原算法、单核和 `framework = "TMBad"` 比较。在 Apple M2 Pro 上，ALSCL 默认拟合耗时 24 到 48 秒，比 `algorithm = "original"` 快 2.8 到 2.9 倍。
+
+#### 文档
+
+- 网站示例现在附有运行结果。打印内容以 `#>` 开头，紧跟产生它的代码行；图放在绘图代码块之后。这些结果由本版本实际运行页面代码得到。复制按钮不会复制结果。
+- 北海牙鳕案例改用本版本的结果和耗时。其中两次敏感性拟合未通过 2.5.5 新增的补充量自相关系数区间检查，正文已相应更正。估计值不变。
+
 # ALSCL 2.5.7
 
 ### Fitting and uncertainty

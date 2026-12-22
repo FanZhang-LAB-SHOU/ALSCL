@@ -81,6 +81,31 @@ section IDs and use matching explicit IDs for new English and Chinese sections.
 Small screens have a collapsible table of contents; reference examples display
 their preparation code by default.
 
+## Results of the examples
+
+Every displayed R block shows what it prints and draws. `scripts/record_manual_outputs.R` runs the code of the pages with the installed ALSCL and saves the printed lines in `website/outputs/` (one JSON file per page) and the plots in `docs/figures/manual/`. `website/example_output.py` inserts them when the site is built: printed lines start with `#>` and follow the line of code that prints them, and plots follow the block. The Markdown manuals, the book and the Wiki show the code without these results.
+
+```sh
+# All pages; or give page names such as articles/diagnostics or reference/plot_SSB
+Rscript scripts/record_manual_outputs.R --jobs 4
+Rscript scripts/record_manual_outputs.R articles/speed
+python3 scripts/inventory_manual_figures.py
+```
+
+Install the checkout first, as described above. Run the script again after any change to displayed code and before each release, because `check.py` fails when the code of a page differs from the code that was run. Two pages take long: `articles/case-north-sea-whiting` fits a real survey series from several starts, and `articles/speed` should run alone so that its times are not affected by other jobs. The script works in temporary copies of the data and deletes no files; when a page no longer draws a figure, `check.py` names the unused file.
+
+At the end the script runs `scripts/shrink_figures.py`, which stores the new figures with 256 colors and the same pixels. This makes them about 60% smaller. It needs the Python package Pillow (`ALSCL_DOCS_PYTHON` names the Python to use) and keeps a figure unchanged when the difference would be visible. Messages longer than 88 characters are wrapped on the page; tables are not.
+
+`website/outputs/plan.json` holds the exceptions. For each page:
+
+- `before`: code run before a block that uses objects the page does not create.
+- `skip`: blocks that are not run, with the reason, for example installation commands.
+- `silent`: blocks that run and show nothing, with the reason.
+- `plots`: which plots of a block to show (`"all"` or their numbers). By default a block shows its plots unless the article already has a figure right after it.
+- `max_lines`: the number of printed lines shown for one block; the rest is replaced by a line that gives the number of lines left out.
+
+Write examples so that they show something short: print the columns that the text discusses, and end a block that only saves files with `list.files()`.
+
 ## Data tables
 
 A tutorial shows an input table from a CSV file with a line of its own, outside code blocks and identical in the English and Chinese articles:

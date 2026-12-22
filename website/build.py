@@ -20,6 +20,7 @@ from pygments.formatters import HtmlFormatter
 from vendor import prepare_katex
 from home import contours, explorer, icon, ytf_data
 from fit_example import add_fit_example
+from example_output import Results, with_results, without_results
 
 ROOT = Path(__file__).resolve().parents[1]
 # The manual builder owns the splitter that keeps hashes inside R strings as code,
@@ -245,6 +246,8 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
         if not heading.has_attr('id'): heading['id'] = f'section-{i+1}'
         toc.append(f'<li class="level-{heading.name}"><a href="#{heading["id"]}">{html.escape(heading.get_text(" ", strip=True))}</a></li>')
     soup = rewrite_links(soup, route, lang)
+    for line in soup.select('.highlight .c1'):
+        if line.get_text().startswith('#>'): line['class'] = 'r-output'
     for code in soup.select('code'):
         if code.find_parent('pre'): continue
         name = code.get_text().removesuffix('()')
@@ -255,7 +258,8 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
     # x$data.CatL across the individual tokens emitted by the highlighter.
     searchable = copy.deepcopy(soup)
     for node in searchable.select('.data-table-scroll'): node.decompose()
-    for pre in searchable.select('pre'): pre.replace_with(pre.get_text())
+    # Recorded results are not searchable text either.
+    for pre in searchable.select('pre'): pre.replace_with(without_results(pre.get_text()))
     plain = ' '.join(searchable.get_text(' ', strip=True).split())
     section_label = {'reference':ui['reference'], 'case':ui['articles'],
                      'news':ui['news'], 'home':ui['home']}.get(kind, 'Basic functions' if lang=='en' else '基本功能')
@@ -530,8 +534,12 @@ def reference_body(name, entry, lang, supplements):
                  + entry['help']['Details'] + '</details>')
     body += f'<h2 id="examples">{ui["examples"]}</h2>'
     body += '<p>'+('Run the setup before the example. Fitting examples require an R-compatible C++ toolchain; simulation and export examples may write files.' if lang=='en' else '先运行准备代码，再运行示例。拟合需要与 R 匹配的 C++ 工具链；模拟与导出示例可能写入文件。')+'</p>'
-    body += f'<details class="example-setup" open><summary>{ui["setup"]}</summary>'+md('```r\n'+example_setup(name,lang)+'\n```')+'</details>'
-    body += md('```r\n'+code_language(entry['example'],lang)+'\n```')
+    results = Results('reference/' + name, lang)
+    show = lambda code, block: results.fill(md('```r\n' + results.code(code, block) + '\n```'))
+    body += results.note()
+    body += f'<details class="example-setup" open><summary>{ui["setup"]}</summary>'+show(example_setup(name,lang),'setup')+'</details>'
+    body += show(code_language(entry['example'],lang),'example')
+    body += results.plots('example')
     if extra.get('figure'):
         fig = extra['figure']
         caption = fig['caption'][lang] + ': <code>' + html.escape(fig['code']) + '</code>'
@@ -572,12 +580,12 @@ def build(out):
             category_contents += '- [' + group['title'][lang] + '](#guide-' + group['id'] + ')\n'
             category_contents += ''.join('    - [' + ARTICLES_BY_SLUG[slug]['title'][lang] + '](articles/' + slug + '.html)\n' for slug in group['articles'])
         home = home.replace('<!-- ARTICLE_CONTENTS -->', category_contents)
-        home_body = md(home).replace('<!-- ARTICLE_GUIDE -->', article_sections(lang, home=True))
+        home_body = with_results(home, 'index', lang, md).replace('<!-- ARTICLE_GUIDE -->', article_sections(lang, home=True))
         render_page(out,'index.html',lang,'ALSCL',home_body,'website/content/'+lang+'/index.md','home')
         for i,article in enumerate(ARTICLES):
             text=(WEB/'content'/lang/'articles'/(article['slug']+'.md')).read_text(encoding='utf-8')
             text=re.sub(r'^# [^\n]+\n','',text)
-            body=article_html(text,lang)
+            body=with_results(text,'articles/'+article['slug'],lang,lambda t:article_html(t,lang))
             previous=ARTICLES[i-1] if i else None; following=ARTICLES[i+1] if i+1<len(ARTICLES) else None
             body+='<nav class="article-pagination" aria-label="'+('Article navigation' if lang=='en' else '文章导航')+'">'
             if previous: body+=f'<a href="{previous["slug"]}.html">← {previous["title"][lang]}</a>'
@@ -593,7 +601,7 @@ def build(out):
             for case in cases:
                 case_index += f'<h3><a href="{case["slug"]}.html">{html.escape(case["title"][lang])}</a></h3><p>{html.escape(case["description"][lang])}</p>'
                 text = (WEB/'content'/lang/'articles'/(case['slug']+'.md')).read_text(encoding='utf-8')
-                body = article_html(re.sub(r'^# [^\n]+\n','',text),lang)
+                body = with_results(re.sub(r'^# [^\n]+\n','',text),'articles/'+case['slug'],lang,lambda t:article_html(t,lang))
                 render_page(out,'articles/'+case['slug']+'.html',lang,case['title'][lang],body,
                             'website/content/'+lang+'/articles/'+case['slug']+'.md','case')
         render_page(out,'articles/index.html',lang,UI[lang]['articles'],case_index,kind='case')

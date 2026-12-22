@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.7 · 简体中文 / English**
+**ALSCL 2.5.8 · 简体中文 / English**
 
 [fit_scenarios](#fn-fit_scenarios) · [profile_model](#fn-profile_model) · [project_model](#fn-project_model)
 
@@ -68,7 +68,7 @@ z <- fit_scenarios(x, list(reference = list(), low_M = list(M = 0.15),
   common_F = list(F_structure = "year")), model = "alscl", ncores = 1,
   F_summary = "mean", silent = TRUE)
 z$status
-z$estimates
+head(z$estimates)
 ```
 
 ![示例图 / Example figure: `fit_scenarios(x, list(reference = list(), low_M = list(M = 0.15), shared_F = list(F_structure = "year")), model = "acl", F_summary = "mean")`](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/workflows/scenario-SSB.png?raw=true&v=b1112ff9a38c)

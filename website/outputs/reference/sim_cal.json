@@ -1,0 +1,47 @@
+{
+ "page": "reference/sim_cal",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "pa <- initialize_params(species = \"flatfish\")"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "bio <- sim_cal(pa)",
+    "str(bio, max.level = 1)"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "List of 13",
+      " $ model_type    : chr \"age_based\"",
+      " $ LatA          : num [1:15] 10.7 19.6 27 33 37.9 ...",
+      " $ W_at_len      : num [1:23] 0.00133 0.00315 0.00614 0.01062 0.01686 ...",
+      " $ mat           : num [1:23] 0.0000000383 0.0000001244 0.0000004039 0.0000013114 0.0000042583 ...",
+      " $ pla           : num [1:15, 1:23] 0.0415765 0.0006443 0.000107 0.0000411 0.000023 ...",
+      " $ Gij           : NULL",
+      " $ q_surv        : num [1:23] 0.00497 0.01595 0.05 0.14596 0.35689 ...",
+      " $ sel           : num [1:15] 1 1 1 1 1 1 1 1 1 1 ...",
+      " $ len_mid       : num [1:23] 6 8 10 12 14 16 18 20 22 24 ...",
+      " $ len_lower     : num [1:23] -Inf 7 9 11 13 ...",
+      " $ len_upper     : num [1:23] 7 9 11 13 15 17 19 21 23 25 ...",
+      " $ nlen          : int 23",
+      " $ biology_inputs:List of 18"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,33 @@
+{
+ "page": "reference/plot_compare_growth",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "a <- run_acl(x, silent = TRUE)",
+    "b <- run_alscl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "set.seed(42)",
+    "ref <- data.frame(Age = rep(1:15, each = 5))",
+    "ref$Length <- VB_func(60, 0.2, 1/60, ref$Age) + stats::rnorm(nrow(ref), sd = 2)",
+    "plot_compare_growth(a, b, age_range = c(1, 15), ref_data = ref,",
+    "    ref_name = \"Simulated age readings\", nls_start = list(Linf = 60, k = 0.2, t0 = 1/60))"
+   ],
+   "results": []
+  }
+ ]
+}

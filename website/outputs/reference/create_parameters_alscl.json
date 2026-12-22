@@ -1,0 +1,48 @@
+{
+ "page": "reference/create_parameters_alscl",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "create_parameters_alscl(species = \"flatfish\")"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "$parameters",
+      "$parameters$log_init_Z",
+      "[1] -0.6931472",
+      "",
+      "$parameters$log_sigma_log_N0",
+      "[1] -0.6931472",
+      "",
+      "$parameters$mean_log_R",
+      "[1] 5",
+      "",
+      "$parameters$log_sigma_log_R",
+      "[1] -1.609438",
+      "",
+      "$parameters$logit_log_R",
+      "[1] 1.098612",
+      ""
+     ],
+     "more": 123
+    }
+   ]
+  }
+ ]
+}

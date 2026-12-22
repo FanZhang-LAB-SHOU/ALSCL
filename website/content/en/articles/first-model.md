@@ -12,9 +12,10 @@ data("YTF_example")
 x <- YTF_example
 a <- run_acl(x, silent = TRUE)
 b <- run_alscl(x, silent = TRUE)
+summary(a)
 ```
 
-The package fits two models to the same data. ACL (`run_acl()`) follows the number of fish at each age and converts ages to lengths with an age-length probability matrix. ALSCL (`run_alscl()`) follows the number of fish at each length and age and moves survivors between length bins with a growth transition matrix, which suits stocks that are hard to age. The ACL fit of this example took about 7 s and the ALSCL fit 1 to 2 minutes on an Apple M2 Pro, after the one-time compilation of each model; slower computers take longer. Without `silent = TRUE`, each fit prints its progress and a message that one start was used; [Choose the fitting settings](fitting-controls.html#optimizer) explains when to use more starts.
+The package fits two models to the same data. ACL (`run_acl()`) follows the number of fish at each age and converts ages to lengths with an age-length probability matrix. ALSCL (`run_alscl()`) follows the number of fish at each length and age and moves survivors between length bins with a growth transition matrix, which suits stocks that are hard to age. The ACL fit of this example took about 5 s and the ALSCL fit about 25 s on an Apple M2 Pro, after the one-time compilation of each model; slower computers take longer. `summary(a)` prints the numerical checks and the estimated parameters with their 95% confidence intervals. Without `silent = TRUE`, each fit prints its progress and a message that one start was used; [Choose the fitting settings](fitting-controls.html#optimizer) explains when to use more starts.
 
 Both calls read the same `x`, which holds the three tables, the shared biology in `x$fit_args` (recruitment age, number of ages, natural mortality `M`, survey catchability `sel_L50` and `sel_L95`, length bins and time step) and the model's own starting values and `map` in `x$fit_config$acl` or `x$fit_config$alscl`. The [bundle section](#bundle) explains `x` in detail.
 

@@ -127,6 +127,7 @@ x <- prepare_alscl_data(tables, fit_args = list(
   rec.age = 1, nage = 15, M = 0.2, sel_L50 = 15, sel_L95 = 20,
   growth_step = 1, len_mid = seq(6, 50, 2), len_border = seq(7, 49, 2)))
 saveRDS(x, "my_bundle.rds")
+names(x)
 ```
 
 上面的数值是模拟示例的设置，请换成你的种群的值。`x` 是普通列表，用 `saveRDS()` 保存后可在以后的会话中用 `readRDS()` 读回。各模型的初值和 `map` 可以之后以 `fit_config` 的形式加入；没有时模型使用默认初值，并固定[选择拟合设置](fitting-controls.html)中列出的参数。

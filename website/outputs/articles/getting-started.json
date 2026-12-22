@@ -1,0 +1,126 @@
+{
+ "page": "articles/getting-started",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "1",
+   "lines": [
+    "install.packages(\"remotes\")",
+    "remotes::install_github(\"FanZhang-LAB-SHOU/ALSCL\")"
+   ],
+   "results": [],
+   "skip": "installs packages"
+  },
+  {
+   "id": "2",
+   "lines": [
+    "remotes::install_version(\"RcppEigen\", \"0.3.4.0.2\")",
+    "remotes::install_version(\"TMB\", \"1.9.21\", upgrade = \"never\")",
+    "remotes::install_github(\"FanZhang-LAB-SHOU/ALSCL\", upgrade = \"never\")"
+   ],
+   "results": [],
+   "skip": "installs packages"
+  },
+  {
+   "id": "3",
+   "lines": [
+    "library(ALSCL)",
+    "packageVersion(\"ALSCL\")",
+    "data(\"YTF_example\")",
+    "str(YTF_example[c(\"data.CatL\", \"data.wgt\", \"data.mat\")])"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "[1] '2.5.8'"
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "List of 3",
+      " $ data.CatL:'data.frame':\t23 obs. of  21 variables:",
+      "  ..$ LengthBin: chr [1:23] \"6\" \"8\" \"10\" \"12\" ...",
+      "  ..$ 2000     : num [1:23] 0.0514 0.6279 4.3594 10.8104 15.8846 ...",
+      "  ..$ 2001     : num [1:23] 0.052 0.546 3.447 11.685 15.698 ...",
+      "  ..$ 2002     : num [1:23] 0.0502 0.7184 4.6879 12.8228 16.0815 ...",
+      "  ..$ 2003     : num [1:23] 0.045 0.661 4.512 11.288 14.556 ...",
+      "  ..$ 2004     : num [1:23] 0.074 0.97 5.941 18.656 19.057 ...",
+      "  ..$ 2005     : num [1:23] 0.0703 0.8167 5.5882 14.5868 15.9504 ...",
+      "  ..$ 2006     : num [1:23] 0.0422 0.616 4.0606 10.0835 15.4146 ...",
+      "  ..$ 2007     : num [1:23] 0.0469 0.5635 4.3749 9.3559 17.418 ...",
+      "  ..$ 2008     : num [1:23] 0.068 0.927 5.528 15.742 18.464 ..."
+     ],
+     "more": 55
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "lines": [
+    "x <- YTF_example",
+    "a <- run_acl(x, silent = TRUE)",
+    "diagnose_model(x$data.CatL, a)",
+    "plot_SSB(a, se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "text": [
+      "Optimizer convergence code: 0",
+      "Maximum absolute gradient: 0.000000005606",
+      "Positive-definite Hessian: TRUE",
+      "Parameter boundary hit: FALSE",
+      "Numerical checks: TRUE",
+      "Natural-scale boundary: FALSE",
+      "Refinement: gradient_tolerance",
+      "Parameters at their limit in practice: 0",
+      "Plausibility notes: 0",
+      " Metric                                Value",
+      " MSE                                            6.172",
+      " MAE                                            1.636",
+      " MAD                                            11.64",
+      " MASE                                          0.3786",
+      " RMSE                                           2.484",
+      " Rsquared                                      0.9718",
+      " MAPE                                           7.534",
+      " SMAPE                                          7.496",
+      " Explained Variance Score                      0.9718",
+      " Max Error                                      12.68",
+      " AIC                                           -660.3",
+      " BIC                                           -639.6",
+      " Parameter boundary hit                         FALSE",
+      " Optimizer converged                             TRUE",
+      " Maximum absolute gradient             0.000000005606",
+      " Positive-definite Hessian                       TRUE",
+      " Numerical checks passed                         TRUE",
+      " Natural-scale boundary                         FALSE",
+      " Covariance condition number                    21.37",
+      " Highly correlated parameter pairs                  0",
+      " Parameters at their limit in practice              0",
+      " Plausibility notes                                 0",
+      "MSE, RMSE: mean squared error and its square root; MAE: mean absolute error;",
+      "  MAD: mean absolute deviation of the observations from their mean; MASE: MAE",
+      "  divided by the mean absolute change between adjacent time steps; Rsquared:",
+      "  coefficient of determination; MAPE, SMAPE: mean absolute percentage error and",
+      "  its symmetric form; Explained Variance Score: one minus the variance of the",
+      "  errors divided by the variance of the observations; Max Error: largest",
+      "  absolute error; AIC, BIC: Akaike and Bayesian information criteria. The",
+      "  errors compare observed and fitted survey indices; see ?diagnose_model."
+     ]
+    },
+    {
+     "after": 4,
+     "figure": "getting-started-1.png",
+     "code": "plot_SSB(a, se = TRUE)"
+    }
+   ]
+  }
+ ]
+}

@@ -8,6 +8,7 @@ On this page you check a fitted model from two sides. Fitted-model simulation dr
 library(ALSCL)
 data("YTF_example")
 x <- YTF_example
+names(x)
 ```
 
 `x` contains the three survey tables and the model settings. For hindcast validation alone, continue directly to [step 4](#section-4), which fits the training windows from `x` and requires no full-data fit. For simulation, continue to step 2.
@@ -150,6 +151,7 @@ On this synthetic dataset, with the teaching maps and two origins, ACL predicts 
 validation_file <- tempfile(fileext = ".rds")
 saveRDS(list(acl = acl_validation, alscl = alscl_validation),
   validation_file)
+file.exists(validation_file)
 ```
 
 The validation results are plain lists, so `saveRDS()` keeps both models together. Replace the temporary path with a permanent file. This completes the hindcast-only route.

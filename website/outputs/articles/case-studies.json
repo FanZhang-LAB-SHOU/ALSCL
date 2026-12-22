@@ -1,0 +1,170 @@
+{
+ "page": "articles/case-studies",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "1",
+   "lines": [
+    "library(ALSCL)",
+    "flatfish_inputs <- read_survey_csv(\"docs/data/cases/flatfish\")",
+    "tuna_inputs <- read_survey_csv(\"docs/data/cases/tuna\")",
+    "pa <- readRDS(\"docs/data/cases/tuna/truth.rds\")$parameters",
+    "pa[c(\"growth_step\", \"rec.age\", \"nage\", \"M\", \"Linf\", \"vbk\")]",
+    "names(tuna_inputs$data.CatL)[1:5]"
+   ],
+   "results": [
+    {
+     "after": 5,
+     "text": [
+      "$growth_step",
+      "[1] 0.25",
+      "",
+      "$rec.age",
+      "[1] 0.25",
+      "",
+      "$nage",
+      "[1] 20",
+      "",
+      "$M",
+      "[1] 0.2",
+      "",
+      "$Linf",
+      "[1] 152",
+      "",
+      "$vbk",
+      "[1] 0.38"
+     ]
+    },
+    {
+     "after": 6,
+     "text": [
+      "[1] \"LengthBin\" \"2000\"      \"2000.25\"   \"2000.5\"    \"2000.75\""
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "lines": [
+    "fix <- function(p) lapply(p, function(v) factor(NA))",
+    "F_marginal_sd <- 0.2 / sqrt(1 - 0.75^2)",
+    "known <- list(log_Linf = log(60), log_vbk = log(0.2), log_cv_len = log(0.2),",
+    "  logit_log_R = qlogis(0.1))",
+    "acl_known <- c(known, list(t0 = 1/60, log_std_log_F = log(F_marginal_sd), log_std_log_N0 = log(0.2)))",
+    "alscl_known <- c(known, list(log_t0 = log(1/60), log_cv_grow = log(0.2),",
+    "  log_sigma_log_F = log(F_marginal_sd), log_sigma_log_N0 = log(0.2)))",
+    "x <- prepare_alscl_data(flatfish_inputs,",
+    "  fit_args = list(rec.age = 1, nage = 15, M = 0.2, sel_L50 = 15, sel_L95 = 20,",
+    "    growth_step = 1, train_times = 2, ncores = 1, silent = TRUE),",
+    "  fit_config = list(acl = list(parameters = acl_known, map = fix(acl_known)),",
+    "    alscl = list(parameters = alscl_known, map = c(fix(alscl_known),",
+    "      list(logit_log_F_l = factor(NA), logit_log_F_y = factor(NA))))))",
+    "a <- run_acl(x)",
+    "b <- run_alscl(x)",
+    "c(a$diagnostics$numerical_ok, b$diagnostics$numerical_ok)",
+    "plot_compare_ts(a, b, quantities = c(\"B\", \"SSB\", \"Rec\"), se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 16,
+     "text": [
+      "[1] TRUE TRUE"
+     ]
+    },
+    {
+     "after": 17,
+     "figure": "case-studies-1.png",
+     "code": "plot_compare_ts(a, b, quantities = c(\"B\", \"SSB\", \"Rec\"), se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "lines": [
+    "known <- list(log_Linf = log(152), log_vbk = log(0.38), log_cv_len = log(0.2),",
+    "  logit_log_R = qlogis(0.1))",
+    "acl_known <- c(known, list(t0 = 1/152, log_std_log_F = log(F_marginal_sd), log_std_log_N0 = log(0.3)))",
+    "alscl_known <- c(known, list(log_t0 = log(1/152), log_cv_grow = log(0.3),",
+    "  log_sigma_log_F = log(F_marginal_sd), log_sigma_log_N0 = log(0.3)))",
+    "xq <- prepare_alscl_data(tuna_inputs,",
+    "  fit_args = list(rec.age = 0.25, nage = 20, M = 0.2, sel_L50 = 30, sel_L95 = 50,",
+    "    growth_step = 0.25, train_times = 2, ncores = 1, silent = TRUE),",
+    "  fit_config = list(acl = list(parameters = acl_known, map = fix(acl_known)),",
+    "    alscl = list(parameters = alscl_known, map = c(fix(alscl_known),",
+    "      list(logit_log_F_l = factor(NA), logit_log_F_y = factor(NA))))))",
+    "check_alscl_data(xq, \"alscl\")$time",
+    "aq <- run_acl(xq)",
+    "bq <- run_alscl(xq)",
+    "c(aq$diagnostics$numerical_ok, bq$diagnostics$numerical_ok)",
+    "plot_compare_ts(aq, bq, quantities = c(\"B\", \"SSB\", \"Rec\"), se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 12,
+     "text": [
+      " [1] 2000.00 2000.25 2000.50 2000.75 2001.00 2001.25 2001.50 2001.75 2002.00",
+      "[10] 2002.25 2002.50 2002.75 2003.00 2003.25 2003.50 2003.75 2004.00 2004.25",
+      "[19] 2004.50 2004.75"
+     ]
+    },
+    {
+     "after": 15,
+     "text": [
+      "[1] TRUE TRUE"
+     ]
+    },
+    {
+     "after": 16,
+     "figure": "case-studies-2.png",
+     "code": "plot_compare_ts(aq, bq, quantities = c(\"B\", \"SSB\", \"Rec\"), se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "lines": [
+    "source(\"scripts/simulation_workflow.R\", encoding = \"UTF-8\")",
+    "simulations <- run_simulation_examples(out = \"my_cases/data/cases\", fit_batch = FALSE)",
+    "source(\"scripts/case_studies.R\", encoding = \"UTF-8\")",
+    "case_status <- run_case_studies(out = \"my_cases\")"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "Saved to: my_cases/data/cases/quick",
+      "  data.CatL.csv",
+      "  data.wgt.csv",
+      "  data.mat.csv",
+      "Simulated data: 23 length bins x 20 years",
+      "  Bins: 5-7, 7-9, 9-11, 11-13, 13-15, 15-17, 17-19, 19-21, 21-23, 23-25, 25-27, 27-29, 29-31, 31-33, 33-35, 35-37, 37-39, 39-41, 41-43, 43-45, 45-47, 47-49, 49-51",
+      "  Years: 2000-2019",
+      "  True VB: Linf=60.0, k=0.200, t0=0.02",
+      "  True M=0.20, mean F=0.30",
+      "Simulated replicates: 4 to 5 ( 2 replicates )",
+      "Returned iteration: 4",
+      "Simulated replicates: 4 to 5 ( 2 replicates )",
+      "Returned iteration: 4"
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "CASE flatfish",
+      "CASE tuna",
+      "               Case Model Code         MaxGradient pdHess Boundary",
+      "flatfish.1 flatfish   ACL    0 0.00000000008324992   TRUE    FALSE",
+      "flatfish.2 flatfish ALSCL    0 0.00000000005647971   TRUE    FALSE",
+      "tuna.1         tuna   ACL    0 0.00000000021507951   TRUE    FALSE",
+      "tuna.2         tuna ALSCL    0 0.00000000008564016   TRUE    FALSE"
+     ]
+    }
+   ]
+  }
+ ]
+}

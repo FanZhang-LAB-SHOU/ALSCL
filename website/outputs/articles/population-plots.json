@@ -1,0 +1,323 @@
+{
+ "page": "articles/population-plots",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "1",
+   "lines": [
+    "library(ALSCL)",
+    "x <- YTF_example",
+    "b <- run_alscl(x, silent = TRUE)",
+    "b$diagnostics$numerical_ok"
+   ],
+   "results": [
+    {
+     "after": 4,
+     "text": [
+      "[1] TRUE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "lines": [
+    "plot_CatL(b, facet_by = \"length\", exp_transform = FALSE,",
+    "  point_size = 1, ylab = \"Log survey index\")"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "figure": "population-plots-1.png",
+     "code": "plot_CatL(b, facet_by = \"length\", exp_transform = FALSE, point_size = 1, ylab = \"Log survey index\")"
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "lines": [
+    "plot_CatL(b, facet_by = \"length\", exp_transform = TRUE,",
+    "  point_size = 1, ylab = \"Survey index\")"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "figure": "population-plots-2.png",
+     "code": "plot_CatL(b, facet_by = \"length\", exp_transform = TRUE, point_size = 1, ylab = \"Survey index\")"
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "lines": [
+    "plot_CatL(b, facet_by = \"year\", exp_transform = FALSE,",
+    "  line_size1 = 0.6, line_size2 = 0.4,",
+    "  ylab = \"Log survey index\")"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "figure": "population-plots-3.png",
+     "code": "plot_CatL(b, facet_by = \"year\", exp_transform = FALSE, line_size1 = 0.6, line_size2 = 0.4, ylab = \"Log survey index\")"
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "lines": [
+    "plot_CatL(b, facet_by = \"year\", exp_transform = TRUE,",
+    "  line_size1 = 0.6, line_size2 = 0.4,",
+    "  ylab = \"Survey index\")"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "figure": "population-plots-4.png",
+     "code": "plot_CatL(b, facet_by = \"year\", exp_transform = TRUE, line_size1 = 0.6, line_size2 = 0.4, ylab = \"Survey index\")"
+    }
+   ]
+  },
+  {
+   "id": "6",
+   "lines": [
+    "plot_abundance(b, type = \"N\", se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "population-plots-5.png",
+     "code": "plot_abundance(b, type = \"N\", se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "7",
+   "lines": [
+    "plot_abundance(b, type = \"NA\", se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "population-plots-6.png",
+     "code": "plot_abundance(b, type = \"NA\", se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "8",
+   "lines": [
+    "plot_abundance(b, type = \"NL\", se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "population-plots-7.png",
+     "code": "plot_abundance(b, type = \"NL\", se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "9",
+   "lines": [
+    "plot_biomass(b, type = \"B\", se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "population-plots-8.png",
+     "code": "plot_biomass(b, type = \"B\", se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "lines": [
+    "plot_biomass(b, type = \"BA\", se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "population-plots-9.png",
+     "code": "plot_biomass(b, type = \"BA\", se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "lines": [
+    "plot_biomass(b, type = \"BL\", se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "population-plots-10.png",
+     "code": "plot_biomass(b, type = \"BL\", se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "12",
+   "lines": [
+    "plot_SSB(b, type = \"SSB\", se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "population-plots-11.png",
+     "code": "plot_SSB(b, type = \"SSB\", se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "13",
+   "lines": [
+    "plot_SSB(b, type = \"SBA\", se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "population-plots-12.png",
+     "code": "plot_SSB(b, type = \"SBA\", se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "14",
+   "lines": [
+    "plot_SSB(b, type = \"SBL\", se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "population-plots-13.png",
+     "code": "plot_SSB(b, type = \"SBL\", se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "15",
+   "lines": [
+    "plot_catch(b, type = \"CN\", se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "population-plots-14.png",
+     "code": "plot_catch(b, type = \"CN\", se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "16",
+   "lines": [
+    "plot_catch(b, type = \"CNA\", se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "population-plots-15.png",
+     "code": "plot_catch(b, type = \"CNA\", se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "17",
+   "lines": [
+    "plot_catch(b, type = \"CNL\", se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "population-plots-16.png",
+     "code": "plot_catch(b, type = \"CNL\", se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "18",
+   "lines": [
+    "plot_relative_catch(b,",
+    "  observed = data.frame(year = b$year, catch = x$truth$CB),",
+    "  type = \"weight\", observed_name = \"Simulated catch\")"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "figure": "population-plots-17.png",
+     "code": "plot_relative_catch(b, observed = data.frame(year = b$year, catch = x$truth$CB), type = \"weight\", observed_name = \"Simulated catch\")"
+    }
+   ]
+  },
+  {
+   "id": "19",
+   "lines": [
+    "plot_recruitment(b, se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "population-plots-18.png",
+     "code": "plot_recruitment(b, se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "20",
+   "lines": [
+    "plot_SSB_Rec(b, age_at_recruitment = 1)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "population-plots-19.png",
+     "code": "plot_SSB_Rec(b, age_at_recruitment = 1)"
+    }
+   ]
+  },
+  {
+   "id": "21",
+   "lines": [
+    "q <- list(year = 2000 + (0:7)/4, growth_step = 0.25,",
+    "          report = list(SSB = 1:8, Rec = 101:108))",
+    "paired <- plot_SSB_Rec(q, age_at_recruitment = 0.25, return_data = TRUE)$data",
+    "stopifnot(identical(paired$SSB, 1:7), identical(paired$Rec, 102:108))",
+    "paired"
+   ],
+   "results": [
+    {
+     "after": 5,
+     "text": [
+      "  SSB Rec extrapolated",
+      "1   1 102        FALSE",
+      "2   2 103        FALSE",
+      "3   3 104        FALSE",
+      "4   4 105        FALSE",
+      "5   5 106        FALSE",
+      "6   6 107        FALSE",
+      "7   7 108        FALSE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "22",
+   "lines": [
+    "ssb_rows <- which(rownames(b$est_std) == \"SSB\")",
+    "one_period <- list(",
+    "  model_type = b$model_type,",
+    "  year = tail(b$year, 1L),",
+    "  report = list(SSB = tail(b$report$SSB, 1L)),",
+    "  est_std = b$est_std[tail(ssb_rows, 1L), , drop = FALSE]",
+    ")",
+    "plot_SSB(one_period, se = TRUE, x_breaks = one_period$year) +",
+    "  ggplot2::coord_cartesian(xlim = one_period$year + c(-0.5, 0.5))"
+   ],
+   "results": []
+  }
+ ]
+}

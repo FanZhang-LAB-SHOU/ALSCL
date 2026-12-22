@@ -26,7 +26,7 @@ library(ALSCL)
 
 Fitting compiles the bundled TMB models, so an R-compatible C++ toolchain is required. See [installation and compilation](articles/getting-started.html) for platform-specific guidance.
 
-The website describes ALSCL 2.5.7; see [News](news/index.html) for the changes in each release.
+The website describes ALSCL 2.5.8; see [News](news/index.html) for the changes in each release.
 
 <h2 id="models">Two model structures</h2>
 
@@ -49,7 +49,7 @@ The bundled `YTF_example` contains survey data simulated using the biological pa
 data("YTF_example")
 x <- YTF_example
 a <- run_acl(x, silent = TRUE)    # age-structured model; the first call compiles it
-b <- run_alscl(x, silent = TRUE)  # age- and length-structured model; 1 to 2 minutes
+b <- run_alscl(x, silent = TRUE)  # age- and length-structured model; about 25 s
 diagnose_model(x$data.CatL, a)    # check first; expect Numerical checks: TRUE
 diagnose_model(x$data.CatL, b)
 plot_compare_ts(a, b, se = TRUE)
