@@ -185,9 +185,11 @@ utils::globalVariables(c("age", "mean_length", "year", "AgeClass", "Series", "Pe
 #' @param years NULL (all time steps) or the time steps to draw, as values of
 #'   `fit$year`. A value, or a `year` of `observed`, matches a time step of the
 #'   fit to within one hundredth of a time step, so monthly times written
-#'   with three decimals (2000.083) match.
+#'   with three decimals (2000.083) match. A subset of monthly time steps
+#'   keeps monthly labels even when the chosen months are three months apart.
 #' @param ages NULL (all age classes) or the age classes to draw, as values of
-#'   `fit$age`.
+#'   `fit$age`. For subannual age classes, ages in this argument and in
+#'   `observed` may be rounded to within one hundredth of an age interval.
 #' @param facet_by `"age"` (default): one panel per age class. `"none"`: one
 #'   panel with one line per age class, colored by age class.
 #'   Letter case does not matter.
@@ -300,10 +302,7 @@ plot_length_at_age <- function(fit, observed = NULL, basis = c("population", "su
            "Use plot_VB() to compare with observed mean length at age that is not by time step.",
            call. = FALSE)
     if (identical(observed_name, "Model")) stop("observed_name must differ from \"Model\".", call. = FALSE)
-    class_of <- vapply(obs$age, function(a) {
-      hit <- which(abs(series$ages - a) <= 1e-8 * max(1, abs(a)))
-      if (length(hit)) hit[1L] else NA_integer_
-    }, integer(1))
+    class_of <- .acl_plot_age_index(obs$age, series$ages)
     if (anyNA(class_of))
       stop("observed contains ages that are not age classes of fit (fit$age): ",
            paste(format(sort(unique(obs$age[is.na(class_of)]))), collapse = ", "),
@@ -376,7 +375,8 @@ plot_length_at_age <- function(fit, observed = NULL, basis = c("population", "su
                   y = if (!is.null(ylab)) ylab else .acl_lab("y", "growth"),
                   title = .acl_plot_title(title, "length_at_age_time"),
                   subtitle = .acl_growth_subtitle(basis, by_time = TRUE), caption = caption) +
-    .acl_scale_x(x_breaks, n_breaks = n_breaks, values = long$Year, time = TRUE) +
+    .acl_scale_x(x_breaks, n_breaks = n_breaks, values = long$Year, time = TRUE,
+                 time_step = fit$growth_step) +
     .acl_base_theme(font_family, title_size, axis_title_size, axis_text_size, strip_text_size,
                     legend_text_size, base_theme = base_theme, title_hjust = title_hjust)
   # The legend of the observed points (facet_by = "age") and the legend of
@@ -456,15 +456,24 @@ plot_length_at_age <- function(fit, observed = NULL, basis = c("population", "su
   p
 }
 
+# Match rounded subannual ages (e.g. 0.083 years) as we do monthly times.
+# Preserve the strict check for annual ages and irregular legacy age grids.
+.acl_plot_age_index <- function(ages, fitted) {
+  step <- .acl_grid_step(fitted)
+  if (is.finite(step) && step < 1 && all(abs(diff(fitted) - step) < 1e-8))
+    return(.acl_time_index(ages, fitted, step))
+  vapply(ages, function(a) {
+    hit <- which(abs(fitted - a) <= 1e-8 * max(1, abs(a)))
+    if (length(hit)) hit[1L] else NA_integer_
+  }, integer(1))
+}
+
 # Positions of the age classes `ages` among the fitted ages. NULL selects all.
 .acl_age_positions <- function(ages, fitted) {
   if (is.null(ages)) return(seq_along(fitted))
   if (!is.numeric(ages) || !length(ages) || any(!is.finite(ages)))
     stop("ages must be finite numeric age classes of fit.", call. = FALSE)
-  position <- vapply(ages, function(a) {
-    hit <- which(abs(fitted - a) <= 1e-8 * max(1, abs(a)))
-    if (length(hit)) hit[1L] else NA_integer_
-  }, integer(1))
+  position <- .acl_plot_age_index(ages, fitted)
   if (anyNA(position))
     stop("ages must be age classes of fit (fit$age); not found: ",
          paste(format(ages[is.na(position)]), collapse = ", "), ".", call. = FALSE)

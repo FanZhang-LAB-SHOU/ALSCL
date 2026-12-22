@@ -106,7 +106,12 @@ test_that("point sizes inherit one theme setting and intervals are off by defaul
   expect_equal(size_of(plot_CatL(fit, point_size = 1), 1L), 1)
   expect_equal(size_of(plot_retro(retro, point_size = 1), 2L), 1)
   expect_length(plot_deviance(fit, type = "R")$layers, 2L)
-  expect_length(plot_deviance(fit, type = "R", se = TRUE)$layers, 4L)
+  dev <- plot_deviance(fit, type = "R", se = TRUE)
+  for (geom in c("GeomPoint", "GeomErrorbar")) {
+    idx <- which(vapply(dev$layers, function(x) inherits(x$geom, geom), logical(1)))
+    expect_length(idx, 1L)
+    expect_equal(nrow(ggplot2::ggplot_build(dev)$data[[idx]]), nrow(dev$data))
+  }
   expect_equal(as.character(unique(plot_deviance(fit, type = "F")$data$Group)), paste("Age bin", 1:3))
 })
 

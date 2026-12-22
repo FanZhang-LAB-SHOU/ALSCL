@@ -56,10 +56,12 @@ Letter case does not matter.}
 \item{years}{NULL (all time steps) or the time steps to draw, as values of
 \code{fit$year}. A value, or a \code{year} of \code{observed}, matches a time step of the
 fit to within one hundredth of a time step, so monthly times written
-with three decimals (2000.083) match.}
+with three decimals (2000.083) match. A subset of monthly time steps
+keeps monthly labels even when the chosen months are three months apart.}
 
 \item{ages}{NULL (all age classes) or the age classes to draw, as values of
-\code{fit$age}.}
+\code{fit$age}. For subannual age classes, ages in this argument and in
+\code{observed} may be rounded to within one hundredth of an age interval.}
 
 \item{facet_by}{\code{"age"} (default): one panel per age class. \code{"none"}: one
 panel with one line per age class, colored by age class.

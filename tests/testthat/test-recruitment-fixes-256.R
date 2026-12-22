@@ -12,11 +12,14 @@ profile_case_256 <- function() {
 }
 
 test_that("both profile endpoints are evaluated beyond 10 SE and inverted on the log scale", {
+  withr::local_options(list(ALSCL.profile_method = "auto", ALSCL.delta_method = "exact"))
   fit <- profile_case_256()
   cutoff <- ALSCL:::.acl_recruitment_profile_cutoff(8L, .95)
   evaluated <- numeric()
+  rechecked <- numeric()
   local_mocked_bindings(profile_model = function(fit, parameter, values, scale, ncores) {
-    evaluated <<- c(evaluated, values)
+    if (ALSCL:::.acl_se_level() == "full") rechecked <<- c(rechecked, values)
+    else evaluated <<- c(evaluated, values)
     k <- (values - 5) / ifelse(values < 5, 10.72, 11.17)
     list(grid = data.frame(internal_value = values, delta_nll = cutoff^2 * k^4 / 2,
                            numerical_ok = TRUE, error = NA))
@@ -30,6 +33,7 @@ test_that("both profile endpoints are evaluated beyond 10 SE and inverted on the
   expect_identical(e$internal_value, ends)
   expect_true(all(ends %in% evaluated))
   expect_false(anyDuplicated(evaluated) > 0L)
+  expect_identical(sort(rechecked), sort(ends))
   expect_lt(max(e$cutoff_error), 1e-7)
   expect_equal(e$r, c(cutoff, -cutoff), tolerance = 1e-7)
 })

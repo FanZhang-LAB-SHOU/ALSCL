@@ -16,7 +16,8 @@
 #' @param line_color Character or NULL. NULL inherits the global
 #'   recruitment_color (type "R") or F_color (type "F") setting, or
 #'   line_color when that is NULL.
-#' @param line_type Character. Line type.
+#' @param line_type Character. Line type. With `"blank"` the caption
+#'   identifies the start of the prediction period.
 #' @param point_color Character. Fill color of the points, used by shapes 21
 #'   to 25 (the outline is black). Default is "white".
 #' @param point_size Numeric or NULL. NULL inherits the global point_size
@@ -74,6 +75,11 @@
 #'   est_std. With se = TRUE, a complete table of finite estimates and finite
 #'   nonnegative standard errors is required. Groups and time steps
 #'   must match the model metadata, including the single group for shared F.
+#'   A dashed line marks predicted deviations from the last time step
+#'   with a positive survey index for F, and after that step for recruitment.
+#'   The line is dotted if the fitted line is already dashed.
+#'   With se = TRUE the error bars of predicted deviations are dashed.
+#'   The logical column \code{extrapolated} in the plot data marks these steps.
 #'   ACL age panels are labelled with the fitted ages in \code{model_result$age};
 #'   the oldest age class is a plus group and is marked with a plus sign, for
 #'   example "Age 15+". Results saved without age metadata keep the position
@@ -171,22 +177,39 @@ plot_deviance <- function(model_result, se = FALSE, point_size = NULL, point_col
     if (any(!is.finite(ci$estimate)) || (se && any(!is.finite(as.matrix(ci[c("lower", "upper")])))))
       stop("Deviation estimates or intervals overflow on the response scale; use log = TRUE.", call. = FALSE)
   }
+  ci$extrapolated <- if (type == "F") .acl_predicted_F_times(model_result, ci$Year) else
+    .acl_predicted_state_times(model_result, ci$Year)
   label_key <- paste0("dev_", type, if (!log) "_multiplier" else "")
   plot <- ggplot2::ggplot(ci, ggplot2::aes(x = Year, y = estimate)) +
     ggplot2::geom_line(linewidth = line_size, color = line_color, linetype = line_type) +
-    ggplot2::geom_point(size = point_size, fill = point_color, shape = point_shape) +
     ggplot2::labs(y = if (!is.null(ylab)) ylab else .acl_lab("y", label_key),
       x = if (!is.null(xlab)) xlab else .acl_lab("x", "year"),
       title = .acl_plot_title(title, label_key)) +
-    .acl_scale_x(x_breaks, n_breaks = 5, values = years, time = TRUE) +
+    .acl_scale_x(x_breaks, n_breaks = 5, values = years, time = TRUE,
+                 time_step = model_result$growth_step) +
     .acl_base_theme(font_family, title_size, axis_title_size, axis_text_size, strip_text_size,
                     legend_text_size, base_theme = base_theme, title_hjust = title_hjust,
                     quantity = family)
   if (type == "F") plot <- plot + ggplot2::facet_wrap(~Group, ncol = facet_ncol, scales = .acl_facet_scales(facet_scales))
-  if (se) plot <- plot +
+  # The point fill is white by default, so an open point cannot identify
+  # a prediction here. Split only the lines and retain every requested point.
+  if (line_type %in% c("blank", "0")) {
+    if (any(ci$extrapolated))
+      plot <- plot + ggplot2::labs(caption = paste("Predictions start at",
+        .acl_time_labels(years, step = model_result$growth_step, prefix = FALSE)[
+          match(min(ci$Year[ci$extrapolated]), years)]))
+  } else {
+    plot <- .acl_mark_predicted(plot, series = if (type == "F") "Group" else character(),
+                                linetype = if (line_type %in% c("22", "dashed", "2")) "dotted" else "22")
+  }
+  # In a small facet the dashed segment to the prediction can be hidden by
+  # the points, so its error bars are dashed as well.
+  if (se) for (predicted in unique(ci$extrapolated)) plot <- plot +
     ggplot2::geom_errorbar(ggplot2::aes(ymin = lower, ymax = upper), color = se_color,
-                           width = se_width %||% .acl_cap_width(years)) +
-    ggplot2::geom_point(size = point_size, fill = point_color, shape = point_shape)
+                           data = ci[ci$extrapolated == predicted, , drop = FALSE],
+                           linetype = if (predicted && !line_type %in% c("blank", "0")) "22" else "solid",
+                           width = se_width %||% .acl_cap_width(years))
+  plot <- plot + ggplot2::geom_point(size = point_size, fill = point_color, shape = point_shape)
   plot <- .acl_tidy_axes(plot)
   plot
 }

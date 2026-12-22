@@ -13,6 +13,16 @@
   sd * z
 }
 
+# An ACL simulation may need to write the survey-based start explicitly
+# when it inherits the original bounds. Honour the marker on a subsequent
+# simulation or calibration only if the start still matches this survey.
+.acl_survey_linf_rule <- function(args, setup, observations, mid) {
+  start <- args$parameters$log_Linf
+  isTRUE(setup$linf_from_survey) ||
+    (isTRUE(attr(start, "acl_linf_from_survey")) &&
+       isTRUE(start == log(1.1 * .acl_survey_length99(observations, mid))))
+}
+
 .acl_fit_simulation_setup <- function(fit, process) {
   if (!is.list(fit) || !is.list(fit$report))
     stop("fit must contain a fitted population report and a complete recipe.", call. = FALSE)
@@ -138,8 +148,10 @@
 #'   Each returned x keeps the fitting settings of the same model. The values
 #'   of the fixed scalar parameters are written into parameters, including
 #'   values that were derived from the source data, so a refit to other
-#'   observations keeps these assumptions. The estimated scalar parameters
-#'   keep their original starting values, and their optimizer bounds
+#'   observations keeps these assumptions. Estimated scalar parameters keep
+#'   their original starting values or the rule used to calculate them.
+#'   For example, if ACL derived the start of `log_Linf` from the survey,
+#'   it is recalculated for each simulated survey. The optimizer bounds
 #'   (`fit$par_low_up`) are written into parameters.L and parameters.U,
 #'   including bounds that the source fit derived from M or the data (see
 #'   [run_acl()]), so a refit to other observations or from other starts has
@@ -257,6 +269,8 @@ simulate_fit <- function(fit, nsim = 1, seed = NULL,
   # a refit from the estimates (self_test(start = "estimates")) or to other
   # observations would otherwise derive other bounds.
   refit_config <- .acl_with_bounds(refit_config, .acl_fit_bounds(fit, setup$preflight$setup))
+  survey_linf <- model == "ACL" && !"log_Linf" %in% fixed &&
+    .acl_survey_linf_rule(setup$recipe$args, setup$preflight$setup, original, fit$len_mid)
   simulations <- lapply(seq_len(nsim), function(i) {
     report <- fit$report
     random_effects <- stats::setNames(lapply(random_names, function(nm) report[[nm]]), random_names)
@@ -287,9 +301,10 @@ simulate_fit <- function(fit, nsim = 1, seed = NULL,
     tables$fit_config <- stats::setNames(list(refit_config), setup$recipe$model)
     # The upper bound written into the bundle can turn off ACL's survey
     # rule for the start of Linf. Apply that rule to each new survey.
-    if (isTRUE(setup$preflight$setup$linf_from_survey) && !"log_Linf" %in% fixed &&
-        is.null(setup$recipe$args$parameters.U$log_Linf))
-      tables$fit_config$acl$parameters$log_Linf <- log(1.1 * .acl_survey_length99(observations, fit$len_mid))
+    if (survey_linf) {
+      start <- log(1.1 * .acl_survey_length99(observations, fit$len_mid))
+      tables$fit_config$acl$parameters$log_Linf <- structure(start, acl_linf_from_survey = TRUE)
+    }
     list(replicate = i, x = tables, observations = observations, truth = truth)
   })
   names(simulations) <- paste0("sim_", seq_len(nsim))

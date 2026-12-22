@@ -62,6 +62,7 @@ retro_model(
   survey_q = NULL,
   survey_q_age = NULL,
   bounds = c("default", "wide"),
+  retro_end = c("last_observed", "last_step"),
   ...
 )
 }
@@ -180,7 +181,7 @@ workflow functions. Supply one of the two.}
 
 \item{peel_step}{Positive integer. Number of time steps that each further
 peel removes (default 1). For quarterly data, \code{peel_step = 4} gives
-annual peels, and peel k then ends k years before the last time step.}
+annual peels, and peel k then ends k years before the end of the full fit.}
 
 \item{structure, start_spread, t0_lower}{Passed to every full and peel fit;
 see \code{\link[=run_alscl]{run_alscl()}}. A bundle's own settings are used unless these are
@@ -197,6 +198,12 @@ the call.}
 bundle's own setting is used unless this is given in the call. ALSCL has
 no such argument.}
 
+\item{retro_end}{End of the full fit. The default \code{"last_observed"}
+excludes time steps after the last positive survey index before fitting.
+\code{"last_step"} uses the last time step of the input tables, as in
+earlier versions, and retains peels that remove no additional positive
+observations in the calculation of Mohn's rho. Letter case does not matter.}
+
 \item{...}{The deprecated argument names facet_col and facet_row,
 accepted with a warning.}
 }
@@ -206,8 +213,9 @@ with the flags NumericalOK and RawRho, and \code{last_points} the terminal
 estimates. \code{rho_text} holds Variable, Rho, Valid, ValidPeels and
 RequestedPeels, and in Year the position of the rho text on the x axis
 of the plot, not a time step of the data; its Rho is NA when a required
-fit or terminal estimate is invalid. \code{rho_by_peel} holds Rho (from fits
-that pass the numerical checks), RawRho (from every fit, for diagnosis)
+fit or terminal estimate is invalid or a default peel removes no
+additional positive observation. \code{rho_by_peel} holds Rho (from valid
+comparisons), RawRho (from every fit, for diagnosis)
 and Valid for each quantity and peel, and \code{raw_rho_text} holds the mean
 of RawRho, NA when a terminal comparison is missing.
 
@@ -215,6 +223,13 @@ of RawRho, NA when a terminal comparison is missing.
 peel: errors, the numerical checks, the selected optimizer message and
 pass, the codes and messages of all passes, the refinement status,
 steps and gradient before refinement, and the warnings of each fit.
+\code{last_observed} is the last retained time step with a positive survey
+index for each fit. \code{positive_removed} counts positive length-by-time
+cells removed since the previous fit and \code{positive_removed_total}
+counts them since the full fit. Both are zero for the full fit.
+The result also gives \code{retro_end}, the full fit's \code{last_observed}
+and \code{trailing_steps_removed}, the number of time steps excluded
+before fitting.
 Records that a failed fit lacks are NA. The history can hold a failed
 restart next to a successful pass, so read the selected pass together
 with the final numerical checks. \code{errors} lists the fit errors.
@@ -223,8 +238,8 @@ with the final numerical checks. \code{errors} lists the fit errors.
 \code{plot} holds the plot when \code{plot = TRUE}.
 }
 \description{
-Runs a retrospective analysis. The model is fitted to the complete data
-and refitted with the last time steps removed, one peel at a time, and
+Fits the model through the last positive survey observation by default
+and refits it with the last time steps removed, one peel at a time.
 Mohn's rho measures how much the estimates of SSB, recruitment, biomass
 and abundance at the end of each peel differ from those of the full fit.
 \code{model_type} selects ACL or ALSCL; \code{\link[=retro_acl]{retro_acl()}} and \code{\link[=retro_alscl]{retro_alscl()}} are
@@ -245,6 +260,16 @@ rho is reported for a quantity only when the full fit and every
 requested peel pass the numerical checks and have finite terminal
 estimates, with a reference estimate that is not zero. Fits that fail
 are kept in the result.
+
+By default, the function warns when it excludes trailing time steps.
+The input tables, time-dependent maps, M and survey_q must still cover
+the original time grid. Zeros count as missing with \code{zero_action = "missing"} and cause an error with \code{zero_action = "error"}.
+Each peel must remove at least one additional positive survey value
+for the default rho. An interior gap can prevent this. The function
+then warns and withholds rho without skipping the gap or changing
+\code{peel_step}. The raw differences remain available. With
+\code{retro_end = "last_step"} a warning identifies any such peels,
+since averaging their differences can change the interpretation of rho.
 
 A parameter that the map fixes has the same value in the full fit and in
 every peel. When the map fixes mean_log_R and \code{parameters} gives no
@@ -276,7 +301,7 @@ summary warning names these fits.
 retro <- retro_model(nyear = 2, data.CatL = YTF_example, model_type = "acl",
                      silent = TRUE)
 retro$rho_text
-retro$fit_diagnostics[, c("Peel", "RetrospectiveYear", "numerical_ok")]
+retro$fit_diagnostics[, c("Peel", "RetrospectiveYear", "positive_removed", "numerical_ok")]
 plot_retro(retro)
 }
 }

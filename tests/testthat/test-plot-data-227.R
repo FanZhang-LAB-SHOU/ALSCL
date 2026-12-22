@@ -90,7 +90,10 @@ test_that("deviation estimates survive absent sdreport and support legacy tables
       p <- plot_deviance(no_se, type = type, se = FALSE)
       expect_equal(p$data$estimate, as.numeric(m$report[[name]]))
       expect_equal(p$data$Year, rep(m$year, each = if (type == "R" || shared) 1L else 3L))
-      expect_length(p$layers, 2L)
+      # The F line splits at the predicted final step. Neither plot has
+      # an interval layer when the table of standard errors is unavailable.
+      expect_length(p$layers, if (type == "F") 3L else 2L)
+      expect_false(any(vapply(p$layers, function(x) inherits(x$geom, "GeomErrorbar"), logical(1))))
       expect_true(all(is.na(p$data$lower)))
       exponentiated <- plot_deviance(no_se, type = type, se = FALSE, log = FALSE)
       expect_equal(exponentiated$data$estimate, exp(p$data$estimate))

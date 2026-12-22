@@ -61,8 +61,14 @@ test_that("shared diagnostic arithmetic preserves metrics and excludes masked ce
   f$fit$report$Elog_index[1, 1] <- Inf
   f$fit$report$Elog_index[2, 2] <- NA_real_
   expect_no_warning(measured <- diagnostic_metrics(f$data, f$fit))
-  capture.output(compared <- compare_models(f$fit, f$fit, f$data, "A", "B"))
+  # Masked cells do not enter the metrics. Nonfinite predictions still fail
+  # the model report check, even if an older fit recorded a pass.
+  expect_warning(capture.output(compared <- compare_models(f$fit, f$fit, f$data, "A", "B")),
+                 "Automatic model preference withheld: numerical checks failed: A, B")
   expect_true(compared$comparison$data_verified)
+  expect_false(compared$comparison$eligible)
+  expect_null(compared$comparison$preferred)
+  expect_false(any(compared$fit_diagnostics$numerical_ok))
   keys <- c(MSE = "MSE", RMSE = "RMSE", MAE = "MAE", R2 = "Rsquared",
             MAPE = "MAPE", SMAPE = "SMAPE")
   for (key in names(keys)) {

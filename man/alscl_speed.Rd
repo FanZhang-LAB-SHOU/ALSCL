@@ -27,8 +27,10 @@ when it would take more than about 3 seconds, and the Hessian is computed
 in the main process, because each new R process would first have to
 rebuild TMB's derivative tapes. Forking is also avoided with a BLAS
 library that may use OpenMP threads (OpenBLAS built with OpenMP, BLIS,
-FlexiBLAS, Intel MKL), unless the number of threads is limited to one, for
-example with the environment variable \code{OMP_NUM_THREADS=1}.
+FlexiBLAS, Intel MKL) unless the thread settings for that library
+indicate one thread. Set thread limits before starting R. Only the
+full, per-quantity delta method uses socket workers. The optional
+blocked delta method runs in the main process in socket sessions.
 \code{"auto"} uses up to four cores and keeps one free. It counts
 physical cores where R can tell them from logical cores (macOS and
 Windows). It does not exceed the number of cores given to the job by

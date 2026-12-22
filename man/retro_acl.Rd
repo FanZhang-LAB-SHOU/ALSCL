@@ -62,7 +62,7 @@ maturity tables and the settings of \code{\link[=run_acl]{run_acl()}}, needed on
 \item{plot, line_size, point_size, point_shape, facet_scales, facet_ncol, facet_nrow, title, xlab, ylab, font_family, title_size, axis_title_size, axis_text_size, strip_text_size, legend_text_size, x_breaks, base_theme, title_hjust, rho_digits, rho_position, rho_size}{The plot returned with \code{plot = TRUE}; see \code{\link[=plot_retro]{plot_retro()}}.}
 
 \item{...}{Other arguments of \code{\link[=retro_model]{retro_model()}}, for example \code{nstarts},
-\code{F_structure}, \code{structure}, \code{bounds} or \code{silent}. A \code{model} or
+\code{F_structure}, \code{structure}, \code{bounds}, \code{retro_end} or \code{silent}. A \code{model} or
 \code{model_type} that names ACL is ignored, and one that names ALSCL is an
 error.}
 }

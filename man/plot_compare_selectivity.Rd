@@ -64,7 +64,8 @@ the catchability in the data of its live TMB object: log_q_LY, by length
 and time step, when present, and log_q otherwise. Every value from zero
 up is drawn, including values above one. When survey catchability differs
 among time steps, one line is drawn for each distinct curve and a
-caption says so. A survey catchability multiplier by age
+caption says so. For plotting, values that agree to 15 significant
+digits share a curve. A survey catchability multiplier by age
 (survey_q_age) is not shown.
 }
 \examples{

@@ -1,3 +1,18 @@
+## ALSCL 2.5.7
+
+### Fitting and uncertainty
+
+- Near the upper age limit for t0, refinement and standard errors now use shorter finite differences and check curvature at a second step size. An unstable Hessian still fails the check. Older assessments are checked for nonfinite estimates and missing or invalid standard errors.
+- `options(ALSCL.profile_method = "auto")` adds an optional search for the profile interval of mean log recruitment. It defers standard errors for derived quantities, recomputes both ends and flagged points with full standard errors, and repeats the full calculation if a root, bound or screening decision changes. The default, `"full"`, computes full standard errors at every point, because the optional search took longer when many points were flagged. Inspect `attr(result, "profile_info")` and `attr(result, "profile_endpoints")` before interpreting an interval.
+- Profiles accept natural-scale values at optimizer bounds. For a recipe supplied after fitting or a change in implementation, a refit at the original estimate must reproduce the reference objective. A saved fit that failed the numerical checks can still be profiled to find the cause. Bootstrap calibration recognises equivalent settings and preserves survey-dependent starting rules.
+- Automatic selection of fork workers checks the active BLAS and thread settings. Invalid socket thresholds are rejected before fitting. The speed guide distinguishes requested workers from those used.
+
+### Retrospectives and plots
+
+- By default the full fit of a retrospective analysis now ends at the last time step with a positive survey index. Time steps after it are removed with a warning. Mohn's rho can therefore differ from 2.5.6 for data with trailing time steps that have no positive survey index. Use `retro_end = "last_step"` to reproduce earlier results. The diagnostics count the observations removed by each peel.
+- Deviation plots mark predicted F and recruitment with dashed lines and dashed error bars. Monthly subsets retain month labels. Survey catchability plots group numerically equivalent curves. Comparisons of F reject nonfinite values and inconsistent dimensions.
+- Both manuals explain how to interpret unresolved endpoints and the denominators in recruitment simulations.
+
 ## ALSCL 2.5.6
 
 ### Recruitment intervals

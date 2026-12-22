@@ -291,4 +291,21 @@ test_that("an inherited upper bound preserves the survey-based ACL start for Lin
   direct <- .acl_preflight(x, "acl")$setup
   expect_identical(simulated$parameters$log_Linf, direct$parameters$log_Linf)
   expect_equal(simulated$config$parameters.U$log_Linf, log(170))
+
+  # A materialized start supplied by simulate_fit is still the survey
+  # rule, including when the simulated fit is used to simulate again.
+  refit <- run_acl(one$x, silent = TRUE)
+  design <- ALSCL:::.acl_recruitment_design
+  expect_identical(design(refit), design(fit))
+  again <- simulate_fit(refit, seed = 2)$simulations[[1]]
+  x$data.CatL <- again$x$data.CatL
+  expect_identical(.acl_preflight(again$x, "acl")$setup$parameters$log_Linf,
+                   .acl_preflight(x, "acl")$setup$parameters$log_Linf)
+  # A hand-edited start, even if arithmetic retained the marker, is explicit.
+  changed <- refit
+  value <- changed$recipe$args$parameters$log_Linf
+  changed$recipe$args$parameters$log_Linf <- value + .01
+  expect_false(identical(design(changed), design(fit)))
+  changed$recipe$args$parameters$log_Linf <- as.numeric(value)
+  expect_false(identical(design(changed), design(fit)))
 })

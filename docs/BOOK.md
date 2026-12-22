@@ -6,11 +6,11 @@
 
 **调查体长数据的种群评估 · Survey catch-at-length stock assessment**
 
-**ALSCL 2.5.6 · 简体中文与英文 · 18 章 / chapters**
+**ALSCL 2.5.7 · 简体中文与英文 · 18 章 / chapters**
 
-本手册按主题整理模型原理、数据、拟合、诊断、绘图、模拟与预测验证。第一次使用可按下面的路线完成操作，再查阅需要的技术细节。本手册对应 ALSCL 2.5.6。
+本手册按主题整理模型原理、数据、拟合、诊断、绘图、模拟与预测验证。第一次使用可按下面的路线完成操作，再查阅需要的技术细节。本手册对应 ALSCL 2.5.7。
 
-This manual groups model principles, data, fitting, diagnostics, plotting, simulation and prediction checks by task. Follow a reading path below, then consult the technical sections you need. The manual describes ALSCL 2.5.6.
+This manual groups model principles, data, fitting, diagnostics, plotting, simulation and prediction checks by task. Follow a reading path below, then consult the technical sections you need. The manual describes ALSCL 2.5.7.
 
 [开始使用 · Getting started](#chapter-01) · [仓库主页 · Repository](https://github.com/FanZhang-LAB-SHOU/ALSCL/tree/main) · [单页书稿 · Single-page book](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/BOOK.md) · [Excel 示例 · Workbook](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/data/ALSCL_Data_Entry_Example.xlsx)
 
@@ -100,9 +100,9 @@ ALSCL 发布在 GitHub 而不是 CRAN，因此用 `remotes` 安装，它会一�
 
 ALSCL is published on GitHub, not on CRAN, so `remotes` installs it together with the packages it depends on, among them TMB 1.9.17 or later and ggplot2 4.0.0 or later. Run the same two lines again when a new release appears; the [changelog](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/NEWS.md) lists what changed.
 
-上面的命令从 `main` 分支安装最新正式版。如需安装本手册使用的版本，请运行 `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.6")`。如果已安装依赖包并持有源码包，可运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `.tar.gz` 文件。重启 R 后用 `packageVersion("ALSCL")` 核对版本。
+上面的命令从 `main` 分支安装最新正式版。如需安装本手册使用的版本，请运行 `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.7")`。如果已安装依赖包并持有源码包，可运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `.tar.gz` 文件。重启 R 后用 `packageVersion("ALSCL")` 核对版本。
 
-The command above installs the latest release from `main`. To install the version used in this manual, run `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.6")`. If you already have the dependencies and a source archive, run `install.packages(file.choose(), repos = NULL, type = "source")` and select the `.tar.gz` file. Restart R and check `packageVersion("ALSCL")`.
+The command above installs the latest release from `main`. To install the version used in this manual, run `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.7")`. If you already have the dependencies and a source archive, run `install.packages(file.choose(), repos = NULL, type = "source")` and select the `.tar.gz` file. Restart R and check `packageVersion("ALSCL")`.
 
 在 Windows 和 macOS 上，R 尽量安装现成的二进制包。如果它询问是否从源码安装软件包（`Do you want to install from sources the packages which need compilation?`），按下表中你的 R 版本回答：
 
@@ -155,9 +155,9 @@ str(YTF_example[c("data.CatL", "data.wgt", "data.mat")])
 
 Start every session with `library(ALSCL)`. `YTF_example` is a simulated teaching dataset generated with the biological settings of yellowtail flounder (*Limanda ferruginea*, [species page](https://www.fisheries.noaa.gov/species/yellowtail-flounder)) stored in `YTF`. It contains the survey index table `data.CatL`, the weight table `data.wgt` and the maturity table `data.mat`, with one row per length bin.
 
-使用本手册时，请确认版本号为 2.5.6 或更高，每张表显示 `23 obs. of 21 variables`，即 23 个体长组和 21 列，第一列是体长组标签，其余各列依次是 2000 至 2019 年。这一步不编译任何东西，只确认安装可用。
+使用本手册时，请确认版本号为 2.5.7 或更高，每张表显示 `23 obs. of 21 variables`，即 23 个体长组和 21 列，第一列是体长组标签，其余各列依次是 2000 至 2019 年。这一步不编译任何东西，只确认安装可用。
 
-For this manual, check that the installed version is 2.5.6 or later, and `23 obs. of 21 variables` for each table, that is 23 length bins and 21 columns, the first for the length-bin labels and one for each year from 2000 to 2019. Nothing is compiled yet; this step only confirms that the installation works.
+For this manual, check that the installed version is 2.5.7 or later, and `23 obs. of 21 variables` for each table, that is 23 length bins and 21 columns, the first for the length-bin labels and one for each year from 2000 to 2019. Nothing is compiled yet; this step only confirms that the installation works.
 
 如果加载时出现警告，说 TMB 构建时用的是另一个 Matrix ABI 版本，说明 TMB 的二进制包与已安装的 Matrix 不匹配，之后每次拟合都可能失败，错误信息以 `All optimization starts failed` 开头，并说明目标函数出现了 NA 或 NaN。运行 `install.packages(c("Matrix", "TMB"))` 并重启 R。如果警告仍在，用 `install.packages("TMB", type = "source")` 编译 TMB（在 macOS 上需要第 2 步提到的 GNU Fortran 编译器），重启 R 后重新加载软件包。
 
@@ -2034,8 +2034,13 @@ subset(p, parameter == "mean_log_R")
 attr(p, "profile_n")
 attr(p, "cutoff")
 attr(p, "profile_endpoints")
+attr(p, "profile_info")
 attr(p, "profile")
 ```
+
+`attr(p, "profile_info")$full_values` 列出计算完整标准误的重拟合点（对数尺度），默认包括所有搜索点。如果存档中的拟合设置未经核实，或模型实现已经改变，程序会先检查在原估计值处重新拟合能否重现原目标函数值。无论偏高还是偏低，差异超过 0.000001 都会停止计算。参见[剖面搜索的计算方法](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md)。
+
+`attr(p, "profile_info")$full_values` lists refits on the log scale with full standard errors. By default this is every search point. For saved fits with an unverified recipe or a changed implementation, first check that refitting at the estimate reproduces the objective. A discrepancy above 0.000001 in either direction stops the profile. See [how the profile search works](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md).
 
 使用 `mean_log_R_ci = "profile"` 时，每次重新拟合固定 `mean_log_R`，估计其余自由参数，包括未固定的补充量相关系数。`attr(p, "profile")` 中的 r 为负对数似然相对原最优点增量两倍的带符号平方根。区间包含 |r| 不超过 `c = sqrt(n * log(1 + q^2 / (n - 1)))` 的取值，其中 `q = qt((1 + conf_level) / 2, n - 1)`。对 n 个独立、方差未知的正态观测，这个临界值给出均值的 t 区间。用于这里的资源评估模型时，这是近似区间。
 
@@ -2053,13 +2058,25 @@ Read each row of `attr(p, "profile_endpoints")` on the log scale. `verified` mea
 
 Under the default positive range, a short series often puts the correlation estimate at 0, the lower end of the range, and the fit fails the numerical checks. If negative correlations are plausible, refit with `structure = list(correlation_range = "symmetric")`. The estimate is then usually inside the range.
 
-以下历史模拟在原拟合通过数值检查的样本中，用真值处的似然比统计量与临界值比较来判定是否覆盖真值。仅统计两端均经验证的区间时，分母可能不同。
+**模拟检验了什么？** 每种情景模拟 300 份 ALSCL 调查数据，拟合时设 `correlation_range = "symmetric"`。在真实均值处计算似然比，并与名义 95% 区间的临界值比较。下表最后一列只统计原拟合和真值处重新拟合都通过数值检查的样本。重新拟合失败的次数单列。这项计算无需先求出两个端点。
 
-In the earlier simulations, coverage was scored by comparing the likelihood ratio at the true mean with the cutoff among fits that passed the numerical checks. This differs from counting only intervals with two verified endpoints.
+**What did the simulations measure?** In each scenario, 300 simulated ALSCL surveys were fitted with `correlation_range = "symmetric"`. The likelihood-ratio test at the true mean used the nominal 95% cutoff. The table counts only simulations in which both the original fit and the refit at the true mean passed. A refit failure is reported separately. This calculation does not require two verified endpoints.
 
-在模拟的 8 至 20 年调查中，真实相关系数为 0.25 时，名义 95% 的剖面区间在 95% 至 96% 的通过检查的拟合中覆盖真实均值。相对于序列长度而言相关较强时，覆盖率偏低：12 年、相关系数 0.8 时为 88%，20 年、相关系数 0.6 时为 90%。学生化参数自助法则从模拟调查中取临界值。在 `self_test()` 中设置 `process = "resample"`，沿用原始初值和缺失观测位置。每次拟合都重新估计相关系数。比较区间前，先根据独立资料选择合理的模拟相关系数。省略 `recruitment_rho` 时，模拟采用拟合得到的相关系数。短时间序列中这个估计值可能很不准确。
+| 年数 / Years | 真实相关系数 / True correlation | 原拟合通过数 / Original fits passing | 真值处重新拟合失败数 / Failed refits at the true mean | 真值落在临界值范围内的比例 / True mean within the cutoff |
+|---|---|---|---|---|
+| 8 | 0.25 | 289/300 | 2 | 275/287（95.8%） / 275/287 (95.8%) |
+| 12 | 0.25 | 298/300 | 2 | 282/296（95.3%） / 282/296 (95.3%) |
+| 20 | 0.25 | 300/300 | 0 | 286/300（95.3%） / 286/300 (95.3%) |
+| 12 | 0.80 | 284/300 | 6 | 248/278（89.2%） / 248/278 (89.2%) |
+| 20 | 0.60 | 300/300 | 0 | 270/300（90.0%） / 270/300 (90.0%) |
 
-In simulated surveys of 8 to 20 years with a true correlation of 0.25, nominal 95% profile intervals covered the true mean in 95% to 96% of passing fits. They covered it less often when the correlation was strong for the length of the series: in 88% of fits for a correlation of 0.8 over 12 years and in 90% for 0.6 over 20 years. A studentized parametric bootstrap takes the critical value from simulated surveys instead. Use `self_test()` with `process = "resample"`, the original starts and the same missing observations. Each refit estimates the correlation again. Choose plausible generating correlations from independent information before examining the intervals. A single run without `recruitment_rho` uses the fitted correlation, which can be poorly estimated in a short series.
+早期统计计入所有有限的似然比，包括真值处重新拟合未通过数值检查的结果。相关系数为 0.80 时，原统计为 249/284（87.7%）。两种统计方法都显示覆盖率偏低。另选 19 组 ACL 和 ALSCL 调查数据检查端点，其中包含特意选出的困难案例。6 组至少有一端未能确认，不能据此估计一般失败率。实际评估时请逐一检查两端。
+
+The earlier calculation included all finite likelihood ratios, even when a refit failed the numerical checks. At a correlation of 0.80 it counted 249/284 (87.7%). Both calculations indicate undercoverage. In a separate check of 19 selected ACL and ALSCL surveys, including difficult cases, six intervals had at least one unresolved endpoint. Those 19 surveys cannot estimate a failure rate. Inspect both endpoints for each assessment.
+
+学生化参数自助法则从模拟调查中取临界值。在 `self_test()` 中设置 `process = "resample"`，沿用原始初值和缺失观测位置。每次拟合都重新估计相关系数。比较区间前，先根据独立资料选择合理的模拟相关系数。省略 `recruitment_rho` 时，模拟采用拟合得到的相关系数。短时间序列中这个估计值可能很不准确。
+
+A studentized parametric bootstrap takes the critical value from simulated surveys instead. Use `self_test()` with `process = "resample"`, the original starts and the same missing observations. Each refit estimates the correlation again. Choose plausible generating correlations from independent information before examining the intervals. A single run without `recruitment_rho` uses the fitted correlation, which can be poorly estimated in a short series.
 
 校准时要核对调查的时间步和体长组、观测位置、模型设置、实际采用的固定参数值和优化边界。例如，两次拟合都用相同的 `map` 固定 `log_Linf`，但根据数据确定的固定值可能不同。若这些条件不一致或旧版校准缺少记录，请用目标拟合重新运行 `self_test()`。
 
@@ -2945,7 +2962,7 @@ plot_deviance(b, type = "R", log = TRUE, se = TRUE,
   point_size = 1.2)
 ```
 
-[![补充量的对数偏差 / Log recruitment deviations](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_R_TRUE.png?raw=true&v=ccb623786d0d)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_R_TRUE.png?raw=true&v=ccb623786d0d)
+[![补充量的对数偏差 / Log recruitment deviations](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_R_TRUE.png?raw=true&v=b54aea426156)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_R_TRUE.png?raw=true&v=b54aea426156)
 
 点表示估计的补充量对数偏差，误差线表示近似 95% 区间。对数偏差为零时，补充量等于拟合过程的中位数 `exp(mean_log_R)`。负值表示该时间步的补充量低于这个中位数。
 
@@ -2963,7 +2980,7 @@ plot_deviance(b, type = "R", log = FALSE, se = TRUE,
   point_size = 1.2)
 ```
 
-[![补充量相对于中位数的倍数 / Recruitment relative to the process median](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_R_FALSE.png?raw=true&v=9c83261c464b)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_R_FALSE.png?raw=true&v=9c83261c464b)
+[![补充量相对于中位数的倍数 / Recruitment relative to the process median](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_R_FALSE.png?raw=true&v=b21dcef7cd9d)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_R_FALSE.png?raw=true&v=b21dcef7cd9d)
 
 设置 `log = FALSE` 后，每个点表示该时间步的补充量与过程中位数之比。2012 年的比值为 1.77，表示估计补充量比中位数高 77%。区间端点由对数尺度的端点取指数得到。
 
@@ -2981,7 +2998,7 @@ plot_deviance(b, type = "F", log = TRUE, se = TRUE,
   point_size = 1.2)
 ```
 
-[![捕捞死亡率的对数偏差 / Log fishing mortality deviations](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_F_TRUE.png?raw=true&v=48d0292f8a12)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_F_TRUE.png?raw=true&v=48d0292f8a12)
+[![捕捞死亡率的对数偏差 / Log fishing mortality deviations](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_F_TRUE.png?raw=true&v=4dc4e31819c5)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_F_TRUE.png?raw=true&v=4dc4e31819c5)
 
 点和近似 95% 区间表示各时间步捕捞死亡率的对数偏差。偏差为零对应原尺度上的过程中位数 `exp(mean_log_F)`。ALSCL 按体长组分面，ACL 按年龄组分面。各组共用 F 时只有一个面板。
 
@@ -2999,7 +3016,7 @@ plot_deviance(b, type = "F", log = FALSE, se = TRUE,
   point_size = 1.2)
 ```
 
-[![捕捞死亡率相对于中位数的倍数 / Fishing mortality relative to the process median](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_F_FALSE.png?raw=true&v=d7c3f0796fc7)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_F_FALSE.png?raw=true&v=d7c3f0796fc7)
+[![捕捞死亡率相对于中位数的倍数 / Fishing mortality relative to the process median](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_F_FALSE.png?raw=true&v=6f89addb4435)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_F_FALSE.png?raw=true&v=6f89addb4435)
 
 每个点表示估计捕捞死亡率与过程中位数之比。比值为 0.5 表示该时间步该组的捕捞死亡率为中位数的一半。误差线为对数尺度区间端点取指数后得到的近似 95% 区间。
 
@@ -3353,9 +3370,9 @@ plot_self_test(st)
 
 At the end of this page you have, for each model, Mohn's rho for biomass, spawning stock biomass, recruitment and abundance, a plot of the refitted series and the numerical checks of every refit. You need the input bundle `x` and the ALSCL fit `b` from [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin).
 
-回溯分析从三张表中去掉最后一个时间步并重拟合模型，再去掉一个，再拟合，依此类推；每次截短重拟合称为一轮。把各轮与完整拟合比较，就能看出加入后来的观测后近期估计改变了多少；各轮修订方向一致时，说明存在回溯模式，应进一步调查其原因。
+回溯分析从序列末端逐轮删去一段数据，每轮重新拟合一次。把各轮末期的估计值与完整拟合在同一时间步的估计值比较，可以看出加入后续观测后，近期估计值改变了多少。如果各轮变化方向一致，应进一步调查原因。
 
-A retrospective analysis removes the last time step from the three tables, refits the model, removes one more, refits again, and so on; each refit is a peel. Comparing the peels with the full fit shows how much the recent estimates change when later observations are added; revisions in the same direction across peels indicate a retrospective pattern whose causes warrant investigation.
+A retrospective analysis refits the model after removing successive blocks of recent data. Each shorter fit is called a peel. Compare the terminal estimate of each peel with the estimate for that same time step from the full fit. Revisions in the same direction across peels warrant investigation.
 
 <a id="retrospectives-run"></a>
 
@@ -3366,24 +3383,33 @@ ra <- retro_acl(x, nyear = 3, silent = TRUE)
 rb <- retro_alscl(x, nyear = 3, silent = TRUE)
 ```
 
-`retro_acl()` 使用 ACL 模型，`retro_alscl()` 使用 ALSCL 模型。每次调用先用完整的数据表拟合模型，再运行 `nyear` 轮。第 1 轮去掉最后一个时间步并重拟合，第 2 轮去掉最后两个，依此类推。`nyear` 是回溯的轮数。每一轮比上一轮多去掉 `peel_step` 个时间步（默认 1），所以季度数据每轮去掉一个季度；第 5 步说明季度模型怎样按年回溯。
+`retro_acl()` 拟合 ACL，`retro_alscl()` 拟合 ALSCL。函数先做一次完整拟合，再做 `nyear` 轮回溯。每一轮比前一次拟合多去掉 `peel_step` 个时间步。默认每轮去掉一个时间步，季度数据就是一个季度。第 5 步介绍如何每轮去掉一年。
 
-`retro_acl()` uses the ACL model and `retro_alscl()` the ALSCL model. Each call fits the model to the full tables, then runs `nyear` peels. Peel 1 drops the last time step and refits, peel 2 drops the last two, and so on. `nyear` is the number of peels. Each peel removes `peel_step` further time steps (default 1), so one peel of quarterly data removes one quarter; step 5 shows annual peels of a quarterly model.
+`retro_acl()` fits ACL and `retro_alscl()` fits ALSCL. Each call fits the full series once, then runs `nyear` peels. Each peel drops `peel_step` more time steps than the preceding fit. The default is one time step, or one quarter for quarterly data. Step 5 shows how to remove a full year at a time.
+
+**确定完整拟合的截止时间。** 默认设置 `retro_end = "last_observed"` 将完整拟合的截止时间定为最后一次至少有一个体长组的调查指数为正的时间步。例如，数据表列到 2019 年，但最后一次有正值的调查在 2017 年，函数会发出警告，在拟合前去掉 2018 和 2019 年。对于年度数据，第 1 轮回溯就截至 2016 年。三张输入表、参数映射（`map`）以及随时间变化的 M 和调查可捕性仍须覆盖原来的全部时间步。
+
+**Choose where the full fit ends.** With the default `retro_end = "last_observed"`, the full fit ends at the last time step with a positive survey index in any length bin. If the tables run through 2019 but the last positive index is in 2017, the function warns and excludes 2018 and 2019 before fitting. With annual data, the first peel then ends in 2016. Keep the original time columns in all three input tables, the maps and any time-varying M or survey catchability.
+
+要复现旧版结果，设置 `retro_end = "last_step"`。上例的完整拟合就截至 2019 年，前两轮分别截至 2018 和 2017 年，这两轮都没有删去调查观测值。函数会发出警告。只要拟合通过检查，这两轮的相对差仍计入 Mohn's rho，接近零的相对差可能使平均变化幅度变小。图注会标出最后一次调查指数为正的时间步，并列出没有再删去观测值的轮次。
+
+To reproduce earlier versions, set `retro_end = "last_step"`. The same example then has a full fit through 2019 and peels through 2018 and 2017 that remove no survey observations. The function warns and retains these comparisons in Mohn's rho if the fits pass the checks. Near-zero differences can reduce the mean revision. The plot caption identifies the last positive observation and any peels that remove no additional observations.
 
 每次拟合都使用输入列表中保存的设置，与 `run_acl(x)` 相同，初值个数为列表中显式保存的 `nstarts`，没有保存时为一个；调用时给出的参数会对每次拟合覆盖保存的值。`ncores` 让完整拟合和各轮在工作进程上运行；输入列表中保存的拟合用 `ncores` 会被忽略，一次拟合内部的多个初值依次运行。`silent = FALSE` 时控制台每次拟合打印一行。
 
 Every fit uses the settings stored in the bundle, as `run_acl(x)` does, with the bundle's explicit `nstarts` starts or one start when it stores none; arguments in the call override them for every fit. `ncores` runs the full fit and the peels on worker processes; a fitting `ncores` stored in the bundle is ignored, and the starts inside one fit run one after another. With `silent = FALSE` the console prints one line per fit.
 
-有两种错误会在任何拟合开始之前终止调用。调查指数表表头行的时间标签必须是递增的数字（[准备调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#excel)），并且每一轮都必须至少保留两个时间步，所以 `nyear * peel_step` 最多为时间步数减二。某一轮在优化器内部失败时会记录在下一步的表中，分析继续进行。完整拟合和每一轮都报错停止时，调用随之停止，并给出这些拟合的报错信息。
+调查指数表的时间标签必须是递增的数字（[准备调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#excel)）。每一轮至少要保留两个时间步。计算完整拟合截止时共有多少个时间步，减去 2 就得到 `nyear * peel_step` 的上限。某次拟合在优化时失败，函数会记录错误并继续分析。如果所有拟合都失败，函数会停止并说明原因。
 
-Two errors stop the call before any fit. The time labels in the header row of the survey index table must be increasing numbers ([Prepare your survey data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#excel)), and every peel must keep at least two time steps, so `nyear * peel_step` is at most the number of time steps minus two. A peel that fails inside the optimizer is recorded in the next step's tables while the analysis continues. When the full fit and every peel stop with an error, the call stops and gives the message of the fits.
+The survey index table needs increasing numeric time labels ([Prepare your survey data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#excel)). Every peel must retain at least two time steps. Count the steps through the chosen end of the full fit, then subtract two to get the largest allowed value of `nyear * peel_step`. If a fit fails during optimization, the analysis continues and records the error. If every fit fails, the function stops with the reason.
 
 <a id="retrospectives-tables"></a>
 
 ### 2. 读返回的表 / Read the returned tables
 
 ```r
-rb$fit_diagnostics
+rb$fit_diagnostics[, c("Peel", "RetrospectiveYear", "last_observed",
+                       "positive_removed", "positive_removed_total", "numerical_ok")]
 rb$rho_by_peel
 rb$rho_text
 rb$raw_rho_text
@@ -3396,15 +3422,23 @@ The result is a list of tables, and `ra` has the same elements as `rb`:
 
 | 元素 / Element | 每行对应 / One row per | 内容 / Contents |
 |---|---|---|
-| `fit_diagnostics` | 一次拟合 / fit | `Peel`（0 是完整拟合）、`RetrospectiveYear`（保留的最后一个时间步）、`elapsed`、数值检查及其汇总 `numerical_ok` 和未通过的项目 `issues`，拟合中止时的错误信息 `error`，以及该次拟合产生的警告 `warnings` / `Peel` (0 is the full fit), `RetrospectiveYear` (last time step kept), `elapsed`, the numerical checks with their summary `numerical_ok` and failed items `issues`, the message of a fit that stopped in `error`, and the warnings raised by the fit in `warnings` |
-| `rho_by_peel` | 一轮和一个量 / peel and quantity | `RawRho`，该轮末端估计与完整拟合在该时间步估计的相对差；`Rho`，两次拟合都通过数值检查且参考值有限、非零时等于 `RawRho`，否则为 `NA`；`Valid` / `RawRho`, the relative difference between the peel's terminal estimate and the full fit's estimate for that time step; `Rho`, the same when both fits passed the numerical checks and the reference is finite and nonzero, otherwise `NA`; `Valid` |
+| `fit_diagnostics` | 一次拟合 / fit | `Peel`（0 表示完整拟合）、截止时间、调查观测值数、耗时、`numerical_ok`、`issues`、`error` 和 `warnings` / `Peel` (0 for the full fit), the end of the fit, survey counts, elapsed time, `numerical_ok`, `issues`, `error` and `warnings` |
+| `rho_by_peel` | 一轮和一个量 / peel and quantity | `RawRho` 是该轮末期的相对差。`Valid` 为真时，`Rho` 等于 `RawRho`，否则为 `NA`。 / `RawRho` is the relative difference at the end of the peel. `Rho` equals `RawRho` when `Valid` is true and is `NA` otherwise. |
 | `rho_text` | 一个量 / quantity | Mohn's rho，即各轮 `Rho` 的平均值，附 `Valid`、`ValidPeels` 和 `RequestedPeels`；`Year` 只是标签位置 / Mohn's rho, the mean of `Rho` over the peels, with `Valid`, `ValidPeels` and `RequestedPeels`; `Year` is only a label position |
 | `raw_rho_text` | 一个量 / quantity | 不经检查的 `RawRho` 平均值，仅供诊断；任一比较缺失时为 `NA` / the mean of `RawRho` without the checks, for diagnosis only; `NA` when any comparison is missing |
 | `errors` | 一次失败的拟合 / failed fit | `Peel`、`RetrospectiveYear` 和错误信息；所有拟合都运行完成时为零行 / `Peel`, `RetrospectiveYear` and the message; zero rows when every fit ran |
 
-这些量是总生物量 `B`、补充量 `Rec`、产卵生物量 `SSB` 和丰度 `N`；完整序列在 `rb$results` 中。当完整拟合或任一轮未通过数值检查，或某个末端比较缺失时，`rho_text$Rho` 为 `NA` 并发出警告，因此报告的均值只使用两次拟合均通过数值检查的比较。请在 `fit_diagnostics$issues` 和 `errors` 中找到失败的拟合，按[判断拟合是否可用](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics)修复它并重新运行；`raw_rho_text` 只用来看可用差值的大小。
+先比较 `RetrospectiveYear` 和 `last_observed`。前者是该次拟合保留的最后一个时间步，后者是其中最后一次调查指数为正的时间步。一个体长组在一个时间步的调查指数为正，计作一个观测值。`positive_removed` 表示相对前一次拟合又删去了多少个正观测值，`positive_removed_total` 表示相对完整拟合累计删去了多少个。完整拟合的这两项均为 0。`rb$trailing_steps_removed` 表示拟合前从末端去掉的时间步数。
 
-The quantities are total biomass `B`, recruitment `Rec`, spawning stock biomass `SSB` and abundance `N`; the full series are in `rb$results`. `rho_text$Rho` is `NA`, with a warning, when the full fit or any peel failed the numerical checks or a terminal comparison is missing, so the reported mean uses only comparisons for which both fits passed the numerical checks. Find the failed fit in `fit_diagnostics$issues` and `errors`, repair it as on [Judge whether a fit can be used](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics) and rerun; `raw_rho_text` only shows the size of the available differences.
+Compare `RetrospectiveYear`, the last time step retained, with `last_observed`, the last one with a positive survey index in that fit. Each positive length-bin value at one time step counts as one observation. `positive_removed` counts observations removed since the preceding fit and `positive_removed_total` counts them since the full fit. Both are zero for the full fit. `rb$trailing_steps_removed` counts the steps excluded before fitting.
+
+如果序列中间缺测，使某轮的 `positive_removed = 0`，默认设置会保留原定的回溯间隔，发出警告并将 Mohn's rho 记为 `NA`。先检查缺测时段，再根据调查频率判断是否适合增大 `peel_step`。仍可查看 `RawRho` 诊断各轮的变化。
+
+If an interior gap leaves a peel with `positive_removed = 0`, the default analysis keeps the requested spacing, warns and reports `NA` for Mohn's rho. Inspect the gap before choosing a longer `peel_step` that suits the survey schedule. `RawRho` remains available for diagnosis.
+
+`rb$results` 中的序列包括总生物量 `B`、补充量 `Rec`、产卵生物量 `SSB` 和丰度 `N`。任一次拟合未通过数值检查，也会使 rho 缺失。末期比较值缺失或参考值为零时，相应的量无法计算 rho。请查看 `fit_diagnostics$issues` 和 `errors`，再[检查并重新拟合模型](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics)。
+
+The series in `rb$results` are total biomass `B`, recruitment `Rec`, spawning stock biomass `SSB` and abundance `N`. A failed numerical check on any fit also withholds rho. A missing terminal comparison or a zero reference leaves rho undefined for the affected quantity. Check `fit_diagnostics$issues` and `errors` before you [review and rerun the fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics).
 
 <a id="retrospectives-plot"></a>
 
@@ -3463,13 +3497,13 @@ Run the analysis with the settings of the fit you report, so that differences be
 - 按年龄和时间步的自然死亡率，以及按体长和时间步的调查可捕性，按完整数据表的时间步每步一列。每一轮使用它所保留的时间步对应的各列。
 - 使用与主拟合相同的 F 结构。保存的 `F_structure` 会被使用，调用中显式给出的则作用于每次拟合。
 - 最短的一轮至少保留两个观测时间步，序列较短时要保留更多，因为较短的一轮要用更少的观测估计同样多的参数。
-- 用 `peel_step` 选择每轮的长度。季度数据默认每轮去掉一个季度，`retro_alscl(x, nyear = 3, peel_step = 4)` 每轮去掉一年，第 `k` 轮止于最后一个时间步之前 `k` 年，Mohn's rho 是各个按年截短的轮次的均值。`RetrospectiveYear` 显示保留的最后一个时间步。
+- 用 `peel_step` 选择每轮的长度。季度数据默认每轮去掉一个季度，`retro_alscl(x, nyear = 3, peel_step = 4)` 每轮去掉一年，第 `k` 轮止于完整拟合截止时间之前 `k` 年，Mohn's rho 是各个按年截短的轮次的均值。`RetrospectiveYear` 显示保留的最后一个时间步。
 
 - Maps for `dev_log_R` and `dev_log_F`, the process deviations of recruitment and fishing mortality, must cover the complete time grid of the full tables, all groups of one time step before the next (one group when `F_structure = "year"`); each peel keeps the map entries of its retained time steps, and a map of another length stops the analysis. The restriction on fixed or repeated entries in [Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-map) applies to every peel; a map that breaks it makes every fit fail, and the call stops with the reason.
 - A natural mortality rate by age and time step, and a survey catchability by length and time step, have one column per time step of the complete tables. Each peel uses the columns of the time steps that it keeps.
 - Use the same F structure as the main fit. The stored `F_structure` is used, and an explicit one in the call applies to every fit.
 - Keep at least two observed time steps in the shortest peel, and more when the series is short, because a short peel estimates the same parameters from fewer observations.
-- Choose the length of a peel with `peel_step`. With quarterly data the default removes one quarter per peel, and `retro_alscl(x, nyear = 3, peel_step = 4)` removes one year per peel, so that peel `k` ends `k` years before the last time step and Mohn's rho is a mean over annual peels. `RetrospectiveYear` shows the last time step kept.
+- Choose the length of a peel with `peel_step`. With quarterly data the default removes one quarter per peel, and `retro_alscl(x, nyear = 3, peel_step = 4)` removes one year per peel, so that peel `k` ends `k` years before the end of the full fit and Mohn's rho is a mean over annual peels. `RetrospectiveYear` shows the last time step kept.
 
 在 ACL 中，若 `map` 固定了 `log_Linf`，而 `parameters` 未指定其值，每轮都沿用完整拟合的取值。这样即使最大个体只出现在最后一次调查中，渐近体长也保持不变。若释放 `log_Linf`，各轮仍可分别估计它。
 
@@ -3906,9 +3940,9 @@ Survey-fit plots, single-model and comparison, use `ylab$survey`; when it is uns
 <a id="chapter-14"></a>
 ## 14 全部函数与参数 · Complete function reference
 
-对应 ALSCL 2.5.6，覆盖 **81 个公开函数**。签名和默认值从 R 函数提取，每个参数都有中文说明和英文说明。签名中的 `c(...)` 通常列出可选值，第一项为默认值。选项参数和量的名称不区分大小写，例如 `type = "sbl"` 与 `type = "SBL"` 相同。`NULL` 的含义依函数而异，不一定表示停用。
+对应 ALSCL 2.5.7，覆盖 **81 个公开函数**。签名和默认值从 R 函数提取，每个参数都有中文说明和英文说明。签名中的 `c(...)` 通常列出可选值，第一项为默认值。选项参数和量的名称不区分大小写，例如 `type = "sbl"` 与 `type = "SBL"` 相同。`NULL` 的含义依函数而异，不一定表示停用。
 
-All **81 exported functions** of ALSCL 2.5.6 are covered. Signatures and defaults are extracted from the R functions, and each argument has a Chinese and an English description. For a choice argument, `c(...)` lists the options and the first is the default. Choice arguments and quantity names accept any letter case, so `type = "sbl"` gives the same as `type = "SBL"`. What `NULL` means depends on the function; it does not always switch a feature off.
+All **81 exported functions** of ALSCL 2.5.7 are covered. Signatures and defaults are extracted from the R functions, and each argument has a Chinese and an English description. For a choice argument, `c(...)` lists the options and the first is the default. Choice arguments and quantity names accept any letter case, so `type = "sbl"` gives the same as `type = "SBL"`. What `NULL` means depends on the function; it does not always switch a feature off.
 
 [使用指南 / Guide](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md) · [图谱 / Gallery](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PLOT_GALLERY.md)
 
@@ -4450,6 +4484,10 @@ Call it before fitting to check that a session gets the expected speed-up, and r
 拟合的收尾优化（`polish = TRUE`）需要计算 Hessian 时，共用 `sd_cores` 的核数上限，进程数不超过自由标量参数的个数。只有使用分叉进程且 TMB 版本已验证时才并行计算；只有一个自由参数的拟合、socket 会话和未验证的 TMB 版本顺序计算。分叉失败时给出警告并改为顺序计算。`fit$refinement$hessian_calculations` 记录每个已计算 Hessian 的方法、核数和回退情况。空表表示没有返回 Hessian；`fit$refinement$status` 说明是跳过了收尾还是求值失败。
 
 When the refinement of a fit (`polish = TRUE`) needs a Hessian, it shares the `sd_cores` limit, with at most one process per free scalar parameter. It runs in parallel only with forked processes and a checked TMB version; fits with one free parameter, socket sessions and unchecked TMB versions compute it sequentially. If forking fails, a warning is given and the Hessian is computed sequentially. `fit$refinement$hessian_calculations` records the method, the cores and any fallback for each Hessian computed. An empty table means that no Hessian was returned; `fit$refinement$status` tells whether refinement was skipped or an evaluation failed.
+
+此处显示并行设置。请查看 `fit$sd_info` 核对实际使用的方法和核数。启动 socket 工作进程的时间阈值 `ALSCL.sd_socket_min_seconds` 必须是单个非负有限数。设为 0 仅取消适用计算的时间限制。
+
+The settings describe the requested resources. Read `fit$sd_info` for the method and core count actually used. The socket start threshold (`ALSCL.sd_socket_min_seconds`) must be one finite nonnegative number. Zero removes the time threshold only for calculations eligible to use sockets.
 
 **示例 / Example:**
 
@@ -5252,6 +5290,10 @@ A ggplot object, which can be styled further or saved with `acl_save_plot()`.
 
 Two fits of the same model get distinct default names, such as `ACL (group_year)` and `ACL (year)`; `model1_name` and `model2_name` set other names, which must differ. Each fit keeps its own time steps, so the two fits can cover different years. A visual comparison does not show that the likelihoods or the biological assumptions of the two fits are comparable.
 
+比较捕捞死亡率前，函数会检查两个模型的输出维度。若有非有限值，请按报错提示核对模型、组别和时间步。
+
+Before comparing fishing mortality, the function checks the dimensions and rejects nonfinite values in either fit. Check the model, group and time step named in the error.
+
 **示例 / Example:**
 
 ```r
@@ -5300,6 +5342,10 @@ A ggplot object, which can be styled further or saved with `acl_save_plot()`.
 同一模型的两个拟合有不同的默认名称，例如 `ACL (group_year)` 和 `ACL (year)`；用 `model1_name` 和 `model2_name` 可另取名称，两者须不同。每个拟合保留自己的时间步，两个拟合可以覆盖不同的年份。图上的比较不说明两个拟合的似然或生物学假设可以相互比较。
 
 Two fits of the same model get distinct default names, such as `ACL (group_year)` and `ACL (year)`; `model1_name` and `model2_name` set other names, which must differ. Each fit keeps its own time steps, so the two fits can cover different years. A visual comparison does not show that the likelihoods or the biological assumptions of the two fits are comparable.
+
+比较捕捞死亡率前，函数会检查两个模型的输出维度。若有非有限值，请按报错提示核对模型、组别和时间步。
+
+Before comparing fishing mortality, the function checks the dimensions and rejects nonfinite values in either fit. Check the model, group and time step named in the error.
 
 **示例 / Example:**
 
@@ -5691,6 +5737,10 @@ plot_deviance (model_result, se = FALSE, point_size = NULL, point_color = "white
 
 A ggplot object, which can be styled further or saved with `acl_save_plot()`.
 
+虚线表示预测。捕捞死亡率 F 的预测期从最后一个有正调查观测值的时间步开始，补充量的预测期从下一个时间步开始。`se = TRUE` 时，预测值的误差线也画成虚线。设置 `line_type = "blank"` 时不画线，图注会给出预测起点。
+
+Dashed lines mark predictions. For F, the prediction period starts at the last time step with a positive survey observation. For recruitment, it starts one step later. With `se = TRUE` the error bars of predictions are dashed as well. With `line_type = "blank"` the caption gives the starting time and no line is drawn.
+
 **示例 / Example:**
 
 ```r
@@ -5698,7 +5748,7 @@ A ggplot object, which can be styled further or saved with `acl_save_plot()`.
 plot_deviance(b, type = "R", log = TRUE, se = TRUE, point_size = 1.2)
 ```
 
-![示例图 / Example figure: `plot_deviance(b, type = "R", log = TRUE, se = TRUE, point_size = 1.2)`](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_R_TRUE.png?raw=true&v=ccb623786d0d)
+![示例图 / Example figure: `plot_deviance(b, type = "R", log = TRUE, se = TRUE, point_size = 1.2)`](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_R_TRUE.png?raw=true&v=b54aea426156)
 
 [查看实际 YTF 图和解读 / Rendered YTF examples](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PLOT_GALLERY.md#plot_deviance)。
 
@@ -5835,6 +5885,10 @@ plot_length_at_age (fit, observed = NULL, basis = c("population", "survey"), yea
 **返回 / Returns:** ggplot 对象；`return_data = TRUE` 时返回含 `plot` 和 `data` 的列表，`data` 每个年龄组和时间步一行，列为 Year、Age、AgeClass（面板标签）、mean_length 和 sd_length。
 
 A ggplot object, or a list with `plot` and `data` when `return_data = TRUE`. `data` has one row per age class and time step, with the columns Year, Age, AgeClass (the panel label), mean_length and sd_length.
+
+选取部分月份时沿用原模型的月份标签。只选 1、4、7 和 10 月不会将估计值按季度汇总。
+
+A subset of months keeps the monthly labels of the fitted model. Selecting January, April, July and October does not aggregate the estimates by quarter.
 
 **示例 / Example:**
 
@@ -6563,6 +6617,10 @@ plot_survey_catchability (fit, type = c("length", "age"), line_size = NULL, line
 
 A ggplot object; with `return_data = TRUE`, a list with `plot` and the plotted `data`, which has the columns Length (or Age) and Value, and Curve when catchability changes over time.
 
+绘图时，函数将调查可捕性保留 15 位有效数字后再对曲线分组，以免浮点数表示的微小差异导致标签重复。
+
+The function groups curves after rounding catchability to 15 significant digits, so small differences in floating-point representation do not create duplicate labels.
+
 **示例 / Example:**
 
 ```r
@@ -6729,7 +6787,7 @@ retro_acl (nyear = 5, data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50, 
 | `rho_position` | `"top_right"` | Mohn's rho 标注的位置，"top_right"（默认）、"top_left"、"bottom_right" 或 "bottom_left"。不区分大小写。 | Character. Position of the Mohn's rho label, "top_right" (default), "top_left", "bottom_right" or "bottom_left". Letter case does not matter. |
 | `rho_size` | `3.5` | Mohn's rho 标注的文字大小，默认 3.5。 | Numeric. Text size of the Mohn's rho label. Default 3.5. |
 | `ncores` | `1` | 完整拟合和各轮回溯使用的 socket 工作进程数，默认 1。多于一个时，完整拟合与各轮在同一批中运行，估计值与单进程相同。输入列表中拟合用的 ncores 不用于回溯，须在调用中给出；每次拟合内部依次运行其 nstarts 个初值。 | Integer. Number of socket workers for the full fit and the peels. Default 1. With more than one worker, the full fit and the peels run in one batch, with the same estimates as with one worker. The ncores stored in an input bundle is not used, so give this argument in the call. Each fit runs its nstarts starts one after another. |
-| `...` | 可选 / optional | 传给 `retro_model()` 的其他参数，例如 `peel_step`、`nstarts` 或 `silent`。给出的 model 或 model_type 与本函数的模型相同时被忽略，指向另一个模型时报错。 | Other arguments of `retro_model()`, such as `peel_step`, `nstarts` or `silent`. A model or model_type that names the model of this function is ignored; one that names the other model is an error. |
+| `...` | 可选 / optional | 传给 `retro_model()` 的其他参数，例如 `retro_end`、`peel_step`、`nstarts` 或 `silent`。给出的 model 或 model_type 与本函数的模型相同时被忽略，指向另一个模型时报错。 | Other arguments of `retro_model()`, such as `retro_end`, `peel_step`, `nstarts` or `silent`. A model or model_type that names the model of this function is ignored; one that names the other model is an error. |
 
 **返回 / Returns:** 与 `retro_model()` 返回的列表相同，含 results、last_points、rho_by_peel、rho_text、raw_rho_text、fit_diagnostics、errors、model_type、workers、nstarts、peel_step，`plot = TRUE` 时还有 plot；各元素的含义见 `retro_model()`。
 
@@ -6750,6 +6808,10 @@ In ACL, if `map` fixes `log_Linf` and `parameters` supplies no value for it, eve
 每一轮对估计参数使用完整拟合的优化器上下界。ACL 中 Linf 的默认上下界可能由调查指数导出，使用完整拟合的上下界后，它们不随删除的时间步而改变。拟合由输入导出的其他上下界取决于第一个时间步的 M、年龄或体长组，每一轮都保留这些输入。
 
 Every peel uses the optimizer bounds of the full fit for the estimated parameters. In ACL the default bounds of Linf can come from the survey index, and with the bounds of the full fit they do not change as time steps are removed. The other bounds that a fit derives from its inputs depend on M in the first time step, the ages or the length bins, which every peel keeps.
+
+默认以最后一个有正调查观测值的时间步作为完整拟合的终点。若截去末尾的时间步，函数会发出警告。`fit_diagnostics$positive_removed` 给出每轮比上一轮多移除的正观测值个数。若任一轮没有移除正观测值，默认不报告总体 Mohn’s ρ，可查看 `RawRho`。如需沿用原时间范围并将这些轮次计入计算，请设置 `retro_end = "last_step"`。
+
+By default, the full fit ends at the last time step with a positive survey observation. The function warns if it trims trailing steps. `fit_diagnostics$positive_removed` counts the positive observations removed since the preceding peel. If any peel removes none, inspect `RawRho`. The default withholds the overall Mohn’s ρ in that case. To keep the original calendar and include empty peels in the calculation, set `retro_end = "last_step"`.
 
 **示例 / Example:**
 
@@ -6784,7 +6846,7 @@ retro_alscl (nyear = 5, data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50
 | `sel_L50` | `必填 / required` | 调查可捕性达到 0.5 的体长。 | Length at 50 percent survey catchability. |
 | `sel_L95` | `必填 / required` | 调查可捕性达到 0.95 的体长，必须大于 sel_L50。 | Length at 95 percent survey catchability, greater than sel_L50. |
 | `growth_step` | `NULL` | 每个时间步包含的年数（季度数据为 0.25）；NULL 时，rec.age 小于 1 取 rec.age，否则取 1，与 `run_alscl()` 相同；输入列表给出它自己的值。 | Length of a time step in years (0.25 for quarterly data). NULL uses rec.age when it is below 1, otherwise 1, as in `run_alscl()`; an input bundle supplies its own value. |
-| `...` | 可选 / optional | 传给 `retro_model()` 的其他参数，例如 `peel_step`、`nstarts` 或 `silent`。给出的 model 或 model_type 与本函数的模型相同时被忽略，指向另一个模型时报错。 | Other arguments of `retro_model()`, such as `peel_step`, `nstarts` or `silent`. A model or model_type that names the model of this function is ignored; one that names the other model is an error. |
+| `...` | 可选 / optional | 传给 `retro_model()` 的其他参数，例如 `retro_end`、`peel_step`、`nstarts` 或 `silent`。给出的 model 或 model_type 与本函数的模型相同时被忽略，指向另一个模型时报错。 | Other arguments of `retro_model()`, such as `retro_end`, `peel_step`, `nstarts` or `silent`. A model or model_type that names the model of this function is ignored; one that names the other model is an error. |
 
 **返回 / Returns:** 与 `retro_model()` 返回的列表相同，含 results、last_points、rho_by_peel、rho_text、raw_rho_text、fit_diagnostics、errors、model_type、workers、nstarts、peel_step，`plot = TRUE` 时还有 plot；各元素的含义见 `retro_model()`。
 
@@ -6797,6 +6859,10 @@ The list that `retro_model()` returns, with results, last_points, rho_by_peel, r
 `retro_alscl()` calls `retro_model()` with `model_type = "alscl"`. It takes the input bundle of the fitting functions, as in `retro_alscl(x, nyear = 3)`, and passes the arguments of `retro_model()` that are not listed here, such as `peel_step`, `nstarts`, `silent` or `F_structure`, through `...`. `retro_model()` describes how the peels are made, the numerical checks behind Mohn's rho, the records in `fit_diagnostics` and the restrictions on `map`.
 
 When the full fit and every peel stop with an error, the call stops with an error that quotes their messages; when at least one fit returns, the result is returned with the failures recorded in `fit_diagnostics` and `errors`. `rho_text$Rho` gives a value only when the full fit and every peel pass the numerical checks.
+
+默认以最后一个有正调查观测值的时间步作为完整拟合的终点。若截去末尾的时间步，函数会发出警告。`fit_diagnostics$positive_removed` 给出每轮比上一轮多移除的正观测值个数。若任一轮没有移除正观测值，默认不报告总体 Mohn’s ρ，可查看 `RawRho`。如需沿用原时间范围并将这些轮次计入计算，请设置 `retro_end = "last_step"`。
+
+By default, the full fit ends at the last time step with a positive survey observation. The function warns if it trims trailing steps. `fit_diagnostics$positive_removed` counts the positive observations removed since the preceding peel. If any peel removes none, inspect `RawRho`. The default withholds the overall Mohn’s ρ in that case. To keep the original calendar and include empty peels in the calculation, set `retro_end = "last_step"`.
 
 **示例 / Example:**
 
@@ -6827,7 +6893,7 @@ retro_model (nyear = 5, data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50
         "year"), polish = TRUE, zero_action = c("missing", "error"), control = list(),
     nstarts = 1, model = NULL, peel_step = 1, structure = list(), start_spread = 0.15,
     t0_lower = 0, survey_q = NULL, survey_q_age = NULL, bounds = c("default", "wide"),
-    ...)
+    retro_end = c("last_observed", "last_step"), ...)
 ```
 
 | 参数 / Argument | 默认值 / Default | 中文说明 | English |
@@ -6889,13 +6955,14 @@ retro_model (nyear = 5, data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50
 | `survey_q` | `NULL` | 传给完整拟合和每一轮拟合的体长别调查可捕性，含义见 `run_alscl()`；没有在调用中给出时使用输入列表中的设置。 | Survey catchability at length, passed to every full and peel fit; see `run_alscl()`. The setting of an input bundle is used unless this argument is given in the call. |
 | `survey_q_age` | `NULL` | 传给完整拟合和每一轮拟合的年龄别调查可捕性乘数，含义见 `run_alscl()`；没有在调用中给出时使用输入列表中的设置。 | Survey catchability multiplier by age, passed to every full and peel fit; see `run_alscl()`. The setting of an input bundle is used unless this argument is given in the call. |
 | `bounds` | `c("default", "wide")` | 传给 ACL 的完整拟合和每一轮拟合，含义见 `run_acl()`；没有在调用中给出时使用输入列表中的设置。ALSCL 没有这个参数。 | Passed to every full and peel fit of ACL; see `run_acl()`. The setting of an input bundle is used unless this argument is given in the call. ALSCL has no such argument. |
+| `retro_end` | `c("last_observed", "last_step")` | 默认从最后一个有正调查观测值的时间步开始回溯。"last_step" 从输入表的最后一个时间步开始。 | Start at the last time step with positive survey observations (default) or at the final time step in the input tables ("last_step"). |
 | `...` | 可选 / optional | 旧参数名 facet_col、facet_row，仍可使用但会给出警告。 | The former argument names facet_col and facet_row, accepted with a warning. |
 
 **返回 / Returns:** 列表，含 results（完整拟合和各轮的估计值，带 NumericalOK 和 RawRho 标记）、last_points（各轮的最后一个估计值）、rho_by_peel（每个量、每一轮的 Rho、RawRho 和 Valid）、rho_text（每个量的 Mohn's rho，列为 Variable、Rho、Year、Valid、ValidPeels 和 RequestedPeels；Year 是图中标注的横坐标位置，不是年份）和 raw_rho_text（RawRho 的均值，仅供诊断）。fit_diagnostics 为完整拟合（Peel = 0）和每一轮各一行，含数值检查、优化器信息和各优化轮次、收尾优化状态以及每次拟合的警告；errors 列出拟合错误。model_type、workers（实际使用的 socket 工作进程数）、nstarts（每次拟合的初值数）和 peel_step（每一轮删除的时间步数）记录设置。plot = TRUE 时 plot 为图，没有可绘制的有限估计值时为 NULL。
 
 A list with results (the estimates of the full fit and of each peel, with NumericalOK and RawRho flags), last_points (the last estimate of each peel), rho_by_peel (Rho, RawRho and Valid for each quantity and peel), rho_text (Mohn's rho of each quantity, with the columns Variable, Rho, Year, Valid, ValidPeels and RequestedPeels; Year is the x position of the label in the plot, not a year) and raw_rho_text (the mean of RawRho, for diagnosis only). fit_diagnostics has one row for the full fit (Peel = 0) and one for each peel, with the numerical checks, the optimizer messages and passes, the refinement status and the warnings of each fit; errors lists the fit errors. model_type, workers (the number of socket workers used), nstarts (the starts of each fit) and peel_step (the time steps removed per peel) record the settings. With plot = TRUE, plot holds the plot, or NULL when no finite estimates can be drawn.
 
-`retro_acl()` 和 `retro_alscl()` 以选定的模型调用 `retro_model()`。函数拟合完整数据和每一轮截短的数据。每一轮比上一轮多删除 `peel_step` 个模型时间步（默认 1，季度数据为一个季度）；季度数据设 `peel_step = 4` 即按年回溯。Mohn's rho 是各轮最后一个估计值与完整拟合在同一时间步的估计值之相对差的均值，正负差值可能相互抵消。
+`retro_acl()` 和 `retro_alscl()` 以选定的模型调用 `retro_model()`。函数拟合基准时段和每一轮截短的数据。每一轮比上一轮多删除 `peel_step` 个模型时间步（默认 1，季度数据为一个季度）；季度数据设 `peel_step = 4` 即按年回溯。Mohn's rho 是各轮最后一个估计值与完整拟合在同一时间步的估计值之相对差的均值，正负差值可能相互抵消。
 
 回溯分析函数接受与拟合函数相同的输入列表，例如 `retro_acl(x, nyear = 3)`、`retro_alscl(x, nyear = 3)` 或 `retro_model(data.CatL = x, model_type = "alscl", nyear = 3)`。每次拟合依次使用输入列表的共用设置、所选模型的设置和调用中给出的参数；给出的 `map`、`parameters` 或 `control` 整体替换保存的列表。`zero_action`、`control`、`nstarts`、`F_structure`、`polish`、`structure`、`start_spread`、`t0_lower`、`survey_q`、`survey_q_age` 以及 ACL 的 `bounds` 都传给每次拟合。输入列表中拟合用的 `ncores` 不用于回溯；要让完整拟合和各轮在 socket 工作进程上同批运行，请在调用中设置 `ncores`，估计值与单进程相同。每次拟合内部依次运行 `nstarts` 个初值。
 
@@ -6911,7 +6978,7 @@ A list with results (the estimates of the full fit and of each peel, with Numeri
 
 `M` 可取 `run_acl()` 或 `run_alscl()` 接受的任何形式。按年龄和时间步的矩阵按完整数据的时间步每步一列，每一轮使用它所保留的时间步对应的各列；以按体长和时间步的矩阵给出的 `survey_q` 同样处理。给出 `survey_q_age` 时，各次拟合中 mean_log_R 的默认初值移动 -log(survey_q_age[1])。
 
-`retro_acl()` and `retro_alscl()` call `retro_model()` with the model chosen. The function fits the complete data and the data of each peel. Each successive peel removes `peel_step` further model time steps (default 1, which is one quarter for quarterly data); for quarterly data, `peel_step = 4` gives annual peels. Mohn's rho is the mean over peels of the relative difference between the last estimate of a peel and the estimate of the full fit for the same time step, so positive and negative differences can cancel.
+`retro_acl()` and `retro_alscl()` call `retro_model()` with the model chosen. The function fits the reference series and each shortened series. Each successive peel removes `peel_step` further model time steps (default 1, which is one quarter for quarterly data); for quarterly data, `peel_step = 4` gives annual peels. Mohn's rho is the mean over peels of the relative difference between the last estimate of a peel and the estimate of the full fit for the same time step, so positive and negative differences can cancel.
 
 The retrospective functions take the same input bundle as the fitting functions, for example `retro_acl(x, nyear = 3)`, `retro_alscl(x, nyear = 3)` or `retro_model(data.CatL = x, model_type = "alscl", nyear = 3)`. Each fit uses the shared settings of the bundle, then the settings of the selected model, then the arguments of the call; a `map`, `parameters` or `control` given in the call replaces the whole stored list. `zero_action`, `control`, `nstarts`, `F_structure`, `polish`, `structure`, `start_spread`, `t0_lower`, `survey_q`, `survey_q_age` and, for ACL, `bounds` reach every fit. The `ncores` stored in a bundle is not used; set `ncores` in the call to run the full fit and the peels in one batch on socket workers, with the same estimates as with one worker. Within each fit the `nstarts` starts run one after another.
 
@@ -6934,6 +7001,10 @@ In ACL, if `map` fixes `log_Linf` and `parameters` supplies no value for it, eve
 每一轮对估计参数使用完整拟合的优化器上下界。ACL 中 Linf 的默认上下界可能由调查指数导出，使用完整拟合的上下界后，它们不随删除的时间步而改变。拟合由输入导出的其他上下界取决于第一个时间步的 M、年龄或体长组，每一轮都保留这些输入。
 
 Every peel uses the optimizer bounds of the full fit for the estimated parameters. In ACL the default bounds of Linf can come from the survey index, and with the bounds of the full fit they do not change as time steps are removed. The other bounds that a fit derives from its inputs depend on M in the first time step, the ages or the length bins, which every peel keeps.
+
+默认以最后一个有正调查观测值的时间步作为完整拟合的终点。若截去末尾的时间步，函数会发出警告。`fit_diagnostics$positive_removed` 给出每轮比上一轮多移除的正观测值个数。若任一轮没有移除正观测值，默认不报告总体 Mohn’s ρ，可查看 `RawRho`。如需沿用原时间范围并将这些轮次计入计算，请设置 `retro_end = "last_step"`。
+
+By default, the full fit ends at the last time step with a positive survey observation. The function warns if it trims trailing steps. `fit_diagnostics$positive_removed` counts the positive observations removed since the preceding peel. If any peel removes none, inspect `RawRho`. The default withholds the overall Mohn’s ρ in that case. To keep the original calendar and include empty peels in the calculation, set `retro_end = "last_step"`.
 
 **示例 / Example:**
 
@@ -7638,7 +7709,7 @@ extract_parameters (fit, scale = c("natural", "internal"), conf_level = 0.95, me
 | `conf_level` | `0.95` | 近似区间的名义置信水平，严格介于 0 与 1。 | Nominal confidence level of the approximate intervals, strictly between zero and one. |
 | `mean_log_R_ci` | `c("wald", "t", "profile", "bootstrap")` | 平均对数补充量的区间。默认用 Wald 区间。固定补充量相关系数时可选 "t"，估计相关系数时可选 "profile"（剖面似然区间），"bootstrap" 从模拟调查中取临界值。 | Interval for mean log recruitment. The default is "wald". Use "t" with a fixed recruitment correlation and "profile" (profile likelihood) with an estimated correlation; "bootstrap" takes the critical value from simulated surveys. |
 | `calibration` | `NULL` | 选择 "bootstrap" 时提供一个或多个 `self_test()` 结果。多个结果放入列表。用 `attr(result, "calibration")` 查看有效拟合数和各情境临界值。 | For "bootstrap", supply one `self_test()` result or a list of results. Check `attr(result, "calibration")` for passing counts and scenario critical values. |
-| `ncores` | `1` | 选择 "profile" 时并行重新拟合的最大进程数。默认为单核。同一区间内的并行批次共用工作进程，单点在主进程计算。 | Maximum worker count for "profile". The default runs on one core. Parallel batches share workers within one interval. A single point runs in the calling R session. |
+| `ncores` | `1` | 选择 "profile" 时同时重新拟合的点数上限。默认一次计算一个点，标准误所用核数另由 `sd_cores` 控制。同一区间内的并行批次共用工作进程，单点在主进程计算。 | Maximum number of simultaneous profile refits. The default uses one point at a time. The caller controls standard errors separately with `sd_cores`. Parallel batches share workers within one interval. A single point runs in the calling R session. |
 
 **返回 / Returns:** 数据框，列为 parameter、scale、status（"estimated"、"fixed" 或 "inactive"）、estimate、std_error、conf_low、conf_high 和 numerical_ok（该拟合的数值检查结论，与 summary() 报告的相同）。过程偏差不在表中。
 
@@ -7687,6 +7758,10 @@ Start with several hundred simulations per scenario and check stability with oth
 若相关系数估计值与任一端点的距离不超过 0.0001，或 logit 尺度的 95% Wald 区间同时覆盖 −15 和 15，拟合未通过数值检查。`extract_parameters()` 和 `summary()` 保留该估计值，将其标准误和区间标为 `NA`。原始协方差矩阵保留在 `fit$vcov` 中。若有理由考虑负相关，可另用 `structure = list(correlation_range = "symmetric")` 拟合并比较。这个设置会改变所有 AR(1) 相关系数的取值范围，需要用户明确指定。
 
 If an estimated correlation is within 0.0001 of either endpoint, or its 95% Wald interval on the logit scale covers both −15 and 15, the fit fails the numerical checks. `extract_parameters()` and `summary()` retain that estimate but show `NA` for its standard error and interval. The raw covariance remains in `fit$vcov`. If negative correlations are plausible, compare a separate fit with `structure = list(correlation_range = "symmetric")`. This changes the range of all AR(1) correlations and is never selected automatically.
+
+计算剖面区间时，`attr(result, "profile_info")` 记录实际采用的方法和计算完整标准误的重拟合点（`full_values`，对数尺度）。中心点取自原拟合。默认对所有点计算完整标准误。设置 `options(ALSCL.profile_method = "auto")` 时，先检查各点的固定效应协方差，再对端点、搜索界限和有诊断提示的点计算完整标准误。若 ALSCL 采用按体长求和的算法，还会复查两侧首个达到或超过临界值的网格点。若原拟合已退回原算法、仅计算了 Hessian 矩阵，或输出值过大以致平方后会溢出，则全程计算完整标准误。若带符号平方根、边界或数值检查结论改变，程序会按完整方法重新计算整个区间，并在 `fallback` 中记录原因。有诊断提示的点较多时，`"auto"` 可能更慢。设回 `"full"` 可恢复默认方法。端点通过检查不能保证覆盖率达到名义水平。自助法校准允许等价写法和不同的参数排列顺序。若旧校准没有记录自动确定初值的规则，可能需要重新运行 `self_test()`。
+
+For the profile interval, `attr(result, "profile_info")` records the method and the log-scale values refitted with full standard errors (`full_values`). The center uses the original fit. By default every refit has full standard errors. With `options(ALSCL.profile_method = "auto")`, the search checks fixed-effect covariance at intermediate steps, then refits the endpoints, search limits and flagged points with full standard errors. For ALSCL fits using the length algorithm it also rechecks the first grid point beyond the cutoff on each side. A prior algorithm fallback, a source fit with only the Hessian or a report too large to square calls for full standard errors throughout. A change in the signed root, a bound or a screening decision triggers a full repeat and records the reason in `fallback`. The `"auto"` setting can be slower when many points have diagnostic flags. Restore `"full"` for the default. A verified endpoint does not guarantee nominal coverage. For bootstrap calibration, equivalent spellings and argument order are accepted. An old calibration without a record of the automatic start rule may require a new `self_test()`.
 
 **示例 / Example:**
 
@@ -7824,7 +7899,7 @@ profile_model (fit, parameter, values, scale = c("natural", "internal"), ncores 
 | `parameter` | `必填 / required` | `names(fit$opt$par)` 中一个估计的标量参数的内部名称，如 "log_Linf"。固定参数、过程偏差以及作为输入的 M 和调查可捕性不能做剖面。不区分大小写。 | Internal name of one estimated scalar parameter in `names(fit$opt$par)`, such as "log_Linf". Fixed parameters, process deviations and the inputs M and survey catchability cannot be profiled. Letter case does not matter. |
 | `values` | `必填 / required` | 互不重复的有限网格值，换算到内部尺度后须在原拟合的优化器上下界之内。 | Distinct finite grid values, which on the internal scale must lie within the optimizer bounds of the original fit. |
 | `scale` | `c("natural", "internal")` | "natural"（默认）表示 values 在自然尺度上（log_* 和 mean_log_* 用 exp，logit_* 用 plogis，t0 不变换）；"internal" 表示在优化器尺度上。参数名始终为内部名称。拟合使用 `correlation_range = "symmetric"` 时，`logit_*` 参数的自然值是 -1 到 1 之间的相关系数（2 * plogis - 1）；ALSCL 拟合中 log_t0 的自然值是 t0 = t0_lower + exp(log_t0)，须大于 `t0_lower`。不区分大小写。 | "natural" (default) gives values on the natural scale (exp for log_* and mean_log_* parameters, plogis for logit_* parameters, identity for t0); "internal" gives them on the optimizer scale. Parameter names remain the internal names. For a fit with `correlation_range = "symmetric"`, the natural value of a `logit_*` parameter is a correlation between -1 and 1 (2 * plogis - 1); for an ALSCL fit, the natural value of log_t0 is t0 = t0_lower + exp(log_t0), which must exceed `t0_lower`. Letter case does not matter. |
-| `ncores` | `1` | 网格拟合使用的 socket 工作进程的最大数目；每次拟合及其标准误在一个进程上计算，初值个数与原拟合相同。 | Maximum number of socket workers for the grid fits; each fit and its standard errors run on one worker, with the number of starts of the original fit. |
+| `ncores` | `1` | 同时拟合的网格点数上限。每个 socket 进程用单核计算标准误。主进程计算单点时沿用 `alscl_speed(sd_cores = ...)`。 | Maximum number of simultaneous grid fits. Socket workers use one core each for standard errors. Single points in the calling session use its `alscl_speed(sd_cores = ...)` setting. |
 
 **返回 / Returns:** 列表，含 parameter、scale、grid（每个网格值一行，含 value、internal_value、objective、delta_nll、耗时、进程号、错误、警告和数值检查）、fits（每个网格值一个不含 TMB 对象的拟合结果）、settings（每次拟合使用的参数）、reference_objective（原拟合的目标函数值）、reference_numerical_ok（原拟合的数值检查结论）、elapsed（整批的耗时）、model 和 workers（实际使用的 socket 工作进程数）。delta_nll 是网格拟合的目标函数值减去 reference_objective，负值保留。
 
@@ -7837,6 +7912,10 @@ A list with parameter, scale, grid (one row per grid value with value, internal_
 The other free scalar parameters start from their estimates in the original fit, and fixed values and named NULL entries of the map are kept. Every grid fit uses the optimizer bounds of the original fit (`fit$par_low_up`) for the estimated parameters, also the bounds that the original fit derived from M or the data, such as the upper bound of log_init_Z for a large M; `settings` holds them in parameters.L and parameters.U. At least one other free scalar parameter must remain. A delta_nll below -10⁻⁶ gives a warning, because the grid fit then found a lower objective than the original fit; check the numerical checks of that grid fit and recheck the original fit. A very small negative difference can come from rounding. The profile is conditional on the model and the fixed parameters of the fit. Failed grid points stay in grid. No confidence intervals or chi-square cutoffs are calculated. To compare assumptions outside the model parameters, such as another natural mortality rate, use `fit_scenarios()`.
 
 `profile_model()` takes one fit. A result that is not one fit, such as that of `retro_model()` or `hindcast_model()`, stops with a message that names it, and a failed fit without estimates stops with its fit error.
+
+自然尺度上与优化器边界对应的取值可以直接使用。若拟合设置是事后补录的，或模型实现已改变，程序会先把剖面参数固定在原估计值处重新拟合。该拟合的目标函数值与原值的差异不得超过 0.000001。原拟合通过了数值检查时，该拟合也须通过。未满足要求时，请核对输入并重新拟合后再解释似然比。
+
+On the natural scale, the exact value corresponding to an optimizer bound is allowed. If the saved recipe was supplied later or the implementation has changed, a refit with the profiled parameter held at its original estimate must reproduce the original objective to within 0.000001. If the original fit passed the numerical checks, this refit must pass them too. If it fails, check the inputs and refit the model before interpreting a likelihood ratio.
 
 **示例 / Example:**
 
@@ -7934,9 +8013,13 @@ read_assessment (file)
 
 A fit of class alscl_fit with its stored inputs, settings and estimates and without the TMB object (`obj`).
 
-函数检查文件的格式和结构版本。对较早版本中通过检查的拟合，程序还会检查相关系数在 logit 尺度上的 95% Wald 区间是否同时覆盖 −15 和 15。已记录的失败结论保持不变。读取的结果可用于 `summary()`、提取函数和基于报告的绘图；需要 TMB 对象时用 `refit_model()` 重新拟合。
+函数检查文件的格式和结构版本。读取的结果可用于 `summary()`、提取函数和基于报告的绘图；需要 TMB 对象时用 `refit_model()` 重新拟合。
 
-The function checks the file format and schema version. For an older fit that passed the checks, it also checks whether the 95% Wald interval for a correlation spans both −15 and 15 on the logit scale. A recorded failure stays a failure. Summaries, extractors and the plots that use the report work on the result; `refit_model()` fits the model again when a TMB object is needed.
+The function checks the file format and schema version. Summaries, extractors and the plots that use the report work on the result; `refit_model()` fits the model again when a TMB object is needed.
+
+如果旧存档缺少模型输出检查，程序会重新检查估计值和该次拟合应有的标准误，并检查相关系数在 logit 尺度上的 95% Wald 区间是否同时覆盖 −15 和 15。原先未通过的拟合仍标为未通过。
+
+If an older archive lacks a check of the model report, the package checks the estimates and the standard errors expected for that fit. It also checks whether a 95% Wald interval for a correlation spans both −15 and 15 on the logit scale. A recorded failure remains a failure.
 
 **示例 / Example:**
 
@@ -10439,9 +10522,17 @@ rb$rho_text
 plot_retro(rb, rho_digits = 3)
 ```
 
-`retro_alscl()` 像 `run_alscl(x)` 一样读取输入列表 `x`，先拟合完整序列，再做三轮：第 1 轮去掉最后一个时间步，第 2 轮去掉最后两个，第 3 轮去掉最后三个。`nyear` 是回溯的轮数。每一轮多去掉一个时间步，季度数据就是一个季度，除非用 `peel_step = 4` 按年回溯；每一轮至少要保留两个时间步。调用中的参数对每次拟合都生效，本次调用的 `ncores` 让各轮并行运行（[运行回溯分析](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#retrospectives-run)）。先读 `rb$fit_diagnostics`。它每次拟合一行（`Peel` 为 0 是完整拟合），含数值检查和报错信息。只有完整拟合和所有轮次都通过检查、每个末端比较都有限且参考值非零时，`rb$rho_text$Rho` 才给出每个量的 Mohn's rho；否则为 `NA` 并警告，`rb$errors` 列出失败的拟合，`rb$raw_rho_text` 保留未经检查的均值供诊断。教学数据的四次拟合约需四到五分钟（取决于计算机及其负载），全部通过（[retro_diagnostics_ALSCL.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/retro_diagnostics_ALSCL.csv)）。
+`YTF_example` 最后一次调查指数为正的年份是 2019 年，因此完整拟合默认截至 2019 年，三轮回溯分别截至 2018、2017 和 2016 年。`nyear` 指定回溯轮数，每轮默认再去掉一个时间步。季度数据可设 `peel_step = 4`，每轮去掉一年。每次拟合至少保留两个时间步。如需并行拟合，请在回溯函数中设置 `ncores`（[运行回溯分析](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#retrospectives-run)）。
 
-`retro_alscl()` reads the input bundle `x` as `run_alscl(x)` does, fits the full series and then three peels: peel 1 removes the last time step, peel 2 the last two, peel 3 the last three. `nyear` is the number of peels. Each peel removes one more time step, which is one quarter for quarterly data unless `peel_step = 4` asks for annual peels, and every peel must keep at least two time steps. Arguments in the call reach every fit, and `ncores` on this call runs the peels in parallel ([Run a retrospective analysis](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#retrospectives-run)). Read `rb$fit_diagnostics` first. It has one row per fit (`Peel` 0 is the full fit) with the numerical checks and any error. `rb$rho_text$Rho` gives Mohn's rho per quantity only when the full fit and all peels passed the checks and every terminal comparison is finite with a nonzero reference; otherwise it is `NA` with a warning, `rb$errors` lists the failed fits and `rb$raw_rho_text` keeps the unchecked mean for diagnosis. With the teaching data the four fits take about four to five minutes, depending on the computer and its load, and all pass ([retro_diagnostics_ALSCL.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/retro_diagnostics_ALSCL.csv)).
+The last positive survey index in `YTF_example` is in 2019, so the default full fit ends in 2019. The three peels end in 2018, 2017 and 2016. `nyear` sets the number of peels. Each peel removes another time step by default. On quarterly data use `peel_step = 4` to remove one year at a time. Each fit needs at least two time steps. To use multiple workers, set `ncores` in the retrospective call ([Run a retrospective analysis](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#retrospectives-run)).
+
+先读 `rb$fit_diagnostics`。[运行记录](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/retro_diagnostics_ALSCL.csv)显示，完整拟合（`Peel = 0`）和三轮回溯都通过了数值检查。每轮比前一次拟合多删去 23 个调查指数正值，每个体长组一个。`positive_removed_total` 给出累计删去的正值个数，依次为 23、46 和 69。
+
+Read `rb$fit_diagnostics` first. The full fit (`Peel = 0`) and all three peels passed the numerical checks in the [recorded run](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/retro_diagnostics_ALSCL.csv). Each peel removed 23 additional positive survey values, one per length bin. The cumulative counts in `positive_removed_total` were 23, 46 and 69.
+
+使用自己的数据时，先检查 `positive_removed`。如果某轮没有再删去调查指数正值，默认设置会发出警告，Mohn's rho 记为 `NA`。数值检查未通过、末期比较值缺失或参考值为零，也可能导致 `rb$rho_text$Rho` 缺失。请查看 `rb$errors` 和数值检查结果。`rb$raw_rho_text` 仅供诊断。
+
+Check `positive_removed` on your own data. When a peel removes no additional positive values, the default analysis warns and withholds Mohn's rho. A numerical failure, a missing terminal comparison or a zero reference can also leave `rb$rho_text$Rho` unavailable. Inspect `rb$errors` and the numerical checks. Use `rb$raw_rho_text` for diagnosis only.
 
 ![仓库提供的 ALSCL 回溯示例 / Bundled ALSCL retrospective example](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/retro_ALSCL.png?raw=true&v=ed690d04c4e8)
 

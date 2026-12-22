@@ -1,6 +1,6 @@
 test_that("simulation summaries count failures and only use available valid uncertainty", {
   fit <- list(year = c(2000, 2001), report = list(SSB = c(11, 18), Rec = c(2, 4)),
-    est_std = cbind(Estimate = c(11, 18, 2, 4), `Std. Error` = c(1, 1, NA, 0)),
+    est_std = cbind(Estimate = c(11, 18, 2, 4), `Std. Error` = c(1, 1, .5, 0)),
     opt = list(par = c(mean_log_R = 1), objective = 1), elapsed = 2,
     convergence_code = 0L, pdHess = TRUE, bound_hit = FALSE, max_abs_gradient = 0,
     diagnostics = list(numerical_ok = TRUE, natural_boundary = FALSE))
@@ -19,11 +19,29 @@ test_that("simulation summaries count failures and only use available valid unce
   expect_equal(z$summary$n_relative_pairs, c(2, 1))
   expect_equal(z$summary$bias, c(-.5, 1))
   expect_equal(z$summary$rmse, c(sqrt(2.5), sqrt(2)))
-  expect_equal(z$summary$n_intervals, c(2, 1))
+  expect_equal(z$summary$n_intervals, c(2, 2))
   # Lognormal intervals (the default since 2.5.0): 18 * exp(+/- 1.96 / 18)
   # contains the truth 20, which 18 +/- 1.96 does not.
-  expect_equal(z$summary$coverage, c(1, 1))
-  expect_equal(summarize_simulations(fits, truth, interval = "wald")$summary$coverage, c(.5, 1))
+  expect_equal(z$summary$coverage, c(1, .5))
+  expect_equal(summarize_simulations(fits, truth, interval = "wald")$summary$coverage, c(.5, .5))
+  # An older record marked as passing with a missing required SE is excluded.
+  # Its converged-only statistics still use the remaining finite intervals.
+  broken <- fit
+  broken$est_std[3, 2] <- NA_real_
+  old <- summarize_simulations(list(one = broken), list(one = target))
+  expect_false(old$replicates$numerical_ok)
+  expect_match(old$replicates$issues, "invalid estimates or standard errors")
+  expect_equal(old$summary$n_intervals, c(0, 0))
+  expect_equal(old$summary_converged$n_intervals, c(2, 1))
+  expect_equal(old$summary_converged$coverage, c(1, 1))
+  # Deliberately omitted SEs are not failures or missed intervals.
+  reduced <- fit
+  reduced$sd_info <- list(level = "hessian")
+  reduced$est_std[, 2] <- NA_real_
+  light <- summarize_simulations(list(one = reduced), list(one = target))
+  expect_true(light$replicates$numerical_ok)
+  expect_equal(light$summary$n_intervals, c(0, 0))
+  expect_true(all(is.na(light$summary$coverage)))
   expect_equal(z$summary$failure_rate, c(2/3, 2/3))
   expect_equal(z$summary$mean_elapsed, c(4, 4))
   expect_identical(z$replicates$replicate, names(fits))
@@ -88,7 +106,11 @@ test_that("simulation summaries require vector coordinates and time series", {
   partial <- fit; partial$report$SSB[2] <- NA_real_
   partial$report$SSB[3] <- Inf
   out <- summarize(f = partial)
-  expect_identical(out$estimates$valid_pair, c(TRUE, FALSE, FALSE, TRUE))
-  expect_equal(out$summary$n_valid_pairs, 2)
-  expect_equal(out$summary$bias, .5)
+  expect_false(out$replicates$numerical_ok)
+  expect_match(out$replicates$issues, "nonfinite values in the model report")
+  expect_false(any(out$estimates$valid_pair))
+  expect_equal(out$summary$n_valid_pairs, 0)
+  expect_true(is.na(out$summary$bias))
+  expect_equal(out$summary_converged$n_valid_pairs, 2)
+  expect_equal(out$summary_converged$bias, .5)
 })

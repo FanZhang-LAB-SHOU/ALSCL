@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.6 · 简体中文 / English**
+**ALSCL 2.5.7 · 简体中文 / English**
 
 [plot_compare_ts](#fn-plot_compare_ts) · [plot_compare_CatL](#fn-plot_compare_catl) · [plot_compare_F](#fn-plot_compare_f) · [plot_compare_F_ts](#fn-plot_compare_f_ts) · [plot_compare_growth](#fn-plot_compare_growth) · [plot_compare_selectivity](#fn-plot_compare_selectivity) · [plot_compare_residuals](#fn-plot_compare_residuals) · [plot_compare_metrics](#fn-plot_compare_metrics) · [plot_compare_annual_F](#fn-plot_compare_annual_f)
 
@@ -196,6 +196,10 @@ A ggplot object, which can be styled further or saved with `acl_save_plot()`.
 
 Two fits of the same model get distinct default names, such as `ACL (group_year)` and `ACL (year)`; `model1_name` and `model2_name` set other names, which must differ. Each fit keeps its own time steps, so the two fits can cover different years. A visual comparison does not show that the likelihoods or the biological assumptions of the two fits are comparable.
 
+比较捕捞死亡率前，函数会检查两个模型的输出维度。若有非有限值，请按报错提示核对模型、组别和时间步。
+
+Before comparing fishing mortality, the function checks the dimensions and rejects nonfinite values in either fit. Check the model, group and time step named in the error.
+
 **示例 / Example:**
 
 ```r
@@ -244,6 +248,10 @@ A ggplot object, which can be styled further or saved with `acl_save_plot()`.
 同一模型的两个拟合有不同的默认名称，例如 `ACL (group_year)` 和 `ACL (year)`；用 `model1_name` 和 `model2_name` 可另取名称，两者须不同。每个拟合保留自己的时间步，两个拟合可以覆盖不同的年份。图上的比较不说明两个拟合的似然或生物学假设可以相互比较。
 
 Two fits of the same model get distinct default names, such as `ACL (group_year)` and `ACL (year)`; `model1_name` and `model2_name` set other names, which must differ. Each fit keeps its own time steps, so the two fits can cover different years. A visual comparison does not show that the likelihoods or the biological assumptions of the two fits are comparable.
+
+比较捕捞死亡率前，函数会检查两个模型的输出维度。若有非有限值，请按报错提示核对模型、组别和时间步。
+
+Before comparing fishing mortality, the function checks the dimensions and rejects nonfinite values in either fit. Check the model, group and time step named in the error.
 
 **示例 / Example:**
 

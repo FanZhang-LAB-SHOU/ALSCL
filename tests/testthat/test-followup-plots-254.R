@@ -371,3 +371,19 @@ test_that("the SSB axis of plot_SSB_Rec() has fewer breaks when its labels would
   expect_match(rd, "fewer automatic breaks when neighbouring labels would be closer than the width of one digit",
                fixed = TRUE)
 })
+
+test_that("a three-month subset retains the fitted monthly axis and rounded ages", {
+  fit <- followup_monthly()$fit
+  chosen <- fit$year[c(1, 4, 7, 10)]
+  obs <- data.frame(year = chosen[1L], age = 0.083, mean_length = 12)
+  p <- plot_length_at_age(fit, years = chosen, ages = .083, observed = obs)
+  axis <- followup_x_axis(p)
+  expect_false(any(grepl("Q[1-4]", axis$labels)))
+  expect_true(any(grepl("2000[.]25", axis$labels)))
+  expect_equal(p$data$Year, chosen)
+  expect_equal(unique(p$data$Age), 1 / 12)
+  points <- Filter(function(layer) inherits(layer$geom, "GeomPoint"), p$layers)
+  expect_equal(points[[1L]]$data$mean_length, 12)
+  expect_error(plot_length_at_age(fit, ages = .085), "age classes")
+  expect_style_grid(p$theme)
+})

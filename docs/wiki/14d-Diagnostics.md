@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.6 · 简体中文 / English**
+**ALSCL 2.5.7 · 简体中文 / English**
 
 [check_fit](#fn-check_fit) · [diagnose_model](#fn-diagnose_model) · [diagnostic_metrics](#fn-diagnostic_metrics) · [compare_models](#fn-compare_models) · [retro_model](#fn-retro_model) · [retro_acl](#fn-retro_acl) · [retro_alscl](#fn-retro_alscl) · [plot_retro](#fn-plot_retro)
 
@@ -211,7 +211,7 @@ retro_model (nyear = 5, data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50
         "year"), polish = TRUE, zero_action = c("missing", "error"), control = list(),
     nstarts = 1, model = NULL, peel_step = 1, structure = list(), start_spread = 0.15,
     t0_lower = 0, survey_q = NULL, survey_q_age = NULL, bounds = c("default", "wide"),
-    ...)
+    retro_end = c("last_observed", "last_step"), ...)
 ```
 
 | 参数 / Argument | 默认值 / Default | 中文说明 | English |
@@ -273,13 +273,14 @@ retro_model (nyear = 5, data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50
 | `survey_q` | `NULL` | 传给完整拟合和每一轮拟合的体长别调查可捕性，含义见 `run_alscl()`；没有在调用中给出时使用输入列表中的设置。 | Survey catchability at length, passed to every full and peel fit; see `run_alscl()`. The setting of an input bundle is used unless this argument is given in the call. |
 | `survey_q_age` | `NULL` | 传给完整拟合和每一轮拟合的年龄别调查可捕性乘数，含义见 `run_alscl()`；没有在调用中给出时使用输入列表中的设置。 | Survey catchability multiplier by age, passed to every full and peel fit; see `run_alscl()`. The setting of an input bundle is used unless this argument is given in the call. |
 | `bounds` | `c("default", "wide")` | 传给 ACL 的完整拟合和每一轮拟合，含义见 `run_acl()`；没有在调用中给出时使用输入列表中的设置。ALSCL 没有这个参数。 | Passed to every full and peel fit of ACL; see `run_acl()`. The setting of an input bundle is used unless this argument is given in the call. ALSCL has no such argument. |
+| `retro_end` | `c("last_observed", "last_step")` | 默认从最后一个有正调查观测值的时间步开始回溯。"last_step" 从输入表的最后一个时间步开始。 | Start at the last time step with positive survey observations (default) or at the final time step in the input tables ("last_step"). |
 | `...` | 可选 / optional | 旧参数名 facet_col、facet_row，仍可使用但会给出警告。 | The former argument names facet_col and facet_row, accepted with a warning. |
 
 **返回 / Returns:** 列表，含 results（完整拟合和各轮的估计值，带 NumericalOK 和 RawRho 标记）、last_points（各轮的最后一个估计值）、rho_by_peel（每个量、每一轮的 Rho、RawRho 和 Valid）、rho_text（每个量的 Mohn's rho，列为 Variable、Rho、Year、Valid、ValidPeels 和 RequestedPeels；Year 是图中标注的横坐标位置，不是年份）和 raw_rho_text（RawRho 的均值，仅供诊断）。fit_diagnostics 为完整拟合（Peel = 0）和每一轮各一行，含数值检查、优化器信息和各优化轮次、收尾优化状态以及每次拟合的警告；errors 列出拟合错误。model_type、workers（实际使用的 socket 工作进程数）、nstarts（每次拟合的初值数）和 peel_step（每一轮删除的时间步数）记录设置。plot = TRUE 时 plot 为图，没有可绘制的有限估计值时为 NULL。
 
 A list with results (the estimates of the full fit and of each peel, with NumericalOK and RawRho flags), last_points (the last estimate of each peel), rho_by_peel (Rho, RawRho and Valid for each quantity and peel), rho_text (Mohn's rho of each quantity, with the columns Variable, Rho, Year, Valid, ValidPeels and RequestedPeels; Year is the x position of the label in the plot, not a year) and raw_rho_text (the mean of RawRho, for diagnosis only). fit_diagnostics has one row for the full fit (Peel = 0) and one for each peel, with the numerical checks, the optimizer messages and passes, the refinement status and the warnings of each fit; errors lists the fit errors. model_type, workers (the number of socket workers used), nstarts (the starts of each fit) and peel_step (the time steps removed per peel) record the settings. With plot = TRUE, plot holds the plot, or NULL when no finite estimates can be drawn.
 
-`retro_acl()` 和 `retro_alscl()` 以选定的模型调用 `retro_model()`。函数拟合完整数据和每一轮截短的数据。每一轮比上一轮多删除 `peel_step` 个模型时间步（默认 1，季度数据为一个季度）；季度数据设 `peel_step = 4` 即按年回溯。Mohn's rho 是各轮最后一个估计值与完整拟合在同一时间步的估计值之相对差的均值，正负差值可能相互抵消。
+`retro_acl()` 和 `retro_alscl()` 以选定的模型调用 `retro_model()`。函数拟合基准时段和每一轮截短的数据。每一轮比上一轮多删除 `peel_step` 个模型时间步（默认 1，季度数据为一个季度）；季度数据设 `peel_step = 4` 即按年回溯。Mohn's rho 是各轮最后一个估计值与完整拟合在同一时间步的估计值之相对差的均值，正负差值可能相互抵消。
 
 回溯分析函数接受与拟合函数相同的输入列表，例如 `retro_acl(x, nyear = 3)`、`retro_alscl(x, nyear = 3)` 或 `retro_model(data.CatL = x, model_type = "alscl", nyear = 3)`。每次拟合依次使用输入列表的共用设置、所选模型的设置和调用中给出的参数；给出的 `map`、`parameters` 或 `control` 整体替换保存的列表。`zero_action`、`control`、`nstarts`、`F_structure`、`polish`、`structure`、`start_spread`、`t0_lower`、`survey_q`、`survey_q_age` 以及 ACL 的 `bounds` 都传给每次拟合。输入列表中拟合用的 `ncores` 不用于回溯；要让完整拟合和各轮在 socket 工作进程上同批运行，请在调用中设置 `ncores`，估计值与单进程相同。每次拟合内部依次运行 `nstarts` 个初值。
 
@@ -295,7 +296,7 @@ A list with results (the estimates of the full fit and of each peel, with Numeri
 
 `M` 可取 `run_acl()` 或 `run_alscl()` 接受的任何形式。按年龄和时间步的矩阵按完整数据的时间步每步一列，每一轮使用它所保留的时间步对应的各列；以按体长和时间步的矩阵给出的 `survey_q` 同样处理。给出 `survey_q_age` 时，各次拟合中 mean_log_R 的默认初值移动 -log(survey_q_age[1])。
 
-`retro_acl()` and `retro_alscl()` call `retro_model()` with the model chosen. The function fits the complete data and the data of each peel. Each successive peel removes `peel_step` further model time steps (default 1, which is one quarter for quarterly data); for quarterly data, `peel_step = 4` gives annual peels. Mohn's rho is the mean over peels of the relative difference between the last estimate of a peel and the estimate of the full fit for the same time step, so positive and negative differences can cancel.
+`retro_acl()` and `retro_alscl()` call `retro_model()` with the model chosen. The function fits the reference series and each shortened series. Each successive peel removes `peel_step` further model time steps (default 1, which is one quarter for quarterly data); for quarterly data, `peel_step = 4` gives annual peels. Mohn's rho is the mean over peels of the relative difference between the last estimate of a peel and the estimate of the full fit for the same time step, so positive and negative differences can cancel.
 
 The retrospective functions take the same input bundle as the fitting functions, for example `retro_acl(x, nyear = 3)`, `retro_alscl(x, nyear = 3)` or `retro_model(data.CatL = x, model_type = "alscl", nyear = 3)`. Each fit uses the shared settings of the bundle, then the settings of the selected model, then the arguments of the call; a `map`, `parameters` or `control` given in the call replaces the whole stored list. `zero_action`, `control`, `nstarts`, `F_structure`, `polish`, `structure`, `start_spread`, `t0_lower`, `survey_q`, `survey_q_age` and, for ACL, `bounds` reach every fit. The `ncores` stored in a bundle is not used; set `ncores` in the call to run the full fit and the peels in one batch on socket workers, with the same estimates as with one worker. Within each fit the `nstarts` starts run one after another.
 
@@ -318,6 +319,10 @@ In ACL, if `map` fixes `log_Linf` and `parameters` supplies no value for it, eve
 每一轮对估计参数使用完整拟合的优化器上下界。ACL 中 Linf 的默认上下界可能由调查指数导出，使用完整拟合的上下界后，它们不随删除的时间步而改变。拟合由输入导出的其他上下界取决于第一个时间步的 M、年龄或体长组，每一轮都保留这些输入。
 
 Every peel uses the optimizer bounds of the full fit for the estimated parameters. In ACL the default bounds of Linf can come from the survey index, and with the bounds of the full fit they do not change as time steps are removed. The other bounds that a fit derives from its inputs depend on M in the first time step, the ages or the length bins, which every peel keeps.
+
+默认以最后一个有正调查观测值的时间步作为完整拟合的终点。若截去末尾的时间步，函数会发出警告。`fit_diagnostics$positive_removed` 给出每轮比上一轮多移除的正观测值个数。若任一轮没有移除正观测值，默认不报告总体 Mohn’s ρ，可查看 `RawRho`。如需沿用原时间范围并将这些轮次计入计算，请设置 `retro_end = "last_step"`。
+
+By default, the full fit ends at the last time step with a positive survey observation. The function warns if it trims trailing steps. `fit_diagnostics$positive_removed` counts the positive observations removed since the preceding peel. If any peel removes none, inspect `RawRho`. The default withholds the overall Mohn’s ρ in that case. To keep the original calendar and include empty peels in the calculation, set `retro_end = "last_step"`.
 
 **示例 / Example:**
 
@@ -388,7 +393,7 @@ retro_acl (nyear = 5, data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50, 
 | `rho_position` | `"top_right"` | Mohn's rho 标注的位置，"top_right"（默认）、"top_left"、"bottom_right" 或 "bottom_left"。不区分大小写。 | Character. Position of the Mohn's rho label, "top_right" (default), "top_left", "bottom_right" or "bottom_left". Letter case does not matter. |
 | `rho_size` | `3.5` | Mohn's rho 标注的文字大小，默认 3.5。 | Numeric. Text size of the Mohn's rho label. Default 3.5. |
 | `ncores` | `1` | 完整拟合和各轮回溯使用的 socket 工作进程数，默认 1。多于一个时，完整拟合与各轮在同一批中运行，估计值与单进程相同。输入列表中拟合用的 ncores 不用于回溯，须在调用中给出；每次拟合内部依次运行其 nstarts 个初值。 | Integer. Number of socket workers for the full fit and the peels. Default 1. With more than one worker, the full fit and the peels run in one batch, with the same estimates as with one worker. The ncores stored in an input bundle is not used, so give this argument in the call. Each fit runs its nstarts starts one after another. |
-| `...` | 可选 / optional | 传给 `retro_model()` 的其他参数，例如 `peel_step`、`nstarts` 或 `silent`。给出的 model 或 model_type 与本函数的模型相同时被忽略，指向另一个模型时报错。 | Other arguments of `retro_model()`, such as `peel_step`, `nstarts` or `silent`. A model or model_type that names the model of this function is ignored; one that names the other model is an error. |
+| `...` | 可选 / optional | 传给 `retro_model()` 的其他参数，例如 `retro_end`、`peel_step`、`nstarts` 或 `silent`。给出的 model 或 model_type 与本函数的模型相同时被忽略，指向另一个模型时报错。 | Other arguments of `retro_model()`, such as `retro_end`, `peel_step`, `nstarts` or `silent`. A model or model_type that names the model of this function is ignored; one that names the other model is an error. |
 
 **返回 / Returns:** 与 `retro_model()` 返回的列表相同，含 results、last_points、rho_by_peel、rho_text、raw_rho_text、fit_diagnostics、errors、model_type、workers、nstarts、peel_step，`plot = TRUE` 时还有 plot；各元素的含义见 `retro_model()`。
 
@@ -409,6 +414,10 @@ In ACL, if `map` fixes `log_Linf` and `parameters` supplies no value for it, eve
 每一轮对估计参数使用完整拟合的优化器上下界。ACL 中 Linf 的默认上下界可能由调查指数导出，使用完整拟合的上下界后，它们不随删除的时间步而改变。拟合由输入导出的其他上下界取决于第一个时间步的 M、年龄或体长组，每一轮都保留这些输入。
 
 Every peel uses the optimizer bounds of the full fit for the estimated parameters. In ACL the default bounds of Linf can come from the survey index, and with the bounds of the full fit they do not change as time steps are removed. The other bounds that a fit derives from its inputs depend on M in the first time step, the ages or the length bins, which every peel keeps.
+
+默认以最后一个有正调查观测值的时间步作为完整拟合的终点。若截去末尾的时间步，函数会发出警告。`fit_diagnostics$positive_removed` 给出每轮比上一轮多移除的正观测值个数。若任一轮没有移除正观测值，默认不报告总体 Mohn’s ρ，可查看 `RawRho`。如需沿用原时间范围并将这些轮次计入计算，请设置 `retro_end = "last_step"`。
+
+By default, the full fit ends at the last time step with a positive survey observation. The function warns if it trims trailing steps. `fit_diagnostics$positive_removed` counts the positive observations removed since the preceding peel. If any peel removes none, inspect `RawRho`. The default withholds the overall Mohn’s ρ in that case. To keep the original calendar and include empty peels in the calculation, set `retro_end = "last_step"`.
 
 **示例 / Example:**
 
@@ -443,7 +452,7 @@ retro_alscl (nyear = 5, data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50
 | `sel_L50` | `必填 / required` | 调查可捕性达到 0.5 的体长。 | Length at 50 percent survey catchability. |
 | `sel_L95` | `必填 / required` | 调查可捕性达到 0.95 的体长，必须大于 sel_L50。 | Length at 95 percent survey catchability, greater than sel_L50. |
 | `growth_step` | `NULL` | 每个时间步包含的年数（季度数据为 0.25）；NULL 时，rec.age 小于 1 取 rec.age，否则取 1，与 `run_alscl()` 相同；输入列表给出它自己的值。 | Length of a time step in years (0.25 for quarterly data). NULL uses rec.age when it is below 1, otherwise 1, as in `run_alscl()`; an input bundle supplies its own value. |
-| `...` | 可选 / optional | 传给 `retro_model()` 的其他参数，例如 `peel_step`、`nstarts` 或 `silent`。给出的 model 或 model_type 与本函数的模型相同时被忽略，指向另一个模型时报错。 | Other arguments of `retro_model()`, such as `peel_step`, `nstarts` or `silent`. A model or model_type that names the model of this function is ignored; one that names the other model is an error. |
+| `...` | 可选 / optional | 传给 `retro_model()` 的其他参数，例如 `retro_end`、`peel_step`、`nstarts` 或 `silent`。给出的 model 或 model_type 与本函数的模型相同时被忽略，指向另一个模型时报错。 | Other arguments of `retro_model()`, such as `retro_end`, `peel_step`, `nstarts` or `silent`. A model or model_type that names the model of this function is ignored; one that names the other model is an error. |
 
 **返回 / Returns:** 与 `retro_model()` 返回的列表相同，含 results、last_points、rho_by_peel、rho_text、raw_rho_text、fit_diagnostics、errors、model_type、workers、nstarts、peel_step，`plot = TRUE` 时还有 plot；各元素的含义见 `retro_model()`。
 
@@ -456,6 +465,10 @@ The list that `retro_model()` returns, with results, last_points, rho_by_peel, r
 `retro_alscl()` calls `retro_model()` with `model_type = "alscl"`. It takes the input bundle of the fitting functions, as in `retro_alscl(x, nyear = 3)`, and passes the arguments of `retro_model()` that are not listed here, such as `peel_step`, `nstarts`, `silent` or `F_structure`, through `...`. `retro_model()` describes how the peels are made, the numerical checks behind Mohn's rho, the records in `fit_diagnostics` and the restrictions on `map`.
 
 When the full fit and every peel stop with an error, the call stops with an error that quotes their messages; when at least one fit returns, the result is returned with the failures recorded in `fit_diagnostics` and `errors`. `rho_text$Rho` gives a value only when the full fit and every peel pass the numerical checks.
+
+默认以最后一个有正调查观测值的时间步作为完整拟合的终点。若截去末尾的时间步，函数会发出警告。`fit_diagnostics$positive_removed` 给出每轮比上一轮多移除的正观测值个数。若任一轮没有移除正观测值，默认不报告总体 Mohn’s ρ，可查看 `RawRho`。如需沿用原时间范围并将这些轮次计入计算，请设置 `retro_end = "last_step"`。
+
+By default, the full fit ends at the last time step with a positive survey observation. The function warns if it trims trailing steps. `fit_diagnostics$positive_removed` counts the positive observations removed since the preceding peel. If any peel removes none, inspect `RawRho`. The default withholds the overall Mohn’s ρ in that case. To keep the original calendar and include empty peels in the calculation, set `retro_end = "last_step"`.
 
 **示例 / Example:**
 

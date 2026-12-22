@@ -6,16 +6,28 @@
   length(par)
 }
 
-# Older releases did not screen interior correlations whose Wald interval
-# spans both limits. Never upgrade a recorded failure. Recheck an older
-# passing fit only to catch this newly recognized failure.
+# Recheck only the screens missing in an older passing assessment. A
+# recorded failure stays a failure, even if its cause cannot be reconstructed.
 .acl_stored_diagnostics <- function(fit) {
   stored <- fit$diagnostics
-  if (!isTRUE(stored$numerical_ok) || !is.null(stored$wide_correlation_intervals) ||
-      !any(startsWith(names(fit$opt$par) %||% character(), "logit_"))) return(stored)
-  fit$max_abs_gradient <- .acl_max_gradient(fit)
-  current <- tryCatch(.acl_fit_diagnostics(fit), error = function(e) NULL)
-  if (length(current$wide_correlation_intervals)) current else stored
+  if (!isTRUE(stored$numerical_ok)) return(stored)
+  if (is.null(stored$wide_correlation_intervals) &&
+      any(startsWith(names(fit$opt$par) %||% character(), "logit_"))) {
+    fit$max_abs_gradient <- .acl_max_gradient(fit)
+    current <- tryCatch(.acl_fit_diagnostics(fit), error = function(e) NULL)
+    if (length(current$wide_correlation_intervals)) return(current)
+  }
+  if (is.null(stored$report_ok)) {
+    issues <- .acl_report_issues(fit)
+    stored$report_ok <- !length(issues)
+    if (length(issues)) {
+      stored$numerical_ok <- FALSE
+      stored$issues <- unique(c(stored$issues, issues))
+      # The old optimizer note can explicitly say the checks passed.
+      stored$notes <- stored$notes[!grepl("the fit passes the numerical checks", stored$notes, fixed = TRUE)]
+    }
+  }
+  stored
 }
 
 .acl_fit_status <- function(fit, error = NULL) {

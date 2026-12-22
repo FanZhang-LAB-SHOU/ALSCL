@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.6 · 简体中文 / English**
+**ALSCL 2.5.7 · 简体中文 / English**
 
 [plot_VB](#fn-plot_vb) · [plot_length_at_age](#fn-plot_length_at_age) · [plot_pla](#fn-plot_pla) · [plot_fishing_mortality](#fn-plot_fishing_mortality) · [plot_natural_mortality](#fn-plot_natural_mortality) · [plot_survey_catchability](#fn-plot_survey_catchability) · [plot_residuals](#fn-plot_residuals) · [plot_deviance](#fn-plot_deviance) · [plot_ridges](#fn-plot_ridges)
 
@@ -185,6 +185,10 @@ plot_length_at_age (fit, observed = NULL, basis = c("population", "survey"), yea
 **返回 / Returns:** ggplot 对象；`return_data = TRUE` 时返回含 `plot` 和 `data` 的列表，`data` 每个年龄组和时间步一行，列为 Year、Age、AgeClass（面板标签）、mean_length 和 sd_length。
 
 A ggplot object, or a list with `plot` and `data` when `return_data = TRUE`. `data` has one row per age class and time step, with the columns Year, Age, AgeClass (the panel label), mean_length and sd_length.
+
+选取部分月份时沿用原模型的月份标签。只选 1、4、7 和 10 月不会将估计值按季度汇总。
+
+A subset of months keeps the monthly labels of the fitted model. Selecting January, April, July and October does not aggregate the estimates by quarter.
 
 **示例 / Example:**
 
@@ -443,6 +447,10 @@ plot_survey_catchability (fit, type = c("length", "age"), line_size = NULL, line
 
 A ggplot object; with `return_data = TRUE`, a list with `plot` and the plotted `data`, which has the columns Length (or Age) and Value, and Curve when catchability changes over time.
 
+绘图时，函数将调查可捕性保留 15 位有效数字后再对曲线分组，以免浮点数表示的微小差异导致标签重复。
+
+The function groups curves after rounding catchability to 15 significant digits, so small differences in floating-point representation do not create duplicate labels.
+
 **示例 / Example:**
 
 ```r
@@ -587,6 +595,10 @@ plot_deviance (model_result, se = FALSE, point_size = NULL, point_color = "white
 
 A ggplot object, which can be styled further or saved with `acl_save_plot()`.
 
+虚线表示预测。捕捞死亡率 F 的预测期从最后一个有正调查观测值的时间步开始，补充量的预测期从下一个时间步开始。`se = TRUE` 时，预测值的误差线也画成虚线。设置 `line_type = "blank"` 时不画线，图注会给出预测起点。
+
+Dashed lines mark predictions. For F, the prediction period starts at the last time step with a positive survey observation. For recruitment, it starts one step later. With `se = TRUE` the error bars of predictions are dashed as well. With `line_type = "blank"` the caption gives the starting time and no line is drawn.
+
 **示例 / Example:**
 
 ```r
@@ -594,7 +606,7 @@ A ggplot object, which can be styled further or saved with `acl_save_plot()`.
 plot_deviance(b, type = "R", log = TRUE, se = TRUE, point_size = 1.2)
 ```
 
-![示例图 / Example figure: `plot_deviance(b, type = "R", log = TRUE, se = TRUE, point_size = 1.2)`](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_R_TRUE.png?raw=true&v=ccb623786d0d)
+![示例图 / Example figure: `plot_deviance(b, type = "R", log = TRUE, se = TRUE, point_size = 1.2)`](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_R_TRUE.png?raw=true&v=b54aea426156)
 
 [查看实际 YTF 图和解读 / Rendered YTF examples](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PLOT_GALLERY.md#plot_deviance)。
 

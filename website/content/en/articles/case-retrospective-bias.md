@@ -14,7 +14,11 @@ rb$rho_text
 plot_retro(rb, rho_digits = 3)
 ```
 
-`retro_alscl()` reads the input bundle `x` as `run_alscl(x)` does, fits the full series and then three peels: peel 1 removes the last time step, peel 2 the last two, peel 3 the last three. `nyear` is the number of peels. Each peel removes one more time step, which is one quarter for quarterly data unless `peel_step = 4` asks for annual peels, and every peel must keep at least two time steps. Arguments in the call reach every fit, and `ncores` on this call runs the peels in parallel ([Run a retrospective analysis](retrospectives.html#run)). Read `rb$fit_diagnostics` first. It has one row per fit (`Peel` 0 is the full fit) with the numerical checks and any error. `rb$rho_text$Rho` gives Mohn's rho per quantity only when the full fit and all peels passed the checks and every terminal comparison is finite with a nonzero reference; otherwise it is `NA` with a warning, `rb$errors` lists the failed fits and `rb$raw_rho_text` keeps the unchecked mean for diagnosis. With the teaching data the four fits take about four to five minutes, depending on the computer and its load, and all pass ([retro_diagnostics_ALSCL.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/retro_diagnostics_ALSCL.csv)).
+The last positive survey index in `YTF_example` is in 2019, so the default full fit ends in 2019. The three peels end in 2018, 2017 and 2016. `nyear` sets the number of peels. Each peel removes another time step by default. On quarterly data use `peel_step = 4` to remove one year at a time. Each fit needs at least two time steps. To use multiple workers, set `ncores` in the retrospective call ([Run a retrospective analysis](retrospectives.html#run)).
+
+Read `rb$fit_diagnostics` first. The full fit (`Peel = 0`) and all three peels passed the numerical checks in the [recorded run](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/retro_diagnostics_ALSCL.csv). Each peel removed 23 additional positive survey values, one per length bin. The cumulative counts in `positive_removed_total` were 23, 46 and 69.
+
+Check `positive_removed` on your own data. When a peel removes no additional positive values, the default analysis warns and withholds Mohn's rho. A numerical failure, a missing terminal comparison or a zero reference can also leave `rb$rho_text$Rho` unavailable. Inspect `rb$errors` and the numerical checks. Use `rb$raw_rho_text` for diagnosis only.
 
 ![Bundled ALSCL retrospective example](../assets/manual/figures/ytf/retro_ALSCL.png)
 

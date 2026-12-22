@@ -38,7 +38,9 @@ The effective fixed values and optimizer bounds must match the fit.
 Use NULL for the other methods.}
 
 \item{ncores}{For \code{mean_log_R_ci = "profile"}, the maximum number of
-socket workers for the profile refits. The default runs sequentially.
+simultaneous profile refits. The default runs one at a time.
+The calling session keeps its standard-error settings. Each socket
+worker uses one core for standard errors.
 Parallel batches share workers only within this interval. A batch
 containing one point runs in the calling R session.}
 }
@@ -126,6 +128,22 @@ or \code{refit_failed}, the endpoint is NA. With \code{parameter_bound} or
 \code{search_limit}, the interval is open on that side (0 or Inf on the
 natural scale). A crossing may exist beyond the region searched.
 Check warnings with \code{\link[=profile_model]{profile_model()}} before interpreting the interval.
+
+By default every refit computes full standard errors.
+\code{options(ALSCL.profile_method = "auto")} computes only the fixed-effect
+covariance during the search and defers standard errors for derived
+quantities. It then refits both endpoints or search limits and points
+with diagnostic flags using full standard errors. For the ALSCL length
+algorithm, this also checks the first outer grid point on each side of
+the cutoff. The other search points have no check of derived standard
+errors. A prior algorithm fallback, a Hessian-only source fit or a model
+report too large to square triggers full calculation throughout.
+A change to a signed root, a bound or a screening
+decision triggers a complete repeat with full standard errors.
+The \code{"auto"} setting can be slower when many points have diagnostic flags.
+\code{attr(result, "profile_info")} gives the method used, the log-scale
+refit values with full standard errors (\code{full_values}) and any reason
+for a repeat (\code{fallback}). The center comes from the source fit.
 
 When the fit estimates both \code{mean_log_R} and \code{logit_log_R}, the
 bootstrap alternative uses \code{\link[=self_test]{self_test()}} to simulate new surveys and

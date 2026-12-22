@@ -19,9 +19,11 @@
 #'   which must exceed `t0_lower`. Parameter names always remain the internal
 #'   names. "internal" uses optimizer coordinates directly.
 #'   Letter case does not matter.
-#' @param ncores Integer. Maximum number of socket workers, each fitting one
-#'   grid value. Each of these fits computes its standard errors with one
-#'   worker and keeps the number of starts of the original fit.
+#' @param ncores Integer. Maximum number of socket workers for the grid.
+#'   A single point or a single worker runs in the current session and keeps
+#'   its `sd_cores` setting (see [alscl_speed()]). When grid points run in
+#'   parallel, each worker computes standard errors on one core. Every fit
+#'   keeps the number of starts of the original fit.
 #' @return A list with parameter, scale, grid (including objective, delta_nll,
 #'   numerical diagnostics, warnings and errors), the named fits without
 #'   their TMB objects,
@@ -29,15 +31,24 @@
 #'   reference_numerical_ok (the numerical checks of the original fit),
 #'   elapsed (seconds), model and workers.
 #'   delta_nll is relative to the original fit; negative values are not clipped.
-#'   workers is the number of socket workers that were used.
+#'   `workers` is 1 for sequential fitting. For a parallel grid it gives
+#'   the number of socket workers.
 #' @details At least one other scalar parameter must be estimated. Grid
-#'   values must lie within the optimizer bounds of the original fit. The
+#'   values must lie within the optimizer bounds of the original fit. A
+#'   natural value obtained by transforming a bound uses that exact bound
+#'   on the internal scale, avoiding roundoff in the inverse transform. The
 #'   other estimated parameters start from the fitted optimum, and fixed
 #'   parameters and named NULL releases of the map are kept. Every grid fit
 #'   uses the optimizer bounds of the original fit (`fit$par_low_up`) for the
 #'   estimated parameters, also the bounds that the original fit derived from
 #'   M or the data, such as the upper bound of log_init_Z for a large M (see
 #'   [run_acl()]); `settings` holds them in parameters.L and parameters.U.
+#'   If the original implementation is unknown or differs from the current
+#'   one, an additional refit fixes the parameter at its original estimate.
+#'   It must reproduce the original objective to within 1 x 10^-6 in absolute
+#'   value. If the original fit passed the numerical checks, this refit must
+#'   pass them too. If this check fails, check the inputs and refit the model
+#'   before profiling.
 #'   A delta_nll below -1 x 10^-6 gives a warning to check the original fit; very small
 #'   negative differences can come from roundoff. Check the numerical checks
 #'   of each grid fit as well. The profile is conditional on the model and on
@@ -54,6 +65,39 @@
 profile_model <- function(fit, parameter, values, scale = c("natural", "internal"),
                           ncores = 1) {
   .acl_profile_model(fit, parameter, values, scale, ncores)
+}
+
+# An archived fit may have been given a recipe after fitting, or a different
+# implementation may now be used to compute the profile. Check the objective
+# at the fitted parameter before using it as the origin of likelihood ratios.
+# A saved fit that already failed the numerical checks can still be profiled
+# to find the cause, as a fit of the current version can.
+.acl_profile_versions <- function()
+  list(ALSCL = as.character(utils::packageVersion("ALSCL")),
+       TMB = as.character(utils::packageVersion("TMB")),
+       R = as.character(getRversion()))
+
+.acl_profile_check_reference <- function(recipe, center, reference, numerical_ok = TRUE) {
+  current <- .acl_profile_versions()
+  if (is.null(recipe$provenance) && identical(recipe$versions, current) &&
+      is.list(recipe$implementation) &&
+      !anyNA(recipe$implementation$model_sources) &&
+      identical(recipe$implementation, .acl_implementation(recipe$model)))
+    return(invisible(NULL))
+  # The recruitment interval may defer report standard errors while
+  # searching. The reference must always pass the complete checks.
+  old <- options(ALSCL.se_level = "full")
+  on.exit(options(old), add = TRUE)
+  check <- .acl_batch_fit(center, recipe$model)$fit
+  objective <- check$opt$objective
+  if (!is.numeric(objective) || length(objective) != 1L || !is.finite(objective) ||
+      abs(objective - reference) > 1e-6)
+    stop("The profile refit at the original estimate did not reproduce the reference objective ",
+         "within 1e-6. Check the saved recipe and refit the model before profiling.", call. = FALSE)
+  if (numerical_ok && !isTRUE(.acl_numerical_ok(check)))
+    stop("The saved fit passed the numerical checks, but the profile refit at the original ",
+         "estimate failed them. Refit the model before profiling.", call. = FALSE)
+  invisible(NULL)
 }
 
 .acl_profile_model <- function(fit, parameter, values, scale = c("natural", "internal"),
@@ -92,6 +136,11 @@ profile_model <- function(fit, parameter, values, scale = c("natural", "internal
       if (any(values <= low | values >= 1))
         stop("Natural correlation values must lie strictly between ", low, " and 1.", call. = FALSE)
       internal <- .acl_parameter_transform(parameter, values, inverse = TRUE, settings = settings)
+      # For a correlation immediately below 1, (rho + 1) / 2 can round to 1.
+      if (settings$symmetric && any(!is.finite(internal))) {
+        i <- !is.finite(internal)
+        internal[i] <- log1p(values[i]) - log1p(-values[i])
+      }
     } else if (grepl("^(log_|mean_log_)", parameter)) {
       low <- if (parameter == "log_t0") settings$t0_lower else 0
       if (any(values <= low))
@@ -103,7 +152,21 @@ profile_model <- function(fit, parameter, values, scale = c("natural", "internal
   bounds <- .acl_fit_bounds(fit)
   if (is.null(bounds))
     stop("Original optimizer bounds are unavailable.", call. = FALSE)
-  if (any(internal < bounds$lower[[parameter]] | internal > bounds$upper[[parameter]]))
+  limits <- c(bounds$lower[[parameter]], bounds$upper[[parameter]])
+  if (scale == "natural") {
+    # Validate on the supplied scale. For a bound given as log(10), for
+    # example, also keep accepting 10 even if exp(log(10)) exceeds 10.
+    natural <- .acl_parameter_transform(parameter, limits, settings = settings)
+    log_scale <- grepl("^(log_|mean_log_)", parameter)
+    if (any((values < natural[1L] & !(log_scale & internal == limits[1L])) |
+            (values > natural[2L] & !(log_scale & internal == limits[2L]))))
+      stop("Profile values must lie within the original optimizer bounds.", call. = FALSE)
+    # Even a point just inside the transformed bounds can round outside
+    # after inversion. Only correct it after validating its natural value.
+    internal[values == natural[1L] | internal < limits[1L]] <- limits[1L]
+    internal[values == natural[2L] | internal > limits[2L]] <- limits[2L]
+  }
+  if (any(!is.finite(internal) | internal < limits[1L] | internal > limits[2L]))
     stop("Profile values must lie within the original optimizer bounds.", call. = FALSE)
   reference <- fit$opt$objective
   if (!is.numeric(reference) || length(reference) != 1L || !is.finite(reference))
@@ -125,7 +188,7 @@ profile_model <- function(fit, parameter, values, scale = c("natural", "internal
   for (nm in intersect(names(free), scalars)) params[nm] <- list(unname(free[[nm]]))
   mapping <- args$map %||% list()
   mapping[parameter] <- list(factor(NA))
-  settings <- lapply(internal, function(value) {
+  point <- function(value) {
     candidate <- args
     candidate$parameters <- params
     candidate$parameters[parameter] <- list(unname(value))
@@ -134,9 +197,12 @@ profile_model <- function(fit, parameter, values, scale = c("natural", "internal
     candidate$output <- FALSE
     candidate$silent <- TRUE
     candidate
-  })
+  }
+  settings <- lapply(internal, point)
   names(settings) <- paste0("point_", seq_along(values))
   started <- proc.time()[["elapsed"]]
+  .acl_profile_check_reference(recipe, point(free[[parameter]]), reference,
+                               numerical_ok = isTRUE(.acl_numerical_ok(fit)))
   results <- if (is.null(.pool)) .acl_batch_apply(settings, recipe$model, ncores) else
     .acl_batch_apply(settings, recipe$model, ncores, .pool = .pool)
   names(results) <- names(settings)

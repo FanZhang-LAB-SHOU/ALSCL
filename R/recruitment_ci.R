@@ -1,3 +1,24 @@
+# Compare settings as used by the fitter. Only named options are unordered.
+# In particular, never rearrange data columns, map codes or the survey grid.
+.acl_recruitment_settings <- function(args, model) {
+  args$F_structure <- .acl_match_choice(args$F_structure, c("group_year", "year"),
+                                       "F_structure", partial = TRUE)
+  args$structure <- .acl_structure(args$structure, model)$choices
+  args$zero_action <- .acl_match_choice(args$zero_action, c("missing", "error"),
+                                       "zero_action", partial = TRUE)
+  if (model == "acl")
+    args$bounds <- .acl_match_choice(args$bounds, c("default", "wide"), "bounds", partial = TRUE)
+  if (model == "alscl" && !is.null(args$algorithm)) args$algorithm <- .acl_algorithm(args$algorithm)
+  ordered <- function(x) if (length(x)) x[order(names(x), method = "radix")] else x
+  numeric_value <- function(x) if (is.numeric(x) && length(x) == 1L && is.null(dim(x)))
+    as.numeric(x) else x
+  for (nm in c("parameters", "control", "map")) {
+    x <- ordered(args[[nm]])
+    if (length(x)) args[[nm]] <- if (nm == "map") x else lapply(x, numeric_value)
+  }
+  ordered(lapply(args, numeric_value))
+}
+
 # Retain survey design and model settings, without copying the measured index.
 # This also permits calibration from an independent survey of the same design.
 .acl_recruitment_design <- function(fit) {
@@ -17,9 +38,15 @@
   values <- lapply(setup$parameters[fixed], as.numeric)
   # simulate_fit() writes these fixed values and bounds explicitly. Compare
   # them once, on their effective scale, and retain the free start rules.
+  if (recipe$model == "acl" && "log_Linf" %in% free &&
+      .acl_survey_linf_rule(args, setup, y, fit$len_mid)) {
+    args$parameters$log_Linf <- NULL
+    args$linf_from_survey <- TRUE
+  }
   args[c("data.CatL", "silent", "output", "ncores", "parameters.L", "parameters.U")] <- NULL
   args$parameters <- args$parameters[setdiff(names(args$parameters), fixed)]
   if (!length(args$parameters)) args$parameters <- NULL
+  args <- .acl_recruitment_settings(args, recipe$model)
   list(model = recipe$model, year = fit$year, age = fit$age, length = fit$len_mid,
        mask = is.finite(y) & y > 0, zeros = !is.na(y) & y == 0,
        free = free, fixed = values, bounds = bounds, settings = args)
@@ -49,6 +76,9 @@
   check(source$fixed, design$fixed, "fixed values")
   check(source$bounds$lower, design$bounds$lower, "lower optimizer bounds")
   check(source$bounds$upper, design$bounds$upper, "upper optimizer bounds")
+  # Earlier self_test() results kept the original spelling and list order.
+  if (identical(source$model, design$model) && is.list(source$settings))
+    source$settings <- .acl_recruitment_settings(source$settings, source$model)
   if (!identical(source, design) ||
       !identical(st$simulation$source_implementation$model_sources, templates))
     stop("The calibration survey design or model settings differ from this fit. ",
@@ -120,6 +150,38 @@
   sqrt(n * log1p(stats::qt((1 - level) / 2, df = n - 1L, lower.tail = FALSE)^2 / (n - 1L)))
 
 .acl_recruitment_profile <- function(fit, level, ncores = 1L, reuse = TRUE) {
+  method <- getOption("ALSCL.profile_method", "full")
+  if (!is.character(method) || length(method) != 1L || !method %in% c("auto", "full"))
+    stop("ALSCL.profile_method must be \"auto\" or \"full\".", call. = FALSE)
+  # Without a full source report or after a switch of likelihood algorithm,
+  # do not use a reduced check. Even finite estimates can overflow when
+  # squared in the delta method.
+  risky <- identical(fit$sd_info$level, "hessian") || length(fit$algorithm_fallback) ||
+    any(vapply(fit$report, function(x)
+      is.numeric(x) && any(abs(x) >= sqrt(.Machine$double.xmax), na.rm = TRUE), logical(1)))
+  if (method == "auto" && .acl_delta_method() == "exact" && !risky) {
+    attempt <- tryCatch(.acl_profile_search(fit, level, ncores, reuse, TRUE),
+                        acl_profile_retry = identity)
+    if (!inherits(attempt, "acl_profile_retry")) return(attempt)
+    reason <- conditionMessage(attempt)
+  } else {
+    reason <- NULL
+  }
+  ans <- .acl_profile_search(fit, level, ncores, reuse, FALSE)
+  if (!is.null(reason))
+    warning(reason, " Repeated the entire profile with full standard errors.", call. = FALSE)
+  ans$info$fallback <- reason
+  ans
+}
+
+.acl_profile_search <- function(fit, level, ncores, reuse, fast) {
+  # The objective, gradients, Hessian and optimizer settings are unchanged.
+  # Only the delta method for derived quantities is deferred during search.
+  old <- options(ALSCL.se_level = if (fast) "hessian" else "full")
+  on.exit(options(old), add = TRUE)
+  retry <- function(message)
+    stop(structure(list(message = message, call = NULL),
+                   class = c("acl_profile_retry", "error", "condition")))
   free <- names(fit$opt$par)
   if (!"mean_log_R" %in% free)
     stop("The profile interval requires an estimated mean_log_R.", call. = FALSE)
@@ -147,6 +209,8 @@
     stop("The profile interval requires a finite standard error of mean_log_R.", call. = FALSE)
   mu <- fit$opt$par[["mean_log_R"]]
   cutoff <- .acl_recruitment_profile_cutoff(n, level)
+  if (!is.finite(cutoff) || cutoff <= 0)
+    stop("conf_level is too close to zero for a distinct profile cutoff.", call. = FALSE)
   bounds <- .acl_fit_bounds(fit)
   if (is.null(bounds))
     stop("Original optimizer bounds are unavailable.", call. = FALSE)
@@ -173,16 +237,27 @@
   # One lazy socket cluster for this interval only. The calling process
   # still handles singleton batches. Keep the unpooled path for validation.
   profile_grid <- profile_model
+  pool <- NULL
   if (ncores > 1L && reuse) {
     pool <- new.env(parent = emptyenv())
     on.exit(if (!is.null(pool$cl)) parallel::stopCluster(pool$cl), add = TRUE)
     profile_grid <- function(...) .acl_profile_model(..., .pool = pool)
   }
-  evaluate <- function(values) {
-    values <- setdiff(unique(inside(values)), points$value)
-    if (!length(values)) return(invisible(NULL))
+  reference_checked <- FALSE
+  refit <- function(values) {
     p <- profile_grid(fit, "mean_log_R", values, scale = "internal", ncores = ncores)
+    # The first batch checked a fit of another version or an unverified recipe
+    # against its original objective. Later batches of this search use the
+    # same implementation, so mark this local copy as checked.
+    if (is.list(fit$recipe) && !isTRUE(reference_checked)) {
+      fit$recipe$provenance <<- NULL
+      fit$recipe$versions <<- .acl_profile_versions()
+      fit$recipe$implementation <<- .acl_implementation(fit$recipe$model)
+      reference_checked <<- TRUE
+    }
     g <- p$grid
+    if (fast && any(!is.finite(g$delta_nll) | g$delta_nll < -1e-6))
+      retry("A profile refit failed or improved on the original optimum.")
     if (any(!is.finite(g$delta_nll)))
       stop("A profile fit of mean_log_R failed: ", paste(stats::na.omit(g$error), collapse = "; "),
            call. = FALSE)
@@ -192,10 +267,14 @@
     bound <- if (length(p$fits) == nrow(g)) vapply(p$fits, at_bound, character(1)) else rep("", nrow(g))
     only <- nzchar(bound)
     if (any(only)) only[only] <- vapply(p$fits[only], bound_only, logical(1))
-    points <<- rbind(points, data.frame(value = g$internal_value,
+    data.frame(value = g$internal_value,
       r = sign(mu - g$internal_value) * sqrt(pmax(0, 2 * g$delta_nll)),
       numerical_ok = g$numerical_ok %in% TRUE, at_bound = unname(bound),
-      bound_only = unname(only), issues = g$issues %||% ""))
+      bound_only = unname(only), issues = g$issues %||% "")
+  }
+  evaluate <- function(values) {
+    values <- setdiff(unique(inside(values)), points$value)
+    if (length(values)) points <<- rbind(points, refit(values))
     invisible(NULL)
   }
   k <- c(1, 2, 3, 4, 6, 10)
@@ -210,6 +289,17 @@
     evaluate(more)
   }
 
+  # A failed delta method can make ALSCL switch from the length algorithm
+  # to the original algorithm. Also check the first point outside the
+  # cutoff on each side of the initial grid before accepting that bracket.
+  outer <- integer()
+  if (fast && identical(fit$algorithm, "length")) {
+    for (sign in direction) {
+      distance <- sign * (points$value - mu)
+      beyond <- which(distance > 0 & abs(points$r) >= cutoff)
+      if (length(beyond)) outer <- c(outer, beyond[which.min(distance[beyond])])
+    }
+  }
   # Invert each side independently. The refits at the proposed endpoints
   # are used both for the next interpolation and to check the final result.
   # On a unimodal profile, a point higher than a more distant refit is
@@ -230,8 +320,9 @@
     j <- which(r >= cutoff)[1L]
     a <- i[j - 1L]
     b <- i[j]
-    best <- i[which.min(abs(abs(points$r[i]) - cutoff))]
-    if (abs(abs(points$r[best]) - cutoff) <= 1e-7)
+    candidate <- i[distance[i] > 0]
+    best <- candidate[which.min(abs(abs(points$r[candidate]) - cutoff))]
+    if (abs(abs(points$r[best]) - cutoff) <= min(1e-7, cutoff * 1e-5))
       return(list(index = best, open = FALSE, next_value = NA_real_))
     # Secant step from the two closest distinct ordinates. If it leaves
     # the bracket or stalls, bisect the bracket instead.
@@ -254,12 +345,34 @@
 
   index <- vapply(sides, `[[`, integer(1), "index")
   open <- vapply(sides, `[[`, logical(1), "open")
+  # Refit endpoints (including finite search limits) and suspect points.
+  # Row names depend on batch size. Compare the actual columns exactly.
+  checked <- seq_len(nrow(points))[-1L]
+  if (fast) {
+    checked <- setdiff(unique(c(index, outer, which(!points$numerical_ok | nzchar(points$issues) |
+                                             nzchar(points$at_bound)))), 1L)
+    options(ALSCL.se_level = "full")
+    if (length(checked)) {
+      verified <- refit(points$value[checked])
+      original <- points[checked, , drop = FALSE]
+      rownames(original) <- rownames(verified) <- NULL
+      # A rejected point can acquire additional reasons for failure when
+      # derived SEs are computed. Keep the full explanation. A change of
+      # the root, of either decision or of any bound still forces a retry.
+      failed <- !original$numerical_ok & !original$bound_only
+      original$issues[failed] <- verified$issues[failed]
+      if (!identical(verified, original))
+        retry("Full profile refits changed the likelihood or diagnostics.")
+      points[checked, ] <- verified
+    }
+  }
+  info <- list(method = if (fast) "auto" else "full", full_values = sort(points$value[checked]))
   last <- points[index, ]
   gap <- abs(abs(last$r) - cutoff)
   status <- rep("verified", 2L)
   status[open] <- ifelse(last$value[open] == limits[open], "parameter_bound", "search_limit")
   status[!open & nzchar(last$at_bound)] <- "nuisance_bound"
-  status[!open & gap > 1e-3] <- "unverified"
+  status[!open & gap > min(1e-3, cutoff * 1e-3)] <- "unverified"
   status[!last$bound_only & (!last$numerical_ok | nzchar(last$at_bound))] <- "refit_failed"
   unresolved <- status %in% c("unverified", "refit_failed")
   ends <- stats::setNames(last$value, names(direction))
@@ -289,5 +402,5 @@
             "The interval is open there. Inspect attr(result, 'profile_endpoints').", call. = FALSE)
   points <- points[order(points$value), ]
   rownames(points) <- NULL
-  list(interval = ends, cutoff = cutoff, n = n, points = points, endpoints = endpoints)
+  list(interval = ends, cutoff = cutoff, n = n, points = points, endpoints = endpoints, info = info)
 }

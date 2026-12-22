@@ -122,8 +122,11 @@ subset(p, parameter == "mean_log_R")
 attr(p, "profile_n")
 attr(p, "cutoff")
 attr(p, "profile_endpoints")
+attr(p, "profile_info")
 attr(p, "profile")
 ```
+
+`attr(p, "profile_info")$full_values` lists refits on the log scale with full standard errors. By default this is every search point. For saved fits with an unverified recipe or a changed implementation, first check that refitting at the estimate reproduces the objective. A discrepancy above 0.000001 in either direction stops the profile. See [how the profile search works](speed.html).
 
 With `mean_log_R_ci = "profile"`, a refit holds `mean_log_R` fixed and estimates the remaining free parameters, including the recruitment correlation if it is free. In `attr(p, "profile")`, r is the signed square root of twice the increase in negative log likelihood from the original optimum. The interval includes values where |r| does not exceed `c = sqrt(n * log(1 + q^2 / (n - 1)))`, with `q = qt((1 + conf_level) / 2, n - 1)`. For n independent normal observations with unknown variance this gives the t interval for the mean. For these stock assessment models it is an approximation.
 
@@ -133,9 +136,19 @@ Read each row of `attr(p, "profile_endpoints")` on the log scale. `verified` mea
 
 Under the default positive range, a short series often puts the correlation estimate at 0, the lower end of the range, and the fit fails the numerical checks. If negative correlations are plausible, refit with `structure = list(correlation_range = "symmetric")`. The estimate is then usually inside the range.
 
-In the earlier simulations, coverage was scored by comparing the likelihood ratio at the true mean with the cutoff among fits that passed the numerical checks. This differs from counting only intervals with two verified endpoints.
+**What did the simulations measure?** In each scenario, 300 simulated ALSCL surveys were fitted with `correlation_range = "symmetric"`. The likelihood-ratio test at the true mean used the nominal 95% cutoff. The table counts only simulations in which both the original fit and the refit at the true mean passed. A refit failure is reported separately. This calculation does not require two verified endpoints.
 
-In simulated surveys of 8 to 20 years with a true correlation of 0.25, nominal 95% profile intervals covered the true mean in 95% to 96% of passing fits. They covered it less often when the correlation was strong for the length of the series: in 88% of fits for a correlation of 0.8 over 12 years and in 90% for 0.6 over 20 years. A studentized parametric bootstrap takes the critical value from simulated surveys instead. Use `self_test()` with `process = "resample"`, the original starts and the same missing observations. Each refit estimates the correlation again. Choose plausible generating correlations from independent information before examining the intervals. A single run without `recruitment_rho` uses the fitted correlation, which can be poorly estimated in a short series.
+| Years | True correlation | Original fits passing | Failed refits at the true mean | True mean within the cutoff |
+|---|---|---|---|---|
+| 8 | 0.25 | 289/300 | 2 | 275/287 (95.8%) |
+| 12 | 0.25 | 298/300 | 2 | 282/296 (95.3%) |
+| 20 | 0.25 | 300/300 | 0 | 286/300 (95.3%) |
+| 12 | 0.80 | 284/300 | 6 | 248/278 (89.2%) |
+| 20 | 0.60 | 300/300 | 0 | 270/300 (90.0%) |
+
+The earlier calculation included all finite likelihood ratios, even when a refit failed the numerical checks. At a correlation of 0.80 it counted 249/284 (87.7%). Both calculations indicate undercoverage. In a separate check of 19 selected ACL and ALSCL surveys, including difficult cases, six intervals had at least one unresolved endpoint. Those 19 surveys cannot estimate a failure rate. Inspect both endpoints for each assessment.
+
+A studentized parametric bootstrap takes the critical value from simulated surveys instead. Use `self_test()` with `process = "resample"`, the original starts and the same missing observations. Each refit estimates the correlation again. Choose plausible generating correlations from independent information before examining the intervals. A single run without `recruitment_rho` uses the fitted correlation, which can be poorly estimated in a short series.
 
 Calibration must match the survey grid, observation mask, model settings, effective fixed values and optimizer bounds. For example, two fits can fix `log_Linf` with the same map but use different values derived from the data. Run `self_test()` again for the target fit when these differ or an older calibration lacks the records.
 

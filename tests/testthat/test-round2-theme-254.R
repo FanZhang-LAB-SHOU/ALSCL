@@ -287,7 +287,8 @@ test_that("plot_deviance() draws points of the default size smaller in dense fac
   expect_equal(sizes(plot_deviance(deviations(4), type = "F")), 2.5)
   expect_equal(sizes(plot_deviance(deviations(6), type = "F")), 2.5 * 2 / 3)
   expect_equal(sizes(plot_deviance(deviations(15), type = "F")), 1.25)
-  expect_equal(widths(plot_deviance(deviations(15), type = "F")), 0.5)
+  # Fitted and predicted segments have the same width.
+  expect_equal(widths(plot_deviance(deviations(15), type = "F")), c(0.5, 0.5))
   # A size given in the call or set in the theme is used as given.
   expect_equal(sizes(plot_deviance(deviations(15), type = "F", point_size = 2)), 2)
   acl_theme_set(point_size = 3)

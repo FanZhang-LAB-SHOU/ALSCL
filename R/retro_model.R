@@ -118,6 +118,22 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
   .acl_with_bounds(fit_args, bounds)
 }
 
+# Apply the same truncation to the full fit and each peel. The process
+# maps, M and survey_q refer to the untrimmed grid at entry.
+.acl_retro_truncate <- function(fit_args, removed, model_type) {
+  end_col <- ncol(fit_args$data.CatL) - removed
+  if ("map" %in% names(fit_args))
+    fit_args["map"] <- list(.acl_retro_map(fit_args, removed, model_type))
+  # A natural mortality rate by age and time step and a survey catchability
+  # by length and time step keep the same time steps as the data.
+  for (name in intersect(c("M", "survey_q"), names(fit_args)))
+    if (removed > 0L && !is.null(fit_args[[name]]))
+      fit_args[[name]] <- .acl_truncate_time(fit_args[[name]], ncol(fit_args$data.CatL) - 1L, end_col - 1L)
+  for (name in c("data.CatL", "data.wgt", "data.mat"))
+    fit_args[[name]] <- fit_args[[name]][, seq_len(end_col), drop = FALSE]
+  fit_args
+}
+
 # Retain compact results rather than serializing a live TMB objective between
 # processes. A failed fit still contributes a diagnostic row and a missing rho.
 # Peel k removes the last k * peel_step time steps. Warnings are recorded with
@@ -131,15 +147,7 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
   error <- NULL
   warnings <- character()
   fit <- tryCatch(withCallingHandlers({
-    if ("map" %in% names(fit_args))
-      fit_args["map"] <- list(.acl_retro_map(fit_args, removed, model_type))
-    # A natural mortality rate by age and time step and a survey catchability
-    # by length and time step keep the same time steps as the data.
-    for (name in intersect(c("M", "survey_q"), names(fit_args)))
-      if (removed > 0L && !is.null(fit_args[[name]]))
-        fit_args[[name]] <- .acl_truncate_time(fit_args[[name]], ncol(fit_args$data.CatL) - 1L, end_col - 1L)
-    for (name in c("data.CatL", "data.wgt", "data.mat"))
-      fit_args[[name]] <- fit_args[[name]][, seq_len(end_col), drop = FALSE]
+    fit_args <- .acl_retro_truncate(fit_args, removed, model_type)
     do.call(if (model_type == "acl") run_acl else run_alscl, fit_args)
   }, warning = function(w) {
     warnings <<- c(warnings, conditionMessage(w))
@@ -195,8 +203,8 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
 
 #' Retrospective analysis for ACL or ALSCL models
 #'
-#' Runs a retrospective analysis. The model is fitted to the complete data
-#' and refitted with the last time steps removed, one peel at a time, and
+#' Fits the model through the last positive survey observation by default
+#' and refits it with the last time steps removed, one peel at a time.
 #' Mohn's rho measures how much the estimates of SSB, recruitment, biomass
 #' and abundance at the end of each peel differ from those of the full fit.
 #' `model_type` selects ACL or ALSCL; [retro_acl()] and [retro_alscl()] are
@@ -266,7 +274,12 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
 #'   time a model template is compiled in a cache folder.
 #' @param peel_step Positive integer. Number of time steps that each further
 #'   peel removes (default 1). For quarterly data, `peel_step = 4` gives
-#'   annual peels, and peel k then ends k years before the last time step.
+#'   annual peels, and peel k then ends k years before the end of the full fit.
+#' @param retro_end End of the full fit. The default `"last_observed"`
+#'   excludes time steps after the last positive survey index before fitting.
+#'   `"last_step"` uses the last time step of the input tables, as in
+#'   earlier versions, and retains peels that remove no additional positive
+#'   observations in the calculation of Mohn's rho. Letter case does not matter.
 #' @param structure,start_spread,t0_lower Passed to every full and peel fit;
 #'   see [run_alscl()]. A bundle's own settings are used unless these are
 #'   given in the call. An ALSCL `structure` that changes only some of the
@@ -299,6 +312,17 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
 #'   estimates, with a reference estimate that is not zero. Fits that fail
 #'   are kept in the result.
 #'
+#'   By default, the function warns when it excludes trailing time steps.
+#'   The input tables, time-dependent maps, M and survey_q must still cover
+#'   the original time grid. Zeros count as missing with `zero_action =
+#'   "missing"` and cause an error with `zero_action = "error"`.
+#'   Each peel must remove at least one additional positive survey value
+#'   for the default rho. An interior gap can prevent this. The function
+#'   then warns and withholds rho without skipping the gap or changing
+#'   `peel_step`. The raw differences remain available. With
+#'   `retro_end = "last_step"` a warning identifies any such peels,
+#'   since averaging their differences can change the interpretation of rho.
+#'
 #'   A parameter that the map fixes has the same value in the full fit and in
 #'   every peel. When the map fixes mean_log_R and `parameters` gives no
 #'   value for it, the value is derived once from the complete data (the log
@@ -327,8 +351,9 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
 #'   estimates. `rho_text` holds Variable, Rho, Valid, ValidPeels and
 #'   RequestedPeels, and in Year the position of the rho text on the x axis
 #'   of the plot, not a time step of the data; its Rho is NA when a required
-#'   fit or terminal estimate is invalid. `rho_by_peel` holds Rho (from fits
-#'   that pass the numerical checks), RawRho (from every fit, for diagnosis)
+#'   fit or terminal estimate is invalid or a default peel removes no
+#'   additional positive observation. `rho_by_peel` holds Rho (from valid
+#'   comparisons), RawRho (from every fit, for diagnosis)
 #'   and Valid for each quantity and peel, and `raw_rho_text` holds the mean
 #'   of RawRho, NA when a terminal comparison is missing.
 #'
@@ -336,6 +361,13 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
 #'   peel: errors, the numerical checks, the selected optimizer message and
 #'   pass, the codes and messages of all passes, the refinement status,
 #'   steps and gradient before refinement, and the warnings of each fit.
+#'   `last_observed` is the last retained time step with a positive survey
+#'   index for each fit. `positive_removed` counts positive length-by-time
+#'   cells removed since the previous fit and `positive_removed_total`
+#'   counts them since the full fit. Both are zero for the full fit.
+#'   The result also gives `retro_end`, the full fit's `last_observed`
+#'   and `trailing_steps_removed`, the number of time steps excluded
+#'   before fitting.
 #'   Records that a failed fit lacks are NA. The history can hold a failed
 #'   restart next to a successful pass, so read the selected pass together
 #'   with the final numerical checks. `errors` lists the fit errors.
@@ -351,7 +383,7 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
 #' retro <- retro_model(nyear = 2, data.CatL = YTF_example, model_type = "acl",
 #'                      silent = TRUE)
 #' retro$rho_text
-#' retro$fit_diagnostics[, c("Peel", "RetrospectiveYear", "numerical_ok")]
+#' retro$fit_diagnostics[, c("Peel", "RetrospectiveYear", "positive_removed", "numerical_ok")]
 #' plot_retro(retro)
 #' }
 retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
@@ -375,7 +407,8 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
                         zero_action = c("missing", "error"), control = list(), nstarts = 1,
                         model = NULL, peel_step = 1, structure = list(), start_spread = 0.15, t0_lower = 0,
                         survey_q = NULL, survey_q_age = NULL,
-                        bounds = c("default", "wide"), ...) {
+                        bounds = c("default", "wide"),
+                        retro_end = c("last_observed", "last_step"), ...) {
   .acl_check_flag(plot, "plot")
   .acl_check_flag(silent, "silent")
   # Checked before fitting, so that a wrong value does not stop the call
@@ -409,6 +442,7 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
   nyear <- .acl_positive_integer(nyear, "nyear")
   ncores <- .acl_positive_integer(ncores, "ncores")
   peel_step <- .acl_positive_integer(peel_step, "peel_step")
+  retro_end <- .acl_match_choice(retro_end)
   if (!is.null(len_lower) || !is.null(len_upper)) .acl_deprecated_bin_bounds("retro_model")
   fit_fun <- if (model_type == "acl") run_acl else run_alscl
   fit_names <- intersect(names(formals(fit_fun)), names(formals(retro_model)))
@@ -431,11 +465,41 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
   if (!is.data.frame(fit_args$data.CatL) && !is.matrix(fit_args$data.CatL))
     stop("data.CatL must be a data frame, matrix or input bundle.", call. = FALSE)
   # Checked before any fit, with the message of the fits.
-  .acl_time_label_values(colnames(fit_args$data.CatL)[-1L], ncol(fit_args$data.CatL) - 1L)
-  if (as.double(nyear) * peel_step > ncol(fit_args$data.CatL) - 3L)
+  times <- .acl_time_label_values(colnames(fit_args$data.CatL)[-1L], ncol(fit_args$data.CatL) - 1L)
+  # A suffix of prediction steps can yield near-zero differences without
+  # removing any survey data. Preserve the existing fit diagnostics when a
+  # malformed table prevents the survey mask from being read.
+  survey <- tryCatch(.acl_survey_data(fit_args$data.CatL), error = function(e) NULL)
+  positive <- if (is.null(survey)) rep(NA_real_, length(times)) else colSums(survey$mask)
+  last <- if (is.null(survey)) NA_integer_ else max(which(positive > 0))
+  trim <- if (retro_end == "last_observed" && !is.na(last)) length(times) - last else 0L
+  periods <- length(times) - trim
+  if (as.double(nyear) * peel_step > periods - 2L)
     stop("Every retrospective peel must retain at least two time steps. ",
          "nyear * peel_step is ", as.double(nyear) * peel_step, " and the data have ",
-         ncol(fit_args$data.CatL) - 1L, " time steps.", call. = FALSE)
+         periods, " time steps", if (trim) " through the last positive survey observation",
+         ".", call. = FALSE)
+  if (trim > 0L) {
+    # Validate the entire input first. In particular, dropping trailing zeros
+    # must not bypass zero_action = "error" or hide invalid M or survey_q.
+    .acl_preflight(fit_args, model_type)
+    fit_args <- .acl_retro_truncate(fit_args, trim, model_type)
+    warning("The last positive survey observation is at ", times[last], ". Excluding ", trim,
+            if (trim == 1L) " trailing time step" else " trailing time steps", " from the full fit and all peels. ",
+            "Use retro_end = \"last_step\" to retain them.", call. = FALSE)
+  }
+  # Count cells in the additional block removed by each peel, not only
+  # the cumulative number removed since the full fit.
+  retained <- periods - seq.int(0L, nyear) * peel_step
+  totals <- cumsum(positive)[retained]
+  removed <- c(0, -diff(totals))
+  empty <- which(removed[-1L] == 0)
+  if (retro_end == "last_step" && !is.na(last) && (last < periods || length(empty)))
+    warning("The last positive survey observation is at ", times[last], ". ",
+            if (length(empty)) paste0("No additional positive survey observations removed by ",
+              if (length(empty) == 1L) "peel " else "peels ", paste(empty, collapse = ", "),
+              ". Mohn's rho includes these comparisons. "),
+            "See fit_diagnostics$positive_removed.", call. = FALSE)
   # Keep a missing parameters list distinct from parameters.L or parameters.U
   # when the notes below check for user-supplied starts.
   if (!"parameters" %in% names(fit_args)) fit_args["parameters"] <- list(NULL)
@@ -485,6 +549,11 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
   fits <- c(list(full), peels)
   fit_diagnostics <- do.call(rbind, lapply(fits, `[[`, "diagnostics"))
   rownames(fit_diagnostics) <- NULL
+  fit_diagnostics$positive_removed <- removed
+  fit_diagnostics$positive_removed_total <- cumsum(removed)
+  observed_index <- cummax(ifelse(positive > 0, seq_along(positive), 0L))[retained]
+  observed_index[observed_index == 0L] <- NA_integer_
+  fit_diagnostics$last_observed <- full$year[observed_index]
   # When the full fit and every peel stop with an error, nothing can be
   # compared: stop with the reason, as a single fit with these settings does.
   # A retrospective in which some fits succeed returns, with the failures
@@ -515,7 +584,8 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
       raw_rho <- if (length(endpoint) == 1L && is.finite(endpoint) &&
                     length(reference) == 1L && is.finite(reference) && reference != 0)
         (endpoint - reference) / reference else NA_real_
-      valid <- isTRUE(full$diagnostics$numerical_ok) &&
+      valid <- (retro_end == "last_step" || !peel$peel %in% empty) &&
+        isTRUE(full$diagnostics$numerical_ok) &&
         isTRUE(peel$diagnostics$numerical_ok) && is.finite(raw_rho)
       data.frame(Peel = peel$peel, RetrospectiveYear = tail(peel$year, 1L),
                  Variable = variable, RawRho = raw_rho,
@@ -561,7 +631,12 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
     dplyr::filter(Year == max(Year)) %>%
     dplyr::ungroup() else results
   if (any(!rho_text$Valid))
-    warning("Mohn's rho is unavailable for one or more quantities: a full or peel fit failed the numerical checks or a terminal estimate is missing. Inspect fit_diagnostics, errors and rho_by_peel; raw_rho_text is descriptive only.",
+    warning("Mohn's rho is unavailable for one or more quantities: ",
+            if (retro_end == "last_observed" && length(empty))
+              paste0("no additional positive survey observations removed by ",
+                     if (length(empty) == 1L) "peel " else "peels ", paste(empty, collapse = ", "), ". ") else
+              "a full or peel fit failed the numerical checks or a terminal estimate is missing. ",
+            "Inspect fit_diagnostics, errors and rho_by_peel; raw_rho_text is descriptive only.",
             call. = FALSE)
   progress(sprintf("Retrospective analysis complete: %.1f sec.",
                    (proc.time() - t_grand)[["elapsed"]]))
@@ -570,7 +645,9 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
                  rho_by_peel = rho_by_peel, raw_rho_text = raw_rho_text,
                  errors = fit_diagnostics[nzchar(fit_diagnostics$error),
                                           c("Peel", "RetrospectiveYear", "error"), drop = FALSE],
-                 workers = ncores_use, nstarts = fit_args$nstarts, peel_step = peel_step)
+                 workers = ncores_use, nstarts = fit_args$nstarts, peel_step = peel_step,
+                 retro_end = retro_end, last_observed = fit_diagnostics$last_observed[1L],
+                 trailing_steps_removed = trim)
   if (plot) {
     if (!nrow(results) || !any(is.finite(results$Value))) {
       output["plot"] <- list(NULL)
@@ -614,7 +691,7 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
 #' @param plot,line_size,point_size,point_shape,facet_scales,facet_ncol,facet_nrow,title,xlab,ylab,font_family,title_size,axis_title_size,axis_text_size,strip_text_size,legend_text_size,x_breaks,base_theme,title_hjust,rho_digits,rho_position,rho_size
 #'   The plot returned with `plot = TRUE`; see [plot_retro()].
 #' @param ... Other arguments of [retro_model()], for example `nstarts`,
-#'   `F_structure`, `structure`, `bounds` or `silent`. A `model` or
+#'   `F_structure`, `structure`, `bounds`, `retro_end` or `silent`. A `model` or
 #'   `model_type` that names ACL is ignored, and one that names ALSCL is an
 #'   error.
 #' @return The list that [retro_model()] returns.
@@ -649,7 +726,7 @@ retro_acl <- function(nyear = 5, data.CatL, data.wgt, data.mat, rec.age, nage, M
 #'   weight and maturity tables and the settings of [run_alscl()], needed
 #'   only when `data.CatL` is a table.
 #' @param ... Other arguments of [retro_model()], for example `nstarts`,
-#'   `F_structure`, `structure`, `t0_lower`, `plot` or `silent`. A `model` or
+#'   `F_structure`, `structure`, `t0_lower`, `retro_end`, `plot` or `silent`. A `model` or
 #'   `model_type` that names ALSCL is ignored, and one that names ACL is an
 #'   error.
 #' @return The list that [retro_model()] returns.
@@ -663,7 +740,7 @@ retro_acl <- function(nyear = 5, data.CatL, data.wgt, data.mat, rec.age, nage, M
 #' x[tables] <- lapply(x[tables], function(tab) tab[, c(1, 12:21)])
 #' retro <- retro_alscl(x, nyear = 2, F_structure = "year", silent = TRUE)
 #' retro$rho_text
-#' retro$fit_diagnostics[, c("Peel", "RetrospectiveYear", "numerical_ok")]
+#' retro$fit_diagnostics[, c("Peel", "RetrospectiveYear", "positive_removed", "numerical_ok")]
 #' }
 #' @export
 retro_alscl <- function(nyear = 5, data.CatL, data.wgt, data.mat,
@@ -765,7 +842,9 @@ retro_alscl <- function(nyear = 5, data.CatL, data.wgt, data.mat,
 #'   the legend and is marked "(no estimates)". The subtitle names both kinds
 #'   of fit. A panel whose Mohn's rho is withheld reads "Mohn's rho not
 #'   available", and the caption states how many requested peels are valid
-#'   and refers to the fit diagnostics.
+#'   and refers to the fit diagnostics. The caption identifies time steps
+#'   after the last positive survey index and peels that removed no
+#'   additional positive survey observations.
 #'
 #'   Each panel leaves room for the rho text above the lines (below them for
 #'   the bottom positions). With colors and palette NULL under the default
@@ -989,13 +1068,27 @@ plot_retro <- function(retro_result,
     subtitle <- gsub("\u00a0", " ", .acl_wrap_text(subtitle, floor(11 * .acl_figure_width(p))), fixed = TRUE)
     p <- p + ggplot2::labs(subtitle = subtitle)
   }
-  # One caption sentence, after any caption of the plot, for the panels whose
-  # Mohn's rho is withheld.
-  withheld <- .acl_retro_rho_caption(retro_result$rho_text, variables)
-  if (!is.null(withheld)) {
+  # Identify a prediction-only tail and any additional blocks that removed
+  # no survey data. Older results do not have the survey counts.
+  notes <- .acl_retro_rho_caption(retro_result$rho_text, variables)
+  if (!is.null(requested$positive_removed)) {
+    empty <- requested$Peel[which(requested$Peel > 0 & requested$positive_removed == 0)]
+    last <- retro_result$last_observed
+    if (length(last) == 1L && is.finite(last) &&
+        (isTRUE(retro_result$trailing_steps_removed > 0) || isTRUE(last < requested$RetrospectiveYear[1L]))) {
+      label <- .acl_time_labels(last, step = if (is.finite(model_step)) model_step else NULL,
+                                prefix = FALSE)
+      notes <- c(notes, paste0("Last positive survey index in ", label, ". Later time steps ",
+                               if (isTRUE(retro_result$trailing_steps_removed > 0)) "excluded." else "retained."))
+    }
+    if (length(empty))
+      notes <- c(notes, paste0("No additional positive survey observations removed by ",
+                              if (length(empty) == 1L) "peel " else "peels ", paste(empty, collapse = ", "), "."))
+  }
+  if (length(notes)) {
     caption <- p$labels$caption
-    caption <- if (is.character(caption) && length(caption) && nzchar(caption[1L]))
-      paste(caption[1L], .acl_caption(withheld), sep = "\n") else .acl_caption(withheld)
+    caption <- paste(c(if (is.character(caption) && length(caption) && nzchar(caption[1L])) caption[1L],
+                       vapply(notes, .acl_caption, character(1))), collapse = "\n")
     p <- p + ggplot2::labs(caption = caption) +
       ggplot2::theme(plot.caption = ggplot2::element_text(hjust = 0))
   }

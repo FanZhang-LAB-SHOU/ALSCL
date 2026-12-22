@@ -84,7 +84,9 @@ test_that("warnings are recorded with the fit that raised them (F89)", {
   })
   expect_identical(out$fit_diagnostics$warnings,
                    c("", "Standard errors could not be calculated (test cause), so the fit has none and fails the numerical checks; see summary(fit).; second message", ""))
-  expect_identical(names(out$fit_diagnostics)[ncol(out$fit_diagnostics)], "warnings")
+  # The coverage columns follow the original columns, preserving their positions.
+  expect_identical(tail(names(out$fit_diagnostics), 4L),
+                   c("warnings", "positive_removed", "positive_removed_total", "last_observed"))
   expect_length(seen, 1L)
   expect_match(seen, "Warnings were raised while fitting peel 1. See the warnings column")
   expect_equal(nrow(out$errors), 0L)
@@ -168,7 +170,8 @@ test_that("the full fit runs in the same batch as the peels with identical estim
   expect_identical(concurrent$rho_text, serial$rho_text)
   expect_identical(concurrent$rho_by_peel, serial$rho_by_peel)
   status <- c("Peel", "RetrospectiveYear", "error", "convergence_code", "pdHess",
-              "bound_hit", "natural_boundary", "numerical_ok", "issues", "warnings")
+              "bound_hit", "natural_boundary", "numerical_ok", "issues", "warnings",
+              "positive_removed", "positive_removed_total", "last_observed")
   expect_identical(concurrent$fit_diagnostics[status], serial$fit_diagnostics[status])
   expect_equal(concurrent$fit_diagnostics$max_abs_gradient,
                serial$fit_diagnostics$max_abs_gradient, tolerance = 1e-10)

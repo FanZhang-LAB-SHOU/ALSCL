@@ -4,7 +4,7 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/17-Model-Validation) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.6 · 简体中文 / English**
+**ALSCL 2.5.7 · 简体中文 / English**
 
 [使用指南 / User guide](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md) · [首页 / Home](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/README.md)
 
@@ -929,9 +929,17 @@ rb$rho_text
 plot_retro(rb, rho_digits = 3)
 ```
 
-`retro_alscl()` 像 `run_alscl(x)` 一样读取输入列表 `x`，先拟合完整序列，再做三轮：第 1 轮去掉最后一个时间步，第 2 轮去掉最后两个，第 3 轮去掉最后三个。`nyear` 是回溯的轮数。每一轮多去掉一个时间步，季度数据就是一个季度，除非用 `peel_step = 4` 按年回溯；每一轮至少要保留两个时间步。调用中的参数对每次拟合都生效，本次调用的 `ncores` 让各轮并行运行（[运行回溯分析](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#retrospectives-run)）。先读 `rb$fit_diagnostics`。它每次拟合一行（`Peel` 为 0 是完整拟合），含数值检查和报错信息。只有完整拟合和所有轮次都通过检查、每个末端比较都有限且参考值非零时，`rb$rho_text$Rho` 才给出每个量的 Mohn's rho；否则为 `NA` 并警告，`rb$errors` 列出失败的拟合，`rb$raw_rho_text` 保留未经检查的均值供诊断。教学数据的四次拟合约需四到五分钟（取决于计算机及其负载），全部通过（[retro_diagnostics_ALSCL.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/retro_diagnostics_ALSCL.csv)）。
+`YTF_example` 最后一次调查指数为正的年份是 2019 年，因此完整拟合默认截至 2019 年，三轮回溯分别截至 2018、2017 和 2016 年。`nyear` 指定回溯轮数，每轮默认再去掉一个时间步。季度数据可设 `peel_step = 4`，每轮去掉一年。每次拟合至少保留两个时间步。如需并行拟合，请在回溯函数中设置 `ncores`（[运行回溯分析](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#retrospectives-run)）。
 
-`retro_alscl()` reads the input bundle `x` as `run_alscl(x)` does, fits the full series and then three peels: peel 1 removes the last time step, peel 2 the last two, peel 3 the last three. `nyear` is the number of peels. Each peel removes one more time step, which is one quarter for quarterly data unless `peel_step = 4` asks for annual peels, and every peel must keep at least two time steps. Arguments in the call reach every fit, and `ncores` on this call runs the peels in parallel ([Run a retrospective analysis](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#retrospectives-run)). Read `rb$fit_diagnostics` first. It has one row per fit (`Peel` 0 is the full fit) with the numerical checks and any error. `rb$rho_text$Rho` gives Mohn's rho per quantity only when the full fit and all peels passed the checks and every terminal comparison is finite with a nonzero reference; otherwise it is `NA` with a warning, `rb$errors` lists the failed fits and `rb$raw_rho_text` keeps the unchecked mean for diagnosis. With the teaching data the four fits take about four to five minutes, depending on the computer and its load, and all pass ([retro_diagnostics_ALSCL.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/retro_diagnostics_ALSCL.csv)).
+The last positive survey index in `YTF_example` is in 2019, so the default full fit ends in 2019. The three peels end in 2018, 2017 and 2016. `nyear` sets the number of peels. Each peel removes another time step by default. On quarterly data use `peel_step = 4` to remove one year at a time. Each fit needs at least two time steps. To use multiple workers, set `ncores` in the retrospective call ([Run a retrospective analysis](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#retrospectives-run)).
+
+先读 `rb$fit_diagnostics`。[运行记录](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/retro_diagnostics_ALSCL.csv)显示，完整拟合（`Peel = 0`）和三轮回溯都通过了数值检查。每轮比前一次拟合多删去 23 个调查指数正值，每个体长组一个。`positive_removed_total` 给出累计删去的正值个数，依次为 23、46 和 69。
+
+Read `rb$fit_diagnostics` first. The full fit (`Peel = 0`) and all three peels passed the numerical checks in the [recorded run](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/retro_diagnostics_ALSCL.csv). Each peel removed 23 additional positive survey values, one per length bin. The cumulative counts in `positive_removed_total` were 23, 46 and 69.
+
+使用自己的数据时，先检查 `positive_removed`。如果某轮没有再删去调查指数正值，默认设置会发出警告，Mohn's rho 记为 `NA`。数值检查未通过、末期比较值缺失或参考值为零，也可能导致 `rb$rho_text$Rho` 缺失。请查看 `rb$errors` 和数值检查结果。`rb$raw_rho_text` 仅供诊断。
+
+Check `positive_removed` on your own data. When a peel removes no additional positive values, the default analysis warns and withholds Mohn's rho. A numerical failure, a missing terminal comparison or a zero reference can also leave `rb$rho_text$Rho` unavailable. Inspect `rb$errors` and the numerical checks. Use `rb$raw_rho_text` for diagnosis only.
 
 ![仓库提供的 ALSCL 回溯示例 / Bundled ALSCL retrospective example](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/retro_ALSCL.png?raw=true&v=ed690d04c4e8)
 

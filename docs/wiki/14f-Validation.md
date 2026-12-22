@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.6 · 简体中文 / English**
+**ALSCL 2.5.7 · 简体中文 / English**
 
 [simulate_fit](#fn-simulate_fit) · [self_test](#fn-self_test) · [plot_self_test](#fn-plot_self_test) · [hindcast_model](#fn-hindcast_model) · [sim_model](#fn-sim_model) · [sim_acl](#fn-sim_acl) · [sim_alscl](#fn-sim_alscl) · [summarize_simulations](#fn-summarize_simulations)
 

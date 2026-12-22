@@ -38,6 +38,115 @@ ar1_example <- function() {
   fit
 }
 
+test_that("profile grids and recruitment intervals verify an archived objective in both directions", {
+  skip_on_cran()
+  fit <- ar1_example()
+  args <- fit$recipe$args
+  mu <- fit$opt$par[["mean_log_R"]]
+  # Exclude the centre from the requested grid. A check of the returned
+  # points alone would miss a shift that raises all profile objectives.
+  grid <- function(x) profile_model(x, "mean_log_R", mu + .1, "internal")
+  interval <- function(x) extract_parameters(x, mean_log_R_ci = "profile")
+  archive <- function(M) {
+    path <- tempfile(fileext = ".rds")
+    on.exit(unlink(path))
+    fit$recipe <- NULL
+    args$M <- M
+    save_assessment(fit, path, x = args)
+    read_assessment(path)
+  }
+  expect_equal(grid(archive(.2))$grid$delta_nll, grid(fit)$grid$delta_nll, tolerance = 1e-8)
+  for (M in c(.22, .4)) {
+    old <- archive(M)
+    expect_error(grid(old), "reference objective")
+    expect_error(interval(old), "reference objective")
+  }
+  # A changed implementation requires the same check even without a
+  # user-supplied recipe. A compatible refit can still be profiled.
+  changed <- fit
+  changed$recipe$implementation$model_sources[1] <- "old"
+  expect_equal(grid(changed)$grid$delta_nll, grid(fit)$grid$delta_nll, tolerance = 1e-8)
+  changed$opt$objective <- changed$opt$objective + .01
+  expect_error(grid(changed), "reference objective")
+  expect_error(interval(changed), "reference objective")
+
+  # A preliminary grid can use just the Hessian. Verification of an
+  # uncertain reference still needs the full diagnostics, even on error.
+  observed <- character()
+  batch <- ALSCL:::.acl_batch_fit
+  local_mocked_bindings(.acl_batch_fit = function(args, model) {
+    observed <<- c(observed, ALSCL:::.acl_se_level())
+    batch(args, model)
+  })
+  withr::local_options(list(ALSCL.se_level = "hessian"))
+  expect_error(grid(changed), "reference objective")
+  expect_identical(observed, "full")
+  expect_identical(ALSCL:::.acl_se_level(), "hessian")
+})
+
+test_that("natural correlations at either optimizer bound map back exactly", {
+  skip_on_cran()
+  args <- ar1_example()$recipe$args
+  limits <- c(-3, 3)
+  args$parameters.L$logit_log_R <- limits[1L]
+  args$parameters.U$logit_log_R <- limits[2L]
+  args$parameters.L$mean_log_R <- log(10)
+  fit <- do.call(run_alscl, args)
+  rho <- 2 * plogis(limits) - 1
+  natural <- profile_model(fit, "logit_log_R", rho)
+  internal <- profile_model(fit, "logit_log_R", limits, "internal")
+  expect_identical(natural$grid$internal_value, limits)
+  expect_true(all(is.finite(natural$grid$delta_nll)))
+  expect_equal(natural$grid$delta_nll, internal$grid$delta_nll, tolerance = 1e-10)
+  inside <- profile_model(fit, "logit_log_R", rho[2L] - .Machine$double.eps)
+  expect_lte(inside$grid$internal_value, limits[2L])
+  expect_identical(profile_model(fit, "mean_log_R", 10)$grid$internal_value, log(10))
+  for (side in c(1, 2)) {
+    outside <- sign(limits[side]) * .Machine$double.eps
+    expect_error(profile_model(fit, "logit_log_R", rho[side] + outside), "optimizer bounds")
+    expect_error(profile_model(fit, "logit_log_R", limits[side] + 4 * outside, "internal"),
+                 "optimizer bounds")
+  }
+})
+
+test_that("bootstrap calibration matches equivalent settings but detects a changed start or model", {
+  skip_on_cran()
+  fit <- ar1_example()
+  calibration <- ar1_calibration_fixture(fit, .3, 1)
+  check <- function(f) extract_parameters(f, "internal", mean_log_R_ci = "bootstrap",
+                                           calibration = calibration)
+  args <- fit$recipe$args
+  args$F_structure <- "group_year"
+  args$structure$correlation_range <- "Symmetric"
+  args$parameters <- rev(args$parameters)
+  args$map <- rev(args$map)
+  args$nstarts <- 1L
+  same <- do.call(run_alscl, args)
+  expect_identical(same$opt$par, fit$opt$par)
+  expect_identical(same$vcov, fit$vcov)
+  expect_identical(check(same), check(fit))
+  # A calibration saved with the earlier raw settings is also reusable.
+  raw <- calibration$simulation$recruitment_design$settings
+  raw$F_structure <- c("group_year", "year")
+  raw$map <- args$map
+  raw$parameters <- rev(raw$parameters)
+  raw$structure <- args$structure
+  raw$nstarts <- 1L
+  calibration$simulation$recruitment_design$settings <- raw
+  expect_identical(check(same), check(fit))
+  different <- same
+  different$recipe$args$parameters$log_vbk <- log(.25)
+  expect_error(check(different), "fixed values for log_vbk")
+  for (key in c("parameters", "F_structure", "structure", "map")) {
+    different <- same
+    if (key == "parameters") different$recipe$args$parameters$mean_log_R <- 4
+    if (key == "F_structure") different$recipe$args$F_structure <- "year"
+    if (key == "structure") different$recipe$args$structure$correlation_range <- "positive"
+    if (key == "map") different$recipe$args$map$logit_log_R <- factor(NA)
+    expect_error(check(different), "survey design")
+  }
+})
+
 test_that("bootstrap calibration uses separate ranks, original scale and a Wald floor", {
   skip_on_cran()
   f <- ar1_example()
@@ -283,10 +392,12 @@ profile_connection_open <- function(con) tryCatch(isOpen(con), error = function(
 
 test_that("one interval reuses a socket cluster and preserves every profile point", {
   skip_on_cran()
+  withr::local_options(list(ALSCL.profile_method = "auto", ALSCL.delta_method = "exact"))
   fit <- ar1_example()
   start <- ALSCL:::.acl_start_fit_workers
   launches <- 0L
   pids <- list()
+  levels <- list()
   cluster <- NULL
   apply_batch <- ALSCL:::.acl_batch_apply
   local_mocked_bindings(
@@ -296,8 +407,11 @@ test_that("one interval reuses a socket cluster and preserves every profile poin
     },
     .acl_batch_apply = function(settings, model, ncores, .pool = NULL) {
       ans <- apply_batch(settings, model, ncores, .pool = .pool)
-      if (!is.null(.pool) && length(settings) > 1L)
+      if (!is.null(.pool) && length(settings) > 1L) {
+        levels[[length(levels) + 1L]] <<- vapply(ans, function(x)
+          identical(x$fit$sd_info$level, "hessian"), logical(1))
         pids[[length(pids) + 1L]] <<- unique(vapply(ans, `[[`, integer(1), "pid"))
+      }
       ans
     })
   serial <- extract_parameters(fit, "internal", mean_log_R_ci = "profile")
@@ -305,6 +419,10 @@ test_that("one interval reuses a socket cluster and preserves every profile poin
   pooled <- extract_parameters(fit, "internal", mean_log_R_ci = "profile", ncores = 2)
   expect_identical(pooled, serial)
   expect_identical(launches, 1L)
+  expect_true(all(levels[[1L]]))
+  expect_false(any(levels[[length(levels)]]))
+  expect_true(all(attr(pooled, "profile_endpoints")$internal_value %in%
+                    attr(pooled, "profile_info")$full_values))
   expect_gt(length(pids), 1L)
   expect_length(unique(unlist(pids)), 2L)
   expect_false(Sys.getpid() %in% unlist(pids))

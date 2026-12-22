@@ -52,9 +52,9 @@ test_that("fork safety recognises BLAS libraries that may run OpenMP threads (F6
     expect_false(safe(blas), label = blas)
     expect_match(ALSCL:::.acl_fork_reason("unix", "X11", c("", ""), blas, rep("", 4)),
                  "OpenMP threads.*socket workers are used.*OMP_NUM_THREADS=1")
-    # One thread makes forking safe again.
+    # The common OpenMP limit applies only without a conflicting override.
     expect_true(safe(blas, c("1", "", "", "")), label = blas)
-    expect_true(safe(blas, c("", "", "1", "")), label = blas)
+    expect_identical(safe(blas, c("", "", "1", "")), grepl("mkl", blas), label = blas)
     expect_false(safe(blas, c("4", "", "", "")), label = blas)
   }
   # Earlier reasons keep their precedence and wording.
@@ -95,8 +95,17 @@ test_that("delta-method socket workers must run the TMB and Matrix of the main p
   expect_identical(utils::tail(paths, 1L), "/not/a/library")
   tmb_library <- dirname(getNamespaceInfo(asNamespace("TMB"), "path"))
   expect_true(tmb_library %in% paths)
-  # Libraries already on the path keep their order.
-  expect_identical(ALSCL:::.acl_dependency_paths(paths = .libPaths()), .libPaths())
+  # A namespace can have been loaded from a library outside the current
+  # search path (including the temporary library used by R CMD check).
+  # Only missing paths are prepended. Existing entries retain their order.
+  matrix_library <- dirname(getNamespaceInfo(asNamespace("Matrix"), "path"))
+  dependencies <- unique(c(tmb_library, matrix_library))
+  expect_identical(paths, c(dependencies, "/not/a/library"))
+  present <- unique(c(.libPaths(), dependencies))
+  expect_identical(ALSCL:::.acl_dependency_paths(paths = present), present)
+  actual <- ALSCL:::.acl_dependency_paths()
+  expect_identical(utils::tail(actual, length(.libPaths())), .libPaths())
+  expect_true(all(normalizePath(dependencies) %in% normalizePath(actual)))
   versions <- ALSCL:::.acl_dependency_versions()
   expect_identical(versions$TMB, as.character(utils::packageVersion("TMB")))
   expect_named(versions, c("TMB", "Matrix"))

@@ -107,7 +107,9 @@ Catchability at length is the logistic curve from \code{sel_L50} and
 supplied values are connected directly. When \code{survey_q} was supplied by
 length and time step and differs among time steps, one line is drawn
 for each distinct curve, and the legend gives the time steps of each
-curve. Long lists of time steps wrap in the legend. The returned data
+curve. The plot groups curves that agree to 15 significant digits
+and draws the values of the first time step in each group.
+Long lists of time steps wrap in the legend. The returned data
 retain each complete label on one line. A fit without a recipe
 is read from its live TMB object. It
 uses log_q_LY, by length and time step, when present and log_q
