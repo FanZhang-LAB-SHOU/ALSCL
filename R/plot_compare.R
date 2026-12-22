@@ -61,6 +61,25 @@ utils::globalVariables(c(
   years
 }
 
+# Validate native F before reshaping or summarizing it. A nonfinite value
+# can otherwise appear as a missing tile or an extreme point on the axis.
+.acl_native_F_years <- function(model, Fmat, name, by_length) {
+  if (!is.matrix(Fmat) || !is.numeric(Fmat) || !nrow(Fmat) || !ncol(Fmat))
+    stop(name, " must contain a numeric F or FL matrix.", call. = FALSE)
+  years <- .acl_plot_year(model, ncol(Fmat), name)
+  bad <- which(!is.finite(Fmat), arr.ind = TRUE)
+  if (nrow(bad)) {
+    i <- bad[1L, 1L]
+    j <- bad[1L, 2L]
+    groups <- if (by_length) model$len_label else model$age
+    group <- if (length(groups) == nrow(Fmat)) as.character(groups[i]) else paste("row", i)
+    stop(name, " must contain only finite values in report$", if (by_length) "FL" else "F",
+         ". Check ", if (by_length) "length bin " else "age class ", group,
+         " at time ", .acl_time_labels(years, step = model$growth_step, prefix = FALSE)[j], " (row ", i, ", column ", j, ").", call. = FALSE)
+  }
+  years
+}
+
 # Use the spacing within each fit, never the smallest gap between the two.
 # A monthly fit whose first time was entered as 2000.083 can extend beyond
 # the other fit at either end. Align those months too, without inventing
@@ -462,8 +481,7 @@ plot_compare_F <- function(model1, model2,
   extract_F <- function(model, mname) {
     is_alscl <- is.null(model$report[["F"]]) && !is.null(model$report$FL)
     Fmat <- if (is_alscl) model$report$FL else model$report[["F"]]
-    if (!is.matrix(Fmat) || !is.numeric(Fmat) || !nrow(Fmat) || !ncol(Fmat))
-      stop(mname, " must contain a numeric F or FL matrix.", call. = FALSE)
+    years <- .acl_native_F_years(model, Fmat, mname, is_alscl)
     if (is_alscl) {
       labels <- if (!is.null(model$len_label)) model$len_label else paste0("L", seq_len(nrow(Fmat)))
       dim_type <- "length"
@@ -482,7 +500,6 @@ plot_compare_F <- function(model1, model2,
       }
       dim_type <- "age"
     }
-    years <- .acl_plot_year(model, ncol(Fmat), mname)
     if (length(labels) != nrow(Fmat) || anyNA(labels) || anyDuplicated(labels))
       stop("The len_label of ", mname, " must give each of the ", nrow(Fmat), " length bins its own label; ",
            "use the len_label that run_acl() or run_alscl() stored in the fit.", call. = FALSE)
@@ -1715,11 +1732,17 @@ plot_compare_metrics <- function(model1, model2, data.CatL,
   # Catchability by length and time step: one curve for each distinct column,
   # in time order.
   curves <- function(q) {
-    first <- !duplicated(t(q))
+    # Comparison plots also accept older records with no time labels.
+    if (!ncol(q) || (!is.null(model$year) && ncol(q) != length(model$year)))
+      stop("Survey catchability by time step does not match the time steps of fit.", call. = FALSE)
+    # Use the same 15 significant digits to identify curves and assign
+    # periods. Binary round-off (e.g. 0.1 + 0.2 versus 0.3) must not leave
+    # a curve with no period. Draw the original values of its first period.
+    key <- apply(q, 2L, function(x) paste(sprintf("%.15g", x), collapse = " "))
+    first <- !duplicated(key)
     distinct <- unname(q[, first, drop = FALSE])
     if (ncol(distinct) == 1L) return(as.numeric(distinct))
-    attr(distinct, "curve") <- match(apply(q, 2L, paste, collapse = " "),
-                                     apply(distinct, 2L, paste, collapse = " "))
+    attr(distinct, "curve") <- match(key, key[first])
     distinct
   }
   args <- model$recipe$args
@@ -1727,7 +1750,8 @@ plot_compare_metrics <- function(model1, model2, data.CatL,
     # Survey catchability at length supplied directly; it can exceed one.
     q <- args[["survey_q"]]
     by_time <- length(dim(q)) == 2L && ncol(q) > 1L
-    if (!is.numeric(q) || (if (by_time) nrow(q) else length(q)) != length(lengths) ||
+    if (!is.numeric(q) || length(dim(q)) > 2L ||
+        (if (by_time) nrow(q) else length(q)) != length(lengths) ||
         any(!is.finite(q)) || any(q <= 0))
       stop("The saved recipe must have one finite positive survey_q value per length midpoint.",
            call. = FALSE)
@@ -1774,7 +1798,8 @@ plot_compare_metrics <- function(model1, model2, data.CatL,
 #'   and time step, when present, and log_q otherwise. Every value from zero
 #'   up is drawn, including values above one. When survey catchability differs
 #'   among time steps, one line is drawn for each distinct curve and a
-#'   caption says so. A survey catchability multiplier by age
+#'   caption says so. For plotting, values that agree to 15 significant
+#'   digits share a curve. A survey catchability multiplier by age
 #'   (survey_q_age) is not shown.
 #' @examples
 #' \donttest{
@@ -1932,9 +1957,7 @@ plot_compare_F_ts <- function(model1, model2,
 
   get_F <- function(m, mname) {
     Fmat <- if (!is.null(m$report$FL)) m$report$FL else m$report[["F"]]
-    if (!is.matrix(Fmat) || !is.numeric(Fmat) || !nrow(Fmat) || !ncol(Fmat))
-      stop(mname, " must contain a numeric F or FL matrix.", call. = FALSE)
-    years <- .acl_plot_year(m, ncol(Fmat), mname)
+    years <- .acl_native_F_years(m, Fmat, mname, !is.null(m$report$FL))
     list(data = data.frame(Year = years, MeanF = summarize(Fmat), Model = mname),
          groups = paste(nrow(Fmat), if (!is.null(m$report$FL)) "length bins" else "ages"))
   }

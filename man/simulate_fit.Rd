@@ -99,8 +99,10 @@ observations are never changed.
 Each returned x keeps the fitting settings of the same model. The values
 of the fixed scalar parameters are written into parameters, including
 values that were derived from the source data, so a refit to other
-observations keeps these assumptions. The estimated scalar parameters
-keep their original starting values, and their optimizer bounds
+observations keeps these assumptions. Estimated scalar parameters keep
+their original starting values or the rule used to calculate them.
+For example, if ACL derived the start of \code{log_Linf} from the survey,
+it is recalculated for each simulated survey. The optimizer bounds
 (\code{fit$par_low_up}) are written into parameters.L and parameters.U,
 including bounds that the source fit derived from M or the data (see
 \code{\link[=run_acl]{run_acl()}}), so a refit to other observations or from other starts has

@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.6 · 简体中文 / English**
+**ALSCL 2.5.7 · 简体中文 / English**
 
 [run_acl](#fn-run_acl) · [run_alscl](#fn-run_alscl) · [alscl_speed](#fn-alscl_speed) · [alscl_speed_info](#fn-alscl_speed_info) · [create_parameters](#fn-create_parameters) · [create_parameters_alscl](#fn-create_parameters_alscl) · [generate_map](#fn-generate_map) · [lorenzen_M](#fn-lorenzen_m) · [survey_catchability](#fn-survey_catchability)
 
@@ -306,6 +306,10 @@ Call it before fitting to check that a session gets the expected speed-up, and r
 拟合的收尾优化（`polish = TRUE`）需要计算 Hessian 时，共用 `sd_cores` 的核数上限，进程数不超过自由标量参数的个数。只有使用分叉进程且 TMB 版本已验证时才并行计算；只有一个自由参数的拟合、socket 会话和未验证的 TMB 版本顺序计算。分叉失败时给出警告并改为顺序计算。`fit$refinement$hessian_calculations` 记录每个已计算 Hessian 的方法、核数和回退情况。空表表示没有返回 Hessian；`fit$refinement$status` 说明是跳过了收尾还是求值失败。
 
 When the refinement of a fit (`polish = TRUE`) needs a Hessian, it shares the `sd_cores` limit, with at most one process per free scalar parameter. It runs in parallel only with forked processes and a checked TMB version; fits with one free parameter, socket sessions and unchecked TMB versions compute it sequentially. If forking fails, a warning is given and the Hessian is computed sequentially. `fit$refinement$hessian_calculations` records the method, the cores and any fallback for each Hessian computed. An empty table means that no Hessian was returned; `fit$refinement$status` tells whether refinement was skipped or an evaluation failed.
+
+此处显示并行设置。请查看 `fit$sd_info` 核对实际使用的方法和核数。启动 socket 工作进程的时间阈值 `ALSCL.sd_socket_min_seconds` 必须是单个非负有限数。设为 0 仅取消适用计算的时间限制。
+
+The settings describe the requested resources. Read `fit$sd_info` for the method and core count actually used. The socket start threshold (`ALSCL.sd_socket_min_seconds`) must be one finite nonnegative number. Zero removes the time threshold only for calculations eligible to use sockets.
 
 **示例 / Example:**
 

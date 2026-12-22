@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.6 · 简体中文 / English**
+**ALSCL 2.5.7 · 简体中文 / English**
 
 [extract_parameters](#fn-extract_parameters) · [extract_estimates](#fn-extract_estimates) · [length_at_age](#fn-length_at_age) · [ssb_at_age](#fn-ssb_at_age) · [relative_catch](#fn-relative_catch) · [save_assessment](#fn-save_assessment) · [read_assessment](#fn-read_assessment) · [refit_model](#fn-refit_model)
 
@@ -50,7 +50,7 @@ extract_parameters (fit, scale = c("natural", "internal"), conf_level = 0.95, me
 | `conf_level` | `0.95` | 近似区间的名义置信水平，严格介于 0 与 1。 | Nominal confidence level of the approximate intervals, strictly between zero and one. |
 | `mean_log_R_ci` | `c("wald", "t", "profile", "bootstrap")` | 平均对数补充量的区间。默认用 Wald 区间。固定补充量相关系数时可选 "t"，估计相关系数时可选 "profile"（剖面似然区间），"bootstrap" 从模拟调查中取临界值。 | Interval for mean log recruitment. The default is "wald". Use "t" with a fixed recruitment correlation and "profile" (profile likelihood) with an estimated correlation; "bootstrap" takes the critical value from simulated surveys. |
 | `calibration` | `NULL` | 选择 "bootstrap" 时提供一个或多个 `self_test()` 结果。多个结果放入列表。用 `attr(result, "calibration")` 查看有效拟合数和各情境临界值。 | For "bootstrap", supply one `self_test()` result or a list of results. Check `attr(result, "calibration")` for passing counts and scenario critical values. |
-| `ncores` | `1` | 选择 "profile" 时并行重新拟合的最大进程数。默认为单核。同一区间内的并行批次共用工作进程，单点在主进程计算。 | Maximum worker count for "profile". The default runs on one core. Parallel batches share workers within one interval. A single point runs in the calling R session. |
+| `ncores` | `1` | 选择 "profile" 时同时重新拟合的点数上限。默认一次计算一个点，标准误所用核数另由 `sd_cores` 控制。同一区间内的并行批次共用工作进程，单点在主进程计算。 | Maximum number of simultaneous profile refits. The default uses one point at a time. The caller controls standard errors separately with `sd_cores`. Parallel batches share workers within one interval. A single point runs in the calling R session. |
 
 **返回 / Returns:** 数据框，列为 parameter、scale、status（"estimated"、"fixed" 或 "inactive"）、estimate、std_error、conf_low、conf_high 和 numerical_ok（该拟合的数值检查结论，与 summary() 报告的相同）。过程偏差不在表中。
 
@@ -99,6 +99,10 @@ Start with several hundred simulations per scenario and check stability with oth
 若相关系数估计值与任一端点的距离不超过 0.0001，或 logit 尺度的 95% Wald 区间同时覆盖 −15 和 15，拟合未通过数值检查。`extract_parameters()` 和 `summary()` 保留该估计值，将其标准误和区间标为 `NA`。原始协方差矩阵保留在 `fit$vcov` 中。若有理由考虑负相关，可另用 `structure = list(correlation_range = "symmetric")` 拟合并比较。这个设置会改变所有 AR(1) 相关系数的取值范围，需要用户明确指定。
 
 If an estimated correlation is within 0.0001 of either endpoint, or its 95% Wald interval on the logit scale covers both −15 and 15, the fit fails the numerical checks. `extract_parameters()` and `summary()` retain that estimate but show `NA` for its standard error and interval. The raw covariance remains in `fit$vcov`. If negative correlations are plausible, compare a separate fit with `structure = list(correlation_range = "symmetric")`. This changes the range of all AR(1) correlations and is never selected automatically.
+
+计算剖面区间时，`attr(result, "profile_info")` 记录实际采用的方法和计算完整标准误的重拟合点（`full_values`，对数尺度）。中心点取自原拟合。默认对所有点计算完整标准误。设置 `options(ALSCL.profile_method = "auto")` 时，先检查各点的固定效应协方差，再对端点、搜索界限和有诊断提示的点计算完整标准误。若 ALSCL 采用按体长求和的算法，还会复查两侧首个达到或超过临界值的网格点。若原拟合已退回原算法、仅计算了 Hessian 矩阵，或输出值过大以致平方后会溢出，则全程计算完整标准误。若带符号平方根、边界或数值检查结论改变，程序会按完整方法重新计算整个区间，并在 `fallback` 中记录原因。有诊断提示的点较多时，`"auto"` 可能更慢。设回 `"full"` 可恢复默认方法。端点通过检查不能保证覆盖率达到名义水平。自助法校准允许等价写法和不同的参数排列顺序。若旧校准没有记录自动确定初值的规则，可能需要重新运行 `self_test()`。
+
+For the profile interval, `attr(result, "profile_info")` records the method and the log-scale values refitted with full standard errors (`full_values`). The center uses the original fit. By default every refit has full standard errors. With `options(ALSCL.profile_method = "auto")`, the search checks fixed-effect covariance at intermediate steps, then refits the endpoints, search limits and flagged points with full standard errors. For ALSCL fits using the length algorithm it also rechecks the first grid point beyond the cutoff on each side. A prior algorithm fallback, a source fit with only the Hessian or a report too large to square calls for full standard errors throughout. A change in the signed root, a bound or a screening decision triggers a full repeat and records the reason in `fallback`. The `"auto"` setting can be slower when many points have diagnostic flags. Restore `"full"` for the default. A verified endpoint does not guarantee nominal coverage. For bootstrap calibration, equivalent spellings and argument order are accepted. An old calibration without a record of the automatic start rule may require a new `self_test()`.
 
 **示例 / Example:**
 
@@ -320,9 +324,13 @@ read_assessment (file)
 
 A fit of class alscl_fit with its stored inputs, settings and estimates and without the TMB object (`obj`).
 
-函数检查文件的格式和结构版本。对较早版本中通过检查的拟合，程序还会检查相关系数在 logit 尺度上的 95% Wald 区间是否同时覆盖 −15 和 15。已记录的失败结论保持不变。读取的结果可用于 `summary()`、提取函数和基于报告的绘图；需要 TMB 对象时用 `refit_model()` 重新拟合。
+函数检查文件的格式和结构版本。读取的结果可用于 `summary()`、提取函数和基于报告的绘图；需要 TMB 对象时用 `refit_model()` 重新拟合。
 
-The function checks the file format and schema version. For an older fit that passed the checks, it also checks whether the 95% Wald interval for a correlation spans both −15 and 15 on the logit scale. A recorded failure stays a failure. Summaries, extractors and the plots that use the report work on the result; `refit_model()` fits the model again when a TMB object is needed.
+The function checks the file format and schema version. Summaries, extractors and the plots that use the report work on the result; `refit_model()` fits the model again when a TMB object is needed.
+
+如果旧存档缺少模型输出检查，程序会重新检查估计值和该次拟合应有的标准误，并检查相关系数在 logit 尺度上的 95% Wald 区间是否同时覆盖 −15 和 15。原先未通过的拟合仍标为未通过。
+
+If an older archive lacks a check of the model report, the package checks the estimates and the standard errors expected for that fit. It also checks whether a 95% Wald interval for a correlation spans both −15 and 15 on the logit scale. A recorded failure remains a failure.
 
 **示例 / Example:**
 

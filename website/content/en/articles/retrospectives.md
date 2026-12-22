@@ -2,7 +2,7 @@
 
 At the end of this page you have, for each model, Mohn's rho for biomass, spawning stock biomass, recruitment and abundance, a plot of the refitted series and the numerical checks of every refit. You need the input bundle `x` and the ALSCL fit `b` from [Understand your first fit](first-model.html).
 
-A retrospective analysis removes the last time step from the three tables, refits the model, removes one more, refits again, and so on; each refit is a peel. Comparing the peels with the full fit shows how much the recent estimates change when later observations are added; revisions in the same direction across peels indicate a retrospective pattern whose causes warrant investigation.
+A retrospective analysis refits the model after removing successive blocks of recent data. Each shorter fit is called a peel. Compare the terminal estimate of each peel with the estimate for that same time step from the full fit. Revisions in the same direction across peels warrant investigation.
 
 <h2 id="run">1. Run the analysis</h2>
 
@@ -11,16 +11,21 @@ ra <- retro_acl(x, nyear = 3, silent = TRUE)
 rb <- retro_alscl(x, nyear = 3, silent = TRUE)
 ```
 
-`retro_acl()` uses the ACL model and `retro_alscl()` the ALSCL model. Each call fits the model to the full tables, then runs `nyear` peels. Peel 1 drops the last time step and refits, peel 2 drops the last two, and so on. `nyear` is the number of peels. Each peel removes `peel_step` further time steps (default 1), so one peel of quarterly data removes one quarter; step 5 shows annual peels of a quarterly model.
+`retro_acl()` fits ACL and `retro_alscl()` fits ALSCL. Each call fits the full series once, then runs `nyear` peels. Each peel drops `peel_step` more time steps than the preceding fit. The default is one time step, or one quarter for quarterly data. Step 5 shows how to remove a full year at a time.
+
+**Choose where the full fit ends.** With the default `retro_end = "last_observed"`, the full fit ends at the last time step with a positive survey index in any length bin. If the tables run through 2019 but the last positive index is in 2017, the function warns and excludes 2018 and 2019 before fitting. With annual data, the first peel then ends in 2016. Keep the original time columns in all three input tables, the maps and any time-varying M or survey catchability.
+
+To reproduce earlier versions, set `retro_end = "last_step"`. The same example then has a full fit through 2019 and peels through 2018 and 2017 that remove no survey observations. The function warns and retains these comparisons in Mohn's rho if the fits pass the checks. Near-zero differences can reduce the mean revision. The plot caption identifies the last positive observation and any peels that remove no additional observations.
 
 Every fit uses the settings stored in the bundle, as `run_acl(x)` does, with the bundle's explicit `nstarts` starts or one start when it stores none; arguments in the call override them for every fit. `ncores` runs the full fit and the peels on worker processes; a fitting `ncores` stored in the bundle is ignored, and the starts inside one fit run one after another. With `silent = FALSE` the console prints one line per fit.
 
-Two errors stop the call before any fit. The time labels in the header row of the survey index table must be increasing numbers ([Prepare your survey data](data-preparation.html)), and every peel must keep at least two time steps, so `nyear * peel_step` is at most the number of time steps minus two. A peel that fails inside the optimizer is recorded in the next step's tables while the analysis continues. When the full fit and every peel stop with an error, the call stops and gives the message of the fits.
+The survey index table needs increasing numeric time labels ([Prepare your survey data](data-preparation.html)). Every peel must retain at least two time steps. Count the steps through the chosen end of the full fit, then subtract two to get the largest allowed value of `nyear * peel_step`. If a fit fails during optimization, the analysis continues and records the error. If every fit fails, the function stops with the reason.
 
 <h2 id="tables">2. Read the returned tables</h2>
 
 ```r
-rb$fit_diagnostics
+rb$fit_diagnostics[, c("Peel", "RetrospectiveYear", "last_observed",
+                       "positive_removed", "positive_removed_total", "numerical_ok")]
 rb$rho_by_peel
 rb$rho_text
 rb$raw_rho_text
@@ -31,13 +36,17 @@ The result is a list of tables, and `ra` has the same elements as `rb`:
 
 | Element | One row per | Contents |
 |---|---|---|
-| `fit_diagnostics` | fit | `Peel` (0 is the full fit), `RetrospectiveYear` (last time step kept), `elapsed`, the numerical checks with their summary `numerical_ok` and failed items `issues`, the message of a fit that stopped in `error`, and the warnings raised by the fit in `warnings` |
-| `rho_by_peel` | peel and quantity | `RawRho`, the relative difference between the peel's terminal estimate and the full fit's estimate for that time step; `Rho`, the same when both fits passed the numerical checks and the reference is finite and nonzero, otherwise `NA`; `Valid` |
+| `fit_diagnostics` | fit | `Peel` (0 for the full fit), the end of the fit, survey counts, elapsed time, `numerical_ok`, `issues`, `error` and `warnings` |
+| `rho_by_peel` | peel and quantity | `RawRho` is the relative difference at the end of the peel. `Rho` equals `RawRho` when `Valid` is true and is `NA` otherwise. |
 | `rho_text` | quantity | Mohn's rho, the mean of `Rho` over the peels, with `Valid`, `ValidPeels` and `RequestedPeels`; `Year` is only a label position |
 | `raw_rho_text` | quantity | the mean of `RawRho` without the checks, for diagnosis only; `NA` when any comparison is missing |
 | `errors` | failed fit | `Peel`, `RetrospectiveYear` and the message; zero rows when every fit ran |
 
-The quantities are total biomass `B`, recruitment `Rec`, spawning stock biomass `SSB` and abundance `N`; the full series are in `rb$results`. `rho_text$Rho` is `NA`, with a warning, when the full fit or any peel failed the numerical checks or a terminal comparison is missing, so the reported mean uses only comparisons for which both fits passed the numerical checks. Find the failed fit in `fit_diagnostics$issues` and `errors`, repair it as on [Judge whether a fit can be used](diagnostics.html) and rerun; `raw_rho_text` only shows the size of the available differences.
+Compare `RetrospectiveYear`, the last time step retained, with `last_observed`, the last one with a positive survey index in that fit. Each positive length-bin value at one time step counts as one observation. `positive_removed` counts observations removed since the preceding fit and `positive_removed_total` counts them since the full fit. Both are zero for the full fit. `rb$trailing_steps_removed` counts the steps excluded before fitting.
+
+If an interior gap leaves a peel with `positive_removed = 0`, the default analysis keeps the requested spacing, warns and reports `NA` for Mohn's rho. Inspect the gap before choosing a longer `peel_step` that suits the survey schedule. `RawRho` remains available for diagnosis.
+
+The series in `rb$results` are total biomass `B`, recruitment `Rec`, spawning stock biomass `SSB` and abundance `N`. A failed numerical check on any fit also withholds rho. A missing terminal comparison or a zero reference leaves rho undefined for the affected quantity. Check `fit_diagnostics$issues` and `errors` before you [review and rerun the fit](diagnostics.html).
 
 <h2 id="plot">3. Plot the refitted series</h2>
 
@@ -78,7 +87,7 @@ Run the analysis with the settings of the fit you report, so that differences be
 - A natural mortality rate by age and time step, and a survey catchability by length and time step, have one column per time step of the complete tables. Each peel uses the columns of the time steps that it keeps.
 - Use the same F structure as the main fit. The stored `F_structure` is used, and an explicit one in the call applies to every fit.
 - Keep at least two observed time steps in the shortest peel, and more when the series is short, because a short peel estimates the same parameters from fewer observations.
-- Choose the length of a peel with `peel_step`. With quarterly data the default removes one quarter per peel, and `retro_alscl(x, nyear = 3, peel_step = 4)` removes one year per peel, so that peel `k` ends `k` years before the last time step and Mohn's rho is a mean over annual peels. `RetrospectiveYear` shows the last time step kept.
+- Choose the length of a peel with `peel_step`. With quarterly data the default removes one quarter per peel, and `retro_alscl(x, nyear = 3, peel_step = 4)` removes one year per peel, so that peel `k` ends `k` years before the end of the full fit and Mohn's rho is a mean over annual peels. `RetrospectiveYear` shows the last time step kept.
 
 In ACL, if `map` fixes `log_Linf` and `parameters` supplies no value for it, every peel uses the value from the full fit. The asymptotic length then stays fixed even if the largest fish occur only in the last survey. When `log_Linf` is free, each peel can still estimate its own value.
 

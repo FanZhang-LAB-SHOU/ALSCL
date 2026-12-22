@@ -17,7 +17,8 @@
     return(lapply(X, FUN, ...))
   }
   # Only the successive batches of one profile can share workers. All
-  # batches use the same model, framework, options and compiled template.
+  # batches use the same model, framework and compiled template. Endpoint
+  # verification can request full standard errors after a Hessian-only search.
   cl <- .pool$cl
   if (is.null(cl)) {
     info <- .acl_compile(toupper(model))
@@ -28,7 +29,11 @@
       on.exit(parallel::stopCluster(cl), add = TRUE)
     } else {
       .pool$cl <- cl
+      .pool$se_level <- .acl_se_level()
     }
+  } else if (!identical(.pool$se_level, .acl_se_level())) {
+    parallel::clusterCall(cl, base::options, ALSCL.se_level = .acl_se_level())
+    .pool$se_level <- .acl_se_level()
   }
   parallel::parLapply(cl, X, FUN, ...)
 }

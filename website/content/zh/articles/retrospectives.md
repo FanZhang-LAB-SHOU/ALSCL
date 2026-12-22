@@ -2,7 +2,7 @@
 
 读完本页，你会得到每个模型的 Mohn's rho（生物量、产卵生物量、补充量和丰度）、重拟合序列的图和每次重拟合的数值检查。你需要[理解第一次拟合](first-model.html)中的输入列表 `x` 和 ALSCL 拟合结果 `b`。
 
-回溯分析从三张表中去掉最后一个时间步并重拟合模型，再去掉一个，再拟合，依此类推；每次截短重拟合称为一轮。把各轮与完整拟合比较，就能看出加入后来的观测后近期估计改变了多少；各轮修订方向一致时，说明存在回溯模式，应进一步调查其原因。
+回溯分析从序列末端逐轮删去一段数据，每轮重新拟合一次。把各轮末期的估计值与完整拟合在同一时间步的估计值比较，可以看出加入后续观测后，近期估计值改变了多少。如果各轮变化方向一致，应进一步调查原因。
 
 <h2 id="run">1. 运行分析</h2>
 
@@ -11,16 +11,21 @@ ra <- retro_acl(x, nyear = 3, silent = TRUE)
 rb <- retro_alscl(x, nyear = 3, silent = TRUE)
 ```
 
-`retro_acl()` 使用 ACL 模型，`retro_alscl()` 使用 ALSCL 模型。每次调用先用完整的数据表拟合模型，再运行 `nyear` 轮。第 1 轮去掉最后一个时间步并重拟合，第 2 轮去掉最后两个，依此类推。`nyear` 是回溯的轮数。每一轮比上一轮多去掉 `peel_step` 个时间步（默认 1），所以季度数据每轮去掉一个季度；第 5 步说明季度模型怎样按年回溯。
+`retro_acl()` 拟合 ACL，`retro_alscl()` 拟合 ALSCL。函数先做一次完整拟合，再做 `nyear` 轮回溯。每一轮比前一次拟合多去掉 `peel_step` 个时间步。默认每轮去掉一个时间步，季度数据就是一个季度。第 5 步介绍如何每轮去掉一年。
+
+**确定完整拟合的截止时间。** 默认设置 `retro_end = "last_observed"` 将完整拟合的截止时间定为最后一次至少有一个体长组的调查指数为正的时间步。例如，数据表列到 2019 年，但最后一次有正值的调查在 2017 年，函数会发出警告，在拟合前去掉 2018 和 2019 年。对于年度数据，第 1 轮回溯就截至 2016 年。三张输入表、参数映射（`map`）以及随时间变化的 M 和调查可捕性仍须覆盖原来的全部时间步。
+
+要复现旧版结果，设置 `retro_end = "last_step"`。上例的完整拟合就截至 2019 年，前两轮分别截至 2018 和 2017 年，这两轮都没有删去调查观测值。函数会发出警告。只要拟合通过检查，这两轮的相对差仍计入 Mohn's rho，接近零的相对差可能使平均变化幅度变小。图注会标出最后一次调查指数为正的时间步，并列出没有再删去观测值的轮次。
 
 每次拟合都使用输入列表中保存的设置，与 `run_acl(x)` 相同，初值个数为列表中显式保存的 `nstarts`，没有保存时为一个；调用时给出的参数会对每次拟合覆盖保存的值。`ncores` 让完整拟合和各轮在工作进程上运行；输入列表中保存的拟合用 `ncores` 会被忽略，一次拟合内部的多个初值依次运行。`silent = FALSE` 时控制台每次拟合打印一行。
 
-有两种错误会在任何拟合开始之前终止调用。调查指数表表头行的时间标签必须是递增的数字（[准备调查数据](data-preparation.html)），并且每一轮都必须至少保留两个时间步，所以 `nyear * peel_step` 最多为时间步数减二。某一轮在优化器内部失败时会记录在下一步的表中，分析继续进行。完整拟合和每一轮都报错停止时，调用随之停止，并给出这些拟合的报错信息。
+调查指数表的时间标签必须是递增的数字（[准备调查数据](data-preparation.html)）。每一轮至少要保留两个时间步。计算完整拟合截止时共有多少个时间步，减去 2 就得到 `nyear * peel_step` 的上限。某次拟合在优化时失败，函数会记录错误并继续分析。如果所有拟合都失败，函数会停止并说明原因。
 
 <h2 id="tables">2. 读返回的表</h2>
 
 ```r
-rb$fit_diagnostics
+rb$fit_diagnostics[, c("Peel", "RetrospectiveYear", "last_observed",
+                       "positive_removed", "positive_removed_total", "numerical_ok")]
 rb$rho_by_peel
 rb$rho_text
 rb$raw_rho_text
@@ -31,13 +36,17 @@ rb$errors
 
 | 元素 | 每行对应 | 内容 |
 |---|---|---|
-| `fit_diagnostics` | 一次拟合 | `Peel`（0 是完整拟合）、`RetrospectiveYear`（保留的最后一个时间步）、`elapsed`、数值检查及其汇总 `numerical_ok` 和未通过的项目 `issues`，拟合中止时的错误信息 `error`，以及该次拟合产生的警告 `warnings` |
-| `rho_by_peel` | 一轮和一个量 | `RawRho`，该轮末端估计与完整拟合在该时间步估计的相对差；`Rho`，两次拟合都通过数值检查且参考值有限、非零时等于 `RawRho`，否则为 `NA`；`Valid` |
+| `fit_diagnostics` | 一次拟合 | `Peel`（0 表示完整拟合）、截止时间、调查观测值数、耗时、`numerical_ok`、`issues`、`error` 和 `warnings` |
+| `rho_by_peel` | 一轮和一个量 | `RawRho` 是该轮末期的相对差。`Valid` 为真时，`Rho` 等于 `RawRho`，否则为 `NA`。 |
 | `rho_text` | 一个量 | Mohn's rho，即各轮 `Rho` 的平均值，附 `Valid`、`ValidPeels` 和 `RequestedPeels`；`Year` 只是标签位置 |
 | `raw_rho_text` | 一个量 | 不经检查的 `RawRho` 平均值，仅供诊断；任一比较缺失时为 `NA` |
 | `errors` | 一次失败的拟合 | `Peel`、`RetrospectiveYear` 和错误信息；所有拟合都运行完成时为零行 |
 
-这些量是总生物量 `B`、补充量 `Rec`、产卵生物量 `SSB` 和丰度 `N`；完整序列在 `rb$results` 中。当完整拟合或任一轮未通过数值检查，或某个末端比较缺失时，`rho_text$Rho` 为 `NA` 并发出警告，因此报告的均值只使用两次拟合均通过数值检查的比较。请在 `fit_diagnostics$issues` 和 `errors` 中找到失败的拟合，按[判断拟合是否可用](diagnostics.html)修复它并重新运行；`raw_rho_text` 只用来看可用差值的大小。
+先比较 `RetrospectiveYear` 和 `last_observed`。前者是该次拟合保留的最后一个时间步，后者是其中最后一次调查指数为正的时间步。一个体长组在一个时间步的调查指数为正，计作一个观测值。`positive_removed` 表示相对前一次拟合又删去了多少个正观测值，`positive_removed_total` 表示相对完整拟合累计删去了多少个。完整拟合的这两项均为 0。`rb$trailing_steps_removed` 表示拟合前从末端去掉的时间步数。
+
+如果序列中间缺测，使某轮的 `positive_removed = 0`，默认设置会保留原定的回溯间隔，发出警告并将 Mohn's rho 记为 `NA`。先检查缺测时段，再根据调查频率判断是否适合增大 `peel_step`。仍可查看 `RawRho` 诊断各轮的变化。
+
+`rb$results` 中的序列包括总生物量 `B`、补充量 `Rec`、产卵生物量 `SSB` 和丰度 `N`。任一次拟合未通过数值检查，也会使 rho 缺失。末期比较值缺失或参考值为零时，相应的量无法计算 rho。请查看 `fit_diagnostics$issues` 和 `errors`，再[检查并重新拟合模型](diagnostics.html)。
 
 <h2 id="plot">3. 绘制重拟合序列</h2>
 
@@ -78,7 +87,7 @@ rb2$fit_diagnostics
 - 按年龄和时间步的自然死亡率，以及按体长和时间步的调查可捕性，按完整数据表的时间步每步一列。每一轮使用它所保留的时间步对应的各列。
 - 使用与主拟合相同的 F 结构。保存的 `F_structure` 会被使用，调用中显式给出的则作用于每次拟合。
 - 最短的一轮至少保留两个观测时间步，序列较短时要保留更多，因为较短的一轮要用更少的观测估计同样多的参数。
-- 用 `peel_step` 选择每轮的长度。季度数据默认每轮去掉一个季度，`retro_alscl(x, nyear = 3, peel_step = 4)` 每轮去掉一年，第 `k` 轮止于最后一个时间步之前 `k` 年，Mohn's rho 是各个按年截短的轮次的均值。`RetrospectiveYear` 显示保留的最后一个时间步。
+- 用 `peel_step` 选择每轮的长度。季度数据默认每轮去掉一个季度，`retro_alscl(x, nyear = 3, peel_step = 4)` 每轮去掉一年，第 `k` 轮止于完整拟合截止时间之前 `k` 年，Mohn's rho 是各个按年截短的轮次的均值。`RetrospectiveYear` 显示保留的最后一个时间步。
 
 在 ACL 中，若 `map` 固定了 `log_Linf`，而 `parameters` 未指定其值，每轮都沿用完整拟合的取值。这样即使最大个体只出现在最后一次调查中，渐近体长也保持不变。若释放 `log_Linf`，各轮仍可分别估计它。
 

@@ -1,3 +1,33 @@
+# ALSCL 2.5.7
+
+### Fitting and uncertainty
+
+- Near the upper age limit for t0, refinement and standard errors now use shorter finite differences and check curvature at a second step size. An unstable Hessian still fails the check. Older assessments are checked for nonfinite estimates and missing or invalid standard errors.
+- `options(ALSCL.profile_method = "auto")` adds an optional search for the profile interval of mean log recruitment. It defers standard errors for derived quantities, recomputes both ends and flagged points with full standard errors, and repeats the full calculation if a root, bound or screening decision changes. The default, `"full"`, computes full standard errors at every point, because the optional search took longer when many points were flagged. Inspect `attr(result, "profile_info")` and `attr(result, "profile_endpoints")` before interpreting an interval.
+- Profiles accept natural-scale values at optimizer bounds. For a recipe supplied after fitting or a change in implementation, a refit at the original estimate must reproduce the reference objective. A saved fit that failed the numerical checks can still be profiled to find the cause. Bootstrap calibration recognises equivalent settings and preserves survey-dependent starting rules.
+- Automatic selection of fork workers checks the active BLAS and thread settings. Invalid socket thresholds are rejected before fitting. The speed guide distinguishes requested workers from those used.
+
+### Retrospectives and plots
+
+- By default the full fit of a retrospective analysis now ends at the last time step with a positive survey index. Time steps after it are removed with a warning. Mohn's rho can therefore differ from 2.5.6 for data with trailing time steps that have no positive survey index. Use `retro_end = "last_step"` to reproduce earlier results. The diagnostics count the observations removed by each peel.
+- Deviation plots mark predicted F and recruitment with dashed lines and dashed error bars. Monthly subsets retain month labels. Survey catchability plots group numerically equivalent curves. Comparisons of F reject nonfinite values and inconsistent dimensions.
+- Both manuals explain how to interpret unresolved endpoints and the denominators in recruitment simulations.
+
+### 2.5.7 · 简体中文
+
+#### 拟合与不确定性
+
+- 当 t0 接近年龄上限时，优化收尾和标准误计算会缩小差分步长，并用另一种步长复核曲率。Hessian 矩阵不稳定时仍判为未通过。读取旧评估存档时补查非有限估计值以及缺失或无效的标准误。
+- 新增可选设置 `options(ALSCL.profile_method = "auto")`，用于计算平均对数补充量的剖面区间。搜索阶段暂缓计算衍生量的标准误，再对两端及有诊断提示的点计算完整标准误。若带符号平方根、参数边界或数值检查结论改变，则按完整方法重新计算。默认仍为 `"full"`，即每个点都计算完整标准误，因为有诊断提示的点较多时，可选方法耗时更长。解读区间前请查看 `attr(result, "profile_info")` 和 `attr(result, "profile_endpoints")`。
+- 剖面分析允许使用与优化边界对应的自然尺度取值。若拟合设置为事后补录或模型实现有变，须先在原估计值处重新拟合并重现原目标函数值。未通过数值检查的存档拟合仍可做剖面分析，以便查找原因。自助法校准可识别等价设置，并保留根据调查数据确定初值的规则。
+- 自动选择 fork 进程时核对实际使用的 BLAS 和线程设置。拟合前检查 socket 启动阈值。速度指南区分设置的进程数和实际使用的进程数。
+
+#### 回溯分析与绘图
+
+- 回溯分析的完整拟合现在默认截至最后一次调查指数为正的时间步，其后的时间步会被去掉并给出警告。如果数据末端有若干时间步没有正的调查指数，Mohn's rho 可能与 2.5.6 不同。设置 `retro_end = "last_step"` 可复现旧版结果。诊断表列出每轮移除的正观测值个数。
+- 偏差图用虚线和虚线误差线标出 F 和补充量的预测值。选择部分月份时保留月份标签。调查可捕性图合并仅有数值舍入差异的曲线。比较 F 时检查非有限值和维度不匹配的问题。
+- 中英文手册补充说明如何解读未确认的端点和补充量模拟中各项比例的分母。
+
 # ALSCL 2.5.6
 
 ### Recruitment intervals

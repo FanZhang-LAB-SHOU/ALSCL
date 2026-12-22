@@ -16,7 +16,7 @@
 
 <h2 id="installation">安装</h2>
 
-以下命令从 GitHub 安装 ALSCL <span class="current-version">{{VERSION}}</span>。有关编译器要求和旧版 R 的安装步骤，请参阅[安装说明](articles/getting-started.html)。
+以下 GitHub 命令安装 `main` 分支上的版本。如需试用 ALSCL <span class="current-version">{{VERSION}}</span> 候选版，请按照[安装说明](articles/getting-started.html)安装对应的源码包。
 
 ```r
 install.packages("remotes")
@@ -26,7 +26,7 @@ library(ALSCL)
 
 拟合时会编译软件包内的 TMB 模型，因此需要与 R 匹配的 C++ 工具链。各操作系统的说明见[安装与编译](articles/getting-started.html)。
 
-网站对应 ALSCL 2.5.6；各版本变化见[更新记录](news/index.html)。
+本网站介绍 ALSCL 2.5.7 候选版。各版本的变化见[更新记录](news/index.html)。
 
 <h2 id="models">两种模型结构</h2>
 

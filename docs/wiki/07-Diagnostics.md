@@ -4,7 +4,7 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/06-Fitting) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/08-Population-Plots)
 
-**ALSCL 2.5.6 · 简体中文 / English**
+**ALSCL 2.5.7 · 简体中文 / English**
 
 请准备[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)中的输入列表 `x`、ACL 拟合 `a` 和 ALSCL 拟合 `b`。先检查数值结果，再检查残差、比较拟合并改变固定输入。第 5 节介绍如何检查结果随时间的稳定性。单个模型的检查以 `b` 为例，换成 `a` 即可检查 ACL。
 
@@ -185,8 +185,13 @@ subset(p, parameter == "mean_log_R")
 attr(p, "profile_n")
 attr(p, "cutoff")
 attr(p, "profile_endpoints")
+attr(p, "profile_info")
 attr(p, "profile")
 ```
+
+`attr(p, "profile_info")$full_values` 列出计算完整标准误的重拟合点（对数尺度），默认包括所有搜索点。如果存档中的拟合设置未经核实，或模型实现已经改变，程序会先检查在原估计值处重新拟合能否重现原目标函数值。无论偏高还是偏低，差异超过 0.000001 都会停止计算。参见[剖面搜索的计算方法](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md)。
+
+`attr(p, "profile_info")$full_values` lists refits on the log scale with full standard errors. By default this is every search point. For saved fits with an unverified recipe or a changed implementation, first check that refitting at the estimate reproduces the objective. A discrepancy above 0.000001 in either direction stops the profile. See [how the profile search works](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md).
 
 使用 `mean_log_R_ci = "profile"` 时，每次重新拟合固定 `mean_log_R`，估计其余自由参数，包括未固定的补充量相关系数。`attr(p, "profile")` 中的 r 为负对数似然相对原最优点增量两倍的带符号平方根。区间包含 |r| 不超过 `c = sqrt(n * log(1 + q^2 / (n - 1)))` 的取值，其中 `q = qt((1 + conf_level) / 2, n - 1)`。对 n 个独立、方差未知的正态观测，这个临界值给出均值的 t 区间。用于这里的资源评估模型时，这是近似区间。
 
@@ -204,13 +209,25 @@ Read each row of `attr(p, "profile_endpoints")` on the log scale. `verified` mea
 
 Under the default positive range, a short series often puts the correlation estimate at 0, the lower end of the range, and the fit fails the numerical checks. If negative correlations are plausible, refit with `structure = list(correlation_range = "symmetric")`. The estimate is then usually inside the range.
 
-以下历史模拟在原拟合通过数值检查的样本中，用真值处的似然比统计量与临界值比较来判定是否覆盖真值。仅统计两端均经验证的区间时，分母可能不同。
+**模拟检验了什么？** 每种情景模拟 300 份 ALSCL 调查数据，拟合时设 `correlation_range = "symmetric"`。在真实均值处计算似然比，并与名义 95% 区间的临界值比较。下表最后一列只统计原拟合和真值处重新拟合都通过数值检查的样本。重新拟合失败的次数单列。这项计算无需先求出两个端点。
 
-In the earlier simulations, coverage was scored by comparing the likelihood ratio at the true mean with the cutoff among fits that passed the numerical checks. This differs from counting only intervals with two verified endpoints.
+**What did the simulations measure?** In each scenario, 300 simulated ALSCL surveys were fitted with `correlation_range = "symmetric"`. The likelihood-ratio test at the true mean used the nominal 95% cutoff. The table counts only simulations in which both the original fit and the refit at the true mean passed. A refit failure is reported separately. This calculation does not require two verified endpoints.
 
-在模拟的 8 至 20 年调查中，真实相关系数为 0.25 时，名义 95% 的剖面区间在 95% 至 96% 的通过检查的拟合中覆盖真实均值。相对于序列长度而言相关较强时，覆盖率偏低：12 年、相关系数 0.8 时为 88%，20 年、相关系数 0.6 时为 90%。学生化参数自助法则从模拟调查中取临界值。在 `self_test()` 中设置 `process = "resample"`，沿用原始初值和缺失观测位置。每次拟合都重新估计相关系数。比较区间前，先根据独立资料选择合理的模拟相关系数。省略 `recruitment_rho` 时，模拟采用拟合得到的相关系数。短时间序列中这个估计值可能很不准确。
+| 年数 / Years | 真实相关系数 / True correlation | 原拟合通过数 / Original fits passing | 真值处重新拟合失败数 / Failed refits at the true mean | 真值落在临界值范围内的比例 / True mean within the cutoff |
+|---|---|---|---|---|
+| 8 | 0.25 | 289/300 | 2 | 275/287（95.8%） / 275/287 (95.8%) |
+| 12 | 0.25 | 298/300 | 2 | 282/296（95.3%） / 282/296 (95.3%) |
+| 20 | 0.25 | 300/300 | 0 | 286/300（95.3%） / 286/300 (95.3%) |
+| 12 | 0.80 | 284/300 | 6 | 248/278（89.2%） / 248/278 (89.2%) |
+| 20 | 0.60 | 300/300 | 0 | 270/300（90.0%） / 270/300 (90.0%) |
 
-In simulated surveys of 8 to 20 years with a true correlation of 0.25, nominal 95% profile intervals covered the true mean in 95% to 96% of passing fits. They covered it less often when the correlation was strong for the length of the series: in 88% of fits for a correlation of 0.8 over 12 years and in 90% for 0.6 over 20 years. A studentized parametric bootstrap takes the critical value from simulated surveys instead. Use `self_test()` with `process = "resample"`, the original starts and the same missing observations. Each refit estimates the correlation again. Choose plausible generating correlations from independent information before examining the intervals. A single run without `recruitment_rho` uses the fitted correlation, which can be poorly estimated in a short series.
+早期统计计入所有有限的似然比，包括真值处重新拟合未通过数值检查的结果。相关系数为 0.80 时，原统计为 249/284（87.7%）。两种统计方法都显示覆盖率偏低。另选 19 组 ACL 和 ALSCL 调查数据检查端点，其中包含特意选出的困难案例。6 组至少有一端未能确认，不能据此估计一般失败率。实际评估时请逐一检查两端。
+
+The earlier calculation included all finite likelihood ratios, even when a refit failed the numerical checks. At a correlation of 0.80 it counted 249/284 (87.7%). Both calculations indicate undercoverage. In a separate check of 19 selected ACL and ALSCL surveys, including difficult cases, six intervals had at least one unresolved endpoint. Those 19 surveys cannot estimate a failure rate. Inspect both endpoints for each assessment.
+
+学生化参数自助法则从模拟调查中取临界值。在 `self_test()` 中设置 `process = "resample"`，沿用原始初值和缺失观测位置。每次拟合都重新估计相关系数。比较区间前，先根据独立资料选择合理的模拟相关系数。省略 `recruitment_rho` 时，模拟采用拟合得到的相关系数。短时间序列中这个估计值可能很不准确。
+
+A studentized parametric bootstrap takes the critical value from simulated surveys instead. Use `self_test()` with `process = "resample"`, the original starts and the same missing observations. Each refit estimates the correlation again. Choose plausible generating correlations from independent information before examining the intervals. A single run without `recruitment_rho` uses the fitted correlation, which can be poorly estimated in a short series.
 
 校准时要核对调查的时间步和体长组、观测位置、模型设置、实际采用的固定参数值和优化边界。例如，两次拟合都用相同的 `map` 固定 `log_Linf`，但根据数据确定的固定值可能不同。若这些条件不一致或旧版校准缺少记录，请用目标拟合重新运行 `self_test()`。
 

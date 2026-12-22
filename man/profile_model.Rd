@@ -31,9 +31,11 @@ which must exceed \code{t0_lower}. Parameter names always remain the internal
 names. "internal" uses optimizer coordinates directly.
 Letter case does not matter.}
 
-\item{ncores}{Integer. Maximum number of socket workers, each fitting one
-grid value. Each of these fits computes its standard errors with one
-worker and keeps the number of starts of the original fit.}
+\item{ncores}{Integer. Maximum number of socket workers for the grid.
+A single point or a single worker runs in the current session and keeps
+its \code{sd_cores} setting (see \code{\link[=alscl_speed]{alscl_speed()}}). When grid points run in
+parallel, each worker computes standard errors on one core. Every fit
+keeps the number of starts of the original fit.}
 }
 \value{
 A list with parameter, scale, grid (including objective, delta_nll,
@@ -43,7 +45,8 @@ settings, reference_objective (the objective of the original fit),
 reference_numerical_ok (the numerical checks of the original fit),
 elapsed (seconds), model and workers.
 delta_nll is relative to the original fit; negative values are not clipped.
-workers is the number of socket workers that were used.
+\code{workers} is 1 for sequential fitting. For a parallel grid it gives
+the number of socket workers.
 }
 \description{
 Computes a likelihood profile. One estimated scalar parameter is fixed at
@@ -54,13 +57,21 @@ parameters; study them with \code{\link[=fit_scenarios]{fit_scenarios()}}.
 }
 \details{
 At least one other scalar parameter must be estimated. Grid
-values must lie within the optimizer bounds of the original fit. The
+values must lie within the optimizer bounds of the original fit. A
+natural value obtained by transforming a bound uses that exact bound
+on the internal scale, avoiding roundoff in the inverse transform. The
 other estimated parameters start from the fitted optimum, and fixed
 parameters and named NULL releases of the map are kept. Every grid fit
 uses the optimizer bounds of the original fit (\code{fit$par_low_up}) for the
 estimated parameters, also the bounds that the original fit derived from
 M or the data, such as the upper bound of log_init_Z for a large M (see
 \code{\link[=run_acl]{run_acl()}}); \code{settings} holds them in parameters.L and parameters.U.
+If the original implementation is unknown or differs from the current
+one, an additional refit fixes the parameter at its original estimate.
+It must reproduce the original objective to within 1 x 10^-6 in absolute
+value. If the original fit passed the numerical checks, this refit must
+pass them too. If this check fails, check the inputs and refit the model
+before profiling.
 A delta_nll below -1 x 10^-6 gives a warning to check the original fit; very small
 negative differences can come from roundoff. Check the numerical checks
 of each grid fit as well. The profile is conditional on the model and on

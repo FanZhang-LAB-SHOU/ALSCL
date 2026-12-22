@@ -33,7 +33,7 @@ plot_compare_F(a, b)
 
 [![捕捞死亡率矩阵比较](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F.png?raw=true)
 
-F 是每个时间步的捕捞死亡率，因此 `plot_compare_F()` 和 `plot_compare_F_ts()` 都要求两个模型的时间步长相同。热图用虚线框标出预测的 F，对应图中数据的 `extrapolated = TRUE`。
+F 是每个时间步的捕捞死亡率，因此 `plot_compare_F()` 和 `plot_compare_F_ts()` 都要求两个模型的时间步长相同。热图用虚线框标出预测的 F，对应图中数据的 `extrapolated = TRUE`。绘制热图或按原年龄组、体长组汇总的时间序列前，函数会检查所有 F 值是否有限。检查未通过时，请先检查拟合结果和数值诊断，再比较模型。
 
 两次拟合各一张捕捞死亡率热图，横轴为时间，纵轴为各自的组（ACL 为年龄组，ALSCL 为体长组），共用一个捕捞死亡率色标。用它看每个模型中捕捞在何时、哪些组最重；两图的行是不同维度，所以比较深色列的时间（本例 2007 至 2010 年）而不是逐格比较，F 汇总图可比较各模型的组间最大值或均值，解读时须区分年龄组和体长组的定义。ACL 热图按拟合使用的年龄标示各行，季度数据可显示小数年龄；最大的年龄组是末组，用加号标出（“Age 15+”）。拟合缺少年龄坐标时，行标签为“Age bin 1”、“Age bin 2”等。要在相同年龄上汇总两次拟合，使用 `plot_compare_F_ts(basis = "age")`。两次拟合都是 ALSCL 且体长组不同时，每张热图按各自拟合的顺序排列体长组，最短的体长组在最上方。
 

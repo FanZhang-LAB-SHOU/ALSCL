@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.6 · 简体中文 / English**
+**ALSCL 2.5.7 · 简体中文 / English**
 
 [fit_scenarios](#fn-fit_scenarios) · [profile_model](#fn-profile_model) · [project_model](#fn-project_model)
 
@@ -88,7 +88,7 @@ profile_model (fit, parameter, values, scale = c("natural", "internal"), ncores 
 | `parameter` | `必填 / required` | `names(fit$opt$par)` 中一个估计的标量参数的内部名称，如 "log_Linf"。固定参数、过程偏差以及作为输入的 M 和调查可捕性不能做剖面。不区分大小写。 | Internal name of one estimated scalar parameter in `names(fit$opt$par)`, such as "log_Linf". Fixed parameters, process deviations and the inputs M and survey catchability cannot be profiled. Letter case does not matter. |
 | `values` | `必填 / required` | 互不重复的有限网格值，换算到内部尺度后须在原拟合的优化器上下界之内。 | Distinct finite grid values, which on the internal scale must lie within the optimizer bounds of the original fit. |
 | `scale` | `c("natural", "internal")` | "natural"（默认）表示 values 在自然尺度上（log_* 和 mean_log_* 用 exp，logit_* 用 plogis，t0 不变换）；"internal" 表示在优化器尺度上。参数名始终为内部名称。拟合使用 `correlation_range = "symmetric"` 时，`logit_*` 参数的自然值是 -1 到 1 之间的相关系数（2 * plogis - 1）；ALSCL 拟合中 log_t0 的自然值是 t0 = t0_lower + exp(log_t0)，须大于 `t0_lower`。不区分大小写。 | "natural" (default) gives values on the natural scale (exp for log_* and mean_log_* parameters, plogis for logit_* parameters, identity for t0); "internal" gives them on the optimizer scale. Parameter names remain the internal names. For a fit with `correlation_range = "symmetric"`, the natural value of a `logit_*` parameter is a correlation between -1 and 1 (2 * plogis - 1); for an ALSCL fit, the natural value of log_t0 is t0 = t0_lower + exp(log_t0), which must exceed `t0_lower`. Letter case does not matter. |
-| `ncores` | `1` | 网格拟合使用的 socket 工作进程的最大数目；每次拟合及其标准误在一个进程上计算，初值个数与原拟合相同。 | Maximum number of socket workers for the grid fits; each fit and its standard errors run on one worker, with the number of starts of the original fit. |
+| `ncores` | `1` | 同时拟合的网格点数上限。每个 socket 进程用单核计算标准误。主进程计算单点时沿用 `alscl_speed(sd_cores = ...)`。 | Maximum number of simultaneous grid fits. Socket workers use one core each for standard errors. Single points in the calling session use its `alscl_speed(sd_cores = ...)` setting. |
 
 **返回 / Returns:** 列表，含 parameter、scale、grid（每个网格值一行，含 value、internal_value、objective、delta_nll、耗时、进程号、错误、警告和数值检查）、fits（每个网格值一个不含 TMB 对象的拟合结果）、settings（每次拟合使用的参数）、reference_objective（原拟合的目标函数值）、reference_numerical_ok（原拟合的数值检查结论）、elapsed（整批的耗时）、model 和 workers（实际使用的 socket 工作进程数）。delta_nll 是网格拟合的目标函数值减去 reference_objective，负值保留。
 
@@ -101,6 +101,10 @@ A list with parameter, scale, grid (one row per grid value with value, internal_
 The other free scalar parameters start from their estimates in the original fit, and fixed values and named NULL entries of the map are kept. Every grid fit uses the optimizer bounds of the original fit (`fit$par_low_up`) for the estimated parameters, also the bounds that the original fit derived from M or the data, such as the upper bound of log_init_Z for a large M; `settings` holds them in parameters.L and parameters.U. At least one other free scalar parameter must remain. A delta_nll below -10⁻⁶ gives a warning, because the grid fit then found a lower objective than the original fit; check the numerical checks of that grid fit and recheck the original fit. A very small negative difference can come from rounding. The profile is conditional on the model and the fixed parameters of the fit. Failed grid points stay in grid. No confidence intervals or chi-square cutoffs are calculated. To compare assumptions outside the model parameters, such as another natural mortality rate, use `fit_scenarios()`.
 
 `profile_model()` takes one fit. A result that is not one fit, such as that of `retro_model()` or `hindcast_model()`, stops with a message that names it, and a failed fit without estimates stops with its fit error.
+
+自然尺度上与优化器边界对应的取值可以直接使用。若拟合设置是事后补录的，或模型实现已改变，程序会先把剖面参数固定在原估计值处重新拟合。该拟合的目标函数值与原值的差异不得超过 0.000001。原拟合通过了数值检查时，该拟合也须通过。未满足要求时，请核对输入并重新拟合后再解释似然比。
+
+On the natural scale, the exact value corresponding to an optimizer bound is allowed. If the saved recipe was supplied later or the implementation has changed, a refit with the profiled parameter held at its original estimate must reproduce the original objective to within 0.000001. If the original fit passed the numerical checks, this refit must pass them too. If it fails, check the inputs and refit the model before interpreting a likelihood ratio.
 
 **示例 / Example:**
 

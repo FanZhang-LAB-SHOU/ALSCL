@@ -44,6 +44,8 @@ plot_length_at_age(b, ages = c(2, 5, 8, 11))
 
 Each panel shows the mean length of one age class in each time step, from `length_at_age()`. In the first time step of an ALSCL fit with the original structure, every age class has the length distribution given by `Linf`, `k` and `t0`. In later time steps the lengths follow from the growth increments and from mortality at length, so the mean length changes during the first years and then varies with recruitment and fishing. An ACL fit uses one age-length probability matrix and gives horizontal lines. When each panel has its own vertical axis, as with the default `facet_scales = "free"` or with `"free_y"`, the axis of such a panel spans the value plus or minus 5% and has one label, at the value; with `facet_scales = "fixed"` or `"free_x"`, the panels share one vertical axis, labelled as usual. `observed` takes mean length at age by time step from age readings (columns `year`, `age` and `mean_length`, optionally `sd_length`) and draws it as points in the panel of its age class; use `basis = "survey"` for readings of fish caught in the survey. `ages` and `years` select age classes and time steps, and `facet_by = "none"` draws all age classes in one panel.
 
+For a monthly fit, selecting January, April, July and October keeps the monthly time scale. Enter ages in years. With monthly age classes, `ages = 0.083` and an age of 0.083 in `observed` both select the one-month class when it is present.
+
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_length_at_age)
 
 ## Distribution of length at age
@@ -150,6 +152,8 @@ Both panels show inputs that you supplied, not estimates. `plot_natural_mortalit
 
 Long lists of years in the legend wrap across lines so that the years assigned to each curve remain visible.
 
+The plot groups curves whose values agree to 15 significant digits and draws the first curve in each group. This keeps rounding differences such as `0.1 + 0.2` versus `0.3` out of the legend. The model uses the supplied values.
+
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_natural_mortality)
 
 ## Log residuals by length bin
@@ -191,6 +195,8 @@ plot_deviance(b, type = "R", log = TRUE, se = TRUE, point_size = 1.2)
 
 The points are estimated log recruitment deviations and the bars are approximate 95% intervals. Zero corresponds to the median recruitment of the fitted process, `exp(mean_log_R)`. A negative estimate indicates recruitment below that median.
 
+A dashed line marks predictions after the last time step with a positive survey index. In this example, recruitment is informed through 2019. The same rule applies to the ratios below.
+
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_deviance)
 
 ## Recruitment relative to the process median
@@ -217,6 +223,8 @@ plot_deviance(b, type = "F", log = TRUE, se = TRUE, point_size = 1.2)
 
 Points and approximate 95% intervals show log fishing mortality deviations over time. Zero corresponds to the process median, `exp(mean_log_F)`, on the original scale. ALSCL shows one panel per length bin, ACL one per age class. A fit with shared F has one panel, labelled "All length bins" (ALSCL) or "All age classes" (ACL).
 
+F affects the stock at the next time step. The dashed segment therefore starts one step earlier than for recruitment, leading into the last time step with a positive survey index. The 2019 point is a prediction, so its error bar is dashed as well. In the plot data, `extrapolated` marks predicted values on both scales.
+
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_deviance)
 
 ## Fishing mortality relative to the process median
@@ -228,7 +236,7 @@ plot_deviance(b, type = "F", log = FALSE, se = TRUE, point_size = 1.2)
 
 [![Fishing mortality relative to the process median](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_F_FALSE.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_F_FALSE.png?raw=true)
 
-Each point is the fitted fishing mortality rate divided by the process median. A ratio of 0.5 means fishing mortality was half that median. The error bars show the approximate 95% intervals after exponentiation.
+Each point is the fishing mortality rate divided by the process median. A ratio of 0.5 means fishing mortality was half that median. The error bars show the approximate 95% intervals after exponentiation. The dashed segment and the dashed error bar mark the prediction for 2019.
 
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_deviance)
 

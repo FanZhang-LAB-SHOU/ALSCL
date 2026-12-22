@@ -125,7 +125,9 @@ requested fit without estimates, for example after a fit error, stays in
 the legend and is marked "(no estimates)". The subtitle names both kinds
 of fit. A panel whose Mohn's rho is withheld reads "Mohn's rho not
 available", and the caption states how many requested peels are valid
-and refers to the fit diagnostics.
+and refers to the fit diagnostics. The caption identifies time steps
+after the last positive survey index and peels that removed no
+additional positive survey observations.
 
 Each panel leaves room for the rho text above the lines (below them for
 the bottom positions). With colors and palette NULL under the default

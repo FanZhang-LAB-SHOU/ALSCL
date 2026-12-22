@@ -23,8 +23,10 @@
 #'   in the main process, because each new R process would first have to
 #'   rebuild TMB's derivative tapes. Forking is also avoided with a BLAS
 #'   library that may use OpenMP threads (OpenBLAS built with OpenMP, BLIS,
-#'   FlexiBLAS, Intel MKL), unless the number of threads is limited to one, for
-#'   example with the environment variable \code{OMP_NUM_THREADS=1}.
+#'   FlexiBLAS, Intel MKL) unless the thread settings for that library
+#'   indicate one thread. Set thread limits before starting R. Only the
+#'   full, per-quantity delta method uses socket workers. The optional
+#'   blocked delta method runs in the main process in socket sessions.
 #'   \code{"auto"} uses up to four cores and keeps one free. It counts
 #'   physical cores where R can tell them from logical cores (macOS and
 #'   Windows). It does not exceed the number of cores given to the job by
@@ -72,8 +74,8 @@ alscl_speed <- function(sd_cores = getOption("ALSCL.sd_cores", "auto"),
 #' Show how fits will use the speed settings
 #'
 #' Reports the speed settings of \code{\link{alscl_speed}} and what they mean
-#' in this R session: how many cores the standard errors use, how the work is
-#' shared out and why, and which automatic-differentiation library is used. Use
+#' in this R session, including the maximum core count for standard errors,
+#' how the work is shared and which automatic-differentiation library is used. Use
 #' it to check that a session gets the expected speed-up, and to record the
 #' settings together with results. After a fit, \code{fit$sd_info} records
 #' what was actually done for standard errors;
@@ -88,23 +90,43 @@ alscl_speed_info <- function() {
   setting <- getOption("ALSCL.sd_cores", "auto")
   cores <- .acl_cores(setting)
   backend <- .acl_sd_backend()
-  min_seconds <- getOption("ALSCL.sd_socket_min_seconds", 3)
-  method <- if (cores <= 1L) "sequential (one core)"
-    else if (!.acl_tmb_supported()) "sequential (this TMB version was not checked)"
-    else if (backend == "fork") sprintf("forked processes on %d cores: Hessian and delta method", cores)
-    else sprintf(paste("Hessian in the main process; delta method on %d socket workers",
-                       "when it would take more than %s s"), cores, format(min_seconds))
+  min_seconds <- .acl_socket_threshold()
+  level <- .acl_se_level()
+  delta <- .acl_delta_method()
+  checked <- .acl_tmb_supported()
+  work <- if (level == "hessian") "fixed-effect Hessian only"
+    else if (delta == "blocked" && checked) "Hessian and blocked delta method"
+    else "Hessian and delta method"
+  reason <- .acl_sd_reason(cores, backend, supported = checked)
+  sd_cores <- if (checked) cores else 1L
+  if (level == "none") {
+    sd_cores <- 0L
+    method <- "skipped"
+    reason <- 'options(ALSCL.se_level = "none") skips the standard-error calculation'
+  } else if (sd_cores <= 1L) {
+    method <- paste0("sequential (", work, ")")
+  } else if (backend == "fork") {
+    method <- sprintf("forked processes on %d cores: %s", cores, work)
+  } else if (level == "hessian" || delta == "blocked") {
+    sd_cores <- 1L
+    method <- paste0("sequential (", work, ")")
+    reason <- "only the full, per-quantity delta method can use socket workers"
+  } else {
+    method <- sprintf(paste("Hessian in the main process, delta method on up to %d socket workers",
+                             "for at least two remaining quantities and an estimated time of at least %s s"),
+                      cores, format(min_seconds))
+  }
   framework <- .acl_framework()
-  refinement <- if (cores > 1L && .acl_tmb_supported() && backend == "fork")
+  refinement <- if (cores > 1L && checked && backend == "fork")
     sprintf("up to %d forked processes, limited by the number of free fixed effects", cores)
     else "sequential"
   info <- data.frame(stringsAsFactors = FALSE,
     item = c("sd_cores setting", "cores for standard errors", "standard errors computed by",
              "refinement Hessian", "reason", "framework", "cross-version numerical identity", "TMB version"),
-    value = c(format(setting), cores, method, refinement, .acl_sd_reason(cores, backend), framework,
+    value = c(format(setting), sd_cores, method, refinement, reason, framework,
               "not guaranteed across package versions (the optimizer refinement can change estimates at numerical precision)",
               paste0(utils::packageVersion("TMB"),
-                     if (.acl_tmb_supported()) " (checked)" else " (not checked: sequential standard errors)")))
+                     if (checked) " (checked)" else " (not checked: parallel standard errors disabled)")))
   class(info) <- c("alscl_speed_info", class(info))
   info
 }
@@ -157,6 +179,13 @@ print.alscl_speed_info <- function(x, ...) {
   x
 }
 
+.acl_socket_threshold <- function(x = getOption("ALSCL.sd_socket_min_seconds", 3)) {
+  if (!is.numeric(x) || length(x) != 1L || !is.null(dim(x)) || !is.finite(x) || x < 0)
+    stop("options(ALSCL.sd_socket_min_seconds = ) must be one finite nonnegative number.",
+         call. = FALSE)
+  x
+}
+
 # Validate every speed option once, with the message of the option at fault.
 # A fit calls this before optimizer refinement, whose Hessian step would
 # otherwise report a malformed option as an unusable Hessian.
@@ -171,6 +200,7 @@ print.alscl_speed_info <- function(x, ...) {
     stop("options(ALSCL.sd_backend = ) must be \"auto\", \"fork\" or \"socket\".", call. = FALSE)
   .acl_se_level()
   .acl_delta_method()
+  .acl_socket_threshold()
   invisible(TRUE)
 }
 
@@ -191,9 +221,39 @@ print.alscl_speed_info <- function(x, ...) {
 # so: OpenBLAS built with OpenMP, BLIS, FlexiBLAS (its default backend is
 # often OpenMP OpenBLAS) and Intel MKL (with the GNU threading layer). OpenBLAS
 # built with pthreads shuts its threads down before a fork and stays eligible.
-# One thread, set through the usual environment variables, makes forking safe.
-.acl_blas_thread_limit <- function()
-  Sys.getenv(c("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "BLIS_NUM_THREADS"))
+.acl_blas_variables <- c("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+  "BLIS_NUM_THREADS", "OPENBLAS_DEFAULT_NUM_THREADS", "MKL_DOMAIN_NUM_THREADS",
+  "BLIS_NT", "BLIS_JC_NT", "BLIS_KC_NT", "BLIS_IC_NT", "BLIS_JR_NT", "BLIS_IR_NT")
+.acl_blas_thread_limit <- function() Sys.getenv(.acl_blas_variables)
+
+# An unrelated library's thread setting says nothing about the active BLAS.
+# Use the library's own controls first. If the backend or more specific
+# overrides are ambiguous, prefer socket workers.
+.acl_blas_fork_ok <- function(library_name, threads) {
+  if (is.null(names(threads))) names(threads) <- .acl_blas_variables[seq_along(threads)]
+  values <- threads[!is.na(threads) & nzchar(threads)]
+  one <- function(keys) {
+    selected <- intersect(keys, names(values))
+    length(selected) > 0L && values[[selected[1L]]] == "1"
+  }
+  matches <- function(pattern) isTRUE(grepl(pattern, library_name, ignore.case = TRUE))
+  if (matches("flexiblas"))
+    return(one("OMP_NUM_THREADS") && all(values == "1"))
+  omp_ok <- !"OMP_NUM_THREADS" %in% names(values) || one("OMP_NUM_THREADS")
+  if (matches("mkl"))
+    return(omp_ok && !"MKL_DOMAIN_NUM_THREADS" %in% names(values) &&
+           one(c("MKL_NUM_THREADS", "OMP_NUM_THREADS")))
+  if (matches("blis"))
+    return(omp_ok && all(values[grepl("^BLIS_.._NT$", names(values))] == "1") &&
+           one(c("BLIS_NUM_THREADS", "BLIS_NT", "OMP_NUM_THREADS")))
+  # OPENBLAS_NUM_THREADS governs non-OpenMP builds. An unspecified build
+  # may use OpenMP. A pthread build shuts its threads down before fork().
+  if (matches("openblas") && !matches("openblas[-_]?pthread|openblasp"))
+    return(one("OMP_NUM_THREADS") &&
+           all(values[names(values) == "OPENBLAS_DEFAULT_NUM_THREADS"] == "1"))
+  TRUE
+}
+
 .acl_fork_reason <- function(os = .Platform$OS.type, gui = .Platform$GUI,
                              front_ends = Sys.getenv(c("RSTUDIO", "POSITRON")),
                              blas = tryCatch(extSoftVersion()[["BLAS"]], error = function(e) ""),
@@ -204,10 +264,9 @@ print.alscl_speed_info <- function(x, ...) {
   if (isTRUE(grepl("Accelerate|vecLib", blas)))
     return("Apple's Accelerate BLAS is multithreaded: forking is discouraged, so socket workers are used")
   library_name <- paste(basename(dirname(blas)), basename(blas))
-  if (isTRUE(grepl("openblas[-_]?(openmp|omp)|openblaso|blis|flexiblas|mkl", library_name,
-                   ignore.case = TRUE)) && !any(threads == "1"))
+  if (!.acl_blas_fork_ok(library_name, threads))
     return(paste("the BLAS library may run OpenMP threads: forking is discouraged, so socket workers are used",
-                 "(set OMP_NUM_THREADS=1 before starting R to allow forked processes)"))
+                 "(check OMP_NUM_THREADS=1 and library-specific limits before starting R)"))
   .acl_fork_ok
 }
 .acl_fork_safe <- function(os = .Platform$OS.type, gui = .Platform$GUI,
@@ -324,6 +383,47 @@ print.alscl_speed_info <- function(x, ...) {
   out
 }
 
+# The mean and SD of length at the first age require t0 < min(age).
+# Keep optimHess's usual step except when the positive probe would reach
+# that age. The margin is measured on the optimizer scale in both models.
+.acl_hessian_steps <- function(obj, par) {
+  step <- rep(1e-3, length(par))
+  i <- which(names(par) %in% c("t0", "log_t0"))
+  if (!length(i)) return(step)
+  data <- obj$env$data
+  if (!length(data$age)) return(step)
+  age <- min(data$age)
+  edge <- if (names(par)[i] == "t0") age else log(age - (data$t0_lower %||% 0))
+  if (par[i] + step[i] >= edge) {
+    step[i] <- min(1e-5, (edge - par[i]) / 4)
+    if (step[i] <= 0 || par[i] + step[i] == par[i])
+      stop("Insufficient space below the recruitment age for a t0 Hessian step.", call. = FALSE)
+  }
+  step
+}
+
+# Check the affected diagonal at half the local step. Avoid judging a flat
+# likelihood by a relative error on a value arbitrarily close to zero.
+.acl_check_t0_curvature <- function(obj, par, steps, H) {
+  i <- which(steps < 1e-3)
+  if (!length(i)) return(H)
+  half <- steps[i] / 2
+  plus <- minus <- par
+  plus[i] <- par[i] + half
+  minus[i] <- par[i] - half
+  finer <- (obj$gr(plus)[i] - obj$gr(minus)[i]) / (2 * half)
+  coarse <- H[i, i]
+  if (!is.finite(coarse) || !is.finite(finer) || plus[i] == par[i] || minus[i] == par[i] ||
+      abs(finer - coarse) > .001 * max(1, abs(finer), abs(coarse)))
+    stop("Unstable Hessian for t0 near the recruitment age at two step sizes.", call. = FALSE)
+  H
+}
+
+.acl_sequential_hessian <- function(obj, par, steps = .acl_hessian_steps(obj, par)) {
+  H <- stats::optimHess(par, obj$fn, obj$gr, control = list(ndeps = steps))
+  .acl_check_t0_curvature(obj, par, steps, H)
+}
+
 # stats::optimHess(par, obj$fn, obj$gr) with its columns computed in
 # parallel. R's C routine (optimhess) reuses one parameter vector: after
 # column j it resets coordinate j to ((p + eps) - 2 eps) + eps, which can
@@ -333,20 +433,20 @@ print.alscl_speed_info <- function(x, ...) {
 # starts from the same point as in the sequential calculation. The result is
 # identical to optimHess().
 .acl_optimhess <- function(obj, par, ncores) {
-  eps <- 1e-3
+  eps <- .acl_hessian_steps(obj, par)
   drifted <- ((par + eps) - 2 * eps) + eps
   column <- function(i) {
     x <- par
     if (i > 1L) x[seq_len(i - 1L)] <- drifted[seq_len(i - 1L)]
-    x[i] <- par[i] + eps; g1 <- as.numeric(obj$gr(x))
-    x[i] <- x[i] - 2 * eps; g2 <- as.numeric(obj$gr(x))
-    (g1 - g2) / (2 * eps)
+    x[i] <- par[i] + eps[i]; g1 <- as.numeric(obj$gr(x))
+    x[i] <- x[i] - 2 * eps[i]; g2 <- as.numeric(obj$gr(x))
+    (g1 - g2) / (2 * eps[i])
   }
   cols <- if (ncores > 1L) .acl_mclapply(seq_along(par), column, ncores) else lapply(seq_along(par), column)
   H <- do.call(cbind, cols)
   H <- 0.5 * (H + t(H))
   if (!is.null(names(par))) dimnames(H) <- list(names(par), names(par))
-  H
+  .acl_check_t0_curvature(obj, par, eps, H)
 }
 
 # Delta-method variance of ADREPORT quantity `chunk`, step by step as
@@ -418,7 +518,7 @@ print.alscl_speed_info <- function(x, ...) {
 # factor of the random-effect Hessian at `par` in obj$env$L.created.by.newton.
 # Returns the ADREPORT values, the standard errors and how they were computed.
 .acl_delta_sd <- function(obj, par, Vtheta, ncores, backend = "fork",
-                          min_seconds = getOption("ALSCL.sd_socket_min_seconds", 3)) {
+                          min_seconds = .acl_socket_threshold()) {
   s <- .acl_delta_state(obj, par, Vtheta)
   if (is.null(s))
     return(list(value = numeric(0), sd = numeric(0), method = "sequential", cores = 1L))
@@ -461,7 +561,7 @@ print.alscl_speed_info <- function(x, ...) {
 # mode, the fixed-effect covariance and the random-effect Hessian computed
 # here, so it needs no sparse Hessian tape. The worker functions use only
 # base R, TMB and Matrix (not ALSCL), and keep their state in options().
-# min_seconds = 0 sends every quantity to the workers (used by the tests).
+# min_seconds = 0 skips timing when at least two quantities can be shared.
 .acl_delta_socket <- function(obj, s, ncores, min_seconds) {
   m <- length(s$phi)
   out <- vector("list", m)
@@ -634,21 +734,27 @@ print.alscl_speed_info <- function(x, ...) {
   if (level == "none") return(NULL)
   skip <- level == "hessian"
   started <- proc.time()[["elapsed"]]
+  steps <- .acl_hessian_steps(obj, par.fixed)
+  reduced <- any(steps < 1e-3)
   done <- function(ans, method, cores, note = NULL) {
     force(ans)  # evaluate sdreport() before the time is taken
     info <- list(method = method, cores = as.integer(cores),
                  seconds = proc.time()[["elapsed"]] - started, note = note)
+    if (reduced) info$t0_step <- min(steps)
     # Fits with the default settings keep the fields above only.
     if (skip) info$level <- "hessian" else if (delta == "blocked") info$delta_method <- blocked_used
     attr(ans, "acl_sd_info") <- info
     ans
   }
   blocked_used <- "exact"
-  sequential <- function(note) done(
-    if (skip) TMB::sdreport(obj, par.fixed = par.fixed, getReportCovariance = FALSE,
-                            skip.delta.method = TRUE)
-    else TMB::sdreport(obj, par.fixed = par.fixed, getReportCovariance = FALSE),
-    "sequential", 1L, note)
+  sequential <- function(note) {
+    # Evaluate before sdreport() so the gradient at the fitted parameters
+    # restores the joint mode after the last finite-difference probe.
+    h <- if (reduced) .acl_sequential_hessian(obj, par.fixed, steps) else NULL
+    done(TMB::sdreport(obj, par.fixed = par.fixed, hessian.fixed = h,
+                       getReportCovariance = FALSE, skip.delta.method = skip),
+         "sequential", 1L, note)
+  }
   blocked <- !skip && delta == "blocked"
   if (length(par.fixed) == 0L) return(sequential(if (ncores <= 1L) "one core" else "no fixed effects"))
   if (ncores <= 1L && !blocked) return(sequential("one core"))
@@ -688,7 +794,8 @@ print.alscl_speed_info <- function(x, ...) {
     ans$sd <- delta_sd$sd
     if (blocked) {
       blocked_used <<- "blocked"
-      return(done(ans, delta_sd$method, delta_sd$cores))
+      return(done(ans, delta_sd$method, delta_sd$cores,
+        if (backend == "socket" && ncores > 1L) "blocked delta method runs in the main process"))
     }
     method <- if (backend == "fork") "forked processes"
               else if (delta_sd$method == "socket workers") "socket workers (delta method)"

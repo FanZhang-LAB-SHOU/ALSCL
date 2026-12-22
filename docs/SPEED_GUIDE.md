@@ -47,15 +47,43 @@ Interpret the timings only if both fits pass and `used` shows two different algo
 
 The likelihood calculation is independent of the number of cores and of the automatic differentiation library. The settings below also apply to `run_acl()`, which models F by age.
 
+#### 剖面搜索能否更快？ / Can the profile search run faster?
+
+使用 `extract_parameters(fit, mean_log_R_ci = "profile")` 时，ALSCL 默认在每个搜索点都计算完整标准误。设置 `options(ALSCL.profile_method = "auto")` 可试用另一种搜索方法，把其中一部分计算推后。它先在各搜索点计算似然和固定效应协方差，再对两侧端点或搜索界限以及数值检查提示异常的点计算完整标准误。中心点取自原拟合。若 ALSCL 采用按体长求和的算法，两侧首个达到或超过临界值的网格点也会完整复查。
+
+For `extract_parameters(fit, mean_log_R_ci = "profile")`, ALSCL computes full standard errors at every search point by default. Set `options(ALSCL.profile_method = "auto")` to try a search that does part of this work later. It first computes the likelihood and fixed-effect covariance at each point. It then computes full standard errors at each endpoint or search limit and at points flagged by the numerical checks. The original estimate supplies the center. For ALSCL using the length algorithm, the first grid point at or beyond the cutoff on each side also receives a full check.
+
+如果原拟合已退回原算法、仅计算了 Hessian 矩阵，或模型输出值的平方会溢出，`"auto"` 也会全程计算完整标准误。如果带符号平方根、参数边界或数值检查结论改变，程序会重新搜索，并对所有点计算完整标准误。
+
+The `"auto"` search uses full standard errors throughout if the original algorithm had to be restored, the source fit only computed a Hessian, or a model output would overflow when squared. A change in a signed root, bound or screening decision triggers a new search with full standard errors at every point.
+
+在返回表 `p` 上查看 `attr(p, "profile_info")`。其中记录实际采用的方法、计算完整标准误的重拟合点（`full_values`）以及重新搜索的原因（`fallback`，如有）。设置 `options(ALSCL.profile_method = "full")` 可恢复默认方法。此选项不改变 `profile_model()`、似然比临界值或原拟合。
+
+Check `attr(p, "profile_info")` on the returned table `p`. It gives the method, the refit values with full standard errors (`full_values`) and any reason for repeating the search (`fallback`). Set `options(ALSCL.profile_method = "full")` to restore the default. This setting does not change `profile_model()`, the likelihood cutoff or the fitted model.
+
+在 19 组模拟调查数据上做了 27 次配对比较，第二轮交换两种方法的运行顺序。每轮共涉及 571 个剖面点。计算结果、端点判定和警告完全一致。下表为两轮的合计耗时，计时期间同一台 Mac 还在运行其他任务。
+
+We ran 27 comparisons on 19 simulated surveys twice, reversing the order of the two methods. Each round covered 571 profile rows. The results, endpoint decisions and warnings agreed exactly. The table sums elapsed time for both rounds on a Mac running other jobs.
+
+| 端点检查 / Endpoint checks | 比较次数 / Cases | `"full"`（默认） / `"full"` (default) | `"auto"` |
+|---|---:|---:|---:|
+| 两端均通过 / Both endpoints verified | 19 | 508.6 秒 / 508.6 s | 438.7 秒 / 438.7 s |
+| 至少一端未确认 / At least one endpoint unresolved | 8 | 277.6 秒 / 277.6 s | 410.0 秒 / 410.0 s |
+| 合计 / All | 27 | 786.2 秒 / 786.2 s | 848.7 秒 / 848.7 s |
+
+27 次比较中有 16 次 `"auto"` 较快。由于困难案例需要复查更多点，整批的总耗时反而较长。若很多点都有诊断提示，请保留默认设置。这批数据包含特意选出的困难案例，不能据此推算实际评估中端点未通过检查的比例。
+
+The `"auto"` search was faster in 16 of the 27 comparisons. The complete batch took longer because the difficult cases required more refits. Keep the default when many points have diagnostic flags. These simulations deliberately include difficult cases. They cannot tell you how often an endpoint will fail in your own data.
+
 #### 剖面似然区间用几个核？ / How many cores should I use for a profile interval?
 
-建议先用单核。在[同时估计补充量相关系数的例子](USER_GUIDE.md#diagnostics-recruitment-ar1)中，给 `extract_parameters()` 加上 `ncores = 2`，就能并行运行相互独立的重新拟合。同一区间的并行批次共用工作进程。只有一个点时在主进程计算。`sd_cores` 控制单次拟合内标准误计算的核数，两项设置相互独立。
+建议先一次拟合一个点。在[同时估计补充量相关系数的例子](USER_GUIDE.md#diagnostics-recruitment-ar1)中，给 `extract_parameters()` 加上 `ncores = 2`，就能并行运行相互独立的重新拟合。同一区间的并行批次共用工作进程。只有一个点时在主进程计算。`sd_cores` 控制单次拟合内标准误计算的核数，两项设置相互独立。
 
-Start with one core. In the [example with an estimated recruitment correlation](USER_GUIDE.md#diagnostics-recruitment-ar1), add `ncores = 2` to `extract_parameters()` to run independent refits in parallel. Parallel batches share the workers for that interval. Single points run in the calling R session. This setting is separate from `sd_cores`, which controls standard errors within a fit.
+Start with one refit at a time. In the [example with an estimated recruitment correlation](USER_GUIDE.md#diagnostics-recruitment-ar1), add `ncores = 2` to `extract_parameters()` to run independent refits in parallel. Parallel batches share the workers for that interval. Single points run in the calling R session. This setting is separate from `sd_cores`, which controls standard errors within a fit.
 
-两组 8 年模拟调查分别用 CppAD 和 TMBad 计算。共用两个工作进程时，每个区间耗时 7.85 至 15.15 秒。每批重新启动两个进程时，耗时 18.03 至 28.05 秒。同一框架下，剖面点和端点与单核结果逐位相同。各设置只在一台同时运行其他任务的 Mac 上计时一次。建议先用 `system.time()` 在自己的数据上计时，再决定核数。
+2.5.6 的计时在每个点都计算完整标准误。两组 8 年模拟调查分别用 CppAD 和 TMBad 计算。共用两个工作进程时，每个区间耗时 7.85 至 15.15 秒。每批重新启动两个进程时，耗时 18.03 至 28.05 秒。同一框架下，剖面点和端点与单核结果逐位相同。各设置只在一台同时运行其他任务的 Mac 上计时一次。建议先用 `system.time()` 在自己的数据上计时，再决定核数。
 
-In two eight-year simulations with each of CppAD and TMBad, reusing two workers took 7.85 to 15.15 seconds per interval. Starting a new pair for each batch took 18.03 to 28.05 seconds. Within each framework the profiles and endpoints matched the single-core results exactly. Each setting was timed once on a Mac with other jobs running. Check the time on your own data with `system.time()` before choosing a core count.
+In the 2.5.6 benchmark with full standard errors at each point, two eight-year simulations were run with each of CppAD and TMBad. Reusing two workers took 7.85 to 15.15 seconds per interval. Starting a new pair for each batch took 18.03 to 28.05 seconds. Within each framework the profiles and endpoints matched the single-core results exactly. Each setting was timed once on a Mac with other jobs running. Check the time on your own data with `system.time()` before choosing a core count.
 
 <a id="speed-check"></a>
 
@@ -70,9 +98,9 @@ fit$sd_info
 
 If the optional blocked delta method fails, ALSCL issues a warning and recomputes standard errors with `TMB::sdreport()`. Check `fit$sd_info` for the method used and the reason.
 
-`alscl_speed_info()` 打印设置值、计算标准误将使用的核数与方式、收尾优化所用 Hessian 的计算方式（`refinement Hessian` 一行）、原因、自动微分库、不同软件包版本之间估计值可能不同的说明，以及 TMB 版本。`silent = FALSE` 时拟合会打印一行关于标准误的信息，`fit$sd_info` 保存同样的内容：`method`（`"forked processes"`、`"socket workers (delta method)"` 或 `"sequential"`）、`cores`、`seconds`，以及说明为何顺序计算的 `note`。在 macOS 终端中你应看到：
+`alscl_speed_info()` 打印设置值、计算标准误可用的核数上限和计算方式、收尾优化所用 Hessian 的计算方式（`refinement Hessian` 一行）、原因、自动微分库、不同软件包版本之间估计值可能不同的说明，以及 TMB 版本。`silent = FALSE` 时拟合会打印一行关于标准误的信息，`fit$sd_info` 保存同样的内容：`method`（`"forked processes"`、`"socket workers (delta method)"` 或 `"sequential"`）、`cores`、`seconds`，以及说明为何顺序计算的 `note`。下面是 macOS 终端使用单线程 BLAS 时的一种输出。
 
-`alscl_speed_info()` prints the setting, the cores and the method for the standard errors, the method for the Hessian of the optimizer refinement (`refinement Hessian`), the reason, the AD library, a note that estimates can differ between package versions, and the TMB version. With `silent = FALSE` the fit prints one line about the standard errors, and `fit$sd_info` stores the same information: `method` (`"forked processes"`, `"socket workers (delta method)"` or `"sequential"`), `cores`, `seconds` and a `note` that explains a sequential calculation. On macOS in a terminal you should see:
+`alscl_speed_info()` prints the setting, the maximum number of cores and the method for standard errors, the method for the Hessian of the optimizer refinement (`refinement Hessian`), the reason, the AD library, a note that estimates can differ between package versions, and the TMB version. With `silent = FALSE` the fit prints one line about the standard errors, and `fit$sd_info` stores the same information: `method` (`"forked processes"`, `"socket workers (delta method)"` or `"sequential"`), `cores`, `seconds` and a `note` that explains a sequential calculation. An example from a macOS terminal with a single-threaded BLAS follows.
 
 ```r
 # > Standard errors: forked processes on 4 cores, 9.0 s.
@@ -104,9 +132,17 @@ Where forked processes are safe (R or `Rscript` in a terminal on macOS or Linux,
 | 启动 socket 进程省不下时间（计算量小） / Socket workers would save no time (little work) | 在主会话中计算 / Computed in the main session |
 | 并行计算失败（例如进程启动失败） / The parallel calculation fails (for example, processes fail to start) | 给出警告，然后顺序计算 `TMB::sdreport()`；结果不受影响 / A warning, then the sequential `TMB::sdreport()`; results are unaffected |
 
-并行实现对每项任务复现顺序计算的算术过程。Hessian 各列采用 `stats::optimHess()` 的参数扰动方式，每次梯度计算从同一点开始随机效应的内层优化。测试用 `identical()` 将结果与 `TMB::sdreport()` 比较，覆盖 CppAD 和 TMBad 下的 ACL 与 ALSCL。分叉测试在 macOS、Linux 上运行；socket 测试也在 Windows 上运行，Windows 跳过分叉测试。这些比较检查相同拟合参数和自动微分库下的标准误计算方法。报告结果时，请同时记录 `alscl_speed_info()` 和 `sessionInfo()`。
+选择并行方式前，请检查 R 所用 BLAS 库的线程设置。例如，使用 OpenMP 编译的 OpenBLAS 读取 `OMP_NUM_THREADS`，设置 `MKL_NUM_THREADS = 1` 无法限制 OpenBLAS 的线程数。Intel MKL 则优先使用自己的线程数设置。对于可能使用多个 OpenMP 线程的库，如果相关限制互相冲突或无法确认只使用一个线程，ALSCL 会选择 socket 进程。
 
-The parallel implementation reproduces the sequential arithmetic for each task. Hessian columns follow the parameter perturbations used by `stats::optimHess()`, and gradients restart the inner random-effect optimization at the same point. Tests compare results with `TMB::sdreport()` using `identical()` for ACL and ALSCL under CppAD and TMBad. Fork tests run on macOS and Linux; socket tests also run on Windows, where fork tests are skipped. This checks standard-error methods at the same fitted parameters and AD library. Record `alscl_speed_info()` with `sessionInfo()` when reporting results.
+Check the thread settings for the BLAS library linked to R before choosing a parallel method. For example, an OpenMP build of OpenBLAS uses `OMP_NUM_THREADS`. Setting `MKL_NUM_THREADS = 1` cannot limit OpenBLAS. Intel MKL gives its own thread limit priority over `OMP_NUM_THREADS`. When the library may use OpenMP, ALSCL chooses sockets if relevant thread limits conflict or do not establish a single thread.
+
+默认并行计算对每项任务复现顺序计算的算术过程。Hessian 各列采用 `stats::optimHess()` 的参数扰动方式，每次梯度计算从同一点开始随机效应的内层优化。测试用 `identical()` 将结果与 `TMB::sdreport()` 比较，覆盖 CppAD 和 TMBad 下的 ACL 与 ALSCL。分叉测试在 macOS、Linux 上运行；socket 测试也在 Windows 上运行，Windows 跳过分叉测试。这些比较检查相同拟合参数和自动微分库下的标准误计算方法。报告结果时，请同时记录 `alscl_speed_info()` 和 `sessionInfo()`。
+
+The default parallel calculation reproduces the sequential arithmetic for each task. Hessian columns follow the parameter perturbations used by `stats::optimHess()`, and gradients restart the inner random-effect optimization at the same point. Tests compare results with `TMB::sdreport()` using `identical()` for ACL and ALSCL under CppAD and TMBad. Fork tests run on macOS and Linux; socket tests also run on Windows, where fork tests are skipped. This checks standard-error methods at the same fitted parameters and AD library. Record `alscl_speed_info()` with `sessionInfo()` when reporting results.
+
+如果用默认步长 0.001 计算 Hessian 会使估计的 `t0` 达到或超过补充年龄，ALSCL 会缩小该参数的步长。收尾优化和标准误计算采用同一规则，ACL 在 `t0` 尺度上调整，ALSCL 在 `log_t0` 尺度上调整。ALSCL 会再将步长减半，复核曲率。若曲率不稳定，就不采用该 Hessian。可在 `fit$sd_info$t0_step` 查看缩小后的步长。接近这一界限时，仅凭 Hessian 正定无法判断 `t0` 的 Wald 置信区间是否可靠。
+
+If the usual Hessian step of 0.001 would take the estimated `t0` to or past the recruitment age, ALSCL reduces the step for that parameter. Refinement and standard errors use the same rule, on the `t0` scale for ACL and the `log_t0` scale for ALSCL. ALSCL checks the curvature again at half the reduced step and rejects an unstable Hessian. Check `fit$sd_info$t0_step` for the reduced step. A positive definite Hessian alone does not establish that a Wald interval for `t0` is reliable near this limit.
 
 收尾需要计算 Hessian 时，在已核对的 TMB 版本且选择分叉进程的会话中，共用 `sd_cores` 核数上限，并以自由固定效应数量为限。只有一个自由固定效应或使用 socket 的会话仍顺序计算；分叉失败时会警告并退回顺序计算。`fit$refinement$hessian_calculations` 记录每个已计算 Hessian 的方法、核数和回退说明。空表表示没有返回 Hessian；请结合 `fit$refinement$status` 区分跳过收尾与求值失败。
 
@@ -199,7 +235,7 @@ In a simulated RStudio session (macOS with `RSTUDIO=1`, so socket workers; load 
 | `Parallel standard errors failed (...); computing them sequentially.` | 无法启动进程或某个进程出错。标准误已改为顺序计算，结果正确。若经常出现，请设置 `alscl_speed(sd_cores = 1)`。 / Processes could not be started or a worker failed. The standard errors were computed sequentially and are correct. If it happens often, set `alscl_speed(sd_cores = 1)`. |
 | `Standard errors: sequential (TMB x.y.z was not checked)` | 并行代码只复现核对过的 TMB 版本的 `TMB::sdreport()`。结果正确；要在其他 TMB 版本上并行计算，请用该版本运行软件包的测试（`tests/testthat/test-speed.R`），再把版本号加入 `R/speed.R` 中的清单。 / The parallel code reproduces `TMB::sdreport()` of the checked TMB versions only. Results are correct; to use another TMB version in parallel, run the package tests with it (`tests/testthat/test-speed.R`) and add it to the list in `R/speed.R`. |
 | `Standard errors: sequential (too little work to start socket workers)` | 在图形界面或 Windows 中，模型较小，启动进程省不下时间。 / In a GUI front-end or on Windows, the model was small enough that starting workers would save no time. |
-| RStudio 中没有加速 / No speed-up in RStudio | 查看 `alscl_speed_info()`。使用 socket 进程时只有 delta 方法被分配出去；在 macOS 或 Linux 上，`options(ALSCL.sd_backend = "fork")` 可获得完整加速，风险自负。 / See `alscl_speed_info()`. With socket workers only the delta method is shared out; on macOS or Linux, `options(ALSCL.sd_backend = "fork")` gives the full speed-up at your own risk. |
+| RStudio 中没有加速 / No speed-up in RStudio | 查看 `alscl_speed_info()` 和 `fit$sd_info`。只有逐项计算完整标准误时，delta 方法才会用到 socket 进程。小模型启动进程的耗时可能超过计算标准误的时间。 / Check `alscl_speed_info()` and `fit$sd_info`. Only the full, per-quantity delta method can use socket workers. For small fits, starting workers can take longer than computing the standard errors. |
 
 <a id="speed-options"></a>
 
@@ -213,10 +249,10 @@ These options are for testing and special cases; the defaults suit normal use. R
 |---|---|
 | `options(ALSCL.sd_backend = "fork")` | 即使 R 不建议，也使用分叉进程（Windows 上总是使用 socket 进程） / Use forked processes even where R advises against it (Windows always uses socket workers) |
 | `options(ALSCL.sd_backend = "socket")` | 即使可以安全分叉，也使用 socket 进程 / Use socket workers even where forking is safe |
-| `options(ALSCL.sd_socket_min_seconds = 3)` | 启动 socket 进程前 delta 方法的最短预计耗时（秒）；设为 `0` 时总是启动 / Minimum estimated time of the delta method, in seconds, before socket workers are started; `0` always starts them |
+| `options(ALSCL.sd_socket_min_seconds = 3)` | 预计耗时的阈值（秒），须为单个有限非负数。设为 `0` 可跳过计时。启动 socket 进程仍需使用已核对的 TMB 版本和 `"exact"` 方法计算完整标准误，至少有两个可用核，且至少还需计算两个量 / One finite, nonnegative threshold in seconds. Setting `0` skips the timing test. Sockets still require full standard errors, the `"exact"` method, a checked TMB version, at least two cores and at least two remaining quantities |
 | `options(ALSCL.tmb.cache = path)` | 存放已编译模型的文件夹 / Folder for compiled models |
 | `options(ALSCL.se_level = "hessian")` | 只计算标量参数的协方差并检查 Hessian，派生量的标准误为 `NA`；`"none"` 跳过标准误计算，默认为 `"full"`。未设置该选项时，`retro_model()` 和不保存拟合（`save_fits = FALSE`）的 `hindcast_model()` 对其拟合使用 `"hessian"`，因为它们用不到这些标准误 / Compute the covariance of the scalar parameters and the Hessian check only, so that standard errors of derived quantities are `NA`; `"none"` skips the standard-error step and `"full"` is the default. Unless the option is set, `retro_model()`, and `hindcast_model()` with `save_fits = FALSE`, use `"hessian"` for their fits, because they do not use those standard errors |
-| `options(ALSCL.delta_method = "blocked")` | 分块计算 delta 方法标准误，速度更快，与默认的 `"exact"` 计算只差舍入误差 / Compute the delta-method standard errors in blocks, which is faster and agrees with the default `"exact"` calculation to rounding error |
+| `options(ALSCL.delta_method = "blocked")` | 分块计算标准误，可节省时间，与 `"exact"` 的结果只差舍入误差。选择 socket 时，分块计算在主进程中完成。TMB 版本未经核对时，ALSCL 使用 `TMB::sdreport()` 顺序计算 / Compute standard errors in blocks. This can save time and agrees with `"exact"` to rounding error. With sockets the blocked calculation runs in the main process. With an unchecked TMB version ALSCL uses sequential `TMB::sdreport()` |
 
 <a id="speed-next"></a>
 

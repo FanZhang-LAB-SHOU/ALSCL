@@ -204,6 +204,20 @@ test_that("missing diagnostics and nonfinite terminal values cannot pass the scr
   }
   local_mocked_bindings(run_acl = retro_test_mock("acl", handler), .package = "ALSCL")
   expect_warning(out <- retro_acl(f, nyear = 2, silent = TRUE), "Mohn's rho is unavailable")
+  # A nonfinite report invalidates the whole fit, including a legacy fit
+  # whose stored checks did not screen the report. Keep the raw comparisons.
+  expect_identical(out$fit_diagnostics$numerical_ok, c(TRUE, FALSE, TRUE))
+  expect_match(out$fit_diagnostics$issues[2L], "nonfinite")
+  expect_true(all(is.na(out$rho_text$Rho)))
+  expect_true(is.na(out$raw_rho_text$Rho[out$raw_rho_text$Variable == "SSB"]))
+  expect_equal(out$raw_rho_text$Rho[out$raw_rho_text$Variable != "SSB"], rep(.3, 3))
+  # A zero reference makes only its own relative difference undefined.
+  local_mocked_bindings(run_acl = retro_test_mock("acl", function(args) {
+    fit <- retro_test_fit(args)
+    if (ncol(args$data.CatL) == 6L) fit$report$SSB[4] <- 0
+    fit
+  }), .package = "ALSCL")
+  expect_warning(out <- retro_acl(f, nyear = 2, silent = TRUE), "Mohn's rho is unavailable")
   expect_true(all(out$fit_diagnostics$numerical_ok))
   expect_true(is.na(out$rho_text$Rho[out$rho_text$Variable == "SSB"]))
   expect_equal(out$rho_text$Rho[out$rho_text$Variable != "SSB"], rep(.3, 3))
@@ -376,3 +390,41 @@ test_that("retrospective plots retain gaps between available estimates without g
     expect_s3_class(ggplot2::calc_element(grid, built$plot$theme), "element_blank")
 })
 
+
+test_that("calendar peels retain the original rho only on explicit request", {
+  local_mocked_bindings(run_acl = retro_test_mock("acl"), .package = "ALSCL")
+  x <- fixture_frames()
+  x$data.CatL[["2004"]] <- 0
+  x$data.CatL[["2003"]] <- NA_real_
+  expect_warning(out <- retro_acl(x, nyear = 3, retro_end = "LAST_STEP", silent = TRUE),
+                 "No additional positive survey observations removed by peels 1, 2")
+  expect_equal(out$fit_diagnostics$RetrospectiveYear, 2004:2001)
+  expect_equal(out$fit_diagnostics$last_observed, c(2002, 2002, 2002, 2001))
+  expect_equal(out$fit_diagnostics$positive_removed, c(0, 0, 0, 9))
+  expect_true(all(out$rho_by_peel$Valid))
+  expect_equal(out$rho_text$Rho, out$raw_rho_text$Rho)
+  expect_match(plot_retro(out)$labels$caption, "peels 1, 2")
+  expect_error(retro_acl(x, nyear = 2, silent = TRUE), "through the last positive")
+  expect_error(retro_acl(x, nyear = 1, silent = TRUE, zero_action = "error"), "Zero observations")
+  expect_error(retro_acl(x, nyear = 1, retro_end = "bad"), "retro_end")
+  x$data.mat[1L, "2004"] <- 2
+  expect_error(retro_acl(x, nyear = 1, silent = TRUE), "data.mat|maturity")
+})
+
+test_that("an interior gap withholds rho without changing the peel spacing", {
+  local_mocked_bindings(run_acl = retro_test_mock("acl"), .package = "ALSCL")
+  x <- fixture_frames()
+  x$data.CatL[["2003"]] <- NA_real_
+  expect_warning(out <- retro_acl(x, nyear = 2, silent = TRUE),
+                 "Mohn's rho is unavailable.*removed by peel 2")
+  expect_equal(out$fit_diagnostics$positive_removed, c(0, 9, 0))
+  expect_equal(out$fit_diagnostics$positive_removed_total, c(0, 9, 9))
+  expect_equal(out$fit_diagnostics$last_observed, c(2004, 2002, 2002))
+  expect_equal(out$rho_by_peel$Valid, out$rho_by_peel$Peel == 1L)
+  expect_true(all(is.finite(out$rho_by_peel$RawRho)))
+  expect_true(all(is.na(out$rho_text$Rho)))
+  expect_match(plot_retro(out)$labels$caption, "removed by peel 2")
+  expect_no_warning(two <- retro_acl(x, nyear = 1, peel_step = 2, silent = TRUE))
+  expect_equal(two$fit_diagnostics$positive_removed, c(0, 9))
+  expect_true(all(two$rho_text$Valid))
+})

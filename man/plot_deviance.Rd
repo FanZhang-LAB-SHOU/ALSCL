@@ -57,7 +57,8 @@ four panels draw thinner lines.}
 recruitment_color (type "R") or F_color (type "F") setting, or
 line_color when that is NULL.}
 
-\item{line_type}{Character. Line type.}
+\item{line_type}{Character. Line type. With \code{"blank"} the caption
+identifies the start of the prediction period.}
 
 \item{se_color}{Character or NULL. Color of the error bars. NULL takes the
 color of the line, or the global se_color when it was set to a color
@@ -138,6 +139,11 @@ without these reported quantities uses the finite Estimate column of
 est_std. With se = TRUE, a complete table of finite estimates and finite
 nonnegative standard errors is required. Groups and time steps
 must match the model metadata, including the single group for shared F.
+A dashed line marks predicted deviations from the last time step
+with a positive survey index for F, and after that step for recruitment.
+The line is dotted if the fitted line is already dashed.
+With se = TRUE the error bars of predicted deviations are dashed.
+The logical column \code{extrapolated} in the plot data marks these steps.
 ACL age panels are labelled with the fitted ages in \code{model_result$age};
 the oldest age class is a plus group and is marked with a plus sign, for
 example "Age 15+". Results saved without age metadata keep the position

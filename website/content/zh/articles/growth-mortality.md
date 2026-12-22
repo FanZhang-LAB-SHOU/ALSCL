@@ -44,6 +44,8 @@ plot_length_at_age(b, ages = c(2, 5, 8, 11))
 
 每个面板显示一个年龄组在各时间步的平均体长，数值来自 `length_at_age()`。原始结构的 ALSCL 拟合中，第一个时间步各年龄组的体长分布由 `Linf`、`k` 和 `t0` 给出。之后各时间步的体长由生长增量和体长别死亡决定，所以平均体长在最初几年发生变化，随后随补充和捕捞而变动。ACL 拟合只用一个年龄-体长概率矩阵，得到水平线。各面板有各自的纵轴时（默认的 `facet_scales = "free"` 或 `"free_y"`），这样的面板纵轴范围为该值上下各 5%，只在该值处有一个刻度标签；`facet_scales = "fixed"` 或 `"free_x"` 时，各面板共用一个纵轴，刻度照常标注。`observed` 接受年龄鉴定得到的各时间步、各年龄平均体长（列 `year`、`age` 和 `mean_length`，可加 `sd_length`），画成所属年龄组面板中的点；与调查中采集的鉴定资料比较时用 `basis = "survey"`。`ages` 和 `years` 选择年龄组和时间步，`facet_by = "none"` 把全部年龄组画在一个面板中。
 
+月步长模型即使只选取 1、4、7、10 月，横轴仍按月步长标注。年龄用年表示。如果年龄组间隔为一个月且包含 1 月龄，`ages = 0.083` 和 `observed` 中的年龄 0.083 都对应 1 月龄组。
+
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_length_at_age)
 
 ## 给定年龄的体长分布
@@ -150,6 +152,8 @@ plot_fishing_mortality(b, type = "length", se = TRUE)
 
 当图例列出的年份较多时，年份会分行显示，便于查阅每条曲线对应的调查年份。
 
+绘图时，若两条曲线在各体长组的数值取 15 位有效数字后相同，图中只画先出现的一条。这样，`0.1 + 0.2` 和 `0.3` 的舍入差异就不会使图例重复。模型仍使用输入的原始数值。
+
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_natural_mortality)
 
 ## 按体长组分面的对数残差
@@ -191,6 +195,8 @@ plot_deviance(b, type = "R", log = TRUE, se = TRUE, point_size = 1.2)
 
 点表示估计的补充量对数偏差，误差线表示近似 95% 区间。对数偏差为零时，补充量等于拟合过程的中位数 `exp(mean_log_R)`。负值表示该期补充量低于这个中位数。
 
+最后一次调查指数为正的时间步之后，补充量偏差为预测值，图中用虚线表示。本例中，调查资料可用于估计截至 2019 年的补充量。下图中的倍数也按此规则标示。
+
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_deviance)
 
 ## 补充量相对于中位数的倍数
@@ -217,6 +223,8 @@ plot_deviance(b, type = "F", log = TRUE, se = TRUE, point_size = 1.2)
 
 点和近似 95% 区间表示各期捕捞死亡率的对数偏差。偏差为零对应原尺度上的过程中位数 `exp(mean_log_F)`。ALSCL 按体长组分面，ACL 按年龄组分面。各组共用 F 时只有一个面板，标为“All length bins”（ALSCL）或“All age classes”（ACL）。
 
+F 影响下一个时间步的资源量，因此虚线比补充量图提前一个时间步，连接到最后一次调查指数为正的时间步。本例中，2019 年的点是预测值，误差线也画成虚线。在对数和原始尺度的图形数据中，`extrapolated` 都标记预测值。
+
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_deviance)
 
 ## 捕捞死亡率相对于中位数的倍数
@@ -228,7 +236,7 @@ plot_deviance(b, type = "F", log = FALSE, se = TRUE, point_size = 1.2)
 
 [![捕捞死亡率相对于中位数的倍数](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_F_FALSE.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/deviation_F_FALSE.png?raw=true)
 
-每个点表示估计捕捞死亡率与过程中位数之比。比值为 0.5 表示该期该组的捕捞死亡率为中位数的一半。误差线为对数尺度区间端点取指数后得到的近似 95% 区间。
+每个点表示捕捞死亡率与过程中位数之比。比值为 0.5 表示该期该组的捕捞死亡率为中位数的一半。误差线为对数尺度区间端点取指数后得到的近似 95% 区间。虚线线段和虚线误差线标出 2019 年的预测值。
 
 [参数及默认值](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_deviance)
 

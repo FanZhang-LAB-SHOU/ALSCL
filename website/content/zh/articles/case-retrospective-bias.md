@@ -14,7 +14,11 @@ rb$rho_text
 plot_retro(rb, rho_digits = 3)
 ```
 
-`retro_alscl()` 像 `run_alscl(x)` 一样读取输入列表 `x`，先拟合完整序列，再做三轮：第 1 轮去掉最后一个时间步，第 2 轮去掉最后两个，第 3 轮去掉最后三个。`nyear` 是回溯的轮数。每一轮多去掉一个时间步，季度数据就是一个季度，除非用 `peel_step = 4` 按年回溯；每一轮至少要保留两个时间步。调用中的参数对每次拟合都生效，本次调用的 `ncores` 让各轮并行运行（[运行回溯分析](retrospectives.html#run)）。先读 `rb$fit_diagnostics`。它每次拟合一行（`Peel` 为 0 是完整拟合），含数值检查和报错信息。只有完整拟合和所有轮次都通过检查、每个末端比较都有限且参考值非零时，`rb$rho_text$Rho` 才给出每个量的 Mohn's rho；否则为 `NA` 并警告，`rb$errors` 列出失败的拟合，`rb$raw_rho_text` 保留未经检查的均值供诊断。教学数据的四次拟合约需四到五分钟（取决于计算机及其负载），全部通过（[retro_diagnostics_ALSCL.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/retro_diagnostics_ALSCL.csv)）。
+`YTF_example` 最后一次调查指数为正的年份是 2019 年，因此完整拟合默认截至 2019 年，三轮回溯分别截至 2018、2017 和 2016 年。`nyear` 指定回溯轮数，每轮默认再去掉一个时间步。季度数据可设 `peel_step = 4`，每轮去掉一年。每次拟合至少保留两个时间步。如需并行拟合，请在回溯函数中设置 `ncores`（[运行回溯分析](retrospectives.html#run)）。
+
+先读 `rb$fit_diagnostics`。[运行记录](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/retro_diagnostics_ALSCL.csv)显示，完整拟合（`Peel = 0`）和三轮回溯都通过了数值检查。每轮比前一次拟合多删去 23 个调查指数正值，每个体长组一个。`positive_removed_total` 给出累计删去的正值个数，依次为 23、46 和 69。
+
+使用自己的数据时，先检查 `positive_removed`。如果某轮没有再删去调查指数正值，默认设置会发出警告，Mohn's rho 记为 `NA`。数值检查未通过、末期比较值缺失或参考值为零，也可能导致 `rb$rho_text$Rho` 缺失。请查看 `rb$errors` 和数值检查结果。`rb$raw_rho_text` 仅供诊断。
 
 ![仓库提供的 ALSCL 回溯示例](../assets/manual/figures/ytf/retro_ALSCL.png)
 

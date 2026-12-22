@@ -250,7 +250,9 @@
 #'   The effective fixed values and optimizer bounds must match the fit.
 #'   Use NULL for the other methods.
 #' @param ncores For `mean_log_R_ci = "profile"`, the maximum number of
-#'   socket workers for the profile refits. The default runs sequentially.
+#'   simultaneous profile refits. The default runs one at a time.
+#'   The calling session keeps its standard-error settings. Each socket
+#'   worker uses one core for standard errors.
 #'   Parallel batches share workers only within this interval. A batch
 #'   containing one point runs in the calling R session.
 #' @return A data frame with parameter, scale, status, estimate, std_error,
@@ -329,6 +331,22 @@
 #'   natural scale). A crossing may exist beyond the region searched.
 #'   Check warnings with [profile_model()] before interpreting the interval.
 #'
+#'   By default every refit computes full standard errors.
+#'   `options(ALSCL.profile_method = "auto")` computes only the fixed-effect
+#'   covariance during the search and defers standard errors for derived
+#'   quantities. It then refits both endpoints or search limits and points
+#'   with diagnostic flags using full standard errors. For the ALSCL length
+#'   algorithm, this also checks the first outer grid point on each side of
+#'   the cutoff. The other search points have no check of derived standard
+#'   errors. A prior algorithm fallback, a Hessian-only source fit or a model
+#'   report too large to square triggers full calculation throughout.
+#'   A change to a signed root, a bound or a screening
+#'   decision triggers a complete repeat with full standard errors.
+#'   The `"auto"` setting can be slower when many points have diagnostic flags.
+#'   `attr(result, "profile_info")` gives the method used, the log-scale
+#'   refit values with full standard errors (`full_values`) and any reason
+#'   for a repeat (`fallback`). The center comes from the source fit.
+#'
 #'   When the fit estimates both `mean_log_R` and `logit_log_R`, the
 #'   bootstrap alternative uses [self_test()] to simulate new surveys and
 #'   re-estimate all free parameters. For each passing refit, the symmetric studentized bootstrap
@@ -385,6 +403,7 @@ extract_parameters <- function(fit, scale = c("natural", "internal"), conf_level
     attr(out, "cutoff") <- profile$cutoff
     attr(out, "profile_n") <- profile$n
     attr(out, "profile_endpoints") <- profile$endpoints
+    attr(out, "profile_info") <- profile$info
   }
   if (mean_log_R_ci == "bootstrap") {
     attr(out, "calibration") <- runs
@@ -1276,7 +1295,9 @@ save_assessment <- function(fit, file, x = NULL, overwrite = FALSE) {
 #' object until [refit_model()] rebuilds one. When a saved fit passed an
 #' earlier version of the numerical checks, the current package also checks
 #' whether the Wald interval for an estimated correlation spans both
-#' practical limits (see [run_acl()]). A recorded failure stays a failure.
+#' practical limits (see [run_acl()]). If the archive lacks a report check,
+#' the package checks the stored estimates and the standard errors required
+#' by the original fit. A recorded failure stays a failure.
 #'
 #' @param file RDS file created by save_assessment.
 #' @return An alscl_fit object with a recipe and no TMB object (obj).
