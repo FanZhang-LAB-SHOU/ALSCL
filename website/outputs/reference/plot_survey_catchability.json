@@ -1,0 +1,49 @@
+{
+ "page": "reference/plot_survey_catchability",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "library(ggplot2)",
+    "library(patchwork)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "b <- run_alscl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "plot_survey_catchability(b)",
+    "head(plot_survey_catchability(b, return_data = TRUE)$data)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "plot_survey_catchability-1.png",
+     "code": "plot_survey_catchability(b)"
+    },
+    {
+     "after": 2,
+     "text": [
+      "  Length      Value",
+      "1      6 0.00496685",
+      "2      8 0.01595005",
+      "3     10 0.05000000",
+      "4     12 0.14595776",
+      "5     14 0.35689009",
+      "6     16 0.64310991"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,103 @@
+{
+ "page": "reference/extract_parameters",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "a <- run_acl(x, silent = TRUE)",
+    "b <- run_alscl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "extract_parameters(a)",
+    "extract_parameters(b, scale = \"internal\")"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "        parameter   scale    status     estimate   std_error     conf_low",
+      "1      log_init_Z natural estimated   0.49024199  0.06899465   0.37206249",
+      "2      mean_log_R natural estimated 324.38271708 22.21111346 283.64444819",
+      "3   log_std_log_R natural estimated   0.27535510  0.04459176   0.20046900",
+      "4      mean_log_F natural estimated   0.30911567  0.03503548   0.24753977",
+      "5   log_std_index natural estimated   0.09951851  0.00348678   0.09291391",
+      "6  log_std_log_N0 natural     fixed   0.20000000          NA           NA",
+      "7     logit_log_R natural     fixed   0.10000000          NA           NA",
+      "8   log_std_log_F natural     fixed   0.30237158          NA           NA",
+      "9   logit_log_F_y natural     fixed   0.75000000          NA           NA",
+      "10  logit_log_F_a natural     fixed   0.75000000          NA           NA",
+      "11        log_vbk natural     fixed   0.20000000          NA           NA",
+      "12       log_Linf natural     fixed  60.00000000          NA           NA",
+      "13             t0 natural     fixed   0.01666667          NA           NA",
+      "14     log_cv_len natural     fixed   0.20000000          NA           NA",
+      "     conf_high numerical_ok",
+      "1    0.6459592         TRUE",
+      "2  370.9719961         TRUE",
+      "3    0.3782152         TRUE",
+      "4    0.3860087         TRUE",
+      "5    0.1065926         TRUE",
+      "6           NA         TRUE",
+      "7           NA         TRUE",
+      "8           NA         TRUE",
+      "9           NA         TRUE",
+      "10          NA         TRUE",
+      "11          NA         TRUE",
+      "12          NA         TRUE",
+      "13          NA         TRUE",
+      "14          NA         TRUE"
+     ]
+    },
+    {
+     "after": 2,
+     "text": [
+      "          parameter    scale    status   estimate  std_error  conf_low",
+      "1        log_init_Z internal estimated -0.8285936 0.15780127 -1.137878",
+      "2        mean_log_R internal estimated  5.8615844 0.06148414  5.741078",
+      "3   log_sigma_log_R internal estimated -1.4256146 0.16956955 -1.757965",
+      "4        mean_log_F internal estimated -1.4000360 0.08575000 -1.568103",
+      "5   log_sigma_index internal estimated -1.7366703 0.03884711 -1.812809",
+      "6  log_sigma_log_N0 internal     fixed -1.6094379         NA        NA",
+      "7       logit_log_R internal     fixed -2.1972246         NA        NA",
+      "8   log_sigma_log_F internal     fixed -1.1960986         NA        NA",
+      "9     logit_log_F_y internal     fixed  1.0986123         NA        NA",
+      "10    logit_log_F_l internal     fixed  1.0986123         NA        NA",
+      "11          log_vbk internal     fixed -1.6094379         NA        NA",
+      "12         log_Linf internal     fixed  4.0943446         NA        NA",
+      "13           log_t0 internal     fixed -4.0943446         NA        NA",
+      "14       log_cv_len internal     fixed -1.6094379         NA        NA",
+      "15      log_cv_grow internal     fixed -1.6094379         NA        NA",
+      "    conf_high numerical_ok",
+      "1  -0.5193088         TRUE",
+      "2   5.9820911         TRUE",
+      "3  -1.0932644         TRUE",
+      "4  -1.2319691         TRUE",
+      "5  -1.6605314         TRUE",
+      "6          NA         TRUE",
+      "7          NA         TRUE",
+      "8          NA         TRUE",
+      "9          NA         TRUE",
+      "10         NA         TRUE",
+      "11         NA         TRUE",
+      "12         NA         TRUE",
+      "13         NA         TRUE",
+      "14         NA         TRUE",
+      "15         NA         TRUE"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "page": "reference/acl_palette",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "acl_palette()",
+    "acl_palette(3)",
+    "acl_palette(12, palette = \"npg\")",
+    "acl_palette(role = c(\"stock\", \"F\", \"recruitment\", \"catch\", \"primary\", \"accent\"))"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "[1] \"#002b5f\" \"#eb5c24\" \"#00b29d\" \"#fda500\" \"#6eb5d2\" \"#6eb200\" \"#28b3e8\"",
+      "[8] \"#047c6c\""
+     ]
+    },
+    {
+     "after": 2,
+     "text": [
+      "[1] \"#002b5f\" \"#eb5c24\" \"#00b29d\""
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      " [1] \"#E64B35\" \"#68A6B7\" \"#1BA9A3\" \"#1B7D87\" \"#6D6785\" \"#E89A83\" \"#8E91AF\"",
+      " [8] \"#8DBFBE\" \"#B95E58\" \"#B9231A\" \"#876B53\" \"#B09C85\""
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "      stock           F recruitment       catch     primary      accent",
+      "  \"#047c6c\"   \"#ed5f26\"   \"#28b3e8\"   \"#002b5f\"   \"#002b5f\"   \"#eb5c24\""
+     ]
+    }
+   ]
+  }
+ ]
+}

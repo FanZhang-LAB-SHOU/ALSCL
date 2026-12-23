@@ -1,0 +1,39 @@
+{
+ "page": "reference/acl_save_plot",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "a <- run_acl(x, silent = TRUE)",
+    "b <- run_alscl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "files <- tempfile(fileext = c(\".png\", \".pdf\"))",
+    "acl_save_plot(plot_SSB(a, se = TRUE), files[1])",
+    "acl_save_plot(plot_compare_ts(a, b), files[2], width = 8)",
+    "file.exists(files)"
+   ],
+   "results": [
+    {
+     "after": 4,
+     "text": [
+      "[1] TRUE TRUE"
+     ]
+    }
+   ]
+  }
+ ]
+}

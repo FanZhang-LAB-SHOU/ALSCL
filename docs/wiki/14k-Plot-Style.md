@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.7 · 简体中文 / English**
+**ALSCL 2.5.8 · 简体中文 / English**
 
 [acl_theme](#fn-acl_theme) · [acl_theme_set](#fn-acl_theme_set) · [acl_theme_reset](#fn-acl_theme_reset) · [theme_acl](#fn-theme_acl) · [acl_palette](#fn-acl_palette) · [acl_figure_size](#fn-acl_figure_size) · [acl_save_plot](#fn-acl_save_plot)
 
@@ -190,6 +190,8 @@ The other settings do not change with the style, for example `show_title` (TRUE)
 ```r
 # 调用示例；变量按上文创建 / Use objects defined above
 acl_theme_set(base_theme = "bw", line_color = "navy")
+acl_theme("line_color")
+acl_theme_reset()
 ```
 
 ![示例图 / Example figure: `for (p in c("default", "npg", "aaas", "nejm", "lancet", "jama")) scales::show_col(acl_palette(palette = p))`](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/palettes/palettes.png?raw=true&v=5ff19e5bac4a)
@@ -214,7 +216,10 @@ Restores every theme setting to the package default, the default style (`style =
 
 ```r
 # 调用示例；变量按上文创建 / Use objects defined above
+acl_theme_set(line_color = "navy")
+acl_theme("line_color")
 acl_theme_reset()
+acl_theme("line_color")
 ```
 
 <a id="fn-theme_acl"></a>
@@ -367,8 +372,10 @@ The function checks that the file was written and stops with an error when it wa
 
 ```r
 # 调用示例；变量按上文创建 / Use objects defined above
-acl_save_plot(plot_SSB(a, se = TRUE), tempfile(fileext = ".png"))
-acl_save_plot(plot_compare_ts(a, b), tempfile(fileext = ".pdf"), width = 8)
+files <- tempfile(fileext = c(".png", ".pdf"))
+acl_save_plot(plot_SSB(a, se = TRUE), files[1])
+acl_save_plot(plot_compare_ts(a, b), files[2], width = 8)
+file.exists(files)
 ```
 
 ---

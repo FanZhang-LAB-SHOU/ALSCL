@@ -127,6 +127,7 @@ x <- prepare_alscl_data(tables, fit_args = list(
   rec.age = 1, nage = 15, M = 0.2, sel_L50 = 15, sel_L95 = 20,
   growth_step = 1, len_mid = seq(6, 50, 2), len_border = seq(7, 49, 2)))
 saveRDS(x, "my_bundle.rds")
+names(x)
 ```
 
 The numbers above are the settings of the synthetic example; replace them with the values for your stock. `x` is a plain list, so `saveRDS()` keeps it for later sessions and `readRDS()` brings it back. Starting values and a `map` for each model can be added later as `fit_config`; without them the models use their default starting values and fix the parameters listed in [Choose the fitting settings](fitting-controls.html).

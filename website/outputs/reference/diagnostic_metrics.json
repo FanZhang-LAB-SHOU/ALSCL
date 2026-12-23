@@ -1,0 +1,48 @@
+{
+ "page": "reference/diagnostic_metrics",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "dat <- x$data.CatL",
+    "b <- run_alscl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "diagnostic_metrics(dat, b)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "                     Metric       Value",
+      "1                       MSE  19.1516974",
+      "2                       MAE   2.7508489",
+      "3                       MAD  11.6369228",
+      "4                      MASE   0.6365179",
+      "5                      RMSE   4.3762652",
+      "6                  Rsquared   0.9124381",
+      "7                      MAPE  12.3401504",
+      "8                     SMAPE  12.3834862",
+      "9  Explained Variance Score   0.9125530",
+      "10                Max Error  23.5293739",
+      "11                      AIC -47.1859773",
+      "12                      BIC -26.5298448"
+     ]
+    }
+   ]
+  }
+ ]
+}

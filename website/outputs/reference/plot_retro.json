@@ -1,0 +1,28 @@
+{
+ "page": "reference/plot_retro",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "rb <- retro_alscl(x, nyear = 3, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "plot_retro(rb, rho_digits = 3, rho_size = 3, point_size = 1)"
+   ],
+   "results": []
+  }
+ ]
+}

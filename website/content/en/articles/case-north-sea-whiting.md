@@ -4,7 +4,7 @@ Fit ALSCL and ACL to the North Sea whiting (*Merlangius merlangus*) survey index
 
 Use age readings and the assessment by the International Council for the Exploration of the Sea (ICES) to check where the fits agree or differ. Both comparisons draw on the same first-quarter survey as the fits. They help assess consistency but cannot establish accuracy independently.
 
-First [install ALSCL](getting-started.html) and review the numerical checks in [Understand your first fit](first-model.html). One start on the full series took about 10 minutes, so step 1 uses a shorter series.
+First [install ALSCL](getting-started.html) and review the numerical checks in [Understand your first fit](first-model.html). One start on the full series took about 3 minutes on an Apple M2 Pro, so step 1 uses a shorter series.
 
 The scripts [whiting_case.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case.R) and [whiting_case_report.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case_report.R) reproduce the analysis. See [numbers.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/whiting-case/numbers.csv) for the recorded results.
 
@@ -23,7 +23,7 @@ quick$diagnostics$numerical_ok
 
 `whiting_example` is an input bundle. It holds the survey index table `data.CatL`, the weight table `data.wgt` and the maturity table `data.mat` for 18 length bins and 44 years, the settings in `fit_args` and `fit_config`, and the tables that steps 5 and 6 use for checks. `short` keeps the `LengthBin` column and the first 20 years, 1983-2002, with the same settings. It is a subset for speed. With it you can run the code of this page in a few minutes before you start the complete series.
 
-`check_alscl_data()` should show 18 length bins, 20 time steps, 360 positive observations and 13 free scalar parameters. In the recorded run the three starts ended at the same objective (the negative log-likelihood), 245.56, and `numerical_ok` was `TRUE`. The fit took 2.8 minutes with three starts on three cores, about 2 minutes per start. With fewer cores, lower `ncores`; the starts then run one after another. The results in the following steps are those of the complete series `x` and differ from those of `short`.
+`check_alscl_data()` should show 18 length bins, 20 time steps, 360 positive observations and 13 free scalar parameters. In the recorded run the three starts ended at the same objective (the negative log-likelihood), 245.56, and `numerical_ok` was `TRUE`. The fit took 51 seconds with three starts on three cores. With fewer cores, lower `ncores`; the starts then run one after another. The results in the following steps are those of the complete series `x` and differ from those of `short`.
 
 For an optional check, fit ACL to the same 20 years. If your computer cannot start parallel workers, set `ncores = 1` in both calls and keep all three starts.
 
@@ -43,8 +43,8 @@ In a single-core run, all three ACL starts returned code 0, yet `numerical_ok` w
 x$provenance[c("survey", "areas", "gear", "index", "incomplete_years")]
 subset(x$survey_coverage, hauls_missing > 2)
 x$fit_args[c("rec.age", "nage", "M", "sel_L50", "sel_L95")]
-x$provenance$settings
-x$provenance$citation
+as.list(x$provenance$settings)
+as.list(x$provenance$citation)
 ```
 
 The [ICES Database of Trawl Surveys (DATRAS)](https://datras.ices.dk/) provides the first-quarter records for the North Sea International Bottom Trawl Survey (NS-IBTS). We used hauls recorded as GOV (Grande Ouverture Verticale) bottom trawls in roundfish areas 1 to 7.
@@ -83,7 +83,7 @@ plot_residuals(b, facet_by = "length", facet_ncol = 6)
 
 `nstarts = 5` runs five starts from different starting values, and `ncores = 5` runs them in parallel. `start_spread = 0.5` is the standard deviation of the normal deviates that are added to the starting values of the second and later starts, on the scale of the optimizer; the default is 0.15. The fit keeps the start with the lowest objective.
 
-Four starts reached 722.59. The fifth stopped at 755.72 with the coefficient of variation of the growth increment, cv_grow, at its lower bound of 0.01. This last solution would have failed the numerical checks. The five starts took 17 minutes on five cores.
+Four starts reached 722.59. The other stopped at 755.72 with the coefficient of variation of the growth increment, cv_grow, at its lower bound of 0.01. This last solution would have failed the numerical checks. The five starts took 4.2 minutes on five cores.
 
 The message “starts converged to different optima” in `b$diagnostics$issues` refers to the differences among starts. The retained solution passed the checks (`numerical_ok` was `TRUE`). Both `advice` and `plausibility` were empty.
 
@@ -210,6 +210,7 @@ q_dome <- survey_catchability(x$fit_args$len_mid, "dome", L50 = 10, L95 = 14,
                               L50_desc = 29.5, L95_desc = 22, minimum = 0.22)
 b_q <- run_alscl(x, survey_q = q_dome, sel_L50 = NULL, sel_L95 = NULL,
                  nstarts = 3, ncores = 3, start_spread = 0.5)
+c(M_ices = b_M$diagnostics$numerical_ok, q_dome = b_q$diagnostics$numerical_ok)
 ```
 
 **Vary natural mortality.** Replace constant M with the multispecies estimates in `x$ices$M` ([ICES 2026, Table 22.15](https://doi.org/10.17895/ices.pub.32676345.v2)). The matrix has one row per age class and one column per year. Use the 6+ values for ages 6 to 10. Over 1983 to 2022, mean M was 1.18 per year at age 1, 0.66 at age 2 and 0.40 at ages 6 and older.
@@ -237,7 +238,11 @@ For **quarter 1** we use a smooth double-logistic curve as a sensitivity scenari
 
 ![Spawning stock biomass, recruitment and mean fishing mortality rate in the main fit and in the two sensitivity fits](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/whiting-case/sensitivity_results.png?raw=true)
 
-Both sensitivity fits passed the numerical checks. The log series for SSB and recruitment each have correlations of at least 0.97 with the main fit. Their means changed substantially. With M varying by age and year, mean recruitment was 1.48 times the main estimate. With lower catchability of large fish, mean SSB was 1.66 times the main estimate.
+Neither sensitivity fit passed the numerical checks. In both, the 95% Wald interval of the recruitment correlation (`logit_log_R`) covers nearly the whole range from 0 to 1, so the survey does not determine this parameter. The other checks were met. In the main fit the interval passes the check, yet it still runs from 0.00005 to 0.98.
+
+Use these two fits only to see how the estimates respond to the inputs. Before reporting such a fit, check the likelihood with `profile_model()`, or fix the correlation and refit.
+
+The log series for SSB and recruitment each have correlations of at least 0.97 with the main fit. Their means changed substantially. With M varying by age and year, mean recruitment was 1.48 times the main estimate. With lower catchability of large fish, mean SSB was 1.66 times the main estimate.
 
 For 2013 to 2025, mean F at ages 2 to 5 was 0.36, 0.28 and 0.08 per year in the three fits, compared with 0.18 in the ICES assessment. Mean length at age 7 remained 4 to 5 cm above the age readings in all three fits.
 

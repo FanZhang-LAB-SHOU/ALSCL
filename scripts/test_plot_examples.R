@@ -23,13 +23,22 @@ check_reference_theme_examples <- function(b, assert_grid_free_plot) {
     acl_theme_set(line_color = "orange", line_size = 3)
     before <- acl_theme()
     e <- new.env(parent = environment())
-    values <- lapply(as.list(parse(text = code)), eval, envir = e)
+    # The value of every line and the theme settings after it: the examples of
+    # acl_theme_set() and acl_theme_reset() change the theme, show the setting
+    # and restore the defaults.
+    values <- settings <- list()
+    for (expr in as.list(parse(text = code))) {
+      values[length(values) + 1L] <- list(eval(expr, e))
+      settings[length(settings) + 1L] <- list(acl_theme())
+    }
     if (name == "acl_theme") {
       stopifnot(length(values) == 2L, identical(values[[1L]], before),
                 identical(values[[2L]], before$line_color), identical(acl_theme(), before))
     } else if (name == "acl_theme_set") {
-      stopifnot(identical(values[[1L]], before), identical(acl_theme("line_color"), "navy"),
-                identical(acl_theme("base_theme"), "bw"))
+      stopifnot(length(values) == 3L, identical(values[[1L]], before),
+                identical(settings[[1L]]$line_color, "navy"),
+                identical(settings[[1L]]$base_theme, "bw"),
+                identical(values[[2L]], "navy"), identical(acl_theme(), defaults))
     } else if (name == "theme_acl") {
       # A ggplot of the reader's own with the theme of the package plots.
       stopifnot(length(values) == 2L, inherits(values[[2L]], "ggplot"), identical(acl_theme(), before))
@@ -39,7 +48,11 @@ check_reference_theme_examples <- function(b, assert_grid_free_plot) {
       stopifnot(length(values) == 4L, all(vapply(values, is.character, logical(1))),
                 length(values[[2L]]) == 3L, length(values[[3L]]) == 12L,
                 identical(names(values[[4L]]), roles), identical(acl_theme(), before))
-    } else stopifnot(identical(acl_theme(), defaults))
+    } else {
+      stopifnot(name == "acl_theme_reset", length(values) == 4L,
+                identical(values[[2L]], "navy"),
+                identical(values[[4L]], defaults$line_color), identical(acl_theme(), defaults))
+    }
     assert_grid_free_plot(plot_SSB(b))
     cat("PASS executable theme reference and grid-free plot:", name, "\n")
   }

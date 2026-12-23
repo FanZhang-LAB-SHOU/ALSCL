@@ -1,0 +1,153 @@
+{
+ "page": "articles/case-retrospective-bias",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "1",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "rb <- retro_alscl(x, nyear = 3, train_times = 2, silent = TRUE)",
+    "rb$fit_diagnostics",
+    "rb$rho_text",
+    "plot_retro(rb, rho_digits = 3)"
+   ],
+   "results": [
+    {
+     "after": 5,
+     "text": [
+      "  Peel RetrospectiveYear elapsed error convergence_code     max_abs_gradient",
+      "1    0              2019  28.408                      0 0.000000000045469628",
+      "2    1              2018  24.402                      0 0.000000000005106360",
+      "3    2              2017  21.846                      0 0.000000000009814816",
+      "4    3              2016  19.537                      0 0.000000000007144507",
+      "  pdHess bound_hit natural_boundary numerical_ok issues",
+      "1   TRUE     FALSE            FALSE         TRUE",
+      "2   TRUE     FALSE            FALSE         TRUE",
+      "3   TRUE     FALSE            FALSE         TRUE",
+      "4   TRUE     FALSE            FALSE         TRUE",
+      "         optimizer_message selected_pass optimizer_codes",
+      "1 relative convergence (4)             2            0; 0",
+      "2 relative convergence (4)             1            0; 0",
+      "3 relative convergence (4)             1            0; 0",
+      "4 relative convergence (4)             1            0; 0",
+      "                                  optimizer_messages  refinement_status",
+      "1 relative convergence (4); relative convergence (4) gradient_tolerance",
+      "2 relative convergence (4); relative convergence (4) gradient_tolerance",
+      "3 relative convergence (4); relative convergence (4) gradient_tolerance",
+      "4 relative convergence (4); relative convergence (4) gradient_tolerance",
+      "  refinement_steps pre_refinement_max_gradient warnings positive_removed",
+      "1                1              0.000059698844                         0",
+      "2                1              0.000002081389                        23",
+      "3                1              0.000002596944                        23",
+      "4                1              0.000015263832                        23",
+      "  positive_removed_total last_observed",
+      "1                      0          2019",
+      "2                     23          2018",
+      "3                     46          2017",
+      "4                     69          2016"
+     ]
+    },
+    {
+     "after": 6,
+     "text": [
+      "  Variable          Rho   Year Valid ValidPeels RequestedPeels",
+      "1        B  0.021543133 2003.8  TRUE          3              3",
+      "2      Rec -0.005121017 2003.8  TRUE          3              3",
+      "3      SSB  0.010080933 2003.8  TRUE          3              3",
+      "4        N  0.015917276 2003.8  TRUE          3              3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "lines": [
+    "ra <- retro_acl(x, nyear = 3, train_times = 2, silent = TRUE)",
+    "ra$fit_diagnostics",
+    "ra$rho_text",
+    "plot_retro(ra, rho_digits = 3)"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "  Peel RetrospectiveYear elapsed error convergence_code    max_abs_gradient",
+      "1    0              2019   6.853                      0 0.00000000043584732",
+      "2    1              2018   5.414                      0 0.00000000001542076",
+      "3    2              2017   4.083                      0 0.00000000027930299",
+      "4    3              2016   3.685                      0 0.00000000022359581",
+      "  pdHess bound_hit natural_boundary numerical_ok issues",
+      "1   TRUE     FALSE            FALSE         TRUE",
+      "2   TRUE     FALSE            FALSE         TRUE",
+      "3   TRUE     FALSE            FALSE         TRUE",
+      "4   TRUE     FALSE            FALSE         TRUE",
+      "         optimizer_message selected_pass optimizer_codes",
+      "1 relative convergence (4)             2            0; 0",
+      "2 relative convergence (4)             1            0; 0",
+      "3 relative convergence (4)             2            0; 0",
+      "4 relative convergence (4)             1            0; 0",
+      "                                  optimizer_messages  refinement_status",
+      "1 relative convergence (4); relative convergence (4) gradient_tolerance",
+      "2 relative convergence (4); relative convergence (4) gradient_tolerance",
+      "3 relative convergence (4); relative convergence (4) gradient_tolerance",
+      "4 relative convergence (4); relative convergence (4) gradient_tolerance",
+      "  refinement_steps pre_refinement_max_gradient warnings positive_removed",
+      "1                1               0.00042089533                         0",
+      "2                1               0.00004746104                        23",
+      "3                1               0.00022806698                        23",
+      "4                1               0.00013729585                        23",
+      "  positive_removed_total last_observed",
+      "1                      0          2019",
+      "2                     23          2018",
+      "3                     46          2017",
+      "4                     69          2016"
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "  Variable          Rho   Year Valid ValidPeels RequestedPeels",
+      "1        B  0.005384098 2003.8  TRUE          3              3",
+      "2      Rec -0.010504435 2003.8  TRUE          3              3",
+      "3      SSB  0.007008061 2003.8  TRUE          3              3",
+      "4        N -0.001780955 2003.8  TRUE          3              3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "lines": [
+    "dir.create(\"my_retrospective\", showWarnings = FALSE)",
+    "write.csv(rb$results, \"my_retrospective/alscl_trajectories.csv\", row.names = FALSE)",
+    "write.csv(rb$rho_text, \"my_retrospective/alscl_rho.csv\", row.names = FALSE)",
+    "write.csv(rb$fit_diagnostics, \"my_retrospective/fit_diagnostics.csv\", row.names = FALSE)",
+    "write.csv(rb$rho_by_peel, \"my_retrospective/rho_by_peel.csv\", row.names = FALSE)",
+    "write.csv(ra$rho_text, \"my_retrospective/acl_rho.csv\", row.names = FALSE)",
+    "p_retro <- plot_retro(rb, rho_digits = 3)",
+    "acl_save_plot(p_retro, \"my_retrospective/alscl.png\")",
+    "saveRDS(list(ACL = ra, ALSCL = rb, fit_args = x$fit_args,",
+    "             fit_config = x$fit_config), \"my_retrospective/results.rds\")",
+    "writeLines(capture.output(sessionInfo()), \"my_retrospective/session.txt\")",
+    "list.files(\"my_retrospective\")"
+   ],
+   "results": [
+    {
+     "after": 12,
+     "text": [
+      "[1] \"acl_rho.csv\"            \"alscl_rho.csv\"          \"alscl_trajectories.csv\"",
+      "[4] \"alscl.png\"              \"fit_diagnostics.csv\"    \"results.rds\"",
+      "[7] \"rho_by_peel.csv\"        \"session.txt\""
+     ]
+    }
+   ]
+  }
+ ]
+}

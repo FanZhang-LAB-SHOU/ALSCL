@@ -108,6 +108,8 @@ pre code { font-size:inherit; white-space:pre; overflow-wrap:normal }
 main .highlight { background:var(--code); border:1px solid #dce5ea; margin:18px 0 22px; border-radius:9px; position:relative }
 main .highlight pre { line-height:1.62; background:transparent; color:#163b54; border-radius:9px; padding-right:84px }
 main .highlight .c1 { color:#536b78; font-style:normal }
+main .highlight .r-output { display:block; width:max-content; min-width:100%; margin:4px 0 10px; padding:7px 14px; color:#33434e; background:#fff; border-left:3px solid #9fb8c4 }
+.results-note { color:var(--muted); font-size:14px }
 .copy { position:absolute; top:9px; right:9px; padding:5px 9px; border:1px solid #c9d8df; border-radius:6px; background:#fff; color:#385966; font-size:13px; font-weight:500; z-index:1 }
 .copy::before { content:""; display:inline-block; width:11px; height:12px; border:1.35px solid; border-radius:2px; box-shadow:-3px -3px 0 -1px white,-3px -3px 0 0 currentColor; margin-right:7px; vertical-align:-2px }
 .copy+pre:focus-visible { outline-offset:-2px }

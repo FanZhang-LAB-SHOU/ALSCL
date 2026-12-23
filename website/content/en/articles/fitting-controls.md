@@ -208,6 +208,7 @@ x$fit_config$acl$map <- my_map
 saveRDS(x, "my_bundle.rds")
 a <- run_acl(x, silent = TRUE)
 save_assessment(a, "my_acl.rds")
+a$diagnostics$numerical_ok
 ```
 
 Every workflow function reads the bundle, so a choice stored in `x` is applied consistently by `retro_acl(x)`, `fit_scenarios(x, ...)`, `hindcast_model(x)` and the simulation functions. `save_assessment()` keeps the complete recipe with the fit, so a reader can see which values were fixed and refit the model with `refit_model()`.

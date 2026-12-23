@@ -1,0 +1,49 @@
+{
+ "page": "reference/sim_model",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "x <- YTF_example",
+    "pa <- x$parameters",
+    "bio <- sim_cal(pa)",
+    "folder <- tempfile(\"alscl-sim-\")",
+    "sm <- sim_data(bio, pa, iter_range = 1:2, return_iter = 1, output_dir = folder)",
+    "cfg <- x$fit_config$alscl",
+    "fits <- sim_model(1:2, folder, file.path(folder, \"fits_alscl\"),",
+    "  parameters = cfg$parameters, map = cfg$map, M = pa$M, model = \"alscl\", ncores = 1, nstarts = 3)",
+    "sapply(fits, function(fit) fit$diagnostics$numerical_ok)"
+   ],
+   "results": [
+    {
+     "after": 5,
+     "text": [
+      "Simulated replicates: 1 to 2 ( 2 replicates )",
+      "Returned iteration: 1"
+     ]
+    },
+    {
+     "after": 9,
+     "text": [
+      "result_rep_1 result_rep_2",
+      "        TRUE         TRUE"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,58 @@
+{
+ "page": "articles/model-theory",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "1",
+   "lines": [
+    "pla <- b$report$pla",
+    "G <- b$report$G",
+    "range(colSums(pla))",
+    "range(colSums(G))",
+    "stopifnot(",
+    "  all(pla >= 0), max(abs(colSums(pla) - 1)) < 1e-8,",
+    "  all(G >= 0), max(abs(colSums(G) - 1)) < 1e-8,",
+    "  all(G[upper.tri(G)] == 0)",
+    ")"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "text": [
+      "[1] 1 1"
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "[1] 1 1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "lines": [
+    "rec.age <- .25; nage <- 20; growth_step <- .25",
+    "ages <- rec.age + (seq_len(nage) - 1) * growth_step",
+    "range(ages)",
+    "M_quarter <- .8 * growth_step",
+    "F_quarter <- c(.1, .15, .2, .15)",
+    "F_annual <- sum(F_quarter)"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "text": [
+      "[1] 0.25 5.00"
+     ]
+    }
+   ]
+  }
+ ]
+}

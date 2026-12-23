@@ -1,0 +1,72 @@
+{
+ "page": "reference/refit_model",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "a <- run_acl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "updated <- refit_model(a, M = 0.25, silent = TRUE)",
+    "summary(updated)"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "ACL fit",
+      "Time steps 2000 to 2019 (annual), 20 time steps",
+      "F structure: group_year (one F deviation per age class and time step)",
+      "Numerical checks: passed",
+      " Check                                  Value",
+      " Optimizer convergence code             0",
+      " Maximum absolute gradient              0.00000000003671",
+      " Positive-definite Hessian              TRUE",
+      " Parameter at an optimizer bound        FALSE",
+      " Parameter at a natural-scale boundary  FALSE",
+      "",
+      "Estimated parameters (natural scale, 95% confidence interval):",
+      " Parameter                  Estimate  Std. error    Lower   Upper  Name in code",
+      " Initial total mortality      0.4904     0.06898   0.3723  0.6461  log_init_Z",
+      "   rate",
+      " Median recruitment            324.3       22.18    283.6   370.8  mean_log_R",
+      " Standard deviation of log    0.2751     0.04452   0.2003  0.3778  log_std_log_R",
+      "   recruitment",
+      " Median fishing mortality      0.259      0.0297   0.2069  0.3243  mean_log_F",
+      "   rate",
+      " Standard deviation of the   0.09963    0.003483  0.09303  0.1067  log_std_index",
+      "   observation error (log",
+      "   scale)",
+      "",
+      "Fixed parameters (natural scale):",
+      " Parameter                                                 Value  Name in code",
+      " Standard deviation of the deviations of initial log         0.2  log_std_log_N0",
+      "   numbers at age",
+      " Correlation of log recruitment between time steps           0.1  logit_log_R",
+      " Standard deviation of log fishing mortality rate         0.3024  log_std_log_F",
+      " Correlation of log fishing mortality rate between time     0.75  logit_log_F_y",
+      "   steps",
+      " Correlation of log fishing mortality rate between ages     0.75  logit_log_F_a",
+      " Growth rate (k, per year)                                   0.2  log_vbk",
+      " Asymptotic length (Linf)                                     60  log_Linf",
+      " Age at length zero (t0)                                 0.01667  t0",
+      " Coefficient of variation of length at age                   0.2  log_cv_len"
+     ]
+    }
+   ]
+  }
+ ]
+}

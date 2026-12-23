@@ -1,0 +1,36 @@
+{
+ "page": "reference/plot_self_test",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "a <- run_acl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "st <- self_test(a, nsim = 5, seed = 20261101)",
+    "plot_self_test(st)",
+    "plot_self_test(st, what = \"series\", probs = c(0.05, 0.95))"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "figure": "plot_self_test-1.png",
+     "code": "plot_self_test(st, what = \"series\", probs = c(0.05, 0.95))"
+    }
+   ]
+  }
+ ]
+}

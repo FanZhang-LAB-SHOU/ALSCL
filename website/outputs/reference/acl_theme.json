@@ -1,0 +1,55 @@
+{
+ "page": "reference/acl_theme",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "acl_theme()",
+    "acl_theme(\"line_color\")"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "$style",
+      "[1] \"default\"",
+      "",
+      "$palette",
+      "[1] \"default\"",
+      "",
+      "$point_color",
+      "[1] \"#002b5f\"",
+      "",
+      "$observed_color",
+      "[1] \"#eb5c24\"",
+      "",
+      "$smooth_color",
+      "[1] \"#00b29d\"",
+      "",
+      "$hline_color"
+     ],
+     "more": 396
+    },
+    {
+     "after": 2,
+     "text": [
+      "[1] \"#002b5f\""
+     ]
+    }
+   ]
+  }
+ ]
+}

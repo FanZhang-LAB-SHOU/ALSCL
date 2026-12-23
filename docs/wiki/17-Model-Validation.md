@@ -4,7 +4,7 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/16-Assessment-Workflows) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/18-Worked-Cases)
 
-**ALSCL 2.5.7 · 简体中文 / English**
+**ALSCL 2.5.8 · 简体中文 / English**
 
 [使用指南 / User guide](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md) · [首页 / Home](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/README.md)
 
@@ -22,6 +22,7 @@ On this page you check a fitted model from two sides. Fitted-model simulation dr
 library(ALSCL)
 data("YTF_example")
 x <- YTF_example
+names(x)
 ```
 
 `x` 包含三张调查表和模型设置。只做预测检验时，直接到[第 4 步](#case-model-validation-section-4)，它从 `x` 拟合各个训练窗口，不需要全数据拟合。需要模拟时，继续第 2 步。
@@ -222,6 +223,7 @@ On this synthetic dataset, with the teaching maps and two origins, ACL predicts 
 validation_file <- tempfile(fileext = ".rds")
 saveRDS(list(acl = acl_validation, alscl = alscl_validation),
   validation_file)
+file.exists(validation_file)
 ```
 
 预测检验结果是普通列表，`saveRDS()` 将两个模型的结果保存在一起。将临时路径换成永久文件即可。只做预测检验的操作到此完成。

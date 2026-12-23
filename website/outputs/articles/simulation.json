@@ -1,0 +1,274 @@
+{
+ "page": "articles/simulation",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "1",
+   "lines": [
+    "library(ALSCL)",
+    "quick <- simulate_example_data(",
+    "  years = 2000:2019, seed = 42, bin_breaks = seq(5, 51, 2),",
+    "  Linf = 60, vbk = 0.2, t0 = 1/60, M = 0.2, nage = 15,",
+    "  L50_sel = 15, L95_sel = 20, L50_mat = 35, L95_mat = 40,",
+    "  wgt_a = exp(-12), wgt_b = 3, mean_F = 0.3,",
+    "  cv_catch = 0.2, rec_sigma = 0.3,",
+    "  save_csv = TRUE, output_dir = \"my_simulation\")",
+    "str(quick, max.level = 1)",
+    "initialize_params(species = \"?\")"
+   ],
+   "results": [
+    {
+     "after": 8,
+     "text": [
+      "Saved to: my_simulation",
+      "  data.CatL.csv",
+      "  data.wgt.csv",
+      "  data.mat.csv",
+      "Simulated data: 23 length bins x 20 years",
+      "  Bins: 5-7, 7-9, 9-11, 11-13, 13-15, 15-17, 17-19, 19-21, 21-23, 23-25, 25-27, 27-29, 29-31, 31-33, 33-35, 35-37, 37-39, 39-41, 41-43, 43-45, 45-47, 47-49, 49-51",
+      "  Years: 2000-2019",
+      "  True VB: Linf=60.0, k=0.200, t0=0.02",
+      "  True M=0.20, mean F=0.30"
+     ]
+    },
+    {
+     "after": 9,
+     "text": [
+      "List of 4",
+      " $ data.CatL  :'data.frame':\t23 obs. of  21 variables:",
+      " $ data.wgt   :'data.frame':\t23 obs. of  21 variables:",
+      " $ data.mat   :'data.frame':\t23 obs. of  21 variables:",
+      " $ true_params:List of 22"
+     ]
+    },
+    {
+     "after": 10,
+     "text": [
+      "Available species presets for initialize_params():",
+      "  'flatfish' -- M7 yellowtail flounder (annual, Linf=60, nage=15, M=0.2)",
+      "  'tuna'     -- M6 tuna (quarterly, Linf=152, nage=20, rec.age=0.25)",
+      "  'krill'    -- Antarctic krill (Linf=60, nage=5, M=0.3, 5mm bins)",
+      "Use species=NULL for generic defaults (same as 'flatfish')."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "lines": [
+    "pa <- initialize_params(species = \"flatfish\", first.year = 2000,",
+    "                        observation_error = \"independent\")",
+    "bio <- sim_cal(pa)",
+    "sm <- sim_data(bio, pa, iter_range = 4:5, return_iter = 4,",
+    "               output_dir = \"simulation_examples/flatfish\")",
+    "inputs <- simulation_to_tables(sm, pa)",
+    "tuna_pa <- initialize_params(species = \"tuna\", first.year = 2000)",
+    "tuna <- sim_data(sim_cal(tuna_pa), tuna_pa, iter_range = 4:5,",
+    "                 return_iter = 4, output_dir = \"simulation_examples/tuna\")",
+    "tuna_inputs <- simulation_to_tables(tuna, tuna_pa)",
+    "sm$years",
+    "tuna$years",
+    "str(inputs)"
+   ],
+   "results": [
+    {
+     "after": 5,
+     "text": [
+      "Simulated replicates: 4 to 5 ( 2 replicates )",
+      "Returned iteration: 4"
+     ]
+    },
+    {
+     "after": 9,
+     "text": [
+      "Simulated replicates: 4 to 5 ( 2 replicates )",
+      "Returned iteration: 4"
+     ]
+    },
+    {
+     "after": 11,
+     "text": [
+      " [1] 2000 2001 2002 2003 2004 2005 2006 2007 2008 2009 2010 2011 2012 2013 2014",
+      "[16] 2015 2016 2017 2018 2019"
+     ]
+    },
+    {
+     "after": 12,
+     "text": [
+      " [1] 2000.00 2000.25 2000.50 2000.75 2001.00 2001.25 2001.50 2001.75 2002.00",
+      "[10] 2002.25 2002.50 2002.75 2003.00 2003.25 2003.50 2003.75 2004.00 2004.25",
+      "[19] 2004.50 2004.75"
+     ]
+    },
+    {
+     "after": 13,
+     "text": [
+      "List of 3",
+      " $ data.CatL:'data.frame':\t23 obs. of  21 variables:",
+      "  ..$ LengthBin: chr [1:23] \"6\" \"8\" \"10\" \"12\" ...",
+      "  ..$ 2000     : num [1:23] 0.0522 0.5923 4.5141 10.2845 18.1781 ...",
+      "  ..$ 2001     : num [1:23] 0.0577 0.483 3.039 12.7627 17.5664 ...",
+      "  ..$ 2002     : num [1:23] 0.0471 0.7308 4.9164 13.5861 17.2159 ...",
+      "  ..$ 2003     : num [1:23] 0.0409 0.6699 4.9236 11.3204 14.7578 ...",
+      "  ..$ 2004     : num [1:23] 0.0725 0.9473 5.6269 20.7491 18.6679 ...",
+      "  ..$ 2005     : num [1:23] 0.0754 0.7718 5.6979 14.2155 13.1155 ...",
+      "  ..$ 2006     : num [1:23] 0.0382 0.6184 4.2259 9.4141 15.902 ...",
+      "  ..$ 2007     : num [1:23] 0.0424 0.4654 4.4323 7.4773 20.7246 ...",
+      "  ..$ 2008     : num [1:23] 0.0656 0.9246 5.2086 15.7899 18.6776 ..."
+     ],
+     "more": 55
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "lines": [
+    "mean(quick$true_params$F_trend)",
+    "pa$F_sd / sqrt(1 - pa$F_ar^2)",
+    "short_pa <- initialize_params(species = \"flatfish\", nyear = 5, burn_in = 2,",
+    "                              first.year = 2024)",
+    "short <- sim_data(sim_cal(short_pa), short_pa, iter_range = 4:5,",
+    "                  return_iter = 4, output_dir = \"simulation_examples/short\")",
+    "short$years",
+    "short$nyear"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "[1] 0.3"
+     ]
+    },
+    {
+     "after": 2,
+     "text": [
+      "[1] 0.3023716"
+     ]
+    },
+    {
+     "after": 6,
+     "text": [
+      "Simulated replicates: 4 to 5 ( 2 replicates )",
+      "Returned iteration: 4"
+     ]
+    },
+    {
+     "after": 7,
+     "text": [
+      "[1] 2024 2025 2026"
+     ]
+    },
+    {
+     "after": 8,
+     "text": [
+      "[1] 3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "lines": [
+    "data(\"YTF_example\")",
+    "cfg <- YTF_example$fit_config$acl",
+    "cfg$parameters$log_std_log_F <- log(pa$F_sd / sqrt(1 - pa$F_ar^2))",
+    "fits <- sim_acl(iter_range = 4:5, sim_data_path = \"simulation_examples/flatfish\",",
+    "                output_dir = \"simulation_examples/fits_acl\",",
+    "                parameters = cfg$parameters, map = cfg$map,",
+    "                nstarts = 2, ncores = 2)",
+    "truth <- setNames(lapply(4:5, function(i) {",
+    "  e <- new.env(parent = emptyenv())",
+    "  load(file.path(\"simulation_examples/flatfish\", paste0(\"sim_rep\", i)), envir = e)",
+    "  s <- e$sim.data",
+    "  list(year = s$years, SSB = as.numeric(s$SSB), Rec = as.numeric(s$Rec))",
+    "}), paste0(\"result_rep_\", 4:5))",
+    "performance <- summarize_simulations(fits, truth, quantities = c(\"SSB\", \"Rec\"))",
+    "performance$replicates",
+    "performance$summary",
+    "performance$summary_converged",
+    "performance$failures"
+   ],
+   "results": [
+    {
+     "after": 15,
+     "text": [
+      "     replicate elapsed error convergence_code    max_abs_gradient pdHess",
+      "1 result_rep_4   9.475                      0 0.00000000024593305   TRUE",
+      "2 result_rep_5   9.222                      0 0.00000000006325251   TRUE",
+      "  bound_hit natural_boundary numerical_ok issues converged failure_reasons",
+      "1     FALSE            FALSE         TRUE             TRUE",
+      "2     FALSE            FALSE         TRUE             TRUE"
+     ]
+    },
+    {
+     "after": 16,
+     "text": [
+      "  quantity n_replicates n_valid_fits failure_rate n_points n_valid_pairs",
+      "1      SSB            2            2            0       40            40",
+      "2      Rec            2            2            0       40            40",
+      "  n_relative_pairs n_intervals       bias relative_bias      rmse coverage",
+      "1               40          40  0.5897607    0.01419198  1.822024    0.975",
+      "2               40          40 11.4785570    0.02852072 35.983497    0.875",
+      "  mean_elapsed",
+      "1       9.3485",
+      "2       9.3485"
+     ]
+    },
+    {
+     "after": 17,
+     "text": [
+      "  quantity n_replicates n_converged_fits n_valid_pairs n_relative_pairs",
+      "1      SSB            2                2            40               40",
+      "2      Rec            2                2            40               40",
+      "  n_intervals       bias relative_bias      rmse coverage",
+      "1          40  0.5897607    0.01419198  1.822024    0.975",
+      "2          40 11.4785570    0.02852072 35.983497    0.875"
+     ]
+    },
+    {
+     "after": 18,
+     "text": [
+      "                                        reason n_replicates n_sole",
+      "1                                    fit error            0      0",
+      "2                  large or nonfinite gradient            0      0",
+      "3 Hessian unavailable or not positive definite            0      0",
+      "4                     optimizer-scale boundary            0      0",
+      "5                       natural-scale boundary            0      0",
+      "6           parameter at its limit in practice            0      0",
+      "7                                        other            0      0"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "lines": [
+    "fit <- run_acl(YTF_example, silent = TRUE)",
+    "simulated <- simulate_fit(fit, nsim = 3, seed = 42, process = \"resample\")",
+    "names(simulated$simulations[[1]])",
+    "simulated$simulations[[1]]$truth$SSB"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "text": [
+      "[1] \"replicate\"    \"x\"            \"observations\" \"truth\""
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      " [1] 109.42966 100.67830 105.97707 106.54095  94.80983  82.26596  75.10833",
+      " [8]  73.82607  77.65829  85.01820  94.11178 101.83965 109.02316 116.58054",
+      "[15] 121.61116 118.11131 105.85897  91.16710  74.47594  59.55870"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+{
+ "page": "reference/alscl_speed",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "old <- alscl_speed(sd_cores = 1)",
+    "alscl_speed(framework = \"TMBad\")",
+    "alscl_speed_info()",
+    "options(old)"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "text": [
+      "ALSCL speed settings",
+      "  sd_cores setting:                  1",
+      "  cores for standard errors:         1",
+      "  standard errors computed by:       sequential (Hessian and delta method)",
+      "  refinement Hessian:                sequential",
+      "  reason:                            one core for standard errors, so no parallel workers are started",
+      "  framework:                         TMBad",
+      "  cross-version numerical identity:  not guaranteed across package versions (the optimizer refinement can change estimates at numerical precision)",
+      "  TMB version:                       1.9.25 (checked)"
+     ]
+    }
+   ]
+  }
+ ]
+}

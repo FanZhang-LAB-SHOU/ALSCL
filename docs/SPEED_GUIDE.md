@@ -10,14 +10,15 @@
 
 Compare the two likelihood calculations on the same simulated survey, then check how R computes standard errors. The example fits the model twice. See [installation](USER_GUIDE.md#start) for the R and compiler requirements.
 
-下表来自 2026 年 10 月在 Apple M2 Pro 上对 ALSCL 2.1.0 和 2.0.0 的比较，涉及标准误和自动微分。请用自己的数据单独测量似然计算耗时。直接将提速倍数相乘会重复计算部分收益。
+下表在四组模拟案例上比较各项设置与默认设置，2026 年 12 月用 ALSCL 2.5.8 在 Apple M2 Pro 上测得。以秒为单位的耗时见[实测拟合耗时](#speed-measured)。提速幅度取决于模型和计算机，请同时用自己的数据计时。
 
-The table summarizes the October 2026 comparison of ALSCL 2.1.0 and 2.0.0 on an Apple M2 Pro. Those timings concern standard errors and automatic differentiation. Measure the likelihood calculation separately on your data. Multiplying these speed ratios would count some of the same work twice.
+The table compares each setting with the default on four simulated cases, fitted with ALSCL 2.5.8 on an Apple M2 Pro in December 2026. [Measured fit times](#speed-measured) gives the times in seconds. Measure your own data as well, because the gain depends on the model and on the computer.
 
 | 设置 / Setting | 默认值 / Default | 结果 / Results | 速度 / Speed | 何时修改 / When to change it |
 |---|---|---|---|---|
-| `sd_cores` | `"auto"`：最多 4 核 / `"auto"`: up to four cores | 与顺序计算逐位相同 / Identical to the sequential calculation | 基准测试中拟合快 1.13-1.24 倍（macOS 终端） / Fits 1.13-1.24 times faster in the benchmark (macOS, terminal) | 在自己的并行循环中设为 `1`；需要固定核数时设为一个数 / Set `1` inside your own parallel loops; set a number to use a fixed number of cores |
-| `framework` | `"CppAD"`，TMB 的默认库 / `"CppAD"`, TMB's default library | 基准 / Baseline | 基准 / Baseline | `"TMBad"` 使拟合快 1.25-1.68 倍，但结果末位不同（第 3 步） / `"TMBad"` makes fits 1.25-1.68 times faster, but results differ in the last digits (step 3) |
+| `run_alscl()` 的 `algorithm` / `algorithm` in `run_alscl()` | `"auto"`：条件满足时采用较快的 `"length"` 算法 / `"auto"`: the faster `"length"` calculation where it applies | 与 `"original"` 只差舍入误差 / Agree to rounding with `"original"` | ALSCL 拟合比 `"original"` 快 2.8-2.9 倍 / ALSCL fits 2.8-2.9 times faster than with `"original"` | 需要比较两种算法时设为 `"original"` / Set `"original"` to compare the two |
+| `sd_cores` | `"auto"`：最多 4 核 / `"auto"`: up to four cores | 与顺序计算逐位相同 / Identical to the sequential calculation | 拟合比单核快 1.2-1.4 倍（macOS 终端） / Fits 1.2-1.4 times faster than with one core (macOS, terminal) | 在自己的并行循环中设为 `1`；需要固定核数时设为一个数 / Set `1` inside your own parallel loops; set a number to use a fixed number of cores |
+| `framework` | `"CppAD"`，TMB 的默认库 / `"CppAD"`, TMB's default library | 基准 / Baseline | `"TMBad"` 使 ALSCL 拟合快 1.8-2.2 倍，ACL 拟合不会变快 / `"TMBad"` makes ALSCL fits 1.8-2.2 times faster and does not shorten ACL fits | 需要大量 ALSCL 拟合时设为 `"TMBad"`；结果末位不同（第 3 步） / Set `"TMBad"` for many ALSCL fits; results differ in the last digits (step 3) |
 
 <a id="speed-algorithm"></a>
 
@@ -103,7 +104,7 @@ If the optional blocked delta method fails, ALSCL issues a warning and recompute
 `alscl_speed_info()` prints the setting, the maximum number of cores and the method for standard errors, the method for the Hessian of the optimizer refinement (`refinement Hessian`), the reason, the AD library, a note that estimates can differ between package versions, and the TMB version. With `silent = FALSE` the fit prints one line about the standard errors, and `fit$sd_info` stores the same information: `method` (`"forked processes"`, `"socket workers (delta method)"` or `"sequential"`), `cores`, `seconds` and a `note` that explains a sequential calculation. An example from a macOS terminal with a single-threaded BLAS follows.
 
 ```r
-# > Standard errors: forked processes on 4 cores, 9.0 s.
+# > Standard errors: forked processes on 4 cores, 3.5 s.
 alscl_speed_info()
 # > ALSCL speed settings
 # >   sd_cores setting:                  auto
@@ -116,19 +117,19 @@ alscl_speed_info()
 # >   TMB version:                       1.9.25 (checked)
 ```
 
-主要优化过程由 `nlminb()` 在固定效应上搜索，每次计算都对随机效应做一次内层牛顿优化（拉普拉斯近似），在当前实现中使用一个核。下述速度设置用于并行计算后续的标准误；选择分叉进程时，也用于可选收尾优化的 Hessian 计算。独立初值可通过 `ncores` 并行运行。标准误随后由 `TMB::sdreport()` 计算：固定效应的 Hessian（每个固定效应两次梯度计算）和每个 ADREPORT 量的 delta 方法标准误（各年份、年龄与体长的补充量、丰度、生物量、产卵生物量、渔获量与捕捞死亡率；20 年 ALSCL 示例共 3,866 个量）。Hessian 各列和不同 ADREPORT 量的 delta 方法计算可分为独立任务。在相同拟合参数处，已测试的并行计算与顺序计算结果一致。基准测试中，ALSCL 拟合 `YTF_example` 的 20 年数据时，速度改动之前优化约 88 秒，Hessian 11.4 秒，delta 方法 10.6 秒。
+主要优化过程由 `nlminb()` 在固定效应上搜索，每次计算都对随机效应做一次内层牛顿优化（拉普拉斯近似），在当前实现中使用一个核。下述速度设置用于并行计算后续的标准误；选择分叉进程时，也用于可选收尾优化的 Hessian 计算。独立初值可通过 `ncores` 并行运行。标准误随后由 `TMB::sdreport()` 计算：固定效应的 Hessian（每个固定效应两次梯度计算）和每个 ADREPORT 量的 delta 方法标准误（各年份、年龄与体长的补充量、丰度、生物量、产卵生物量、渔获量与捕捞死亡率；20 年 ALSCL 示例共 3,866 个量）。Hessian 各列和不同 ADREPORT 量的 delta 方法计算可分为独立任务。在相同拟合参数处，已测试的并行计算与顺序计算结果一致。采用默认设置时，ALSCL 拟合 `YTF_example` 的 20 年数据，`nlminb()` 约用 18 秒，收尾优化约 3 秒，标准误约 4 秒。
 
-The main optimization, `nlminb()` searching over the fixed effects with an inner Newton optimization of the random effects (the Laplace approximation) at every evaluation, runs on one core in the current implementation. The speed settings below parallelize the subsequent standard-error calculation and, where forked processes are selected, the Hessian used in optional optimizer refinement. Independent starts can also run in parallel using `ncores`. The standard errors come afterwards from `TMB::sdreport()`: the Hessian of the fixed effects, from two gradient evaluations per fixed effect, and the delta-method standard error of every ADREPORT quantity (recruitment, abundance, biomass, spawning stock biomass, catch and fishing mortality by year, age and length; 3,866 quantities for the 20-year ALSCL example). Hessian columns and delta-method calculations for separate ADREPORT quantities can be computed as separate tasks. At the same fitted parameters, the tested parallel calculations match the sequential results. In the benchmark, the ALSCL fit to the 20 years of `YTF_example` spent about 88 s in the optimization, 11.4 s on the Hessian and 10.6 s on the delta method before the speed changes.
+The main optimization, `nlminb()` searching over the fixed effects with an inner Newton optimization of the random effects (the Laplace approximation) at every evaluation, runs on one core in the current implementation. The speed settings below parallelize the subsequent standard-error calculation and, where forked processes are selected, the Hessian used in optional optimizer refinement. Independent starts can also run in parallel using `ncores`. The standard errors come afterwards from `TMB::sdreport()`: the Hessian of the fixed effects, from two gradient evaluations per fixed effect, and the delta-method standard error of every ADREPORT quantity (recruitment, abundance, biomass, spawning stock biomass, catch and fishing mortality by year, age and length; 3,866 quantities for the 20-year ALSCL example). Hessian columns and delta-method calculations for separate ADREPORT quantities can be computed as separate tasks. At the same fitted parameters, the tested parallel calculations match the sequential results. With the default settings, the ALSCL fit to the 20 years of `YTF_example` spent about 18 s in `nlminb()`, 3 s in the refinement and 4 s on the standard errors.
 
-在可以安全分叉的环境（macOS 或 Linux 终端中的 R 或 `Rscript`，以及计算集群），ALSCL 用 `parallel::mclapply()` 启动 R 会话的副本。每个副本已经包含拟合好的模型，因此 Hessian 的各列和 delta 方法几乎零开销地分配出去。20 年 ALSCL 示例的标准误在 4 个核上用 9.0 秒，顺序计算需 23.4 秒。Windows 没有分叉；R 的文档（`?parallel::mclapply`）也不建议在图形界面（R.app、RGui、RStudio、Positron）中或搭配多线程库（如 Apple 的 Accelerate BLAS）时分叉。在这些会话中 ALSCL 改用 socket 进程，即新启动的 R 进程，它们接收数据并重建模型。新进程在第一次计算梯度之前必须重建 TMB 的导数计算带，20 年 ALSCL 示例中这一步在 CppAD 下需 14 秒（TMBad 下 42 秒），比整个 Hessian 还长。因此使用 socket 进程时，Hessian 在主会话中计算；delta 方法分给 socket 进程，它们只需要目标函数的梯度计算带（约 0.1 秒建好），并从主会话接收随机效应 Hessian；ALSCL 先在主会话中计算几个 ADREPORT 量以测出每个量的耗时，只有当剩余的量预计超过约 3 秒时才启动进程。因此小模型（如大多数 ACL 拟合）在主会话中计算标准误。20 年 ALSCL 示例中，delta 方法在 4 个 socket 进程上用 6.5 秒（其中启动进程 0.3 秒，在进程中重建模型 0.9 秒），顺序计算需 13.9 秒。
+在可以安全分叉的环境（macOS 或 Linux 终端中的 R 或 `Rscript`，以及计算集群），ALSCL 用 `parallel::mclapply()` 启动 R 会话的副本。每个副本已经包含拟合好的模型，因此 Hessian 的各列和 delta 方法几乎零开销地分配出去。20 年 ALSCL 示例的标准误在 4 个核上用 3.7 秒，顺序计算需 9.8 秒。Windows 没有分叉；R 的文档（`?parallel::mclapply`）也不建议在图形界面（R.app、RGui、RStudio、Positron）中或搭配多线程库（如 Apple 的 Accelerate BLAS）时分叉。在这些会话中 ALSCL 改用 socket 进程，即新启动的 R 进程，它们接收数据并重建模型。新进程在第一次计算梯度之前必须重建 TMB 的导数计算带，20 年 ALSCL 示例中这一步需要数秒。因此使用 socket 进程时，Hessian 在主会话中计算；delta 方法分给 socket 进程，它们只需要目标函数的梯度计算带（约 0.1 秒建好），并从主会话接收随机效应 Hessian；ALSCL 先在主会话中计算几个 ADREPORT 量以测出每个量的耗时，只有当剩余的量预计超过约 3 秒时才启动进程。因此小模型（如大多数 ACL 拟合）在主会话中计算标准误。20 年 ALSCL 示例的标准误在 4 个 socket 进程上用 6.6 秒，单核需 10.0 秒。
 
-Where forked processes are safe (R or `Rscript` in a terminal on macOS or Linux, and computing clusters), ALSCL starts copies of the R session with `parallel::mclapply()`. Each copy already holds the fitted model, so the Hessian columns and the delta method are shared out with almost no start-up cost. The standard errors of the 20-year ALSCL example took 9.0 s on four cores instead of 23.4 s. Forking is unavailable on Windows, and R's documentation (`?parallel::mclapply`) discourages it in GUI front-ends (R.app, RGui, RStudio, Positron) and with multithreaded libraries such as Apple's Accelerate BLAS. In these sessions ALSCL uses socket workers, new R processes that receive the data and rebuild the model. A new process must rebuild TMB's derivative tapes before its first gradient, which took 14 s with CppAD (42 s with TMBad) for the 20-year ALSCL example, more than the whole Hessian. So with socket workers the Hessian is computed in the main session; the delta method is shared out among workers that need only the objective's gradient tape (built in about 0.1 s) and receive the random-effect Hessian from the main session; and ALSCL first computes a few ADREPORT quantities itself to measure the time per quantity, and starts workers only if the remaining quantities would take more than about 3 seconds. Small models, such as most ACL fits, therefore compute the standard errors in the main session. For the 20-year ALSCL example the delta method took 6.5 s on four socket workers, including 0.3 s to start the workers and 0.9 s to rebuild the model in them, instead of 13.9 s.
+Where forked processes are safe (R or `Rscript` in a terminal on macOS or Linux, and computing clusters), ALSCL starts copies of the R session with `parallel::mclapply()`. Each copy already holds the fitted model, so the Hessian columns and the delta method are shared out with almost no start-up cost. The standard errors of the 20-year ALSCL example took 3.7 s on four cores instead of 9.8 s. Forking is unavailable on Windows, and R's documentation (`?parallel::mclapply`) discourages it in GUI front-ends (R.app, RGui, RStudio, Positron) and with multithreaded libraries such as Apple's Accelerate BLAS. In these sessions ALSCL uses socket workers, new R processes that receive the data and rebuild the model. A new process must rebuild TMB's derivative tapes before its first gradient, which takes several seconds for the 20-year ALSCL example. So with socket workers the Hessian is computed in the main session; the delta method is shared out among workers that need only the objective's gradient tape (built in about 0.1 s) and receive the random-effect Hessian from the main session; and ALSCL first computes a few ADREPORT quantities itself to measure the time per quantity, and starts workers only if the remaining quantities would take more than about 3 seconds. Small models, such as most ACL fits, therefore compute the standard errors in the main session. The standard errors of the 20-year ALSCL example took 6.6 s with four socket workers instead of 10.0 s on one core.
 
 | 情况 / Situation | 处理方式 / What happens |
 |---|---|
 | `sd_cores = 1`，或只有 1 个核可用 / `sd_cores = 1`, or one core available | 顺序计算的 `TMB::sdreport()` / Sequential `TMB::sdreport()` |
 | `retro_model()` 或 `sim_acl()` 中在并行进程里运行的拟合 / Fits inside `retro_model()` or `sim_acl()` running on parallel workers | 每个拟合用 1 核，进程数保持有限 / One core per fit, which keeps the number of processes bounded |
-| 已安装的 TMB 版本不在核对过的版本之列（1.9.21 和 1.9.25） / The installed TMB version is outside the checked ones (1.9.21 and 1.9.25) | 顺序计算的 `TMB::sdreport()`；`fit$sd_info$note` 会注明 / Sequential `TMB::sdreport()`; `fit$sd_info$note` says so |
+| 已安装的 TMB 版本不在核对过的版本之列（1.9.21、1.9.25 和 1.9.27） / The installed TMB version is outside the checked ones (1.9.21, 1.9.25 and 1.9.27) | 顺序计算的 `TMB::sdreport()`；`fit$sd_info$note` 会注明 / Sequential `TMB::sdreport()`; `fit$sd_info$note` says so |
 | 启动 socket 进程省不下时间（计算量小） / Socket workers would save no time (little work) | 在主会话中计算 / Computed in the main session |
 | 并行计算失败（例如进程启动失败） / The parallel calculation fails (for example, processes fail to start) | 给出警告，然后顺序计算 `TMB::sdreport()`；结果不受影响 / A warning, then the sequential `TMB::sdreport()`; results are unaffected |
 
@@ -191,40 +192,46 @@ max(abs(fit_tmbad$est_std[, 2] - fit_cppad$est_std[, 2]) / fit_cppad$est_std[, 2
 alscl_speed(framework = "CppAD")   # 本会话之后的拟合重新使用 CppAD / later fits of the session use CppAD again
 ```
 
-TMB 可以用两种自动微分库之一编译模型。CppAD 是 TMB 的默认库，也是 ALSCL 的默认库。TMBad 计算拉普拉斯近似及其梯度要快几倍，因此优化和标准误的时间都会缩短，但它以不同的顺序计算同样的导数，结果的最后几位不同。基准测试中估计 5 个固定效应时，估计值和标准误的相对差最大 2.3 × 10⁻¹¹。在一个估计 10 个固定效应的 ACL 拟合中，相对差最大 2.7 × 10⁻⁸（目标函数相差 1.7 × 10⁻¹¹）。
+TMB 可以用两种自动微分库之一编译模型。CppAD 是 TMB 的默认库，也是 ALSCL 的默认库。TMBad 计算拉普拉斯近似及其梯度要快几倍，因此 ALSCL 的优化和标准误的时间都会缩短。它以不同的顺序计算同样的导数，结果的最后几位不同。在下文四组案例中，与 CppAD 的参照拟合相比，参数估计值的相对差小于 1 × 10⁻¹³，标准误的相对差小于 1 × 10⁻¹¹。收尾优化使两种库到达同一个最优点。关闭收尾优化（`polish = FALSE`）时，在一个估计 10 个标量参数的 ACL 拟合中，估计值的相对差最大 2.7 × 10⁻⁸。
 
-TMB can compile a model with one of two automatic-differentiation libraries. CppAD is TMB's default and the ALSCL default. TMBad evaluates the Laplace approximation and its gradient several times faster, so it shortens the optimization as well as the standard errors, but it computes the same derivatives in a different order, so results differ in the last digits. In the benchmark, with 5 estimated fixed effects, estimates and standard errors differed by at most 2.3 × 10⁻¹¹ (relative). In an ACL fit with 10 estimated fixed effects they differed by up to 2.7 × 10⁻⁸ (relative; the objective function by 1.7 × 10⁻¹¹).
+TMB can compile a model with one of two automatic-differentiation libraries. CppAD is TMB's default and the ALSCL default. TMBad evaluates the Laplace approximation and its gradient several times faster, so it shortens the optimization of ALSCL as well as the standard errors. It computes the same derivatives in a different order, so results differ in the last digits. In the four cases below, parameter estimates differed by less than 1 × 10⁻¹³ and standard errors by less than 1 × 10⁻¹¹ (relative) from the reference fits with CppAD. The optimizer refinement brings both libraries to the same optimum. Without it (`polish = FALSE`), estimates differed by up to 2.7 × 10⁻⁸ in an ACL fit with 10 estimated scalar parameters.
 
-TMBad 适合探索性拟合、大量拟合（模拟研究、敏感性分析）等可以接受这种量级差异的场合。需要与用 CppAD 得到的结果（例如已发表的评估）完全一致时，请用 CppAD，并注明所用的库。上面的代码在你自己的数据上显示两者的差异；`args` 是你传给 `run_alscl()` 的参数列表。设置 `alscl_speed(framework = "TMBad")` 后第一次拟合较慢，因为模型要用 TMBad 编译一次；同一会话中之后的拟合会重复使用。用 `alscl_speed()` 选定的库在本会话余下的时间里一直有效，所以代码最后一行恢复为 CppAD。
+TMBad 适合探索性的 ALSCL 拟合、大量 ALSCL 拟合（模拟研究、敏感性分析）等可以接受这种量级差异的场合。ACL 拟合用它不会变快。需要与用 CppAD 得到的结果（例如已发表的评估）完全一致时，请用 CppAD，并注明所用的库。上面的代码在你自己的数据上显示两者的差异；`args` 是你传给 `run_alscl()` 的参数列表。设置 `alscl_speed(framework = "TMBad")` 后第一次拟合较慢，因为模型要用 TMBad 编译一次；同一会话中之后的拟合会重复使用。用 `alscl_speed()` 选定的库在本会话余下的时间里一直有效，所以代码最后一行恢复为 CppAD。
 
-Use TMBad for exploratory fits, many fits (simulation studies, sensitivity runs) and wherever differences of this size are acceptable. Use CppAD when a result must match one computed with CppAD, such as a published assessment, and state which library was used. The code above shows the differences on your own data; `args` is the list of arguments you pass to `run_alscl()`. The first fit after `alscl_speed(framework = "TMBad")` is slow because the model is compiled once for TMBad; later fits in the session reuse it. The library chosen with `alscl_speed()` stays in force for the rest of the session, so the last line of the code returns to CppAD.
+Use TMBad for exploratory ALSCL fits, many ALSCL fits (simulation studies, sensitivity runs) and wherever differences of this size are acceptable. ACL fits gain nothing from it. Use CppAD when a result must match one computed with CppAD, such as a published assessment, and state which library was used. The code above shows the differences on your own data; `args` is the list of arguments you pass to `run_alscl()`. The first fit after `alscl_speed(framework = "TMBad")` is slow because the model is compiled once for TMBad; later fits in the session reuse it. The library chosen with `alscl_speed()` stays in force for the rest of the session, so the last line of the code returns to CppAD.
 
 <a id="speed-measured"></a>
 
-### 实测加速效果 / Measured speed-up
+### 实测拟合耗时 / Measured fit times
 
-基准测试共 90 次拟合（ACL 与 ALSCL 分别拟合 `YTF_example`、flatfish 与 tuna 案例，各运行 3 次，Apple M2 Pro，测试期间有其他任务，在 macOS 终端中运行，因此使用分叉进程）：
+单次拟合的秒数，包含标准误，不含编译：
 
-In a benchmark of 90 fits (ACL and ALSCL fitted to `YTF_example` and the flatfish and tuna cases, three runs each, Apple M2 Pro shared with other jobs, macOS terminal so forked processes):
+Seconds per fit, including standard errors and without compilation:
 
-| 模型、数据 / Model, data | 速度改动之前 / Before the speed changes | 默认 / Default | TMBad |
-|---|---:|---:|---:|
-| ACL，YTF_example / ACL, YTF_example | 8.6 秒 / 8.6 s | 7.7 秒（1.13 倍） / 7.7 s (1.13x) | 6.6 秒（1.31 倍） / 6.6 s (1.31x) |
-| ALSCL，YTF_example / ALSCL, YTF_example | 140.9 秒 / 140.9 s | 118.8 秒（1.19 倍） / 118.8 s (1.19x) | 83.9 秒（1.68 倍） / 83.9 s (1.68x) |
-| ALSCL，flatfish / ALSCL, flatfish | 107.8 秒 / 107.8 s | 86.9 秒（1.24 倍） / 86.9 s (1.24x) | 78.8 秒（1.37 倍） / 78.8 s (1.37x) |
-| ALSCL，tuna（季度） / ALSCL, tuna (quarterly) | 217.4 秒 / 217.4 s | 180.9 秒（1.20 倍） / 180.9 s (1.20x) | 141.3 秒（1.54 倍） / 141.3 s (1.54x) |
+| 模型、数据 / Model, data | `algorithm = "original"` | `sd_cores = 1` | 默认 / Default | `framework = "TMBad"` |
+|---|---:|---:|---:|---:|
+| ALSCL，YTF_example，5 个参数 / ALSCL, YTF_example, 5 parameters | 69.6 | 32.9 | 25.2 | 14.2 |
+| ALSCL，YTF_example，10 个参数 / ALSCL, YTF_example, 10 parameters | 140.2 | 64.6 | 47.8 | 26.7 |
+| ALSCL，flatfish，5 个参数 / ALSCL, flatfish, 5 parameters | 66.8 | 32.2 | 24.1 | 13.1 |
+| ALSCL，tuna（季度），5 个参数 / ALSCL, tuna (quarterly), 5 parameters | 119.9 | 52.3 | 41.0 | 18.7 |
+| ACL，YTF_example，5 个参数 / ACL, YTF_example, 5 parameters |  | 6.3 | 5.3 | 5.4 |
+| ACL，YTF_example，10 个参数 / ACL, YTF_example, 10 parameters |  | 11.8 | 9.5 | 9.6 |
+| ACL，flatfish，5 个参数 / ACL, flatfish, 5 parameters |  | 6.2 | 5.1 | 5.5 |
+| ACL，tuna（季度），5 个参数 / ACL, tuna (quarterly), 5 parameters |  | 10.0 | 8.1 | 8.6 |
 
-![速度设置前后的拟合耗时 / Fit time before and after the speed settings](figures/speed/timing.png)
+![ACL 与 ALSCL 在各速度设置下的拟合耗时 / Fit time by speed setting for ACL and ALSCL](figures/speed/algorithms.png)
 
-CppAD 比较中的估计值和标准误与改动前完全一致；下图比较 ALSCL 拟合 `YTF_example` 时 `summary(sdreport)` 的各行：在 4,365 行中，以对数尺度画出 4,212 个为正的估计值和全部 4,365 个标准误。TMBad 结果存在第 3 步所述的微小差异。这些耗时测于引入收尾优化之前；当前拟合通过 `polish = TRUE` 启用收尾优化，因此旧耗时不代表当前默认流程。收尾优化可能在数值精度上改变估计值。基准测试中的拟合还把对数 F 的标准差固定在 0.2；`YTF_example` 的 `fit_config` 现在把它固定在 0.302，即生成数据的 AR(1) 过程的边际标准差，所以示例数据当前的拟合耗时与表中不同。
+每一列只改动默认设置中的一项。每个拟合在新的 R 进程中运行两次，第二轮顺序相反，同时运行两个拟合，环境为 macOS 终端（Apple M2 Pro、R 4.6.0、TMB 1.9.25），表中取较快的一次。ACL 只有一种算法，因此没有 `"original"` 一列的数值。
 
-The CppAD comparison matched the pre-change estimates and standard errors exactly; the figure below compares the rows of `summary(sdreport)` for the ALSCL `YTF_example` fit: of the 4,365 rows, the 4,212 positive estimates and all 4,365 standard errors are drawn, on log scales. The TMBad results have the small differences described in step 3. These timings predate the optimizer refinement, enabled by `polish = TRUE` in current fits, so they do not measure the current default workflow. The refinement can change estimates at numerical precision. The benchmark fits also fixed the standard deviation of log F at 0.2; the `fit_config` of `YTF_example` now fixes it at 0.302, the marginal SD of the generating AR(1) process, so current fits of the example take other times.
+Each column changes one setting from the default. We ran every fit twice in opposite order, two at a time, in fresh R processes in a macOS terminal (Apple M2 Pro, R 4.6.0, TMB 1.9.25), and give the faster time. `"original"` does not apply to ACL, which has one algorithm.
 
-![速度设置前后的估计值与标准误 / Estimates and standard errors before and after the speed settings](figures/speed/agreement.png)
+56 次拟合全部通过数值检查。`"length"` 与 `"original"` 两种算法的参数估计值相对差小于 1 × 10⁻¹³，标准误相对差小于 1 × 10⁻¹²。单核与 4 核的结果完全相同。各案例的差异见[记录表](results/speed/algorithms_258.csv)，运行 `scripts/benchmark_algorithms.R` 可以重复这项比较。
 
-在模拟的 RStudio 会话中（macOS，设置 `RSTUDIO=1`，因此使用 socket 进程；10 核机器的负载约为 12），20 年 ALSCL 拟合的标准误在 4 个 socket 进程上用 25.4 秒，顺序计算需 28.3 秒；整个拟合用 114.9 秒，顺序计算需 120.4 秒；结果逐位相同。使用 socket 进程时，提升只来自 delta 方法；在主会话中计算的 Hessian 约占标准误时间的一半。固定效应越多（Hessian 的列越多）、ADREPORT 量越多（时间序列越长、体长组越多），提升越大。一个估计 10 个固定效应的 ACL 拟合，标准误在 4 个分叉进程上用 1.6 秒，顺序计算需 3.7 秒。
+All 56 fits passed the numerical checks. The `"length"` and `"original"` algorithms gave parameter estimates within 1 × 10⁻¹³ and standard errors within 1 × 10⁻¹² (relative). With one core and with four, the results were identical. The [records](results/speed/algorithms_258.csv) give the differences for each case, and `scripts/benchmark_algorithms.R` repeats the comparison.
 
-In a simulated RStudio session (macOS with `RSTUDIO=1`, so socket workers; load average about 12 on 10 cores), the standard errors of the 20-year ALSCL fit took 25.4 s on four socket workers instead of 28.3 s sequentially, and the whole fit 114.9 s instead of 120.4 s, with identical results. With socket workers the gain comes from the delta method only; the Hessian, computed in the main session, takes about half of the standard-error time. The gain grows with the number of estimated fixed effects (more Hessian columns) and ADREPORT quantities (longer time series, more length bins). For an ACL fit with 10 fixed effects, the standard errors took 1.6 s on four forked processes instead of 3.7 s.
+估计的标量参数越多（Hessian 的列越多）、ADREPORT 量越多（时间序列越长、体长组越多），多核的提升越大。在 RStudio 和 Windows 中，socket 进程只缩短 delta 方法的时间，提升较小。与 ALSCL 2.0.0 比较的早期基准测试见[速度改动记录](SPEED.md)。
+
+The gain from more cores grows with the number of estimated scalar parameters (more Hessian columns) and of ADREPORT quantities (longer time series, more length bins). In RStudio and on Windows, socket workers shorten only the delta method, so the gain is smaller. The [record of the speed changes](SPEED.md) holds the earlier benchmark against ALSCL 2.0.0.
 
 <a id="speed-troubleshoot"></a>
 

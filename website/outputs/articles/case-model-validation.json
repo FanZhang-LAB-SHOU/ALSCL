@@ -1,0 +1,394 @@
+{
+ "page": "articles/case-model-validation",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "1",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "names(x)"
+   ],
+   "results": [
+    {
+     "after": 4,
+     "text": [
+      "[1] \"data.CatL\"  \"data.wgt\"   \"data.mat\"   \"parameters\" \"truth\"",
+      "[6] \"fit_args\"   \"fit_config\" \"provenance\""
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "lines": [
+    "b <- run_alscl(x, silent = TRUE)",
+    "b$diagnostics",
+    "stopifnot(b$diagnostics$numerical_ok)"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "$stationary",
+      "[1] TRUE",
+      "",
+      "$covariance_ok",
+      "[1] TRUE",
+      "",
+      "$report_ok",
+      "[1] TRUE",
+      "",
+      "$numerical_ok",
+      "[1] TRUE",
+      "",
+      "$natural_parameters",
+      "        parameter  estimate scale near_boundary",
+      "1 log_sigma_log_R 0.2403607    SD         FALSE",
+      "2 log_sigma_index 0.1761058    SD         FALSE",
+      "",
+      "$natural_boundary",
+      "[1] FALSE",
+      "",
+      "$wide_correlation_intervals",
+      "character(0)",
+      "",
+      "$covariance_condition"
+     ],
+     "more": 73
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "lines": [
+    "conditional <- simulate_fit(b, nsim = 3, seed = 20261101,",
+    "  process = \"conditional\")",
+    "conditional$metadata",
+    "conditional$simulations[[1]]$observations[1:3, 1:3]"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "text": [
+      "$model",
+      "[1] \"ALSCL\"",
+      "",
+      "$nsim",
+      "[1] 3",
+      "",
+      "$process",
+      "[1] \"conditional\"",
+      "",
+      "$seed",
+      "[1] 20261101",
+      "",
+      "$RNGkind",
+      "[1] \"Mersenne-Twister\" \"Inversion\"        \"Rejection\"",
+      "",
+      "$preserve_missing",
+      "[1] TRUE",
+      "",
+      "$parameter_uncertainty",
+      "[1] \"none\"",
+      "",
+      "$F_structure",
+      "[1] \"group_year\"",
+      ""
+     ],
+     "more": 185
+    },
+    {
+     "after": 4,
+     "text": [
+      "           2000       2001       2002",
+      "[1,] 0.06780644 0.04847835 0.04538072",
+      "[2,] 0.57932340 0.55435951 0.80547157",
+      "[3,] 4.66285608 4.36890480 4.28372613"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "lines": [
+    "resampled <- simulate_fit(b, nsim = 3, seed = 20261101,",
+    "  process = \"resample\")",
+    "resampled$simulations[[1]]$truth$SSB",
+    "simulated_x <- resampled$simulations[[1]]$x"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "text": [
+      " [1] 118.54512 109.03303 107.81053 118.59863 125.99988 127.56295 132.31922",
+      " [8] 133.75121 128.04473 116.81385 103.54258  98.76735  89.00424  83.04442",
+      "[15]  77.70623  71.04128  72.11348  74.51806  73.65635  72.18782"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "lines": [
+    "replicate_fits <- lapply(resampled$simulations, function(s) {",
+    "  tryCatch(run_alscl(s$x, nstarts = 2, ncores = 1, silent = TRUE),",
+    "    error = function(e) list(error = conditionMessage(e)))",
+    "})",
+    "truth <- lapply(resampled$simulations, function(s) s$truth)",
+    "performance <- summarize_simulations(replicate_fits, truth,",
+    "  quantities = c(\"SSB\", \"Rec\"))",
+    "performance$replicates",
+    "performance$summary"
+   ],
+   "results": [
+    {
+     "after": 8,
+     "text": [
+      "  replicate elapsed error convergence_code    max_abs_gradient pdHess bound_hit",
+      "1     sim_1  47.823                      0 0.00000000256539689   TRUE     FALSE",
+      "2     sim_2  48.138                      0 0.00000000001310574   TRUE     FALSE",
+      "3     sim_3  42.926                      0 0.00000000054416205   TRUE     FALSE",
+      "  natural_boundary numerical_ok issues converged failure_reasons",
+      "1            FALSE         TRUE             TRUE",
+      "2            FALSE         TRUE             TRUE",
+      "3            FALSE         TRUE             TRUE"
+     ]
+    },
+    {
+     "after": 9,
+     "text": [
+      "  quantity n_replicates n_valid_fits failure_rate n_points n_valid_pairs",
+      "1      SSB            3            3            0       60            60",
+      "2      Rec            3            3            0       60            60",
+      "  n_relative_pairs n_intervals       bias relative_bias      rmse  coverage",
+      "1               60          60 -0.4569599  -0.005315726  3.254098 0.9833333",
+      "2               60          60  0.1693408   0.004212681 20.556673 0.9500000",
+      "  mean_elapsed",
+      "1     46.29567",
+      "2     46.29567"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "6",
+   "lines": [
+    "a <- run_acl(x, silent = TRUE)",
+    "st <- self_test(a, nsim = 5, seed = 20261101, process = \"conditional\")",
+    "st",
+    "head(st$by_year)",
+    "plot_self_test(st)"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "text": [
+      "Self-test of ACL: 5 data sets simulated with process = \"conditional\"; refits with start = \"original\" and 1 start",
+      "Refits that pass the numerical checks: 5 of 5 (0 stopped with an error)",
+      "",
+      "Relative error of the time series, refits that pass the checks:",
+      " quantity n_values median_relative_error q10_relative_error q90_relative_error",
+      "      SSB      100              -0.00165            -0.0289             0.0226",
+      "      Rec      100              -0.00482            -0.0451             0.0525",
+      "        F      100               0.01932            -0.0312             0.0880",
+      " median_absolute_relative_error n_intervals coverage",
+      "                         0.0157         100     0.99",
+      "                         0.0269         100     0.98",
+      "                         0.0317           0       NA",
+      "F is the mean over ages at each time step.",
+      "",
+      "Relative error of the estimated parameters (natural scale), refits that pass the checks:",
+      "     parameter    truth n_values median_relative_error q10_relative_error",
+      "    log_init_Z   0.4902        5              -0.00190           -0.05905",
+      "    mean_log_R 324.3827        5               0.00127           -0.00806",
+      " log_std_log_R   0.2754        5              -0.04049           -0.07829",
+      "    mean_log_F   0.3091        5               0.02478           -0.00494",
+      " log_std_index   0.0995        5              -0.02017           -0.02724",
+      " q90_relative_error median_absolute_relative_error n_intervals coverage",
+      "            0.05062                        0.04017           5        1",
+      "            0.00512                        0.00547           5        1",
+      "            0.01091                        0.04049           5        1",
+      "            0.04809                        0.02478           5        1",
+      "           -0.00196                        0.02017           5        1",
+      "",
+      "Coverage is the share of 95% intervals that contain the truth."
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "  quantity year n_values median_relative_error q10_relative_error",
+      "1      SSB 2000        5          -0.012768799        -0.02916857",
+      "2      SSB 2001        5          -0.010065025        -0.01404711",
+      "3      SSB 2002        5          -0.005456276        -0.01975069",
+      "4      SSB 2003        5          -0.009917607        -0.01718995",
+      "5      SSB 2004        5           0.019530542        -0.01618046",
+      "6      SSB 2005        5           0.007069203        -0.02312603",
+      "  q90_relative_error median_absolute_relative_error n_intervals coverage",
+      "1        0.012995439                    0.014512888           5        1",
+      "2       -0.005380479                    0.010065025           5        1",
+      "3        0.005029100                    0.008625304           5        1",
+      "4        0.018183152                    0.015254032           5        1",
+      "5        0.031492947                    0.019530542           5        1",
+      "6        0.023221704                    0.021872534           5        1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "7",
+   "lines": [
+    "acl_validation <- hindcast_model(x, model = \"acl\", horizon = 1,",
+    "  nfolds = 2, min_train = 8, nstarts = 1, ncores = 2)",
+    "alscl_validation <- hindcast_model(x, model = \"alscl\", horizon = 1,",
+    "  nfolds = 2, min_train = 8, nstarts = 1, ncores = 2)",
+    "acl_validation$diagnostics",
+    "alscl_validation$diagnostics",
+    "acl_validation$scores",
+    "alscl_validation$scores",
+    "head(alscl_validation$predictions)"
+   ],
+   "results": [
+    {
+     "after": 5,
+     "text": [
+      "  fold elapsed  pid error warnings convergence_code    max_abs_gradient pdHess",
+      "1    1   5.020 2356                               0 0.00000000497286123   TRUE",
+      "2    2   6.148 2357                               0 0.00000000001542076   TRUE",
+      "  bound_hit natural_boundary numerical_ok issues origin_index origin nstarts",
+      "1     FALSE            FALSE         TRUE                  18   2017       1",
+      "2     FALSE            FALSE         TRUE                  19   2018       1",
+      "  prediction_ok prediction_error",
+      "1          TRUE",
+      "2          TRUE"
+     ]
+    },
+    {
+     "after": 6,
+     "text": [
+      "  fold elapsed  pid error warnings convergence_code     max_abs_gradient pdHess",
+      "1    1  27.318 2397                               0 0.000000000009814816   TRUE",
+      "2    2  29.722 2398                               0 0.000000000005106360   TRUE",
+      "  bound_hit natural_boundary numerical_ok issues origin_index origin nstarts",
+      "1     FALSE            FALSE         TRUE                  18   2017       1",
+      "2     FALSE            FALSE         TRUE                  19   2018       1",
+      "  prediction_ok prediction_error",
+      "1          TRUE",
+      "2          TRUE"
+     ]
+    },
+    {
+     "after": 7,
+     "text": [
+      "  horizon n_positive n_prediction  n   log_RMSE    log_MAE naive_log_RMSE",
+      "1       1         46           46 46 0.09678924 0.08093482      0.1722453",
+      "  naive_log_MAE n_scaled  log_MASE naive_log_MASE",
+      "1     0.1467085       46 0.4247341       0.735605"
+     ]
+    },
+    {
+     "after": 8,
+     "text": [
+      "  horizon n_positive n_prediction  n  log_RMSE   log_MAE naive_log_RMSE",
+      "1       1         46           46 46 0.2249569 0.1762291      0.1722453",
+      "  naive_log_MAE n_scaled  log_MASE naive_log_MASE",
+      "1     0.1467085       46 0.9457023       0.735605"
+     ]
+    },
+    {
+     "after": 9,
+     "text": [
+      "  fold origin_index origin year horizon length length_label    observed",
+      "1    1           18   2017 2018       1      6            6  0.05797964",
+      "2    1           18   2017 2018       1      8            8  0.78675384",
+      "3    1           18   2017 2018       1     10           10  5.30026646",
+      "4    1           18   2017 2018       1     12           12 15.54449254",
+      "5    1           18   2017 2018       1     14           14 23.09767685",
+      "6    1           18   2017 2018       1     16           16 29.12463197",
+      "  observed_log predicted_log    naive_log scale_log scale_pairs   error_log",
+      "1   -2.8476633   -2.61474209 -2.654848223 0.2823454          17 -0.23292120",
+      "2   -0.2398399   -0.03669208  0.003118413 0.2933178          17 -0.20314779",
+      "3    1.6677571    1.80040564  1.979457356 0.3027050          17 -0.13264855",
+      "4    2.7437064    2.76257675  2.860223319 0.2868284          17 -0.01887036",
+      "5    3.1397320    2.84572179  3.027409102 0.1768250          17  0.29401026",
+      "6    3.3715843    2.90654655  3.386004021 0.2157808          17  0.46503772",
+      "  naive_error_log positive_observation included   status",
+      "1     -0.19281507                 TRUE     TRUE included",
+      "2     -0.24295828                 TRUE     TRUE included",
+      "3     -0.31170026                 TRUE     TRUE included",
+      "4     -0.11651692                 TRUE     TRUE included",
+      "5      0.11232294                 TRUE     TRUE included",
+      "6     -0.01441975                 TRUE     TRUE included"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "8",
+   "lines": [
+    "validation_file <- tempfile(fileext = \".rds\")",
+    "saveRDS(list(acl = acl_validation, alscl = alscl_validation),",
+    "  validation_file)",
+    "file.exists(validation_file)"
+   ],
+   "results": [
+    {
+     "after": 4,
+     "text": [
+      "[1] TRUE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "9",
+   "lines": [
+    "archive <- tempfile(fileext = \".rds\")",
+    "save_assessment(b, archive)",
+    "saved <- read_assessment(archive)",
+    "saved$recipe$implementation",
+    "again <- simulate_fit(saved, nsim = 1, seed = 20261101,",
+    "  process = \"conditional\")"
+   ],
+   "results": [
+    {
+     "after": 4,
+     "text": [
+      "$source",
+      "$source$revision",
+      "[1] \"601c0e9e851d83d9629be29609f97c8e37700062\"",
+      "",
+      "$source$revision_source",
+      "[1] \"checkout HEAD\"",
+      "",
+      "$source$repository",
+      "[1] NA",
+      "",
+      "$source$remote_type",
+      "[1] NA",
+      "",
+      "$source$built",
+      "[1] NA",
+      "",
+      "",
+      "$model_sources",
+      "                         ALSCL.cpp                     model_math.hpp",
+      "\"8d1358ee8cca9930998ce0c221a45d55\" \"9a3c9b1219a30ecd030e7e8962ca60c6\"",
+      "",
+      "$r_sources",
+      "                       acl_theme.R                    ALSCL-package.R",
+      "\"65c13800befb47cb91adf7c0541bdb43\" \"bb3f10ef2b7763b6902736ebca07e018\""
+     ],
+     "more": 84
+    }
+   ]
+  }
+ ]
+}

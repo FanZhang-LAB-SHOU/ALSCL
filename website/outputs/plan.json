@@ -1,0 +1,109 @@
+{
+  "max_lines": 42,
+  "pages": {
+    "articles/assessment-workflows": {
+      "max_lines": {"5": 14}
+    },
+    "articles/case-fit-survey": {
+      "skip": {"5": "placeholder values for the reader's own stock"}
+    },
+    "articles/case-model-validation": {
+      "max_lines": {"2": 24, "3": 24, "9": 24}
+    },
+    "articles/case-simulate-survey": {
+      "max_lines": {"2": 12}
+    },
+    "articles/case-studies": {
+      "plots": {"2": "all", "3": "all"}
+    },
+    "articles/data-preparation": {
+      "max_lines": {"1": 12, "2": 12}
+    },
+    "articles/diagnostics": {
+      "before": ["library(ALSCL)", "x <- YTF_example", "a <- run_acl(x, silent = TRUE)", "b <- run_alscl(x, silent = TRUE)"],
+      "silent": {"5": "defines a function that refits the model 500 times for each correlation"},
+      "max_lines": {"6": 14}
+    },
+    "articles/estimation-parameters": {
+      "before": ["library(ALSCL)"]
+    },
+    "articles/fitting-controls": {
+      "before": ["library(ALSCL)", "x <- YTF_example"]
+    },
+    "articles/getting-started": {
+      "skip": {"1": "installs packages", "2": "installs packages"},
+      "max_lines": {"3": 12}
+    },
+    "articles/growth-mortality": {
+      "before": ["library(ALSCL)", "x <- YTF_example", "a <- run_acl(x, silent = TRUE)", "b <- run_alscl(x, silent = TRUE)"],
+      "silent": {"1": "loads packages"}
+    },
+    "articles/model-comparison": {
+      "before": ["library(ALSCL)", "x <- YTF_example", "a <- run_acl(x, silent = TRUE)", "b <- run_alscl(x, silent = TRUE)"],
+      "silent": {"1": "loads a package"}
+    },
+    "articles/model-theory": {
+      "before": ["library(ALSCL)", "x <- YTF_example", "a <- run_acl(x, silent = TRUE)", "b <- run_alscl(x, silent = TRUE)"]
+    },
+    "articles/plot-customization": {
+      "before": ["library(ALSCL)", "x <- YTF_example", "a <- run_acl(x, silent = TRUE)", "b <- run_alscl(x, silent = TRUE)", "ra <- retro_acl(x, nyear = 3, silent = TRUE)", "rb <- retro_alscl(x, nyear = 3, silent = TRUE)"],
+      "plots": {"1": "all"}
+    },
+    "articles/population-plots": {
+      "before": ["a <- ALSCL::run_acl(ALSCL::YTF_example, silent = TRUE)"]
+    },
+    "articles/reproducibility": {
+      "before": ["library(ALSCL)", "x <- YTF_example", "a <- run_acl(x, silent = TRUE)"]
+    },
+    "articles/retrospectives": {
+      "before": ["library(ALSCL)", "x <- YTF_example", "a <- run_acl(x, silent = TRUE)", "b <- run_alscl(x, silent = TRUE)"],
+      "silent": {"1": "the next block prints the results"}
+    },
+    "articles/simulation": {
+      "max_lines": {"2": 12}
+    },
+    "articles/speed": {
+      "skip": {"2": "the next block shows the output", "3": "the block is itself an output"}
+    },
+    "index": {
+      "skip": {"1": "installs packages"}
+    },
+    "reference/acl_theme": {
+      "max_lines": {"example": 16}
+    },
+    "reference/check_fit": {
+      "plots": {"example": [2, 3]},
+      "max_lines": {"example": 14}
+    },
+    "reference/create_parameters": {
+      "max_lines": {"example": 16}
+    },
+    "reference/create_parameters_alscl": {
+      "max_lines": {"example": 16}
+    },
+    "reference/plot_CatL": {
+      "plots": {"example": "all"}
+    },
+    "reference/plot_VB": {
+      "plots": {"example": [1]}
+    },
+    "reference/plot_length_at_age": {
+      "plots": {"example": [2]}
+    },
+    "reference/plot_natural_mortality": {
+      "plots": {"example": "all"}
+    },
+    "reference/plot_pla": {
+      "plots": {"example": "all"}
+    },
+    "reference/plot_relative_catch": {
+      "plots": {"example": [1]}
+    },
+    "reference/plot_self_test": {
+      "plots": {"example": [2]}
+    },
+    "reference/plot_survey_catchability": {
+      "plots": {"example": "all"}
+    }
+  }
+}

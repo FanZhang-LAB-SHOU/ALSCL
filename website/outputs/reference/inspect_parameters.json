@@ -1,0 +1,78 @@
+{
+ "page": "reference/inspect_parameters",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "x <- YTF_example",
+    "parameters <- inspect_parameters(x, \"acl\")",
+    "parameters[, c(\"parameter\", \"status\", \"map_source\", \"start\", \"natural_start\")]",
+    "x$fit_config$alscl$F_structure <- \"year\"",
+    "inspect_parameters(x, \"alscl\")[, c(\"parameter\", \"status\", \"dimensions\", \"n_free\")]"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "text": [
+      "        parameter status map_source       start natural_start",
+      "1      log_init_Z   free   unmapped -0.69314718    0.50000000",
+      "2  log_std_log_N0  fixed   explicit -1.60943791    0.20000000",
+      "3      mean_log_R   free   unmapped  6.19109537  488.38077331",
+      "4   log_std_log_R   free   unmapped -1.60943791    0.20000000",
+      "5     logit_log_R  fixed   explicit -2.19722458    0.10000000",
+      "6      mean_log_F   free   unmapped -1.20397280    0.30000000",
+      "7   log_std_log_F  fixed   explicit -1.19609863    0.30237158",
+      "8   logit_log_F_y  fixed    default  1.09861229    0.75000000",
+      "9   logit_log_F_a  fixed    default  1.09861229    0.75000000",
+      "10        log_vbk  fixed   explicit -1.60943791    0.20000000",
+      "11       log_Linf  fixed   explicit  4.09434456   60.00000000",
+      "12             t0  fixed   explicit  0.01666667    0.01666667",
+      "13     log_cv_len  fixed   explicit -1.60943791    0.20000000",
+      "14  log_std_index   free   unmapped -2.30258509    0.10000000",
+      "15      dev_log_R   free   unmapped  0.00000000    1.00000000",
+      "16      dev_log_F   free   unmapped  0.00000000    1.00000000",
+      "17     dev_log_N0   free   unmapped  0.00000000    1.00000000"
+     ]
+    },
+    {
+     "after": 5,
+     "text": [
+      "          parameter   status dimensions n_free",
+      "1        log_init_Z     free          1      1",
+      "2  log_sigma_log_N0    fixed          1      0",
+      "3        mean_log_R     free          1      1",
+      "4   log_sigma_log_R     free          1      1",
+      "5       logit_log_R    fixed          1      0",
+      "6        mean_log_F     free          1      1",
+      "7   log_sigma_log_F    fixed          1      0",
+      "8     logit_log_F_y    fixed          1      0",
+      "9     logit_log_F_l inactive          1      0",
+      "10          log_vbk    fixed          1      0",
+      "11         log_Linf    fixed          1      0",
+      "12           log_t0    fixed          1      0",
+      "13       log_cv_len    fixed          1      0",
+      "14      log_cv_grow    fixed          1      0",
+      "15  log_sigma_index     free          1      1",
+      "16        dev_log_R     free         20     20",
+      "17        dev_log_F     free     1 x 20     20",
+      "18       dev_log_N0     free         14     14"
+     ]
+    }
+   ]
+  }
+ ]
+}

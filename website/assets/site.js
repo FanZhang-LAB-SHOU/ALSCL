@@ -80,7 +80,8 @@
       clearTimeout(timer);
       copyStatus.textContent = '';
       try {
-        await navigator.clipboard.writeText(code.textContent);
+        // Copy the code without the recorded results.
+        await navigator.clipboard.writeText(code.textContent.replace(/^#>.*\n?/gm, ''));
         button.textContent = zh ? '已复制' : 'Copied';
       } catch {
         // Local files and browsers without clipboard permission still support selection.

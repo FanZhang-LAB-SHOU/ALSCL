@@ -2,12 +2,13 @@
 
 先用同一份模拟调查数据比较两种似然算法，再查看 R 如何计算标准误。示例会拟合两次。R 和编译器的要求见[安装说明](getting-started.html)。
 
-下表来自 2026 年 10 月在 Apple M2 Pro 上对 ALSCL 2.1.0 和 2.0.0 的比较，涉及标准误和自动微分。请用自己的数据单独测量似然计算耗时。直接将提速倍数相乘会重复计算部分收益。
+下表在四组模拟案例上比较各项设置与默认设置，2026 年 12 月用 ALSCL 2.5.8 在 Apple M2 Pro 上测得。以秒为单位的耗时见[实测拟合耗时](#measured)。提速幅度取决于模型和计算机，请同时用自己的数据计时。
 
 | 设置 | 默认值 | 结果 | 速度 | 何时修改 |
 |---|---|---|---|---|
-| `sd_cores` | `"auto"`：最多 4 核 | 与顺序计算逐位相同 | 基准测试中拟合快 1.13-1.24 倍（macOS 终端） | 在自己的并行循环中设为 `1`；需要固定核数时设为一个数 |
-| `framework` | `"CppAD"`，TMB 的默认库 | 基准 | 基准 | `"TMBad"` 使拟合快 1.25-1.68 倍，但结果末位不同（第 3 步） |
+| `run_alscl()` 的 `algorithm` | `"auto"`：条件满足时采用较快的 `"length"` 算法 | 与 `"original"` 只差舍入误差 | ALSCL 拟合比 `"original"` 快 2.8-2.9 倍 | 需要比较两种算法时设为 `"original"` |
+| `sd_cores` | `"auto"`：最多 4 核 | 与顺序计算逐位相同 | 拟合比单核快 1.2-1.4 倍（macOS 终端） | 在自己的并行循环中设为 `1`；需要固定核数时设为一个数 |
+| `framework` | `"CppAD"`，TMB 的默认库 | 基准 | `"TMBad"` 使 ALSCL 拟合快 1.8-2.2 倍，ACL 拟合不会变快 | 需要大量 ALSCL 拟合时设为 `"TMBad"`；结果末位不同（第 3 步） |
 
 <h2 id="algorithm">比较两种 ALSCL 算法</h2>
 
@@ -65,7 +66,7 @@ fit$sd_info
 `alscl_speed_info()` 打印设置值、计算标准误可用的核数上限和计算方式、收尾优化所用 Hessian 的计算方式（`refinement Hessian` 一行）、原因、自动微分库、不同软件包版本之间估计值可能不同的说明，以及 TMB 版本。`silent = FALSE` 时拟合会打印一行关于标准误的信息，`fit$sd_info` 保存同样的内容：`method`（`"forked processes"`、`"socket workers (delta method)"` 或 `"sequential"`）、`cores`、`seconds`，以及说明为何顺序计算的 `note`。下面是 macOS 终端使用单线程 BLAS 时的一种输出。
 
 ```r
-#> Standard errors: forked processes on 4 cores, 9.0 s.
+#> Standard errors: forked processes on 4 cores, 3.5 s.
 alscl_speed_info()
 #> ALSCL speed settings
 #>   sd_cores setting:                  auto
@@ -78,15 +79,15 @@ alscl_speed_info()
 #>   TMB version:                       1.9.25 (checked)
 ```
 
-主要优化过程由 `nlminb()` 在固定效应上搜索，每次计算都对随机效应做一次内层牛顿优化（拉普拉斯近似），在当前实现中使用一个核。下述速度设置用于并行计算后续的标准误；选择分叉进程时，也用于可选收尾优化的 Hessian 计算。独立初值可通过 `ncores` 并行运行。标准误随后由 `TMB::sdreport()` 计算：固定效应的 Hessian（每个固定效应两次梯度计算）和每个 ADREPORT 量的 delta 方法标准误（各年份、年龄与体长的补充量、丰度、生物量、产卵生物量、渔获量与捕捞死亡率；20 年 ALSCL 示例共 3,866 个量）。Hessian 各列和不同 ADREPORT 量的 delta 方法计算可分为独立任务。在相同拟合参数处，已测试的并行计算与顺序计算结果一致。基准测试中，ALSCL 拟合 `YTF_example` 的 20 年数据时，速度改动之前优化约 88 秒，Hessian 11.4 秒，delta 方法 10.6 秒。
+主要优化过程由 `nlminb()` 在固定效应上搜索，每次计算都对随机效应做一次内层牛顿优化（拉普拉斯近似），在当前实现中使用一个核。下述速度设置用于并行计算后续的标准误；选择分叉进程时，也用于可选收尾优化的 Hessian 计算。独立初值可通过 `ncores` 并行运行。标准误随后由 `TMB::sdreport()` 计算：固定效应的 Hessian（每个固定效应两次梯度计算）和每个 ADREPORT 量的 delta 方法标准误（各年份、年龄与体长的补充量、丰度、生物量、产卵生物量、渔获量与捕捞死亡率；20 年 ALSCL 示例共 3,866 个量）。Hessian 各列和不同 ADREPORT 量的 delta 方法计算可分为独立任务。在相同拟合参数处，已测试的并行计算与顺序计算结果一致。采用默认设置时，ALSCL 拟合 `YTF_example` 的 20 年数据，`nlminb()` 约用 18 秒，收尾优化约 3 秒，标准误约 4 秒。
 
-在可以安全分叉的环境（macOS 或 Linux 终端中的 R 或 `Rscript`，以及计算集群），ALSCL 用 `parallel::mclapply()` 启动 R 会话的副本。每个副本已经包含拟合好的模型，因此 Hessian 的各列和 delta 方法几乎零开销地分配出去。20 年 ALSCL 示例的标准误在 4 个核上用 9.0 秒，顺序计算需 23.4 秒。Windows 没有分叉；R 的文档（`?parallel::mclapply`）也不建议在图形界面（R.app、RGui、RStudio、Positron）中或搭配多线程库（如 Apple 的 Accelerate BLAS）时分叉。在这些会话中 ALSCL 改用 socket 进程，即新启动的 R 进程，它们接收数据并重建模型。新进程在第一次计算梯度之前必须重建 TMB 的导数计算带，20 年 ALSCL 示例中这一步在 CppAD 下需 14 秒（TMBad 下 42 秒），比整个 Hessian 还长。因此使用 socket 进程时，Hessian 在主会话中计算；delta 方法分给 socket 进程，它们只需要目标函数的梯度计算带（约 0.1 秒建好），并从主会话接收随机效应 Hessian；ALSCL 先在主会话中计算几个 ADREPORT 量以测出每个量的耗时，只有当剩余的量预计超过约 3 秒时才启动进程。因此小模型（如大多数 ACL 拟合）在主会话中计算标准误。20 年 ALSCL 示例中，delta 方法在 4 个 socket 进程上用 6.5 秒（其中启动进程 0.3 秒，在进程中重建模型 0.9 秒），顺序计算需 13.9 秒。
+在可以安全分叉的环境（macOS 或 Linux 终端中的 R 或 `Rscript`，以及计算集群），ALSCL 用 `parallel::mclapply()` 启动 R 会话的副本。每个副本已经包含拟合好的模型，因此 Hessian 的各列和 delta 方法几乎零开销地分配出去。20 年 ALSCL 示例的标准误在 4 个核上用 3.7 秒，顺序计算需 9.8 秒。Windows 没有分叉；R 的文档（`?parallel::mclapply`）也不建议在图形界面（R.app、RGui、RStudio、Positron）中或搭配多线程库（如 Apple 的 Accelerate BLAS）时分叉。在这些会话中 ALSCL 改用 socket 进程，即新启动的 R 进程，它们接收数据并重建模型。新进程在第一次计算梯度之前必须重建 TMB 的导数计算带，20 年 ALSCL 示例中这一步需要数秒。因此使用 socket 进程时，Hessian 在主会话中计算；delta 方法分给 socket 进程，它们只需要目标函数的梯度计算带（约 0.1 秒建好），并从主会话接收随机效应 Hessian；ALSCL 先在主会话中计算几个 ADREPORT 量以测出每个量的耗时，只有当剩余的量预计超过约 3 秒时才启动进程。因此小模型（如大多数 ACL 拟合）在主会话中计算标准误。20 年 ALSCL 示例的标准误在 4 个 socket 进程上用 6.6 秒，单核需 10.0 秒。
 
 | 情况 | 处理方式 |
 |---|---|
 | `sd_cores = 1`，或只有 1 个核可用 | 顺序计算的 `TMB::sdreport()` |
 | `retro_model()` 或 `sim_acl()` 中在并行进程里运行的拟合 | 每个拟合用 1 核，进程数保持有限 |
-| 已安装的 TMB 版本不在核对过的版本之列（1.9.21 和 1.9.25） | 顺序计算的 `TMB::sdreport()`；`fit$sd_info$note` 会注明 |
+| 已安装的 TMB 版本不在核对过的版本之列（1.9.21、1.9.25 和 1.9.27） | 顺序计算的 `TMB::sdreport()`；`fit$sd_info$note` 会注明 |
 | 启动 socket 进程省不下时间（计算量小） | 在主会话中计算 |
 | 并行计算失败（例如进程启动失败） | 给出警告，然后顺序计算 `TMB::sdreport()`；结果不受影响 |
 
@@ -128,28 +129,32 @@ max(abs(fit_tmbad$est_std[, 2] - fit_cppad$est_std[, 2]) / fit_cppad$est_std[, 2
 alscl_speed(framework = "CppAD")   # 本会话之后的拟合重新使用 CppAD
 ```
 
-TMB 可以用两种自动微分库之一编译模型。CppAD 是 TMB 的默认库，也是 ALSCL 的默认库。TMBad 计算拉普拉斯近似及其梯度要快几倍，因此优化和标准误的时间都会缩短，但它以不同的顺序计算同样的导数，结果的最后几位不同。基准测试中估计 5 个固定效应时，估计值和标准误的相对差最大 2.3 × 10⁻¹¹。在一个估计 10 个固定效应的 ACL 拟合中，相对差最大 2.7 × 10⁻⁸（目标函数相差 1.7 × 10⁻¹¹）。
+TMB 可以用两种自动微分库之一编译模型。CppAD 是 TMB 的默认库，也是 ALSCL 的默认库。TMBad 计算拉普拉斯近似及其梯度要快几倍，因此 ALSCL 的优化和标准误的时间都会缩短。它以不同的顺序计算同样的导数，结果的最后几位不同。在下文四组案例中，与 CppAD 的参照拟合相比，参数估计值的相对差小于 1 × 10⁻¹³，标准误的相对差小于 1 × 10⁻¹¹。收尾优化使两种库到达同一个最优点。关闭收尾优化（`polish = FALSE`）时，在一个估计 10 个标量参数的 ACL 拟合中，估计值的相对差最大 2.7 × 10⁻⁸。
 
-TMBad 适合探索性拟合、大量拟合（模拟研究、敏感性分析）等可以接受这种量级差异的场合。需要与用 CppAD 得到的结果（例如已发表的评估）完全一致时，请用 CppAD，并注明所用的库。上面的代码在你自己的数据上显示两者的差异；`args` 是你传给 `run_alscl()` 的参数列表。设置 `alscl_speed(framework = "TMBad")` 后第一次拟合较慢，因为模型要用 TMBad 编译一次；同一会话中之后的拟合会重复使用。用 `alscl_speed()` 选定的库在本会话余下的时间里一直有效，所以代码最后一行恢复为 CppAD。
+TMBad 适合探索性的 ALSCL 拟合、大量 ALSCL 拟合（模拟研究、敏感性分析）等可以接受这种量级差异的场合。ACL 拟合用它不会变快。需要与用 CppAD 得到的结果（例如已发表的评估）完全一致时，请用 CppAD，并注明所用的库。上面的代码在你自己的数据上显示两者的差异；`args` 是你传给 `run_alscl()` 的参数列表。设置 `alscl_speed(framework = "TMBad")` 后第一次拟合较慢，因为模型要用 TMBad 编译一次；同一会话中之后的拟合会重复使用。用 `alscl_speed()` 选定的库在本会话余下的时间里一直有效，所以代码最后一行恢复为 CppAD。
 
-<h2 id="measured">实测加速效果</h2>
+<h2 id="measured">实测拟合耗时</h2>
 
-基准测试共 90 次拟合（ACL 与 ALSCL 分别拟合 `YTF_example`、flatfish 与 tuna 案例，各运行 3 次，Apple M2 Pro，测试期间有其他任务，在 macOS 终端中运行，因此使用分叉进程）：
+单次拟合的秒数，包含标准误，不含编译：
 
-| 模型、数据 | 速度改动之前 | 默认 | TMBad |
-|---|---:|---:|---:|
-| ACL，YTF_example | 8.6 秒 | 7.7 秒（1.13 倍） | 6.6 秒（1.31 倍） |
-| ALSCL，YTF_example | 140.9 秒 | 118.8 秒（1.19 倍） | 83.9 秒（1.68 倍） |
-| ALSCL，flatfish | 107.8 秒 | 86.9 秒（1.24 倍） | 78.8 秒（1.37 倍） |
-| ALSCL，tuna（季度） | 217.4 秒 | 180.9 秒（1.20 倍） | 141.3 秒（1.54 倍） |
+| 模型、数据 | `algorithm = "original"` | `sd_cores = 1` | 默认 | `framework = "TMBad"` |
+|---|---:|---:|---:|---:|
+| ALSCL，YTF_example，5 个参数 | 69.6 | 32.9 | 25.2 | 14.2 |
+| ALSCL，YTF_example，10 个参数 | 140.2 | 64.6 | 47.8 | 26.7 |
+| ALSCL，flatfish，5 个参数 | 66.8 | 32.2 | 24.1 | 13.1 |
+| ALSCL，tuna（季度），5 个参数 | 119.9 | 52.3 | 41.0 | 18.7 |
+| ACL，YTF_example，5 个参数 | | 6.3 | 5.3 | 5.4 |
+| ACL，YTF_example，10 个参数 | | 11.8 | 9.5 | 9.6 |
+| ACL，flatfish，5 个参数 | | 6.2 | 5.1 | 5.5 |
+| ACL，tuna（季度），5 个参数 | | 10.0 | 8.1 | 8.6 |
 
-![速度设置前后的拟合耗时](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/speed/timing.png?raw=true)
+![ACL 与 ALSCL 在各速度设置下的拟合耗时](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/speed/algorithms.png?raw=true)
 
-CppAD 比较中的估计值和标准误与改动前完全一致；下图比较 ALSCL 拟合 `YTF_example` 时 `summary(sdreport)` 的各行：在 4,365 行中，以对数尺度画出 4,212 个为正的估计值和全部 4,365 个标准误。TMBad 结果存在第 3 步所述的微小差异。这些耗时测于引入收尾优化之前；当前拟合通过 `polish = TRUE` 启用收尾优化，因此旧耗时不代表当前默认流程。收尾优化可能在数值精度上改变估计值。基准测试中的拟合还把对数 F 的标准差固定在 0.2；`YTF_example` 的 `fit_config` 现在把它固定在 0.302，即生成数据的 AR(1) 过程的边际标准差，所以示例数据当前的拟合耗时与表中不同。
+每一列只改动默认设置中的一项。每个拟合在新的 R 进程中运行两次，第二轮顺序相反，同时运行两个拟合，环境为 macOS 终端（Apple M2 Pro、R 4.6.0、TMB 1.9.25），表中取较快的一次。ACL 只有一种算法，因此没有 `"original"` 一列的数值。
 
-![速度设置前后的估计值与标准误](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/speed/agreement.png?raw=true)
+56 次拟合全部通过数值检查。`"length"` 与 `"original"` 两种算法的参数估计值相对差小于 1 × 10⁻¹³，标准误相对差小于 1 × 10⁻¹²。单核与 4 核的结果完全相同。各案例的差异见[记录表](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/speed/algorithms_258.csv)，运行 `scripts/benchmark_algorithms.R` 可以重复这项比较。
 
-在模拟的 RStudio 会话中（macOS，设置 `RSTUDIO=1`，因此使用 socket 进程；10 核机器的负载约为 12），20 年 ALSCL 拟合的标准误在 4 个 socket 进程上用 25.4 秒，顺序计算需 28.3 秒；整个拟合用 114.9 秒，顺序计算需 120.4 秒；结果逐位相同。使用 socket 进程时，提升只来自 delta 方法；在主会话中计算的 Hessian 约占标准误时间的一半。固定效应越多（Hessian 的列越多）、ADREPORT 量越多（时间序列越长、体长组越多），提升越大。一个估计 10 个固定效应的 ACL 拟合，标准误在 4 个分叉进程上用 1.6 秒，顺序计算需 3.7 秒。
+估计的标量参数越多（Hessian 的列越多）、ADREPORT 量越多（时间序列越长、体长组越多），多核的提升越大。在 RStudio 和 Windows 中，socket 进程只缩短 delta 方法的时间，提升较小。与 ALSCL 2.0.0 比较的早期基准测试见[速度改动记录](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md)。
 
 <h2 id="troubleshoot">故障排除</h2>
 

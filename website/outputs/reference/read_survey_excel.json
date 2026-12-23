@@ -1,0 +1,35 @@
+{
+ "page": "reference/read_survey_excel",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "if (file.exists(\"survey.xlsx\")) {",
+    "  tables <- read_survey_excel(\"survey.xlsx\")",
+    "  names(tables)",
+    "}"
+   ],
+   "results": [
+    {
+     "after": 4,
+     "text": [
+      "[1] \"data.CatL\" \"data.wgt\"  \"data.mat\""
+     ]
+    }
+   ]
+  }
+ ]
+}

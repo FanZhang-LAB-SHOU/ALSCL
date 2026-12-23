@@ -1,0 +1,46 @@
+{
+ "page": "reference/generate_map",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "generate_map(list(log_Linf = factor(NA), logit_log_F_y = NULL))"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "$log_std_log_F",
+      "[1] <NA>",
+      "Levels:",
+      "",
+      "$logit_log_F_a",
+      "[1] <NA>",
+      "Levels:",
+      "",
+      "$t0",
+      "[1] <NA>",
+      "Levels:",
+      "",
+      "$log_Linf",
+      "[1] <NA>",
+      "Levels:"
+     ]
+    }
+   ]
+  }
+ ]
+}

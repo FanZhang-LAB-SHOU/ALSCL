@@ -1,0 +1,52 @@
+{
+ "page": "reference/check_alscl_data",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "x <- YTF_example",
+    "check <- check_alscl_data(x, \"alscl\")",
+    "check$valid",
+    "check$summary",
+    "check$warnings"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "text": [
+      "[1] TRUE"
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "  length_bins time_steps positive zeros missing unobserved_periods",
+      "1          23         20      460     0       0                  0",
+      "  unobserved_bins free_fixed free_random",
+      "1               0          5         494"
+     ]
+    },
+    {
+     "after": 5,
+     "text": [
+      "character(0)"
+     ]
+    }
+   ]
+  }
+ ]
+}

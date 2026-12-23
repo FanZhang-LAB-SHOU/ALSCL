@@ -1,0 +1,267 @@
+{
+ "page": "articles/plot-customization",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "1",
+   "lines": [
+    "rb <- retro_alscl(x, nyear = 3, train_times = 2, ncores = 1, silent = TRUE)",
+    "plot_retro(rb, facet_ncol = 2, rho_digits = 3)",
+    "plot_recruitment(b, se = TRUE)",
+    "plot_recruitment(b, se = TRUE, geom = \"line\")",
+    "acl_theme_set(style = \"classic\")",
+    "plot_compare_ts(a, b, se = TRUE)",
+    "acl_theme_set(style = \"default\")",
+    "acl_theme_set(font_family = \"sans\")",
+    "acl_theme_set(palette = \"jama\")",
+    "plot_abundance(b, type = \"NL\", facet_ncol = 3)"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "figure": "plot-customization-1.png",
+     "code": "plot_retro(rb, facet_ncol = 2, rho_digits = 3)"
+    },
+    {
+     "after": 3,
+     "figure": "plot-customization-2.png",
+     "code": "plot_recruitment(b, se = TRUE)"
+    },
+    {
+     "after": 4,
+     "figure": "plot-customization-3.png",
+     "code": "plot_recruitment(b, se = TRUE, geom = \"line\")"
+    },
+    {
+     "after": 6,
+     "figure": "plot-customization-4.png",
+     "code": "plot_compare_ts(a, b, se = TRUE)"
+    },
+    {
+     "after": 10,
+     "figure": "plot-customization-5.png",
+     "code": "plot_abundance(b, type = \"NL\", facet_ncol = 3)"
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "lines": [
+    "plot_retro(rb, palette = \"nejm\", rho_position = \"top_left\")",
+    "plot_retro(rb, colors = c(\"2019\" = \"#3C5488\", \"2018\" = \"#E64B35\",",
+    "                         \"2017\" = \"#00A087\", \"2016\" = \"#4DBBD5\"))",
+    "plot_SSB(b, line_color = \"#00A087\", se = TRUE, se_color = \"#00A087\")",
+    "plot_compare_ts(a, b, colors = c(\"ACL\" = \"#3C5488\", \"ALSCL\" = \"#E64B35\"))",
+    "plot_pla(b)",
+    "plot_compare_F(a, b, palette = \"npg\")",
+    "plot_compare_F(a, b, palette = \"inferno\")",
+    "plot_ridges(b)",
+    "plot_ridges(b, palette = \"cividis\")",
+    "acl_theme_set(ylab = list(year = \"Survey year\"))",
+    "plot_ridges(b, palette = c(\"#E8F1FA\", \"#3C5488\"))",
+    "ssb <- extract_estimates(b, \"SSB\")",
+    "ggplot2::ggplot(ssb, ggplot2::aes(year, estimate)) +",
+    "  ggplot2::geom_ribbon(ggplot2::aes(ymin = conf_low, ymax = conf_high),",
+    "                       fill = acl_palette(role = \"stock\"), alpha = 0.3) +",
+    "  ggplot2::geom_line(color = acl_palette(role = \"stock\"), linewidth = 1) +",
+    "  ggplot2::scale_x_continuous(breaks = c(seq(2000, 2016, by = 2), 2019)) +",
+    "  ggplot2::expand_limits(y = 0) +",
+    "  ggplot2::labs(title = \"Spawning stock biomass\", x = \"Year\",",
+    "                y = \"Spawning stock biomass (SSB)\") +",
+    "  theme_acl(quantity = \"stock\")",
+    "acl_palette(role = c(\"stock\", \"F\", \"recruitment\", \"catch\"))",
+    "acl_theme_reset()"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "plot-customization-6.png",
+     "code": "plot_retro(rb, palette = \"nejm\", rho_position = \"top_left\")"
+    },
+    {
+     "after": 3,
+     "figure": "plot-customization-7.png",
+     "code": "plot_retro(rb, colors = c(\"2019\" = \"#3C5488\", \"2018\" = \"#E64B35\", \"2017\" = \"#00A087\", \"2016\" = \"#4DBBD5\"))"
+    },
+    {
+     "after": 4,
+     "figure": "plot-customization-8.png",
+     "code": "plot_SSB(b, line_color = \"#00A087\", se = TRUE, se_color = \"#00A087\")"
+    },
+    {
+     "after": 5,
+     "figure": "plot-customization-9.png",
+     "code": "plot_compare_ts(a, b, colors = c(\"ACL\" = \"#3C5488\", \"ALSCL\" = \"#E64B35\"))"
+    },
+    {
+     "after": 6,
+     "figure": "plot-customization-10.png",
+     "code": "plot_pla(b)"
+    },
+    {
+     "after": 7,
+     "text": [
+      "Note: ACL reports F at age and ALSCL reports F at length. The heatmap rows are not directly comparable.",
+      "  plot_compare_F_ts(basis = \"age\") summarizes F at age over the ages and time steps that both fits share."
+     ]
+    },
+    {
+     "after": 7,
+     "figure": "plot-customization-11.png",
+     "code": "plot_compare_F(a, b, palette = \"npg\")"
+    },
+    {
+     "after": 8,
+     "text": [
+      "Note: ACL reports F at age and ALSCL reports F at length. The heatmap rows are not directly comparable.",
+      "  plot_compare_F_ts(basis = \"age\") summarizes F at age over the ages and time steps that both fits share."
+     ]
+    },
+    {
+     "after": 8,
+     "figure": "plot-customization-12.png",
+     "code": "plot_compare_F(a, b, palette = \"inferno\")"
+    },
+    {
+     "after": 9,
+     "figure": "plot-customization-13.png",
+     "code": "plot_ridges(b)"
+    },
+    {
+     "after": 10,
+     "figure": "plot-customization-14.png",
+     "code": "plot_ridges(b, palette = \"cividis\")"
+    },
+    {
+     "after": 12,
+     "figure": "plot-customization-15.png",
+     "code": "plot_ridges(b, palette = c(\"#E8F1FA\", \"#3C5488\"))"
+    },
+    {
+     "after": 22,
+     "figure": "plot-customization-16.png",
+     "code": "ggplot2::ggplot(ssb, ggplot2::aes(year, estimate)) + ggplot2::geom_ribbon(ggplot2::aes(ymin = conf_low, ymax = conf_high), fill = acl_palette(role = \"stock\"), alpha = 0.3) + ggplot2::geom_line(color = acl_palette(role = \"stock\"), linewidth = 1) + ggplot2::scale_x_continuous(breaks = c(seq(2000, 2016, by = 2), 2019)) + ggplot2::expand_limits(y = 0) + ggplot2::labs(title = \"Spawning stock biomass\", x = \"Year\", y = \"Spawning stock biomass (SSB)\") + theme_acl(quantity = \"stock\")"
+    },
+    {
+     "after": 23,
+     "text": [
+      "      stock           F recruitment       catch",
+      "  \"#047c6c\"   \"#ed5f26\"   \"#28b3e8\"   \"#002b5f\""
+     ]
+    },
+    {
+     "after": 24,
+     "text": [
+      "ALSCL plot theme reset to defaults."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "lines": [
+    "acl_theme_set(title_size=16, axis_title_size=12,",
+    "              axis_text_size=10, strip_text_size=10, title_hjust=0,",
+    "              compare_legend_pos=\"bottom\", compare_linetypes=c(\"solid\",\"dashed\"))",
+    "p <- plot_retro(rb, facet_ncol = 2, point_size=1.8, line_size=.8)",
+    "acl_figure_size(p)",
+    "acl_save_plot(p, \"retrospective.png\")",
+    "acl_save_plot(p, \"retrospective.pdf\", width = 7)",
+    "old <- acl_theme()",
+    "acl_theme_set(palette=\"aaas\", x_breaks=c(2000, 2010),",
+    "              ylab=list(survey=\"Survey index\"))",
+    "do.call(acl_theme_set, old)",
+    "acl_theme_reset()"
+   ],
+   "results": [
+    {
+     "after": 5,
+     "text": [
+      " width height",
+      " 10.00   5.15"
+     ]
+    },
+    {
+     "after": 12,
+     "text": [
+      "ALSCL plot theme reset to defaults."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "lines": [
+    "plot_VB(b, parameter_curve = TRUE, ylab = \"Mean length (cm)\",",
+    "        axis_text_size = 12, x_breaks = c(1, 5, 10, 15),",
+    "        age_range = c(1, 15), text_size = 4)"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "figure": "plot-customization-17.png",
+     "code": "plot_VB(b, parameter_curve = TRUE, ylab = \"Mean length (cm)\", axis_text_size = 12, x_breaks = c(1, 5, 10, 15), age_range = c(1, 15), text_size = 4)"
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "lines": [
+    "acl_theme_set(",
+    "  titles = list(SSB = \"Spawning stock biomass\",",
+    "                SSB_se = \"Spawning stock biomass with 95% intervals\"),",
+    "  xlab = list(year = \"Survey year\"),",
+    "  ylab = list(ssb = \"Spawning stock biomass\"),",
+    "  x_breaks = c(2000, 2009, 2019), x_expand = c(0, 0)",
+    ")",
+    "plot_SSB(b, se = TRUE)",
+    "acl_theme_reset()"
+   ],
+   "results": [
+    {
+     "after": 8,
+     "figure": "plot-customization-18.png",
+     "code": "plot_SSB(b, se = TRUE)"
+    },
+    {
+     "after": 9,
+     "text": [
+      "ALSCL plot theme reset to defaults."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "6",
+   "lines": [
+    "plot_SSB(b, se = TRUE, title = FALSE)",
+    "acl_theme_set(show_title = FALSE, x_angle = 0)",
+    "plot_abundance(b, type = \"NL\")",
+    "acl_theme_reset()"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "plot-customization-19.png",
+     "code": "plot_SSB(b, se = TRUE, title = FALSE)"
+    },
+    {
+     "after": 3,
+     "figure": "plot-customization-20.png",
+     "code": "plot_abundance(b, type = \"NL\")"
+    },
+    {
+     "after": 4,
+     "text": [
+      "ALSCL plot theme reset to defaults."
+     ]
+    }
+   ]
+  }
+ ]
+}

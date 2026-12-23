@@ -1,0 +1,64 @@
+{
+ "page": "reference/length_at_age",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "b <- run_alscl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "growth <- length_at_age(b)",
+    "head(growth)",
+    "subset(growth, basis == \"survey\" & year == max(year))"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "   basis year age mean_length sd_length numerical_ok",
+      "1 survey 2000   1    12.83679  1.970570         TRUE",
+      "2 survey 2000   2    20.62857  3.437903         TRUE",
+      "3 survey 2000   3    27.26406  5.156772         TRUE",
+      "4 survey 2000   4    33.05773  6.455675         TRUE",
+      "5 survey 2000   5    37.73972  7.163056         TRUE",
+      "6 survey 2000   6    41.17023  7.178752         TRUE"
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "     basis year age mean_length   sd_length numerical_ok",
+      "286 survey 2019   1    12.83679 1.970570422         TRUE",
+      "287 survey 2019   2    20.67922 2.616868238         TRUE",
+      "288 survey 2019   3    28.24087 2.786336536         TRUE",
+      "289 survey 2019   4    34.20966 2.410886342         TRUE",
+      "290 survey 2019   5    38.48249 2.016860833         TRUE",
+      "291 survey 2019   6    41.63584 1.738374036         TRUE",
+      "292 survey 2019   7    44.03582 1.545484124         TRUE",
+      "293 survey 2019   8    46.14246 1.488035765         TRUE",
+      "294 survey 2019   9    48.12791 1.390393926         TRUE",
+      "295 survey 2019  10    49.47118 0.952679222         TRUE",
+      "296 survey 2019  11    49.91722 0.405042574         TRUE",
+      "297 survey 2019  12    49.98988 0.142555941         TRUE",
+      "298 survey 2019  13    49.99886 0.047881344         TRUE",
+      "299 survey 2019  14    49.99987 0.015990206         TRUE",
+      "300 survey 2019  15    50.00000 0.002606358         TRUE"
+     ]
+    }
+   ]
+  }
+ ]
+}

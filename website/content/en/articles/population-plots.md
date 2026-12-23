@@ -5,7 +5,8 @@ On this page you draw the fit to the survey and the estimated population of one 
 ```r
 library(ALSCL)
 x <- YTF_example
-b <- run_alscl(x, silent = TRUE)  # 1 to 2 minutes; skip it when b is in your session
+b <- run_alscl(x, silent = TRUE)  # about 25 s; skip it when b is in your session
+b$diagnostics$numerical_ok
 ```
 
 Letter case does not matter in `type` and the other choice arguments, so `plot_SSB(b, type = "sbl")` draws the same figure as `type = "SBL"`. Time axes always label the first and the last year. Abundance, biomass, SSB and recruitment after the last survey observation are predictions, drawn like the predicted catch below with a dashed line and open points or as light bars with dashed outlines; `YTF_example` has a survey observation in its last time step, so these figures show no predictions.
@@ -280,6 +281,7 @@ q <- list(year = 2000 + (0:7)/4, growth_step = 0.25,
           report = list(SSB = 1:8, Rec = 101:108))
 paired <- plot_SSB_Rec(q, age_at_recruitment = 0.25, return_data = TRUE)$data
 stopifnot(identical(paired$SSB, 1:7), identical(paired$Rec, 102:108))
+paired
 ```
 
 ## Displaying a single saved estimate

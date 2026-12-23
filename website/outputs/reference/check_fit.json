@@ -1,0 +1,83 @@
+{
+ "page": "reference/check_fit",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "b <- run_alscl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "checks <- check_fit(b, max_lag = 4)",
+    "head(residuals(b, type = \"standardized\"))",
+    "checks$lag_correlations",
+    "checks$plots$heatmap",
+    "checks$plots$lag",
+    "checks$plots$qq"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "  year length length_label    observed fitted_log    sd_log included",
+      "1 2000      6            6  0.05136105  -2.961922 0.1761058     TRUE",
+      "2 2000      8            8  0.62793494  -0.384130 0.1761058     TRUE",
+      "3 2000     10           10  4.35942573   1.460825 0.1761058     TRUE",
+      "4 2000     12           12 10.81037911   2.456205 0.1761058     TRUE",
+      "5 2000     14           14 15.88456498   2.669202 0.1761058     TRUE",
+      "6 2000     16           16 14.56189570   2.770479 0.1761058     TRUE",
+      "     residual",
+      "1 -0.03948389",
+      "2 -0.46102264",
+      "3  0.06538690",
+      "4 -0.42984406",
+      "5  0.54595781",
+      "6 -0.52281413"
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "   length length_label lag elapsed_time n_pairs  correlation status",
+      "1       6            6   1            1      19 -0.001923640     ok",
+      "2       6            6   2            2      18 -0.302343830     ok",
+      "3       6            6   3            3      17 -0.106402174     ok",
+      "4       6            6   4            4      16  0.170447747     ok",
+      "5       8            8   1            1      19 -0.035069801     ok",
+      "6       8            8   2            2      18 -0.136501584     ok",
+      "7       8            8   3            3      17 -0.228755395     ok",
+      "8       8            8   4            4      16 -0.165541598     ok",
+      "9      10           10   1            1      19 -0.489488292     ok",
+      "10     10           10   2            2      18  0.100734166     ok",
+      "11     10           10   3            3      17 -0.012170421     ok",
+      "12     10           10   4            4      16 -0.278993764     ok",
+      "13     12           12   1            1      19 -0.156507463     ok"
+     ],
+     "more": 79
+    },
+    {
+     "after": 5,
+     "figure": "check_fit-1.png",
+     "code": "checks$plots$lag"
+    },
+    {
+     "after": 6,
+     "figure": "check_fit-2.png",
+     "code": "checks$plots$qq"
+    }
+   ]
+  }
+ ]
+}

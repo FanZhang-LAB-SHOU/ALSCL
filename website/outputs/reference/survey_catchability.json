@@ -1,0 +1,53 @@
+{
+ "page": "reference/survey_catchability",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "mid <- seq(6, 50, 2)",
+    "logistic <- survey_catchability(mid, \"logistic\", L50 = 15, L95 = 20)",
+    "round(logistic, 3)",
+    "dome <- survey_catchability(mid, \"dome\", L50 = 15, L95 = 20,",
+    "                            L50_desc = 42, L95_desc = 34, minimum = 0.2)",
+    "round(dome, 3)",
+    "by_time <- cbind(matrix(logistic, length(mid), 15), matrix(dome, length(mid), 5))",
+    "dim(by_time)"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "text": [
+      " [1] 0.005 0.016 0.050 0.146 0.357 0.643 0.854 0.950 0.984 0.995 0.998 1.000",
+      "[13] 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000 1.000"
+     ]
+    },
+    {
+     "after": 6,
+     "text": [
+      " [1] 0.005 0.016 0.050 0.147 0.358 0.645 0.857 0.953 0.987 0.998 1.000 0.999",
+      "[13] 0.994 0.984 0.964 0.924 0.854 0.744 0.602 0.461 0.351 0.280 0.241"
+     ]
+    },
+    {
+     "after": 8,
+     "text": [
+      "[1] 23 20"
+     ]
+    }
+   ]
+  }
+ ]
+}

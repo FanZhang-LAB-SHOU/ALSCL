@@ -1,0 +1,55 @@
+{
+ "page": "reference/relative_catch",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "a <- run_acl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "catch <- relative_catch(a)",
+    "head(catch)",
+    "head(relative_catch(a, years = a$year[1:10]))"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "  year catch_number catch_weight extrapolated numerical_ok",
+      "1 2000    0.6476295    0.8549591        FALSE         TRUE",
+      "2 2001    0.6900266    0.9038104        FALSE         TRUE",
+      "3 2002    0.7932135    0.9780053        FALSE         TRUE",
+      "4 2003    0.8219745    0.9726625        FALSE         TRUE",
+      "5 2004    0.8903188    0.8728743        FALSE         TRUE",
+      "6 2005    0.8673334    0.8261455        FALSE         TRUE"
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "  year catch_number catch_weight extrapolated numerical_ok",
+      "1 2000    0.7368741    0.9152617        FALSE         TRUE",
+      "2 2001    0.7851136    0.9675586        FALSE         TRUE",
+      "3 2002    0.9025198    1.0469867        FALSE         TRUE",
+      "4 2003    0.9352441    1.0412670        FALSE         TRUE",
+      "5 2004    1.0130064    0.9344405        FALSE         TRUE",
+      "6 2005    0.9868536    0.8844158        FALSE         TRUE"
+     ]
+    }
+   ]
+  }
+ ]
+}

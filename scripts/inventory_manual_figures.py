@@ -30,11 +30,14 @@ for path in sorted((root / 'docs/figures').rglob('*')):
                   if path.name in ('fitted-simulation.png', 'hindcast-predictions.png', 'self-test.png')
                   else 'scripts/assessment_workflow.R')
     elif '/speed/' in rel:
-        source = 'scripts/plot_speed_benchmark.R'
+        source = ('scripts/plot_algorithms_benchmark.R' if path.name == 'algorithms.png'
+                  else 'scripts/plot_speed_benchmark.R')
     elif '/parallel/' in rel:
         source = 'scripts/plot_parallel_benchmark.R'
     elif '/palettes/' in rel:
         source = 'scripts/palette_swatches.R'
+    elif '/manual/' in rel:
+        source = 'scripts/record_manual_outputs.R'
     else:
         raise ValueError(f'Unclassified manual image: {rel}')
     rows.append(dict(path=rel, source=source,

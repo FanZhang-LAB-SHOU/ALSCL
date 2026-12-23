@@ -1,0 +1,50 @@
+{
+ "page": "articles/estimation-parameters",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "1",
+   "lines": [
+    "p <- create_parameters(model_type = \"alscl\", species = \"flatfish\")",
+    "keys <- names(p$parameters)",
+    "parameter_table <- data.frame(",
+    "  Parameter = keys,",
+    "  Start = unlist(p$parameters[keys]),",
+    "  Lower = unlist(p$parameters.L[keys]),",
+    "  Upper = unlist(p$parameters.U[keys]))",
+    "parameter_table",
+    "p$parameters$log_sigma_index <- log(0.15)",
+    "p$parameters.U$log_sigma_index <- log(0.5)",
+    "fixed_index <- list(log_sigma_index = factor(NA))"
+   ],
+   "results": [
+    {
+     "after": 8,
+     "text": [
+      "                        Parameter      Start      Lower     Upper",
+      "log_init_Z             log_init_Z -0.6931472  -4.605170  0.000000",
+      "log_sigma_log_N0 log_sigma_log_N0 -0.6931472       -Inf  0.000000",
+      "mean_log_R             mean_log_R  5.0000000   2.302585 10.000000",
+      "log_sigma_log_R   log_sigma_log_R -1.6094379  -4.605170  0.000000",
+      "logit_log_R           logit_log_R  1.0986123 -30.000000 20.000000",
+      "mean_log_F             mean_log_F -1.2039728  -4.605170  0.000000",
+      "log_sigma_log_F   log_sigma_log_F -0.2231436  -4.605170  1.609438",
+      "logit_log_F_y       logit_log_F_y  1.0986123 -20.000000 20.000000",
+      "logit_log_F_l       logit_log_F_l  1.0986123 -20.000000 20.000000",
+      "log_vbk                   log_vbk -1.6094379  -2.302585  0.000000",
+      "log_Linf                 log_Linf  4.0943446   2.302585  4.605170",
+      "log_t0                     log_t0 -4.0943446 -20.000000  1.609438",
+      "log_cv_len             log_cv_len -1.2039728  -4.605170  0.000000",
+      "log_cv_grow           log_cv_grow -1.6094379  -4.605170  0.000000",
+      "log_sigma_index   log_sigma_index -2.3025851 -20.000000  0.000000"
+     ]
+    }
+   ]
+  }
+ ]
+}

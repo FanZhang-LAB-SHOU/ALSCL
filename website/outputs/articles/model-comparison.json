@@ -1,0 +1,224 @@
+{
+ "page": "articles/model-comparison",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "1",
+   "lines": [
+    "library(ggplot2)",
+    "dat <- x$data.CatL"
+   ],
+   "results": []
+  },
+  {
+   "id": "2",
+   "lines": [
+    "plot_compare_ts(a, b, se = TRUE)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "model-comparison-1.png",
+     "code": "plot_compare_ts(a, b, se = TRUE)"
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "lines": [
+    "plot_compare_F(a, b)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "Note: ACL reports F at age and ALSCL reports F at length. The heatmap rows are not directly comparable.",
+      "  plot_compare_F_ts(basis = \"age\") summarizes F at age over the ages and time steps that both fits share."
+     ]
+    },
+    {
+     "after": 1,
+     "figure": "model-comparison-2.png",
+     "code": "plot_compare_F(a, b)"
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "lines": [
+    "plot_compare_residuals(a, b, dat)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "model-comparison-3.png",
+     "code": "plot_compare_residuals(a, b, dat)"
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "lines": [
+    "set.seed(42)",
+    "ref <- data.frame(Age = rep(1:15, each = 5))",
+    "ref$Length <- VB_func(60, .2, 1/60, ref$Age) + rnorm(nrow(ref), 0, 2)",
+    "head(ref)"
+   ],
+   "results": [
+    {
+     "after": 4,
+     "text": [
+      "  Age    Length",
+      "1   1 13.454052",
+      "2   1  9.582739",
+      "3   1 11.438392",
+      "4   1 11.977861",
+      "5   1 11.520672",
+      "6   2 19.434261"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "6",
+   "lines": [
+    "plot_compare_growth(a, b, age_range = c(1, 15), ref_data = ref,",
+    "  ref_name = \"Simulated age readings\",",
+    "  nls_start = list(Linf = 60, k = 0.2, t0 = 1/60))"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "figure": "model-comparison-4.png",
+     "code": "plot_compare_growth(a, b, age_range = c(1, 15), ref_data = ref, ref_name = \"Simulated age readings\", nls_start = list(Linf = 60, k = 0.2, t0 = 1/60))"
+    }
+   ]
+  },
+  {
+   "id": "7",
+   "lines": [
+    "plot_compare_CatL(a, b, dat, years = c(2000, 2005, 2010, 2015))"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "model-comparison-5.png",
+     "code": "plot_compare_CatL(a, b, dat, years = c(2000, 2005, 2010, 2015))"
+    }
+   ]
+  },
+  {
+   "id": "8",
+   "lines": [
+    "plot_compare_metrics(a, b, dat)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "model-comparison-6.png",
+     "code": "plot_compare_metrics(a, b, dat)"
+    }
+   ]
+  },
+  {
+   "id": "9",
+   "lines": [
+    "plot_compare_selectivity(a, b)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "model-comparison-7.png",
+     "code": "plot_compare_selectivity(a, b)"
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "lines": [
+    "plot_compare_F_ts(a, b, method = \"apical\",",
+    "  title = \"Apical fishing mortality rate by time step\")"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "figure": "model-comparison-8.png",
+     "code": "plot_compare_F_ts(a, b, method = \"apical\", title = \"Apical fishing mortality rate by time step\")"
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "lines": [
+    "plot_compare_F_ts(a, b, method = \"mean\",",
+    "  title = \"Mean fishing mortality rate by time step\")"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "figure": "model-comparison-9.png",
+     "code": "plot_compare_F_ts(a, b, method = \"mean\", title = \"Mean fishing mortality rate by time step\")"
+    }
+   ]
+  },
+  {
+   "id": "12",
+   "lines": [
+    "years <- a$year",
+    "truth <- data.frame(Year=rep(years,3),",
+    "  Quantity=rep(c(\"B\",\"SSB\",\"Rec\"),each=length(years)),",
+    "  Truth=c(x$truth$TB,x$truth$SSB,x$truth$Rec))",
+    "estimates <- rbind(",
+    "  data.frame(Year=rep(years,3),Quantity=truth$Quantity,",
+    "    Value=c(a$report$B,a$report$SSB,a$report$Rec),Model=\"ACL\"),",
+    "  data.frame(Year=rep(years,3),Quantity=truth$Quantity,",
+    "    Value=c(b$report$B,b$report$SSB,b$report$Rec),Model=\"ALSCL\"))",
+    "head(estimates, 3)"
+   ],
+   "results": [
+    {
+     "after": 10,
+     "text": [
+      "  Year Quantity    Value Model",
+      "1 2000        B 94.85624   ACL",
+      "2 2001        B 93.60807   ACL",
+      "3 2002        B 90.17296   ACL"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "13",
+   "lines": [
+    "quantity_names <- c(B = \"Total biomass\", SSB = \"Spawning stock biomass (SSB)\",",
+    "                    Rec = \"Recruitment\")",
+    "series <- rbind(estimates, data.frame(Year = truth$Year, Quantity = truth$Quantity,",
+    "                                      Value = truth$Truth, Model = \"Simulated value\"))",
+    "series$Quantity <- factor(quantity_names[series$Quantity], levels = quantity_names)",
+    "series$Model <- factor(series$Model, levels = c(\"ACL\", \"ALSCL\", \"Simulated value\"))",
+    "ggplot(series, aes(Year, Value, color = Model, linetype = Model)) + geom_line() +",
+    "  expand_limits(y = 0) +",
+    "  scale_x_continuous(breaks = c(seq(2000, 2016, by = 2), 2019)) +",
+    "  scale_color_manual(values = c(setNames(acl_theme(\"compare_colors\"), c(\"ACL\", \"ALSCL\")),",
+    "                                \"Simulated value\" = \"black\")) +",
+    "  scale_linetype_manual(values = c(ACL = \"solid\", ALSCL = \"solid\",",
+    "                                   \"Simulated value\" = \"dashed\")) +",
+    "  facet_wrap(~Quantity, scales = \"free_y\", ncol = 1) + theme_acl() +",
+    "  labs(x = \"Year\", y = \"Estimate\", color = NULL, linetype = NULL,",
+    "       title = \"Estimated and simulated population of YTF_example\")"
+   ],
+   "results": [
+    {
+     "after": 16,
+     "figure": "model-comparison-10.png",
+     "code": "ggplot(series, aes(Year, Value, color = Model, linetype = Model)) + geom_line() + expand_limits(y = 0) + scale_x_continuous(breaks = c(seq(2000, 2016, by = 2), 2019)) + scale_color_manual(values = c(setNames(acl_theme(\"compare_colors\"), c(\"ACL\", \"ALSCL\")), \"Simulated value\" = \"black\")) + scale_linetype_manual(values = c(ACL = \"solid\", ALSCL = \"solid\", \"Simulated value\" = \"dashed\")) + facet_wrap(~Quantity, scales = \"free_y\", ncol = 1) + theme_acl() + labs(x = \"Year\", y = \"Estimate\", color = NULL, linetype = NULL, title = \"Estimated and simulated population of YTF_example\")"
+    }
+   ]
+  }
+ ]
+}

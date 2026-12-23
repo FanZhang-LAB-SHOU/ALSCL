@@ -1,0 +1,528 @@
+{
+ "page": "articles/case-north-sea-whiting",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "1",
+   "lines": [
+    "library(ALSCL)",
+    "x <- whiting_example",
+    "short <- x",
+    "for (tab in c(\"data.CatL\", \"data.wgt\", \"data.mat\")) short[[tab]] <- x[[tab]][, 1:21]",
+    "check_alscl_data(short, \"alscl\")$summary",
+    "quick <- run_alscl(short, nstarts = 3, ncores = 3, start_spread = 0.5)",
+    "quick$start_diagnostics[, c(\"start_id\", \"objective\", \"convergence\")]",
+    "quick$diagnostics$numerical_ok"
+   ],
+   "results": [
+    {
+     "after": 5,
+     "text": [
+      "  length_bins time_steps positive zeros missing unobserved_periods",
+      "1          18         20      360     0       0                  0",
+      "  unobserved_bins free_fixed free_random",
+      "1               0         13         389"
+     ]
+    },
+    {
+     "after": 6,
+     "text": [
+      "Fitting ALSCL with 3 start(s) on 3 worker(s).",
+      "Standard errors: forked processes on 4 cores, 3.1 s."
+     ]
+    },
+    {
+     "after": 7,
+     "text": [
+      "  start_id objective convergence",
+      "1        1   245.559           0",
+      "2        2   245.559           0",
+      "3        3   245.559           0"
+     ]
+    },
+    {
+     "after": 8,
+     "text": [
+      "[1] TRUE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "lines": [
+    "a_short <- run_acl(short, nstarts = 3, ncores = 1, start_spread = 0.5, silent = TRUE)",
+    "a_short$start_diagnostics[, c(\"start_id\", \"objective\", \"convergence\")]",
+    "a_short$diagnostics[c(\"numerical_ok\", \"issues\", \"advice\")]",
+    "pair <- compare_models(a_short, quick, short$data.CatL)",
+    "pair$comparison[c(\"eligible\", \"issues\", \"preferred\")]"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "  start_id objective convergence",
+      "1        1   266.328           0",
+      "2        2   266.328           0",
+      "3        3   266.328           0"
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "$numerical_ok",
+      "[1] FALSE",
+      "",
+      "$issues",
+      "[1] \"Hessian or covariance unavailable or not positive definite\"",
+      "[2] \"missing or invalid estimates or standard errors\"",
+      "[3] \"natural-scale boundary\"",
+      "[4] \"parameters at their limit in practice: log_std_log_N0 = -16.5 (standard deviation 0.0000000716), logit_log_R = -19.3 (correlation 0.00000000423)\"",
+      "",
+      "$advice",
+      "[1] \"log_std_log_N0 is estimated at -16.5, a standard deviation of 0.0000000716, so the variance is estimated at zero. Fix log_std_log_N0 with map = list(log_std_log_N0 = factor(NA)) and a chosen value in parameters and refit.\"",
+      "[2] \"logit_log_R is estimated at -19.3, a correlation of 0.00000000423, at the lower end of its range (0 to 1). Its standard error and Wald interval are unreliable. Fix logit_log_R with map = list(logit_log_R = factor(NA)) and a chosen value in parameters, or, if negative correlations are plausible, use structure = list(correlation_range = \\\"symmetric\\\") for all correlations and refit.\""
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "",
+      " ============================================================",
+      "  Model Comparison: ACL vs ALSCL",
+      "============================================================",
+      "",
+      "--- Convergence & Information Criteria ---",
+      "          Metric                          ACL                        ALSCL",
+      "      Model Type                          ACL                        ALSCL",
+      "     Convergence code 0, relative convergence code 0, relative convergence",
+      "    Boundary Hit                        FALSE                        FALSE",
+      " Objective (NLL)                       266.33                       245.56",
+      "    N Parameters                           10                           13",
+      "  N Observations                          360                          360",
+      "             AIC                       552.66                       517.12",
+      "             BIC                       591.52                       567.64",
+      "       Delta AIC                      0 (ref)                       -35.54",
+      "       Delta BIC                      0 (ref)                       -23.88",
+      "  Max |Gradient|                  0.000000283                 0.0000004981",
+      "  Run Time Ratio                    1.0 (ref)                       2.1258",
+      "",
+      "--- Growth and observation error parameters, by model ---",
+      "ACL:",
+      " Parameter    Estimate  Meaning",
+      " Linf            32.14  asymptote of the von Bertalanffy curve of mean length at",
+      "                          age (length unit)",
+      " k (vbk)        0.4604  growth coefficient of that curve (per year)",
+      " t0            -0.3389  age at which mean length on that curve is zero (years)",
+      " cv_len           0.15  coefficient of variation of length at age",
+      " sigma_index    0.4531  standard deviation of the observation error of the log",
+      "                          survey index",
+      "ALSCL:",
+      " Parameter    Estimate  Meaning",
+      " Linf             50.4  sets the growth increment at length and the mean length",
+      "                          of recruits (length unit)",
+      " k (vbk)        0.2088  sets the growth increment at length and the mean length",
+      "                          of recruits (per year)",
+      " t0            -0.6987  sets the mean length of recruits (years)",
+      " cv_len           0.15  coefficient of variation of the length of recruits",
+      " cv_grow        0.2103  coefficient of variation of the growth increment",
+      " sigma_index     0.409  standard deviation of the observation error of the log",
+      "                          survey index",
+      "Linf, k and t0 are different quantities in ACL and ALSCL and are not compared."
+     ],
+     "more": 54
+    },
+    {
+     "after": 5,
+     "text": [
+      "$eligible",
+      "[1] FALSE",
+      "",
+      "$issues",
+      "[1] \"numerical checks failed: ACL\"",
+      "",
+      "$preferred",
+      "NULL"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "lines": [
+    "x$provenance[c(\"survey\", \"areas\", \"gear\", \"index\", \"incomplete_years\")]",
+    "subset(x$survey_coverage, hauls_missing > 2)",
+    "x$fit_args[c(\"rec.age\", \"nage\", \"M\", \"sel_L50\", \"sel_L95\")]",
+    "as.list(x$provenance$settings)",
+    "as.list(x$provenance$citation)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "$survey",
+      "[1] \"North Sea International Bottom Trawl Survey (NS-IBTS), quarter 1\"",
+      "",
+      "$areas",
+      "[1] \"IBTS roundfish areas 1 to 7\"",
+      "",
+      "$gear",
+      "[1] \"GOV (Grande Ouverture Verticale) bottom trawl. Hauls recorded with another gear are excluded: 59 in 1983, 4 in 1984, 8 in 1985 and 15 in 2026. The survey started to change to a new trawl in 2025; the record of the North Sea test states that about a quarter of the hauls of 2025 and of 2026 were made with it and that the index does not separate them\"",
+      "",
+      "$index",
+      "[1] \"Catch per unit effort (number per hour of trawling) by 1-cm length class for each haul, with zero for hauls without whiting, averaged within each ICES statistical rectangle and then across rectangles, and summed over the length classes of each length bin\"",
+      "",
+      "$incomplete_years",
+      "[1] \"The DATRAS product of catch per unit effort by length lacks 63 of the 398 valid hauls of 2009 (63 of the 72 German hauls) and 56 of the 389 valid hauls of 2012 (all Scottish hauls). The index of these two years is built from the remaining hauls. Seven other years lack 1 or 2 hauls (survey_coverage$hauls_missing)\""
+     ]
+    },
+    {
+     "after": 2,
+     "text": [
+      "   year hauls rectangles hauls_with_whiting hauls_missing",
+      "27 2009   271        157                253            63",
+      "30 2012   262        149                250            56"
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "$rec.age",
+      "[1] 1",
+      "",
+      "$nage",
+      "[1] 10",
+      "",
+      "$M",
+      "[1] 0.5",
+      "",
+      "$sel_L50",
+      "[1] 10",
+      "",
+      "$sel_L95",
+      "[1] 14"
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "$rec.age",
+      "[1] \"1: the youngest age in the quarter 1 index (ICES age 1)\"",
+      "",
+      "$nage",
+      "[1] \"10 age classes, the last a plus group: the smallest number, between 4 and 12, with which the plus group holds at most about 1% of a cohort under M alone, ceiling(log(100) / M)\"",
+      "",
+      "$M",
+      "[1] \"0.50 per year, constant: 4.899 * tmax^-0.916 (Then et al. 2015) with tmax = 12 years, the oldest age read at least 3 times\"",
+      "",
+      "$survey_catchability",
+      "[1] \"Logistic, 50% at 10 cm and 95% at 14 cm. Both lengths are assumptions for the quarter 1 survey in the North Sea test.\"",
+      "",
+      "$cv_len",
+      "[1] \"Fixed at 0.15: the mean coefficient of variation of length at ages 1 to 3 in the age readings is 0.148\"",
+      "",
+      "$growth_starts",
+      "[1] \"ACL: von Bertalanffy curve through the mean lengths at age from the age readings (Linf 35.0 cm, k 0.438 per year, t0 -0.51 years). ALSCL: Linf 38.56 cm and k 0.3523 per year of the growth increment function that reproduce those mean lengths without mortality, and the t0 that gives recruits a mean length of 16.9 cm. Starting values only\"",
+      "",
+      "$t0",
+      "[1] \"Estimated in both models. ALSCL uses t0_lower = -2, which is the same model as the age labels shifted by 2 years in the North Sea test\""
+     ]
+    },
+    {
+     "after": 5,
+     "text": [
+      "$datras",
+      "[1] \"ICES Database of Trawl Surveys (DATRAS), extraction 12 November 2026 of the North Sea International Bottom Trawl Survey (NS-IBTS), quarter 1. ICES, Copenhagen, Denmark. https://datras.ices.dk\"",
+      "",
+      "$sag",
+      "[1] \"ICES Stock Assessment Database. Copenhagen, Denmark. ICES. Accessed 13 November 2026. https://standardgraphs.ices.dk\"",
+      "",
+      "$wgnssk",
+      "[1] \"ICES. 2026. Working Group on the Assessment of Demersal Stocks in the North Sea and Skagerrak (WGNSSK). ICES Scientific Reports. 08:43. 1647 pp. https://doi.org/10.17895/ices.pub.32676345\""
+     ]
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "lines": [
+    "b <- run_alscl(x, nstarts = 5, ncores = 5, start_spread = 0.5)",
+    "b$start_diagnostics[, c(\"start_id\", \"objective\", \"convergence\")]",
+    "b$start_summary[c(\"converged\", \"agree_with_best\", \"objective_range\")]",
+    "b$diagnostics[c(\"numerical_ok\", \"issues\", \"advice\")]",
+    "b$diagnostics$plausibility",
+    "plot_residuals(b, facet_by = \"length\", facet_ncol = 6)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "Fitting ALSCL with 5 start(s) on 5 worker(s).",
+      "Standard errors: forked processes on 4 cores, 11.9 s.",
+      "Fit diagnostics: starts converged to different optima (objective range 33.1 over 5 converged starts; the lowest is reported)"
+     ]
+    },
+    {
+     "after": 2,
+     "text": [
+      "  start_id objective convergence",
+      "1        1  722.5903           0",
+      "2        2  755.7171           0",
+      "3        3  722.5903           0",
+      "4        4  722.5903           0",
+      "5        5  722.5903           0"
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "$converged",
+      "[1] 5",
+      "",
+      "$agree_with_best",
+      "[1] 4",
+      "",
+      "$objective_range",
+      "[1] 33.12672"
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "$numerical_ok",
+      "[1] TRUE",
+      "",
+      "$issues",
+      "[1] \"starts converged to different optima (objective range 33.1 over 5 converged starts; the lowest is reported)\"",
+      "",
+      "$advice",
+      "character(0)"
+     ]
+    },
+    {
+     "after": 5,
+     "text": [
+      "[1] check     parameter value     threshold note",
+      "<0 rows> (or 0-length row.names)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "lines": [
+    "a <- run_acl(x, nstarts = 5, ncores = 5, start_spread = 0.5)",
+    "a$diagnostics[c(\"numerical_ok\", \"issues\", \"advice\")]",
+    "a$diagnostics$plausibility$note",
+    "a2 <- run_acl(x,",
+    "  parameters = c(x$fit_config$acl$parameters, list(log_std_log_N0 = -3)),",
+    "  map = c(x$fit_config$acl$map, list(log_std_log_N0 = factor(NA))),",
+    "  nstarts = 5, ncores = 5, start_spread = 0.5)",
+    "a2$diagnostics[c(\"numerical_ok\", \"issues\")]"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "Fitting ACL with 5 start(s) on 5 worker(s).",
+      "Standard errors: forked processes on 4 cores, 2.0 s.",
+      "Fit diagnostics: natural-scale boundary; strong parameter correlation (review identifiability); parameter at its limit in practice: log_std_log_N0 = -11 (standard deviation 0.0000172). log_std_log_N0 is estimated at -11, a standard deviation of 0.0000172, so the variance is estimated at zero. Fix log_std_log_N0 with map = list(log_std_log_N0 = factor(NA)) and a chosen value in parameters and refit.",
+      "Plausibility notes: The initial total mortality rate is estimated at 0.344 per time step (log_init_Z), below the natural mortality rate M = 0.5. The numbers at age in the first time step then decline with age more slowly than natural mortality alone would give, as they do when the older cohorts were large. Check M, the survey catchability and whether recruitment decreased before the first time step."
+     ]
+    },
+    {
+     "after": 2,
+     "text": [
+      "$numerical_ok",
+      "[1] FALSE",
+      "",
+      "$issues",
+      "[1] \"natural-scale boundary\"",
+      "[2] \"strong parameter correlation (review identifiability)\"",
+      "[3] \"parameter at its limit in practice: log_std_log_N0 = -11 (standard deviation 0.0000172)\"",
+      "",
+      "$advice",
+      "[1] \"log_std_log_N0 is estimated at -11, a standard deviation of 0.0000172, so the variance is estimated at zero. Fix log_std_log_N0 with map = list(log_std_log_N0 = factor(NA)) and a chosen value in parameters and refit.\""
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "[1] \"The initial total mortality rate is estimated at 0.344 per time step (log_init_Z), below the natural mortality rate M = 0.5. The numbers at age in the first time step then decline with age more slowly than natural mortality alone would give, as they do when the older cohorts were large. Check M, the survey catchability and whether recruitment decreased before the first time step.\""
+     ]
+    },
+    {
+     "after": 7,
+     "text": [
+      "Fitting ACL with 5 start(s) on 5 worker(s).",
+      "Standard errors: forked processes on 4 cores, 1.8 s.",
+      "Fit diagnostics: strong parameter correlation (review identifiability); optimizer refinement stopped before its gradient tolerance (no_acceptable_step); starts converged to different optima (objective range 571 over 5 converged starts; the lowest is reported)",
+      "Plausibility notes: The initial total mortality rate is estimated at 0.344 per time step (log_init_Z), below the natural mortality rate M = 0.5. The numbers at age in the first time step then decline with age more slowly than natural mortality alone would give, as they do when the older cohorts were large. Check M, the survey catchability and whether recruitment decreased before the first time step."
+     ]
+    },
+    {
+     "after": 8,
+     "text": [
+      "$numerical_ok",
+      "[1] TRUE",
+      "",
+      "$issues",
+      "[1] \"strong parameter correlation (review identifiability)\"",
+      "[2] \"optimizer refinement stopped before its gradient tolerance (no_acceptable_step)\"",
+      "[3] \"starts converged to different optima (objective range 571 over 5 converged starts; the lowest is reported)\""
+     ]
+    }
+   ]
+  },
+  {
+   "id": "6",
+   "lines": [
+    "by_age <- function(fit) {",
+    "  la <- length_at_age(fit, \"survey\")",
+    "  tapply(la$mean_length, la$age, mean)",
+    "}",
+    "readings <- subset(x$age_readings$length_at_age, period == \"1983-2026\")",
+    "round(cbind(readings = readings$mean_length, ALSCL = by_age(b), ACL = by_age(a2)), 1)"
+   ],
+   "results": [
+    {
+     "after": 6,
+     "text": [
+      "   readings ALSCL  ACL",
+      "1      17.0  15.8 15.7",
+      "2      23.2  22.1 22.0",
+      "3      27.3  27.1 26.2",
+      "4      30.0  30.5 28.9",
+      "5      32.0  33.5 30.6",
+      "6      33.1  36.2 31.8",
+      "7      33.8  38.5 32.5",
+      "8      35.0  40.4 33.0",
+      "9      34.1  41.8 33.3",
+      "10     31.9  42.7 33.5"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "7",
+   "lines": [
+    "ices <- x$ices$assessment",
+    "at <- function(v, lag = 0) v[match(b$year - lag, ices$year)]",
+    "cor(log(b$report$SSB), log(at(ices$ssb)))",
+    "cor(log(b$report$Rec), log(at(ices$recruitment_age0, lag = 1)))",
+    "maturity <- x$ices$maturity[c(1:6, 6, 6, 6, 6), as.character(pmin(pmax(b$year, 1991), 2021))]",
+    "cor(log(ssb_at_age(b, maturity)$SSB), log(at(ices$ssb)))",
+    "catch <- relative_catch(b, years = 1983:2025)",
+    "keep <- !catch$extrapolated",
+    "cor(log(catch$catch_weight[keep]), log(at(ices$catch)[keep]))"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "text": [
+      "[1] 0.7414759"
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "[1] 0.669815"
+     ]
+    },
+    {
+     "after": 6,
+     "text": [
+      "[1] 0.7423921"
+     ]
+    },
+    {
+     "after": 9,
+     "text": [
+      "[1] 0.6159225"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "8",
+   "lines": [
+    "M_age <- x$ices$M[c(1:6, 6, 6, 6, 6), ]",
+    "M_ices <- cbind(M_age, M_age[, rep(\"2022\", 4)])",
+    "dimnames(M_ices) <- list(age = 1:10, year = 1983:2026)",
+    "b_M <- run_alscl(x, M = M_ices, nstarts = 3, ncores = 3, start_spread = 0.5)",
+    "q_dome <- survey_catchability(x$fit_args$len_mid, \"dome\", L50 = 10, L95 = 14,",
+    "                              L50_desc = 29.5, L95_desc = 22, minimum = 0.22)",
+    "b_q <- run_alscl(x, survey_q = q_dome, sel_L50 = NULL, sel_L95 = NULL,",
+    "                 nstarts = 3, ncores = 3, start_spread = 0.5)",
+    "c(M_ices = b_M$diagnostics$numerical_ok, q_dome = b_q$diagnostics$numerical_ok)"
+   ],
+   "results": [
+    {
+     "after": 4,
+     "text": [
+      "Fitting ALSCL with 3 start(s) on 3 worker(s).",
+      "Standard errors: forked processes on 4 cores, 23.9 s.",
+      "Fit diagnostics: 95% Wald interval spans both practical correlation limits (logit_log_R); strong parameter correlation (review identifiability). The standard error and Wald interval for logit_log_R are unreliable. Check the likelihood with profile_model() before interpreting the estimated correlation."
+     ]
+    },
+    {
+     "after": 8,
+     "text": [
+      "Fitting ALSCL with 3 start(s) on 3 worker(s).",
+      "Standard errors: forked processes on 4 cores, 10.6 s.",
+      "Fit diagnostics: 95% Wald interval spans both practical correlation limits (logit_log_R); starts converged to different optima (objective range 23.1 over 3 converged starts; the lowest is reported). The standard error and Wald interval for logit_log_R are unreliable. Check the likelihood with profile_model() before interpreting the estimated correlation."
+     ]
+    },
+    {
+     "after": 9,
+     "text": [
+      "M_ices q_dome",
+      " FALSE  FALSE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "9",
+   "lines": [
+    "estimates <- extract_estimates(b)",
+    "subset(estimates, quantity %in% c(\"SSB\", \"Rec\") & year >= 2022,",
+    "       c(quantity, year, estimate, conf_low, conf_high))",
+    "tail(relative_catch(b), 3)",
+    "save_assessment(b, \"whiting_alscl.rds\")"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "text": [
+      "   quantity year   estimate  conf_low  conf_high",
+      "40      SSB 2022   97.86671  83.19645  115.12381",
+      "41      SSB 2023  100.72781  85.69434  118.39862",
+      "42      SSB 2024   98.44451  84.50075  114.68918",
+      "43      SSB 2025   89.66160  75.22513  106.86858",
+      "44      SSB 2026   76.02630  62.13577   93.02207",
+      "84      Rec 2022  167.67123  95.18318  295.36353",
+      "85      Rec 2023 1089.91495 833.45245 1425.29378",
+      "86      Rec 2024   32.65640  17.25813   61.79351",
+      "87      Rec 2025  669.10348 479.63498  933.41703",
+      "88      Rec 2026   25.68136  14.97818   44.03288"
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "   year catch_number catch_weight extrapolated numerical_ok",
+      "42 2024    0.9644073    1.0935907        FALSE         TRUE",
+      "43 2025    1.0911321    1.1725891        FALSE         TRUE",
+      "44 2026    0.7390286    0.8851937         TRUE         TRUE"
+     ]
+    }
+   ]
+  }
+ ]
+}

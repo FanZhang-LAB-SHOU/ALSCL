@@ -1,0 +1,75 @@
+{
+ "page": "reference/diagnose_model",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "dat <- x$data.CatL",
+    "b <- run_alscl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "diagnose_model(dat, b)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "Optimizer convergence code: 0",
+      "Maximum absolute gradient: 0.000000000008029",
+      "Positive-definite Hessian: TRUE",
+      "Parameter boundary hit: FALSE",
+      "Numerical checks: TRUE",
+      "Natural-scale boundary: FALSE",
+      "Refinement: gradient_tolerance",
+      "Parameters at their limit in practice: 0",
+      "Plausibility notes: 0",
+      " Metric                                Value",
+      " MSE                                               19.15",
+      " MAE                                               2.751",
+      " MAD                                               11.64",
+      " MASE                                             0.6365",
+      " RMSE                                              4.376",
+      " Rsquared                                         0.9124",
+      " MAPE                                              12.34",
+      " SMAPE                                             12.38",
+      " Explained Variance Score                         0.9126",
+      " Max Error                                         23.53",
+      " AIC                                              -47.19",
+      " BIC                                              -26.53",
+      " Parameter boundary hit                            FALSE",
+      " Optimizer converged                                TRUE",
+      " Maximum absolute gradient             0.000000000008029",
+      " Positive-definite Hessian                          TRUE",
+      " Numerical checks passed                            TRUE",
+      " Natural-scale boundary                            FALSE",
+      " Covariance condition number                       19.28",
+      " Highly correlated parameter pairs                     0",
+      " Parameters at their limit in practice                 0",
+      " Plausibility notes                                    0",
+      "MSE, RMSE: mean squared error and its square root; MAE: mean absolute error;",
+      "  MAD: mean absolute deviation of the observations from their mean; MASE: MAE",
+      "  divided by the mean absolute change between adjacent time steps; Rsquared:",
+      "  coefficient of determination; MAPE, SMAPE: mean absolute percentage error and",
+      "  its symmetric form; Explained Variance Score: one minus the variance of the",
+      "  errors divided by the variance of the observations; Max Error: largest",
+      "  absolute error; AIC, BIC: Akaike and Bayesian information criteria. The",
+      "  errors compare observed and fitted survey indices; see ?diagnose_model."
+     ]
+    }
+   ]
+  }
+ ]
+}

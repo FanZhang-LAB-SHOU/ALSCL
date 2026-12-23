@@ -188,7 +188,7 @@ writeLines(capture.output(sessionInfo()), file.path(output_dir, "sessionInfo.txt
 
 **输入检查。** 两个模型都使用 23 个体长组和 20 个时间步，共 460 个正观测，没有零值或缺失值。教学示例中，ACL 估计 10 个标量参数，ALSCL 估计 13 个。
 
-**拟合检查。** [示例运行记录](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/own-data-example-checks.csv)显示，两个模型的收敛码均为 0，Hessian 均正定，没有参数达到边界。最大绝对梯度分别为 3.3 × 10⁻⁹（ACL）和 2.3 × 10⁻⁹（ALSCL）。
+**拟合检查。** [示例运行记录](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/own-data-example-checks.csv)显示，两个模型的收敛码均为 0，Hessian 均正定，没有参数达到边界。两次拟合的最大绝对梯度均小于 10⁻⁸。
 
 ```r
 a$diagnostics$high_correlations

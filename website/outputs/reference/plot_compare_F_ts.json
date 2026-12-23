@@ -1,0 +1,30 @@
+{
+ "page": "reference/plot_compare_F_ts",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "a <- run_acl(x, silent = TRUE)",
+    "b <- run_alscl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "plot_compare_F_ts(a, b, method = \"apical\",",
+    "  title = \"Apical fishing mortality rate by time step\")"
+   ],
+   "results": []
+  }
+ ]
+}

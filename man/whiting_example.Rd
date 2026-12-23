@@ -160,7 +160,7 @@ for (tab in c("data.CatL", "data.wgt", "data.mat"))
   short[[tab]] <- short[[tab]][, 1:21]
 check_alscl_data(short, "alscl")$summary
 \dontrun{
-# About 2 minutes per start; the complete series takes about 10 minutes
+# About 40 seconds per start; the complete series takes about 3 minutes
 fit <- run_alscl(short, nstarts = 3, ncores = 3, start_spread = 0.5)
 fit$start_diagnostics[, c("start_id", "objective", "convergence")]
 fit$diagnostics$numerical_ok

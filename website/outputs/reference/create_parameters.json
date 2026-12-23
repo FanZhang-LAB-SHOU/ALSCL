@@ -1,0 +1,58 @@
+{
+ "page": "reference/create_parameters",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "create_parameters(model_type = \"acl\", species = \"flatfish\")",
+    "wide <- create_parameters(model_type = \"acl\", bounds = \"wide\")",
+    "exp(unlist(wide$parameters.U[c(\"log_init_Z\", \"mean_log_F\", \"log_std_log_N0\",",
+    "                               \"log_std_log_R\", \"log_vbk\")]))"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "$parameters",
+      "$parameters$log_init_Z",
+      "[1] -0.6931472",
+      "",
+      "$parameters$log_std_log_N0",
+      "[1] -0.6931472",
+      "",
+      "$parameters$mean_log_R",
+      "[1] 5",
+      "",
+      "$parameters$log_std_log_R",
+      "[1] -1.609438",
+      "",
+      "$parameters$logit_log_R",
+      "[1] 1.098612",
+      ""
+     ],
+     "more": 114
+    },
+    {
+     "after": 4,
+     "text": [
+      "    log_init_Z     mean_log_F log_std_log_N0  log_std_log_R        log_vbk",
+      "            10              2             10             10              2"
+     ]
+    }
+   ]
+  }
+ ]
+}

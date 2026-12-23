@@ -1,0 +1,144 @@
+{
+ "page": "reference/compare_models",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "dat <- x$data.CatL",
+    "a <- run_acl(x, silent = TRUE)",
+    "b <- run_alscl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "comparison <- compare_models(a, b, dat)",
+    "comparison$length_at_age",
+    "comparison$growth",
+    "comparison$correlation"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "",
+      " ============================================================",
+      "  Model Comparison: ACL vs ALSCL",
+      "============================================================",
+      "",
+      "--- Convergence & Information Criteria ---",
+      "          Metric                          ACL                        ALSCL",
+      "      Model Type                          ACL                        ALSCL",
+      "     Convergence code 0, relative convergence code 0, relative convergence",
+      "    Boundary Hit                        FALSE                        FALSE",
+      " Objective (NLL)                      -335.14                       -28.59",
+      "    N Parameters                            5                            5",
+      "  N Observations                          460                          460",
+      "             AIC                      -660.27                       -47.19",
+      "             BIC                      -639.62                       -26.53",
+      "       Delta AIC                      0 (ref)                       613.09",
+      "       Delta BIC                      0 (ref)                       613.09",
+      "  Max |Gradient|               0.000000005606            0.000000000008029",
+      "  Run Time Ratio                    1.0 (ref)                       4.2785",
+      "",
+      "--- Growth and observation error parameters, by model ---",
+      "ACL:",
+      " Parameter    Estimate  Meaning",
+      " Linf               60  asymptote of the von Bertalanffy curve of mean length at",
+      "                          age (length unit)",
+      " k (vbk)           0.2  growth coefficient of that curve (per year)",
+      " t0             0.0167  age at which mean length on that curve is zero (years)",
+      " cv_len            0.2  coefficient of variation of length at age",
+      " sigma_index    0.0995  standard deviation of the observation error of the log",
+      "                          survey index",
+      "ALSCL:",
+      " Parameter    Estimate  Meaning",
+      " Linf               60  sets the growth increment at length and the mean length",
+      "                          of recruits (length unit)",
+      " k (vbk)           0.2  sets the growth increment at length and the mean length",
+      "                          of recruits (per year)",
+      " t0             0.0167  sets the mean length of recruits (years)",
+      " cv_len            0.2  coefficient of variation of the length of recruits",
+      " cv_grow           0.2  coefficient of variation of the growth increment",
+      " sigma_index    0.1761  standard deviation of the observation error of the log",
+      "                          survey index",
+      "Linf, k and t0 are different quantities in ACL and ALSCL and are not compared."
+     ],
+     "more": 53
+    },
+    {
+     "after": 2,
+     "text": [
+      "   Age  Basis      ACL    ALSCL",
+      "1    1 survey 12.83679 12.83679",
+      "2    2 survey 20.62857 20.67539",
+      "3    3 survey 27.26406 28.13562",
+      "4    4 survey 33.05773 34.04082",
+      "5    5 survey 37.73972 38.39912",
+      "6    6 survey 41.17023 41.64106",
+      "7    7 survey 43.49722 44.07970",
+      "8    8 survey 45.03238 46.11251",
+      "9    9 survey 46.05072 47.84362",
+      "10  10 survey 46.74029 49.03100",
+      "11  11 survey 47.21917 49.49598",
+      "12  12 survey 47.56016 49.64036",
+      "13  13 survey 47.80853 49.70434",
+      "14  14 survey 47.99304 49.74290",
+      "15  15 survey 48.13245 49.77872"
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "   Model   Parameter Estimate",
+      "1    ACL        Linf  60.0000",
+      "2    ACL     k (vbk)   0.2000",
+      "3    ACL          t0   0.0167",
+      "4    ACL      cv_len   0.2000",
+      "5    ACL sigma_index   0.0995",
+      "6  ALSCL        Linf  60.0000",
+      "7  ALSCL     k (vbk)   0.2000",
+      "8  ALSCL          t0   0.0167",
+      "9  ALSCL      cv_len   0.2000",
+      "10 ALSCL     cv_grow   0.2000",
+      "11 ALSCL sigma_index   0.1761",
+      "                                                                             Meaning",
+      "1         asymptote of the von Bertalanffy curve of mean length at age (length unit)",
+      "2                                        growth coefficient of that curve (per year)",
+      "3                             age at which mean length on that curve is zero (years)",
+      "4                                          coefficient of variation of length at age",
+      "5                standard deviation of the observation error of the log survey index",
+      "6  sets the growth increment at length and the mean length of recruits (length unit)",
+      "7     sets the growth increment at length and the mean length of recruits (per year)",
+      "8                                           sets the mean length of recruits (years)",
+      "9                                 coefficient of variation of the length of recruits",
+      "10                                  coefficient of variation of the growth increment",
+      "11               standard deviation of the observation error of the log survey index"
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "       Quantity Correlation Ratio_Mean",
+      "1           SSB      0.9553     0.9592",
+      "2           Rec      0.9870     1.0752",
+      "3             B      0.9811     0.9772",
+      "4             N      0.9958     1.0054",
+      "5 CN (relative)      0.9088         NA",
+      "6 CB (relative)      0.9013         NA"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,358 @@
+{
+ "page": "articles/case-compare-assessments",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "1",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "inputs <- x[c(\"data.CatL\", \"data.wgt\", \"data.mat\")]",
+    "a <- run_acl(x, train_times = 2, silent = TRUE)",
+    "b <- run_alscl(x, train_times = 2, silent = TRUE)",
+    "c(ACL = a$diagnostics$numerical_ok, ALSCL = b$diagnostics$numerical_ok)"
+   ],
+   "results": [
+    {
+     "after": 7,
+     "text": [
+      "  ACL ALSCL",
+      " TRUE  TRUE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "lines": [
+    "diagnose_model(x$data.CatL, a)",
+    "diagnose_model(x$data.CatL, b)",
+    "comparison <- compare_models(a, b, x$data.CatL)",
+    "comparison$summary",
+    "comparison$fit_diagnostics",
+    "comparison$comparison",
+    "plot_compare_residuals(a, b, x$data.CatL)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "Optimizer convergence code: 0",
+      "Maximum absolute gradient: 0.0000000004358",
+      "Positive-definite Hessian: TRUE",
+      "Parameter boundary hit: FALSE",
+      "Numerical checks: TRUE",
+      "Natural-scale boundary: FALSE",
+      "Refinement: gradient_tolerance",
+      "Parameters at their limit in practice: 0",
+      "Plausibility notes: 0",
+      " Metric                                Value",
+      " MSE                                             6.172",
+      " MAE                                             1.636",
+      " MAD                                             11.64",
+      " MASE                                           0.3786",
+      " RMSE                                            2.484",
+      " Rsquared                                       0.9718",
+      " MAPE                                            7.534",
+      " SMAPE                                           7.496",
+      " Explained Variance Score                       0.9718",
+      " Max Error                                       12.68",
+      " AIC                                            -660.3",
+      " BIC                                            -639.6",
+      " Parameter boundary hit                          FALSE",
+      " Optimizer converged                              TRUE",
+      " Maximum absolute gradient             0.0000000004358",
+      " Positive-definite Hessian                        TRUE",
+      " Numerical checks passed                          TRUE",
+      " Natural-scale boundary                          FALSE",
+      " Covariance condition number                     21.37",
+      " Highly correlated parameter pairs                   0",
+      " Parameters at their limit in practice               0",
+      " Plausibility notes                                  0",
+      "MSE, RMSE: mean squared error and its square root; MAE: mean absolute error;",
+      "  MAD: mean absolute deviation of the observations from their mean; MASE: MAE",
+      "  divided by the mean absolute change between adjacent time steps; Rsquared:",
+      "  coefficient of determination; MAPE, SMAPE: mean absolute percentage error and",
+      "  its symmetric form; Explained Variance Score: one minus the variance of the",
+      "  errors divided by the variance of the observations; Max Error: largest",
+      "  absolute error; AIC, BIC: Akaike and Bayesian information criteria. The",
+      "  errors compare observed and fitted survey indices; see ?diagnose_model."
+     ]
+    },
+    {
+     "after": 2,
+     "text": [
+      "Optimizer convergence code: 0",
+      "Maximum absolute gradient: 0.00000000004547",
+      "Positive-definite Hessian: TRUE",
+      "Parameter boundary hit: FALSE",
+      "Numerical checks: TRUE",
+      "Natural-scale boundary: FALSE",
+      "Refinement: gradient_tolerance",
+      "Parameters at their limit in practice: 0",
+      "Plausibility notes: 0",
+      " Metric                                Value",
+      " MSE                                              19.15",
+      " MAE                                              2.751",
+      " MAD                                              11.64",
+      " MASE                                            0.6365",
+      " RMSE                                             4.376",
+      " Rsquared                                        0.9124",
+      " MAPE                                             12.34",
+      " SMAPE                                            12.38",
+      " Explained Variance Score                        0.9126",
+      " Max Error                                        23.53",
+      " AIC                                             -47.19",
+      " BIC                                             -26.53",
+      " Parameter boundary hit                           FALSE",
+      " Optimizer converged                               TRUE",
+      " Maximum absolute gradient             0.00000000004547",
+      " Positive-definite Hessian                         TRUE",
+      " Numerical checks passed                           TRUE",
+      " Natural-scale boundary                           FALSE",
+      " Covariance condition number                      19.28",
+      " Highly correlated parameter pairs                    0",
+      " Parameters at their limit in practice                0",
+      " Plausibility notes                                   0",
+      "MSE, RMSE: mean squared error and its square root; MAE: mean absolute error;",
+      "  MAD: mean absolute deviation of the observations from their mean; MASE: MAE",
+      "  divided by the mean absolute change between adjacent time steps; Rsquared:",
+      "  coefficient of determination; MAPE, SMAPE: mean absolute percentage error and",
+      "  its symmetric form; Explained Variance Score: one minus the variance of the",
+      "  errors divided by the variance of the observations; Max Error: largest",
+      "  absolute error; AIC, BIC: Akaike and Bayesian information criteria. The",
+      "  errors compare observed and fitted survey indices; see ?diagnose_model."
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "",
+      " ============================================================",
+      "  Model Comparison: ACL vs ALSCL",
+      "============================================================",
+      "",
+      "--- Convergence & Information Criteria ---",
+      "          Metric                          ACL                        ALSCL",
+      "      Model Type                          ACL                        ALSCL",
+      "     Convergence code 0, relative convergence code 0, relative convergence",
+      "    Boundary Hit                        FALSE                        FALSE",
+      " Objective (NLL)                      -335.14                       -28.59",
+      "    N Parameters                            5                            5",
+      "  N Observations                          460                          460",
+      "             AIC                      -660.27                       -47.19",
+      "             BIC                      -639.62                       -26.53",
+      "       Delta AIC                      0 (ref)                       613.09",
+      "       Delta BIC                      0 (ref)                       613.09",
+      "  Max |Gradient|              0.0000000004358             0.00000000004547",
+      "  Run Time Ratio                    1.0 (ref)                       4.2153",
+      "",
+      "--- Growth and observation error parameters, by model ---",
+      "ACL:",
+      " Parameter    Estimate  Meaning",
+      " Linf               60  asymptote of the von Bertalanffy curve of mean length at",
+      "                          age (length unit)",
+      " k (vbk)           0.2  growth coefficient of that curve (per year)",
+      " t0             0.0167  age at which mean length on that curve is zero (years)",
+      " cv_len            0.2  coefficient of variation of length at age",
+      " sigma_index    0.0995  standard deviation of the observation error of the log",
+      "                          survey index",
+      "ALSCL:",
+      " Parameter    Estimate  Meaning",
+      " Linf               60  sets the growth increment at length and the mean length",
+      "                          of recruits (length unit)",
+      " k (vbk)           0.2  sets the growth increment at length and the mean length",
+      "                          of recruits (per year)",
+      " t0             0.0167  sets the mean length of recruits (years)",
+      " cv_len            0.2  coefficient of variation of the length of recruits",
+      " cv_grow           0.2  coefficient of variation of the growth increment",
+      " sigma_index    0.1761  standard deviation of the observation error of the log",
+      "                          survey index",
+      "Linf, k and t0 are different quantities in ACL and ALSCL and are not compared."
+     ],
+     "more": 53
+    },
+    {
+     "after": 4,
+     "text": [
+      "            Metric                          ACL                        ALSCL",
+      "1       Model Type                          ACL                        ALSCL",
+      "2      Convergence code 0, relative convergence code 0, relative convergence",
+      "3     Boundary Hit                        FALSE                        FALSE",
+      "4  Objective (NLL)                      -335.14                       -28.59",
+      "5     N Parameters                            5                            5",
+      "6   N Observations                          460                          460",
+      "7              AIC                      -660.27                       -47.19",
+      "8              BIC                      -639.62                       -26.53",
+      "9        Delta AIC                      0 (ref)                       613.09",
+      "10       Delta BIC                      0 (ref)                       613.09",
+      "11  Max |Gradient|              0.0000000004358             0.00000000004547",
+      "12  Run Time Ratio                    1.0 (ref)                       4.2153"
+     ]
+    },
+    {
+     "after": 5,
+     "text": [
+      "  Model convergence_code    max_abs_gradient pdHess bound_hit natural_boundary",
+      "1   ACL                0 0.00000000043584732   TRUE     FALSE            FALSE",
+      "2 ALSCL                0 0.00000000004546963   TRUE     FALSE            FALSE",
+      "  numerical_ok issues",
+      "1         TRUE",
+      "2         TRUE"
+     ]
+    },
+    {
+     "after": 6,
+     "text": [
+      "$data_verified",
+      "[1] TRUE",
+      "",
+      "$eligible",
+      "[1] TRUE",
+      "",
+      "$preferred",
+      "[1] \"ACL\"",
+      "",
+      "$issues",
+      "character(0)",
+      "",
+      "$delta_aic",
+      "[1] 613.0852",
+      "",
+      "$aic_threshold",
+      "[1] 2",
+      "",
+      "$reason",
+      "[1] NA"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "lines": [
+    "plot_compare_CatL(a, b, x$data.CatL, years = c(2000, 2005, 2010, 2015))"
+   ],
+   "results": []
+  },
+  {
+   "id": "4",
+   "lines": [
+    "plot_compare_ts(a, b, se = TRUE)",
+    "comparison$correlation",
+    "comparison$length_at_age",
+    "comparison$growth"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "       Quantity Correlation Ratio_Mean",
+      "1           SSB      0.9553     0.9592",
+      "2           Rec      0.9870     1.0752",
+      "3             B      0.9811     0.9772",
+      "4             N      0.9958     1.0054",
+      "5 CN (relative)      0.9088         NA",
+      "6 CB (relative)      0.9013         NA"
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "   Age  Basis      ACL    ALSCL",
+      "1    1 survey 12.83679 12.83679",
+      "2    2 survey 20.62857 20.67539",
+      "3    3 survey 27.26406 28.13562",
+      "4    4 survey 33.05773 34.04082",
+      "5    5 survey 37.73972 38.39912",
+      "6    6 survey 41.17023 41.64106",
+      "7    7 survey 43.49722 44.07970",
+      "8    8 survey 45.03238 46.11251",
+      "9    9 survey 46.05072 47.84362",
+      "10  10 survey 46.74029 49.03100",
+      "11  11 survey 47.21917 49.49598",
+      "12  12 survey 47.56016 49.64036",
+      "13  13 survey 47.80853 49.70434",
+      "14  14 survey 47.99304 49.74290",
+      "15  15 survey 48.13245 49.77872"
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "   Model   Parameter Estimate",
+      "1    ACL        Linf  60.0000",
+      "2    ACL     k (vbk)   0.2000",
+      "3    ACL          t0   0.0167",
+      "4    ACL      cv_len   0.2000",
+      "5    ACL sigma_index   0.0995",
+      "6  ALSCL        Linf  60.0000",
+      "7  ALSCL     k (vbk)   0.2000",
+      "8  ALSCL          t0   0.0167",
+      "9  ALSCL      cv_len   0.2000",
+      "10 ALSCL     cv_grow   0.2000",
+      "11 ALSCL sigma_index   0.1761",
+      "                                                                             Meaning",
+      "1         asymptote of the von Bertalanffy curve of mean length at age (length unit)",
+      "2                                        growth coefficient of that curve (per year)",
+      "3                             age at which mean length on that curve is zero (years)",
+      "4                                          coefficient of variation of length at age",
+      "5                standard deviation of the observation error of the log survey index",
+      "6  sets the growth increment at length and the mean length of recruits (length unit)",
+      "7     sets the growth increment at length and the mean length of recruits (per year)",
+      "8                                           sets the mean length of recruits (years)",
+      "9                                 coefficient of variation of the length of recruits",
+      "10                                  coefficient of variation of the growth increment",
+      "11               standard deviation of the observation error of the log survey index"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "lines": [
+    "plot_compare_F(a, b)"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "text": [
+      "Note: ACL reports F at age and ALSCL reports F at length. The heatmap rows are not directly comparable.",
+      "  plot_compare_F_ts(basis = \"age\") summarizes F at age over the ages and time steps that both fits share."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "6",
+   "lines": [
+    "dir.create(\"my_model_comparison\", showWarnings = FALSE)",
+    "write.csv(comparison$summary, \"my_model_comparison/summary.csv\", row.names = FALSE)",
+    "write.csv(comparison$fit_metrics, \"my_model_comparison/fit_metrics.csv\", row.names = FALSE)",
+    "write.csv(comparison$fit_diagnostics, \"my_model_comparison/fit_diagnostics.csv\", row.names = FALSE)",
+    "p_population <- plot_compare_ts(a, b, quantities = c(\"B\", \"SSB\", \"Rec\"), se = TRUE)",
+    "acl_save_plot(p_population, \"my_model_comparison/population.png\")",
+    "saveRDS(list(inputs = inputs, fit_args = x$fit_args, fit_config = x$fit_config,",
+    "             comparison = comparison, ACL_report = a$report, ALSCL_report = b$report),",
+    "        \"my_model_comparison/summary.rds\")",
+    "writeLines(capture.output(sessionInfo()), \"my_model_comparison/session.txt\")",
+    "list.files(\"my_model_comparison\")"
+   ],
+   "results": [
+    {
+     "after": 11,
+     "text": [
+      "[1] \"fit_diagnostics.csv\" \"fit_metrics.csv\"     \"population.png\"",
+      "[4] \"session.txt\"         \"summary.csv\"         \"summary.rds\""
+     ]
+    }
+   ]
+  }
+ ]
+}

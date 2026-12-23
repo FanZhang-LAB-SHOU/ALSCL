@@ -1,0 +1,124 @@
+{
+ "page": "articles/reproducibility",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "1",
+   "lines": [
+    "save_assessment(a, \"ytf_acl.rds\", overwrite = TRUE)",
+    "packageVersion(\"ALSCL\")",
+    "a$recipe$versions",
+    "a$recipe$implementation$source$revision",
+    "writeLines(capture.output(sessionInfo()), \"sessionInfo.txt\")"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "[1] '2.5.8'"
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "$ALSCL",
+      "[1] \"2.5.8\"",
+      "",
+      "$TMB",
+      "[1] \"1.9.25\"",
+      "",
+      "$R",
+      "[1] \"4.6.0\""
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "[1] \"601c0e9e851d83d9629be29609f97c8e37700062\""
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "lines": [
+    "saved <- read_assessment(\"ytf_acl.rds\")",
+    "plot_compare_selectivity(a, saved, model1_name = \"Original\", model2_name = \"Saved\")",
+    "refit <- refit_model(saved)",
+    "max(abs(refit$opt$par - saved$opt$par))",
+    "all.equal(refit$report$SSB, saved$report$SSB)"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "figure": "reproducibility-1.png",
+     "code": "plot_compare_selectivity(a, saved, model1_name = \"Original\", model2_name = \"Saved\")"
+    },
+    {
+     "after": 4,
+     "text": [
+      "[1] 0"
+     ]
+    },
+    {
+     "after": 5,
+     "text": [
+      "[1] TRUE"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3",
+   "lines": [
+    "a4 <- run_acl(x, nstarts = 4, ncores = 2, silent = TRUE)",
+    "a4$start_diagnostics",
+    "a4$workers"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "  start_id  pid started_at finished_at elapsed cpu_seconds objective",
+      "1        1 6651 1797960664  1797960668   4.348       4.274 -335.1356",
+      "2        2 6651 1797960668  1797960672   4.187       4.170 -335.1356",
+      "3        3 6650 1797960664  1797960667   3.949       3.876 -335.1356",
+      "4        4 6650 1797960667  1797960671   3.994       3.978 -335.1356",
+      "  convergence",
+      "1           0",
+      "2           0",
+      "3           0",
+      "4           0"
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "[1] 2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "lines": [
+    "options(ALSCL.tmb.cache = tools::R_user_dir(\"ALSCL\", \"cache\"))",
+    "a <- run_acl(x, silent = TRUE)",
+    "list.files(getOption(\"ALSCL.tmb.cache\"))"
+   ],
+   "results": [
+    {
+     "after": 3,
+     "text": [
+      "[1] \"ACL_80610e5d310f\""
+     ]
+    }
+   ]
+  }
+ ]
+}

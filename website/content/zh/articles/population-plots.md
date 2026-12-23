@@ -5,7 +5,8 @@
 ```r
 library(ALSCL)
 x <- YTF_example
-b <- run_alscl(x, silent = TRUE)  # 约需 1 到 2 分钟；会话中已有 b 时跳过这一行
+b <- run_alscl(x, silent = TRUE)  # 约需 25 秒；会话中已有 b 时跳过这一行
+b$diagnostics$numerical_ok
 ```
 
 `type` 等选项参数不区分大小写，`plot_SSB(b, type = "sbl")` 与 `type = "SBL"` 画出同一张图。时间轴总会标出第一年和最后一年。最后一次调查观测之后的丰度、生物量、产卵生物量和补充量是预测值，画法与下文预测的渔获量相同，即虚线加空心点，或颜色较浅、轮廓为虚线的柱；`YTF_example` 的最后一个时间步有调查观测，所以这些图没有预测值。
@@ -280,6 +281,7 @@ q <- list(year = 2000 + (0:7)/4, growth_step = 0.25,
           report = list(SSB = 1:8, Rec = 101:108))
 paired <- plot_SSB_Rec(q, age_at_recruitment = 0.25, return_data = TRUE)$data
 stopifnot(identical(paired$SSB, 1:7), identical(paired$Rec, 102:108))
+paired
 ```
 
 ## 显示一个已保存的估计值

@@ -4,7 +4,7 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/02-Theory) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/04-Built-in-YTF)
 
-**ALSCL 2.5.7 · 简体中文 / English**
+**ALSCL 2.5.8 · 简体中文 / English**
 
 本页将调查数据整理成 `run_acl(x)` 和 `run_alscl(x)` 使用的输入列表 `x`，并在拟合前检查数据。请先[安装 ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)，准备各体长组在每个时间步的调查指数、平均体重和成熟比例。第 4 步列出还需提供的种群生物学参数。
 
@@ -273,6 +273,7 @@ x <- prepare_alscl_data(tables, fit_args = list(
   rec.age = 1, nage = 15, M = 0.2, sel_L50 = 15, sel_L95 = 20,
   growth_step = 1, len_mid = seq(6, 50, 2), len_border = seq(7, 49, 2)))
 saveRDS(x, "my_bundle.rds")
+names(x)
 ```
 
 上面的数值是模拟示例的设置，请换成你的种群的值。`x` 是普通列表，用 `saveRDS()` 保存后可在以后的会话中用 `readRDS()` 读回。各模型的初值和 `map` 可以之后以 `fit_config` 的形式加入；没有时模型使用默认初值，并固定[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting)中列出的参数。

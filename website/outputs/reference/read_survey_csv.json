@@ -1,0 +1,45 @@
+{
+ "page": "reference/read_survey_csv",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "folder <- tempfile(\"survey-csv-\")",
+    "dir.create(folder)",
+    "for (nm in c(\"data.CatL\", \"data.wgt\", \"data.mat\")) {",
+    "  write.csv(YTF_example[[nm]], file.path(folder, paste0(nm, \".csv\")),",
+    "            row.names = FALSE)",
+    "}",
+    "tables <- read_survey_csv(folder)",
+    "x <- prepare_alscl_data(tables, fit_args = YTF_example$fit_args,",
+    "                        fit_config = YTF_example$fit_config)",
+    "check_alscl_data(x, \"acl\")$summary"
+   ],
+   "results": [
+    {
+     "after": 10,
+     "text": [
+      "  length_bins time_steps positive zeros missing unobserved_periods",
+      "1          23         20      460     0       0                  0",
+      "  unobserved_bins free_fixed free_random",
+      "1               0          5         334"
+     ]
+    }
+   ]
+  }
+ ]
+}

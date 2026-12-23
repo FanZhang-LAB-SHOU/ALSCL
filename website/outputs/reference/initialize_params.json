@@ -1,0 +1,70 @@
+{
+ "page": "reference/initialize_params",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "pa <- initialize_params(species = \"flatfish\", nyear = 100, burn_in = 80)",
+    "str(pa)"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "List of 37",
+      " $ model_type       : chr \"age_based\"",
+      " $ growth_step      : num 1",
+      " $ burn_in          : num 80",
+      " $ nyear            : int 100",
+      " $ rec.age          : num 1",
+      " $ first.year       : num 2020",
+      " $ nage             : int 15",
+      " $ M                : num 0.2",
+      " $ init_Z           : num 0.5",
+      " $ vbk              : num 0.2",
+      " $ Linf             : num 60",
+      " $ t0               : num 0.0167",
+      " $ len_mid          : num [1:23] 6 8 10 12 14 16 18 20 22 24 ...",
+      " $ len_border       : num [1:24] -Inf 7 9 11 13 ...",
+      " $ a                : num 0.00000614",
+      " $ b                : num 3",
+      " $ mat_L50          : num 35",
+      " $ mat_L95          : num 40",
+      " $ cv_L             : num 0.2",
+      " $ cv_inc           : num 0.2",
+      " $ std_logR         : num 0.3",
+      " $ std_logN0        : num 0.2",
+      " $ alpha            : num 400",
+      " $ beta             : num 10",
+      " $ std_SN           : num 0.2",
+      " $ q_surv_L50       : num 15",
+      " $ q_surv_L95       : num 20",
+      " $ sel_type         : chr \"flat\"",
+      " $ R_init           : num 500",
+      " $ F_mean           : num 0.3",
+      " $ F_ar             : num 0.75",
+      " $ F_sd             : num 0.2",
+      " $ R_ar             : num 0.1",
+      " $ observation_error: chr \"independent\"",
+      " $ observation_years: num [1:20] 2020 2021 2022 2023 2024 ...",
+      " $ ages             : num [1:15] 1 2 3 4 5 6 7 8 9 10 ...",
+      " $ years            : num [1:100] 1940 1941 1942 1943 1944 ..."
+     ]
+    }
+   ]
+  }
+ ]
+}

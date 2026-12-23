@@ -1,0 +1,34 @@
+{
+ "page": "reference/plot_pla",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "b <- run_alscl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "plot_pla(b, low_col = \"white\", high_col = \"steelblue\")"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "plot_pla-1.png",
+     "code": "plot_pla(b, low_col = \"white\", high_col = \"steelblue\")"
+    }
+   ]
+  }
+ ]
+}

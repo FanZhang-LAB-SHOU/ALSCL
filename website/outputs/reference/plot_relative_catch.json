@@ -1,0 +1,36 @@
+{
+ "page": "reference/plot_relative_catch",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "b <- run_alscl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "plot_relative_catch(b)",
+    "simulated <- data.frame(year = b$year, catch = x$truth$CB)",
+    "plot_relative_catch(b, observed = simulated, type = \"weight\", observed_name = \"Simulated catch\")"
+   ],
+   "results": [
+    {
+     "after": 1,
+     "figure": "plot_relative_catch-1.png",
+     "code": "plot_relative_catch(b)"
+    }
+   ]
+  }
+ ]
+}

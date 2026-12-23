@@ -1,0 +1,102 @@
+{
+ "page": "reference/self_test",
+ "environment": {
+  "ALSCL": "2.5.8",
+  "R": "4.6.0",
+  "TMB": "1.9.25",
+  "system": "macOS"
+ },
+ "blocks": [
+  {
+   "id": "setup",
+   "lines": [
+    "library(ALSCL)",
+    "data(\"YTF_example\")",
+    "x <- YTF_example",
+    "a <- run_acl(x, silent = TRUE)"
+   ],
+   "results": []
+  },
+  {
+   "id": "example",
+   "lines": [
+    "st <- self_test(a, nsim = 5, seed = 1)",
+    "st",
+    "head(st$by_year)",
+    "summary(st)$parameter_summary"
+   ],
+   "results": [
+    {
+     "after": 2,
+     "text": [
+      "Self-test of ACL: 5 data sets simulated with process = \"conditional\"; refits with start = \"original\" and 1 start",
+      "Refits that pass the numerical checks: 5 of 5 (0 stopped with an error)",
+      "",
+      "Relative error of the time series, refits that pass the checks:",
+      " quantity n_values median_relative_error q10_relative_error q90_relative_error",
+      "      SSB      100              -0.00392            -0.0336             0.0258",
+      "      Rec      100              -0.00498            -0.0588             0.0514",
+      "        F      100              -0.01408            -0.0723             0.0539",
+      " median_absolute_relative_error n_intervals coverage",
+      "                         0.0167         100     0.98",
+      "                         0.0309         100     0.99",
+      "                         0.0392           0       NA",
+      "F is the mean over ages at each time step.",
+      "",
+      "Relative error of the estimated parameters (natural scale), refits that pass the checks:",
+      "     parameter    truth n_values median_relative_error q10_relative_error",
+      "    log_init_Z   0.4902        5              -0.01504           -0.04952",
+      "    mean_log_R 324.3827        5              -0.00184           -0.01229",
+      " log_std_log_R   0.2754        5              -0.02210           -0.06427",
+      "    mean_log_F   0.3091        5              -0.01692           -0.04379",
+      " log_std_index   0.0995        5               0.04148           -0.00363",
+      " q90_relative_error median_absolute_relative_error n_intervals coverage",
+      "          -0.005486                        0.01504           5      1.0",
+      "           0.000371                        0.00184           5      1.0",
+      "          -0.004682                        0.02210           5      1.0",
+      "           0.019311                        0.02335           5      1.0",
+      "           0.070467                        0.04148           5      0.8",
+      "",
+      "Coverage is the share of 95% intervals that contain the truth."
+     ]
+    },
+    {
+     "after": 3,
+     "text": [
+      "  quantity year n_values median_relative_error q10_relative_error",
+      "1      SSB 2000        5           0.025817582         0.01154861",
+      "2      SSB 2001        5           0.004020831        -0.01890295",
+      "3      SSB 2002        5          -0.016509793        -0.03069185",
+      "4      SSB 2003        5          -0.016535840        -0.03173407",
+      "5      SSB 2004        5           0.006590443        -0.02319752",
+      "6      SSB 2005        5          -0.013411394        -0.01607450",
+      "  q90_relative_error median_absolute_relative_error n_intervals coverage",
+      "1        0.046866266                     0.02581758           5        1",
+      "2        0.024845496                     0.01813450           5        1",
+      "3        0.002594127                     0.01650979           5        1",
+      "4        0.013013226                     0.01653584           5        1",
+      "5        0.013604326                     0.01127107           5        1",
+      "6        0.021110812                     0.01635969           5        1"
+     ]
+    },
+    {
+     "after": 4,
+     "text": [
+      "      parameter        truth n_values median_relative_error q10_relative_error",
+      "1    log_init_Z   0.49024199        5          -0.015042471       -0.049523164",
+      "2    mean_log_R 324.38271708        5          -0.001837002       -0.012290438",
+      "3 log_std_log_R   0.27535510        5          -0.022098249       -0.064267487",
+      "4    mean_log_F   0.30911567        5          -0.016920308       -0.043788345",
+      "5 log_std_index   0.09951851        5           0.041480441       -0.003631827",
+      "  q90_relative_error median_absolute_relative_error n_intervals coverage",
+      "1      -0.0054861247                    0.015042471           5      1.0",
+      "2       0.0003710723                    0.001837002           5      1.0",
+      "3      -0.0046815265                    0.022098249           5      1.0",
+      "4       0.0193105090                    0.023353692           5      1.0",
+      "5       0.0704666028                    0.041480441           5      0.8"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,8 +1,8 @@
 # 函数与参数参考 · Function reference
 
-对应 ALSCL 2.5.7，覆盖 **81 个公开函数**。签名和默认值从 R 函数提取，每个参数都有中文说明和英文说明。签名中的 `c(...)` 通常列出可选值，第一项为默认值。选项参数和量的名称不区分大小写，例如 `type = "sbl"` 与 `type = "SBL"` 相同。`NULL` 的含义依函数而异，不一定表示停用。
+对应 ALSCL 2.5.8，覆盖 **81 个公开函数**。签名和默认值从 R 函数提取，每个参数都有中文说明和英文说明。签名中的 `c(...)` 通常列出可选值，第一项为默认值。选项参数和量的名称不区分大小写，例如 `type = "sbl"` 与 `type = "SBL"` 相同。`NULL` 的含义依函数而异，不一定表示停用。
 
-All **81 exported functions** of ALSCL 2.5.7 are covered. Signatures and defaults are extracted from the R functions, and each argument has a Chinese and an English description. For a choice argument, `c(...)` lists the options and the first is the default. Choice arguments and quantity names accept any letter case, so `type = "sbl"` gives the same as `type = "SBL"`. What `NULL` means depends on the function; it does not always switch a feature off.
+All **81 exported functions** of ALSCL 2.5.8 are covered. Signatures and defaults are extracted from the R functions, and each argument has a Chinese and an English description. For a choice argument, `c(...)` lists the options and the first is the default. Choice arguments and quantity names accept any letter case, so `type = "sbl"` gives the same as `type = "SBL"`. What `NULL` means depends on the function; it does not always switch a feature off.
 
 [使用指南 / Guide](USER_GUIDE.md) · [图谱 / Gallery](PLOT_GALLERY.md)
 
@@ -237,7 +237,10 @@ Restores every theme setting to the package default, the default style (`style =
 
 ```r
 # 调用示例；变量按上文创建 / Use objects defined above
+acl_theme_set(line_color = "navy")
+acl_theme("line_color")
 acl_theme_reset()
+acl_theme("line_color")
 ```
 
 <a id="acl_theme_set"></a>
@@ -366,6 +369,8 @@ The other settings do not change with the style, for example `show_title` (TRUE)
 ```r
 # 调用示例；变量按上文创建 / Use objects defined above
 acl_theme_set(base_theme = "bw", line_color = "navy")
+acl_theme("line_color")
+acl_theme_reset()
 ```
 
 ![示例图 / Example figure: `for (p in c("default", "npg", "aaas", "nejm", "lancet", "jama")) scales::show_col(acl_palette(palette = p))`](figures/palettes/palettes.png)
@@ -485,8 +490,10 @@ The function checks that the file was written and stops with an error when it wa
 
 ```r
 # 调用示例；变量按上文创建 / Use objects defined above
-acl_save_plot(plot_SSB(a, se = TRUE), tempfile(fileext = ".png"))
-acl_save_plot(plot_compare_ts(a, b), tempfile(fileext = ".pdf"), width = 8)
+files <- tempfile(fileext = c(".png", ".pdf"))
+acl_save_plot(plot_SSB(a, se = TRUE), files[1])
+acl_save_plot(plot_compare_ts(a, b), files[2], width = 8)
+file.exists(files)
 ```
 
 <a id="alscl_speed"></a>
@@ -518,6 +525,7 @@ When the refinement of a fit (`polish = TRUE`) needs a Hessian, it shares the `s
 # 调用示例；变量按上文创建 / Use objects defined above
 old <- alscl_speed(sd_cores = 1)
 alscl_speed(framework = "TMBad")
+alscl_speed_info()
 options(old)
 ```
 
@@ -872,6 +880,7 @@ In the full simulator, `F_mean` is a multiplicative baseline per model time step
 ```r
 # 调用示例；变量按上文创建 / Use objects defined above
 pa <- initialize_params(species = "flatfish", nyear = 100, burn_in = 80)
+str(pa)
 ```
 
 <a id="mat_func"></a>
@@ -3355,9 +3364,10 @@ Replicate IDs must be distinct nonnegative integers, 0 included, in `sim_data()`
 
 ```r
 # 调用示例；变量按上文创建 / Use objects defined above
-do.call(sim_acl, c(list(iter_range = 4:5,
+fits <- do.call(sim_acl, c(list(iter_range = 4:5,
   sim_data_path = "simulation_examples/flatfish",
   output_dir = "simulation_examples/fit", M = pa$M), x$fit_config$acl))
+sapply(fits, function(fit) fit$diagnostics$numerical_ok)
 ```
 
 <a id="sim_cal"></a>
@@ -3390,6 +3400,7 @@ Keep `t0` below the recruitment age `rec.age` so that mean length at recruitment
 ```r
 # 调用示例；变量按上文创建 / Use objects defined above
 bio <- sim_cal(pa)
+str(bio, max.level = 1)
 ```
 
 
@@ -3447,6 +3458,7 @@ If you edit `params`, set `observation_error` to `"independent"` for separate er
 # 调用示例；变量按上文创建 / Use objects defined above
 sm <- sim_data(bio, pa, iter_range = 4:5, return_iter = 4,
                output_dir = "simulation_examples/flatfish")
+str(sm, max.level = 1)
 ```
 
 ![示例图 / Example figure: `sim_data(sim_cal(pa), pa, iter_range = 4, return_iter = 4)`](figures/cases/flatfish_truth.png)
@@ -3866,7 +3878,7 @@ z <- fit_scenarios(x, list(reference = list(), low_M = list(M = 0.15),
   common_F = list(F_structure = "year")), model = "alscl", ncores = 1,
   F_summary = "mean", silent = TRUE)
 z$status
-z$estimates
+head(z$estimates)
 ```
 
 ![示例图 / Example figure: `fit_scenarios(x, list(reference = list(), low_M = list(M = 0.15), shared_F = list(F_structure = "year")), model = "acl", F_summary = "mean")`](figures/workflows/scenario-SSB.png)
@@ -4287,7 +4299,7 @@ sm <- sim_data(bio, pa, iter_range = 1:2, return_iter = 1, output_dir = folder)
 cfg <- x$fit_config$alscl
 fits <- sim_alscl(1:2, folder, file.path(folder, "fits_alscl"),
   parameters = cfg$parameters, map = cfg$map, M = pa$M, ncores = 1, nstarts = 3)
-lapply(fits, function(fit) fit$diagnostics)
+sapply(fits, function(fit) fit$diagnostics$numerical_ok)
 ```
 
 
@@ -4343,7 +4355,7 @@ sm <- sim_data(bio, pa, iter_range = 1:2, return_iter = 1, output_dir = folder)
 cfg <- x$fit_config$alscl
 fits <- sim_model(1:2, folder, file.path(folder, "fits_alscl"),
   parameters = cfg$parameters, map = cfg$map, M = pa$M, model = "alscl", ncores = 1, nstarts = 3)
-lapply(fits, function(fit) fit$diagnostics)
+sapply(fits, function(fit) fit$diagnostics$numerical_ok)
 ```
 
 
