@@ -27,13 +27,12 @@ plot_survey_catchability(
 )
 }
 \arguments{
-\item{fit}{A fitted ACL or ALSCL result, including a saved fit read with
-\code{\link[=read_assessment]{read_assessment()}}.}
+\item{fit}{A fitted ACL or ALSCL result, including a fit saved with
+\code{\link[=save_assessment]{save_assessment()}} and read with \code{\link[=read_assessment]{read_assessment()}}.}
 
 \item{type}{\code{"length"} (default): survey catchability at length, against
-the midpoints of the length bins. \code{"age"}: the survey catchability
-multiplier by age class (\code{survey_q_age}), against age; an error for a
-fit without this input.
+the midpoints of the length bins. \code{"age"}: the survey selectivity at age
+(\code{survey_q_age}), against age; an error for a fit without this input.
 Letter case does not matter.}
 
 \item{line_size}{Numeric or NULL. NULL inherits the global line_size setting.}
@@ -98,8 +97,8 @@ A ggplot object, or a list with \code{plot} and \code{data} when
 \description{
 Plots the survey catchability that a fitted ACL or ALSCL model used:
 catchability at length, by time step when it changes over time, or the
-catchability multiplier by age class when one was supplied. Survey
-catchability is an input and is not estimated.
+survey selectivity at age when it was supplied. Survey catchability is an
+input and is not estimated.
 }
 \details{
 Catchability at length is the logistic curve from \code{sel_L50} and
@@ -116,12 +115,14 @@ uses log_q_LY, by length and time step, when present and log_q
 otherwise, and every value from zero up is drawn, including values
 above one.
 
-The survey index at length is survey catchability at length multiplied
-by the sum over age classes of the multiplier by age and numbers at
-length and age. Survey catchability at length is therefore one input for
-all age classes. Its level and its descending part are assumptions,
-because the survey index does not inform them, and the level of the estimated
-abundance depends on them.
+The survey index at length is survey catchability at length multiplied by
+the sum over age classes of the products of survey selectivity at age and
+numbers at length and age. The values of survey selectivity at age may be
+any positive number and are not rescaled to a maximum of one. Survey
+catchability at length is therefore one input for all age classes. Its
+level and its descending part are assumptions, because the survey index
+does not inform them, and the level of the estimated abundance depends on
+them.
 
 \code{\link[=plot_compare_selectivity]{plot_compare_selectivity()}} draws survey catchability at length of two
 fits in one panel. The titles use the theme keys \code{survey_q} and

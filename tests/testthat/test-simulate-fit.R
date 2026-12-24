@@ -1,4 +1,4 @@
-test_that("fitted-model simulation preserves conditional reports and refittable inputs", {
+test_that("simulation from the fitted model preserves conditional reports and refittable inputs", {
   old <- options(ALSCL.sd_cores = 1L)
   on.exit(options(old), add = TRUE)
   for (model in c("ACL", "ALSCL")) {
@@ -54,7 +54,7 @@ test_that("fitted-model simulation preserves conditional reports and refittable 
   }
 })
 
-test_that("simulated bundles retain effective fixed values when source starts were omitted", {
+test_that("simulated input lists retain effective fixed values when the original starting values were omitted", {
   old <- options(ALSCL.sd_cores = 1L)
   on.exit(options(old), add = TRUE)
   for (model in c("ACL", "ALSCL")) {
@@ -93,7 +93,7 @@ test_that("simulated bundles retain effective fixed values when source starts we
   }
 })
 
-test_that("simulated bundles preserve omitted free starts and older conditional reports", {
+test_that("simulated input lists preserve omitted starting values of free parameters and older conditional reports", {
   old <- options(ALSCL.sd_cores = 1L)
   on.exit(options(old), add = TRUE)
   for (model in c("ACL", "ALSCL")) {
@@ -247,9 +247,9 @@ test_that("simulation rejects unsupported maps and invalid or failed fits explic
         paste0(name, " must be TRUE or FALSE"))
   expect_error(simulate_fit(fit, process = "other"), "process must be one of")
   failed <- fit; failed$diagnostics$numerical_ok <- FALSE
-  expect_error(simulate_fit(failed), "failed the numerical checks")
+  expect_error(simulate_fit(failed), "failed the convergence diagnostics")
   expect_warning(allowed <- simulate_fit(failed, seed = 10, allow_failed_fit = TRUE),
-    "failed the numerical checks")
+    "failed the convergence diagnostics")
   expect_identical(allowed$metadata$source_fit_status, "failed")
   expect_true(allowed$metadata$failed_fit_override)
   unknown <- fit; unknown$diagnostics <- NULL
@@ -277,7 +277,7 @@ test_that("simulation rejects unsupported maps and invalid or failed fits explic
   expect_error(simulate_fit(invalid, seed = 10), "overflows")
 })
 
-test_that("an inherited upper bound preserves the survey-based ACL start for Linf", {
+test_that("an inherited upper bound preserves the survey-based ACL starting value of Linf", {
   x <- fixture_frames()
   x$len_mid <- seq(5, 85, 10)
   x$len_border <- seq(10, 80, 10)

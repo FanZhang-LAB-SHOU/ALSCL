@@ -4,7 +4,7 @@
 # code: estimates, objective, standard errors (every row of est_std) and SSB.
 # Both source trees fit the same configuration: every fit takes YTF_example
 # from data/YTF_example.rda of this checkout, and the current code runs with
-# polish = FALSE, because ALSCL 2.0.0 has no optimizer refinement. The timings
+# polish = FALSE, because ALSCL 2.0.0 has no additional Newton steps. The timings
 # of the current code therefore leave out that step.
 #
 # Usage, from the repository root (needs pkgload):
@@ -38,7 +38,7 @@ if (length(args) && args[1] == "--child") {
   source(file.path(repo, "scripts", "speed_cases.R"))
   fit_args <- speed_case_args(case, model, repo)
   fit_args <- c(fit_args, list(train_times = 2, nstarts = 1, ncores = 1, silent = TRUE))
-  # ALSCL 2.0.0 has no optimizer refinement; the current code skips it too.
+  # ALSCL 2.0.0 has no additional Newton steps; the current code skips it too.
   if (config != "original") fit_args <- c(fit_args, list(polish = FALSE))
   invisible(utils::capture.output(ALSCL:::.acl_compile(model)))  # compile outside the timing
   if (out == "-") quit(save = "no")  # warm-up: compile only
@@ -101,7 +101,7 @@ writeLines(c(paste("UTC:", format(Sys.time(), tz = "UTC", usetz = TRUE)),
   paste("Logical CPUs:", parallel::detectCores()),
   paste("Physical CPUs:", parallel::detectCores(logical = FALSE)),
   paste("Repeats:", repeats), "Each fit: train_times = 2, nstarts = 1, in a fresh R process;",
-  "the current code without optimizer refinement (polish = FALSE), which ALSCL 2.0.0 does not have;",
+  "the current code without additional Newton steps (polish = FALSE), which ALSCL 2.0.0 does not have;",
   "compilation excluded; timing covers run_acl()/run_alscl() including standard errors.",
   "Other user processes may share this computer."), file.path(out, "environment.txt"))
 

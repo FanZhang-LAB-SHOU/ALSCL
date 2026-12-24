@@ -61,7 +61,7 @@ def gallery_chapter(slug):
  return plot_context+re.sub(r']\(#([^)]+)\)',figure_link,body)
 # Keep plot chapters independently runnable after the fitting chapter.
 plot_context='''先完成第 04 章的 YTF 拟合，得到输入列表 `x` 和拟合结果 `a`、`b`，并设置 `dat <- x$data.CatL`。加载 ggplot2 和 patchwork。第 11 章建立回溯对象 `ra` 和 `rb`。
-First complete chapter 04 to create the input bundle `x` and the fits `a` and `b`. Define `dat <- x$data.CatL`, and load ggplot2 and patchwork. Chapter 11 creates the retrospective objects `ra` and `rb`.
+First complete chapter 04 to create the input list `x` and the fits `a` and `b`. Define `dat <- x$data.CatL`, and load ggplot2 and patchwork. Chapter 11 creates the retrospective objects `ra` and `rb`.
 
 ```r
 library(ggplot2)
@@ -80,7 +80,7 @@ chapters=[
 ('08-Population-Plots','调查与种群图 · Survey and population plots',gallery_chapter('08-Population-Plots')),
 ('09-Growth-and-Mortality','生长、死亡与残差图 · Growth, mortality and residuals',gallery_chapter('09-Growth-and-Mortality')),
 ('10-Model-Comparisons','模型比较 · Model comparisons',gallery_chapter('10-Model-Comparisons')),
-('11-Retrospectives','运行回溯分析 · Run a retrospective analysis',no_title(sections['retrospective'])),
+('11-Retrospectives','运行回溯性分析 · Run a retrospective analysis',no_title(sections['retrospective'])),
 ('12-Case-Studies','年度与季度时间步 · Annual and quarterly time steps',no_title(read('CASE_STUDIES.md'))),
 ('13-Colors-and-Export','配色与导出 · Colors and export',no_title(read('PLOT_STYLE.md'))),
 ('14-Function-Reference','全部函数与参数 · Complete function reference',no_title(read('FUNCTION_REFERENCE.md'))),

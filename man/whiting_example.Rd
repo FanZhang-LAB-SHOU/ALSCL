@@ -160,7 +160,8 @@ for (tab in c("data.CatL", "data.wgt", "data.mat"))
   short[[tab]] <- short[[tab]][, 1:21]
 check_alscl_data(short, "alscl")$summary
 \dontrun{
-# About 40 seconds per start; the complete series takes about 3 minutes
+# About 40 seconds per set of starting values; the complete series takes
+# about 3 minutes
 fit <- run_alscl(short, nstarts = 3, ncores = 3, start_spread = 0.5)
 fit$start_diagnostics[, c("start_id", "objective", "convergence")]
 fit$diagnostics$numerical_ok
@@ -173,7 +174,7 @@ natural mortality rate using information on over 200 fish species. ICES
 Journal of Marine Science 72, 82-92. \doi{10.1093/icesjms/fsu136}.
 }
 \seealso{
-\link{YTF_example} for simulated data with known truth;
+\link{YTF_example} for simulated data with known true values;
 \code{\link[=length_at_age]{length_at_age()}}, \code{\link[=ssb_at_age]{ssb_at_age()}} and \code{\link[=relative_catch]{relative_catch()}} for the outputs
 that the check tables are compared with.
 }

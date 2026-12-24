@@ -1,7 +1,7 @@
 {
  "page": "articles/retrospectives",
  "environment": {
-  "ALSCL": "2.5.8",
+  "ALSCL": "2.5.9",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -106,10 +106,10 @@
      "after": 2,
      "text": [
       "  Peel RetrospectiveYear elapsed error convergence_code   max_abs_gradient",
-      "1    0              2019  49.456                      0 0.0000000001815010",
-      "2    1              2018  46.364                      0 0.0000000001430180",
-      "3    2              2017  38.538                      0 0.0000000002314096",
-      "4    3              2016  42.248                      0 0.0000000001499529",
+      "1    0              2019  47.858                      0 0.0000000001815010",
+      "2    1              2018  44.767                      0 0.0000000001430180",
+      "3    2              2017  38.873                      0 0.0000000002314096",
+      "4    3              2016  40.935                      0 0.0000000001499529",
       "  pdHess bound_hit natural_boundary numerical_ok issues",
       "1   TRUE     FALSE            FALSE         TRUE",
       "2   TRUE     FALSE            FALSE         TRUE",

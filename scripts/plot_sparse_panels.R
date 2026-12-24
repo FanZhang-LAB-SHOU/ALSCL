@@ -1,5 +1,5 @@
 # Render the maintained bilingual examples for single estimates and missing bins.
-# Rscript scripts/plot_sparse_panels.R [path/to/teaching-fits.rds]
+# Rscript scripts/plot_sparse_panels.R [path/to/example-fits.rds]
 render_sparse_panels <- function(fits_file = NULL) {
   pkgload::load_all(quiet = TRUE)
   source("scripts/plot_helpers.R", local = environment())

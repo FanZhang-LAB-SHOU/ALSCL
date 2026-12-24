@@ -26,7 +26,7 @@ test_that("tied or fixed deviations are rejected when their process parameters a
   }
 })
 
-test_that("default Linf start and bounds follow the data when the ACL defaults do not suit them", {
+test_that("the default starting value and bounds of Linf follow the data when the ACL defaults do not suit them", {
   frames <- function(mid) {
     f <- fixture_frames()
     for (nm in c("data.CatL", "data.wgt", "data.mat")) f[[nm]][[1]] <- as.character(mid)
@@ -56,7 +56,7 @@ test_that("default Linf start and bounds follow the data when the ACL defaults d
   expect_null(setup(seq(40, 120, 10))$clamped_starts)
 })
 
-test_that("starts moved into the bounds are reported", {
+test_that("starting values moved into the bounds are reported", {
   f <- fixture_frames()
   prepared <- do.call(ALSCL:::.acl_prepare_data, f)
   moved <- ALSCL:::.acl_model_setup("ACL", prepared, parameters = list(log_vbk = log(5)))
@@ -120,7 +120,7 @@ test_that("sequential starts on one reused object equal starts on new objects", 
   expect_error(run_acl(c(fixture_frames(), list(start_spread = 0))), "start_spread must be one positive number")
 })
 
-test_that("the start summary reports disagreement between converged starts", {
+test_that("the start summary reports disagreement between converged runs", {
   starts <- list(list(objective = 10, convergence = 0L), list(objective = 10 + 1e-6, convergence = 0L),
                  list(objective = 14, convergence = 0L), list(objective = 2, convergence = 1L),
                  list(objective = Inf, convergence = 1L))

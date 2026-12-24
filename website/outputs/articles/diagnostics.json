@@ -1,7 +1,7 @@
 {
  "page": "articles/diagnostics",
  "environment": {
-  "ALSCL": "2.5.8",
+  "ALSCL": "2.5.9",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -25,9 +25,9 @@
       "Maximum absolute gradient: 0.000000000008029",
       "Positive-definite Hessian: TRUE",
       "Parameter boundary hit: FALSE",
-      "Numerical checks: TRUE",
+      "Convergence diagnostics: TRUE",
       "Natural-scale boundary: FALSE",
-      "Refinement: gradient_tolerance",
+      "Additional Newton steps: gradient_tolerance",
       "Parameters at their limit in practice: 0",
       "Plausibility notes: 0",
       " Metric                                Value",
@@ -47,7 +47,7 @@
       " Optimizer converged                                TRUE",
       " Maximum absolute gradient             0.000000000008029",
       " Positive-definite Hessian                          TRUE",
-      " Numerical checks passed                            TRUE",
+      " Convergence diagnostics passed                     TRUE",
       " Natural-scale boundary                            FALSE",
       " Covariance condition number                       19.28",
       " Highly correlated parameter pairs                     0",
@@ -91,8 +91,8 @@
     {
      "after": 6,
      "text": [
-      "  start_id  pid started_at finished_at elapsed cpu_seconds objective",
-      "1        1 3046 1797960300  1797960319  19.596      19.215 -28.59299",
+      "  start_id   pid started_at finished_at elapsed cpu_seconds objective",
+      "1        1 47527 1798100779  1798100800  21.525      21.133 -28.59299",
       "  convergence",
       "1           0"
      ]
@@ -413,14 +413,14 @@
       "       Delta AIC                      0 (ref)                       613.09",
       "       Delta BIC                      0 (ref)                       613.09",
       "  Max |Gradient|               0.000000005606            0.000000000008029",
-      "  Run Time Ratio                    1.0 (ref)                       4.9215",
+      "  Run Time Ratio                    1.0 (ref)                       5.1051",
       "",
       "--- Growth and observation error parameters, by model ---",
       "ACL:",
       " Parameter    Estimate  Meaning",
       " Linf               60  asymptote of the von Bertalanffy curve of mean length at",
       "                          age (length unit)",
-      " k (vbk)           0.2  growth coefficient of that curve (per year)",
+      " k (vbk)           0.2  growth rate parameter of that curve (per year)",
       " t0             0.0167  age at which mean length on that curve is zero (years)",
       " cv_len            0.2  coefficient of variation of length at age",
       " sigma_index    0.0995  standard deviation of the observation error of the log",
@@ -516,7 +516,7 @@
       "11 ALSCL sigma_index   0.1761",
       "                                                                             Meaning",
       "1         asymptote of the von Bertalanffy curve of mean length at age (length unit)",
-      "2                                        growth coefficient of that curve (per year)",
+      "2                                     growth rate parameter of that curve (per year)",
       "3                             age at which mean length on that curve is zero (years)",
       "4                                          coefficient of variation of length at age",
       "5                standard deviation of the observation error of the log survey index",
@@ -577,16 +577,16 @@
     {
      "after": 2,
      "text": [
-      "One start was used (nstarts = 1). A single start can stop at a local optimum that passes every numerical check. For results that will be reported, use at least three starts with a wider spread of the starting values, for example nstarts = 3 and start_spread = 0.5, and compare the objectives in start_diagnostics."
+      "One set of starting values was used (nstarts = 1). The optimization can then stop at a local optimum that passes every convergence diagnostic. For results that will be reported, use at least three sets of starting values with a wider spread, for example nstarts = 3 and start_spread = 0.5, and compare the objectives in start_diagnostics."
      ]
     },
     {
      "after": 3,
      "text": [
-      "   scenario elapsed  pid error warnings convergence_code    max_abs_gradient",
-      "1 reference   8.515 5273                               0 0.00000000560559885",
-      "2     low_M   7.900 5275                               0 0.00000000036910741",
-      "3    high_M   7.936 5275                               0 0.00000000003670775",
+      "   scenario elapsed   pid error warnings convergence_code    max_abs_gradient",
+      "1 reference   7.428 48659                               0 0.00000000560559885",
+      "2     low_M   7.346 48658                               0 0.00000000036910741",
+      "3    high_M   6.742 48658                               0 0.00000000003670775",
       "  pdHess bound_hit natural_boundary numerical_ok issues",
       "1   TRUE     FALSE            FALSE         TRUE",
       "2   TRUE     FALSE            FALSE         TRUE",

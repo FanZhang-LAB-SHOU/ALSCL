@@ -35,7 +35,7 @@ run_assessment_guide <- function(out = "docs", fits = NULL, ncores = 2) {
   # Retain every scenario and label its numerical status, rather than filtering it away.
   d <- cases$estimates[cases$estimates$quantity == "SSB", ]
   # Readable scenario names in the legend; the tables keep the scenario identifiers.
-  scenario_names <- c(reference = "Reference",
+  scenario_names <- c(reference = "Base model",
     low_M = "Natural mortality rate 0.15 per year",
     shared_F = "Fishing mortality by year only")
   d$label <- paste0(scenario_names[d$scenario], ifelse(d$numerical_ok, "", " (check the fit)"))

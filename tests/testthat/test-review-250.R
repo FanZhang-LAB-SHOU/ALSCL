@@ -79,7 +79,7 @@ review_250_bundle <- function() {
     fit_config = list(alscl = list(parameters = fx$parameters, map = fx$map, nstarts = 1L))))
 }
 
-t0_note <- function(messages) sum(grepl("the supplied start log_t0", messages, fixed = TRUE))
+t0_note <- function(messages) sum(grepl("the supplied starting value log_t0", messages, fixed = TRUE))
 
 test_that("the sources of t0_lower and log_t0 travel with the resolved arguments", {
   x <- YTF_example
@@ -153,12 +153,12 @@ test_that("the note on log_t0 is given only when t0_lower and log_t0 come from d
   expect_null(attr(z$fits$a$recipe$args, "acl_t0_sources"))
 })
 
-test_that("the note on a default log_t0 start that cannot be converted is unchanged", {
+test_that("the note on a default starting value of log_t0 that cannot be converted is unchanged", {
   skip_on_cran()
   x <- review_250_bundle()
   x$fit_config$alscl$parameters$log_t0 <- NULL
   default_note <- function(messages)
-    sum(grepl("the default start of log_t0 means t0 = t0_lower + 1/60", messages, fixed = TRUE))
+    sum(grepl("the default starting value of log_t0 means t0 = t0_lower + 1/60", messages, fixed = TRUE))
   messages <- testthat::capture_messages(suppressWarnings(run_alscl(x, t0_lower = 0.5, silent = FALSE)))
   expect_equal(default_note(messages), 1L)
   stored <- x

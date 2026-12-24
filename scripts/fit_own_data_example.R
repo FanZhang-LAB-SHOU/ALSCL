@@ -18,7 +18,7 @@ inputs <- read_survey_csv(data_dir)
 # inputs <- read_survey_excel("my_survey.xlsx")
 
 # 2. 共用生物设置 / Shared biology -----------------------------------------
-# 以下是年度 YTF 教学值，正式数据必须采用自己的生物学依据。
+# 以下是年度 YTF 示例值，正式数据必须采用自己的生物学依据。
 # M_annual and vbk are annual; lengths are cm; weights in the example are kg.
 bio <- list(rec.age = 1, nage = 15, M_annual = 0.2,
             growth_step = 1, sel_L50 = 15, sel_L95 = 20,
@@ -38,8 +38,8 @@ len_border <- (head(len_mid, -1) + tail(len_mid, -1)) / 2
 
 # 3. 各模型拟合设置 / Model-specific settings ------------------------------
 # 生长和多数过程参数作为初值，不再自动固定每个提供的参数。
-# Growth and most process values below are starts, not automatic fixes.
-# Review starts, bounds and the documented default fixed values for your stock.
+# Growth and most process values below are starting values, not automatic fixes.
+# Review starting values, bounds and the documented default fixed values for your stock.
 p_acl <- list(
   log_Linf = log(bio$Linf), log_vbk = log(bio$vbk), t0 = bio$t0,
   log_cv_len = log(bio$cv_len),
@@ -51,7 +51,7 @@ p_alscl <- list(
   log_sigma_log_F = log(0.2), log_sigma_log_N0 = log(0.2),
   logit_log_R = qlogis(0.1))
 # 使用模型默认 map：ACL 固定 4 项、估计 10 项；ALSCL 固定 2 项、估计 13 项。
-# Default maps: ACL fixes 4 and estimates 10 scalars; ALSCL fixes 2 and estimates 13.
+# Default maps: ACL fixes 4 and estimates 10 fixed-effect parameters; ALSCL fixes 2 and estimates 13.
 # ACL fixes log_std_log_F, logit_log_F_y, logit_log_F_a and t0.
 # ALSCL fixes log_sigma_log_F and log_t0. These values still need justification.
 map_acl <- list()
@@ -66,7 +66,7 @@ map_alscl <- list()
 # map_acl["t0"] <- list(NULL)
 # map_alscl["log_t0"] <- list(NULL)
 
-# 4. 组装并检查 x / Assemble and check the input bundle --------------------
+# 4. 组装并检查 x / Assemble and check the input list ----------------------
 x <- prepare_alscl_data(inputs,
   fit_args = list(
     rec.age = bio$rec.age, nage = bio$nage,
@@ -102,7 +102,7 @@ print(checks)
 print(a$sd_info)
 print(b$sd_info)
 for (fit in list(a, b)) {
-  print(fit$par_low_up) # 实际自由参数及边界 / Actual free scalars and bounds
+  print(fit$par_low_up) # 估计的固定效应参数及其边界 / Estimated fixed-effect parameters and their bounds
   print(list(convergence = fit$convergence_code,
              max_gradient = fit$max_abs_gradient,
              pdHess = fit$pdHess, bound_hit = fit$bound_hit))

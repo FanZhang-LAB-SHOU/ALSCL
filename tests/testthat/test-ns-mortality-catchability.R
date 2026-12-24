@@ -158,7 +158,7 @@ test_that("survey_q replaces the logistic curve and cannot be combined with it",
   expect_error(ns_prepare(sel_L50 = 30, sel_L95 = 20), "sel_L95 must be greater than sel_L50")
 })
 
-test_that("survey_q_age is validated, passed on and raises the start of mean_log_R", {
+test_that("survey_q_age is validated, passed on and raises the starting value of mean_log_R", {
   default <- ns_prepare()
   q_age <- c(.1, .5, 1, .8)
   x <- ns_prepare(survey_q_age = q_age)
@@ -186,7 +186,7 @@ test_that("survey_q_age is validated, passed on and raises the start of mean_log
                plain$start[plain$parameter == "mean_log_R"] - log(.1))
 })
 
-test_that("input bundles and their model settings accept the new forms", {
+test_that("input lists and their model settings accept the new forms", {
   f <- fixture_frames()
   tables <- f[c("data.CatL", "data.wgt", "data.mat")]
   M_age <- matrix(c(.4, .3, .2, .2), 4, 5)
@@ -241,7 +241,7 @@ test_that("constant inputs in the new forms give the scalar objective in both te
   }
 })
 
-test_that("the ACL template applies M by age and time step and the multiplier by age", {
+test_that("the ACL template applies M by age and time step and the survey selectivity by age", {
   skip_on_cran()
   d0 <- cpp_fixture("ACL")$data
   A <- d0$A; Y <- d0$Y; L <- d0$L
@@ -269,7 +269,7 @@ test_that("the ACL template applies M by age and time step and the multiplier by
   expect_gt(max(abs(r$Z - ns_template("ACL")$report$Z)), .1)
 })
 
-test_that("the ALSCL template applies M by length, age and time step and the multiplier by age", {
+test_that("the ALSCL template applies M by length, age and time step and the survey selectivity by age", {
   skip_on_cran()
   d0 <- cpp_fixture("ALSCL")$data
   A <- d0$A; Y <- d0$Y; L <- d0$L

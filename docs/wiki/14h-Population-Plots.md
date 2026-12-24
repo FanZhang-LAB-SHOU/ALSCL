@@ -4,13 +4,13 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.8 · 简体中文 / English**
+**ALSCL 2.5.9 · 简体中文 / English**
 
 [plot_CatL](#fn-plot_catl) · [plot_abundance](#fn-plot_abundance) · [plot_biomass](#fn-plot_biomass) · [plot_SSB](#fn-plot_ssb) · [plot_catch](#fn-plot_catch) · [plot_relative_catch](#fn-plot_relative_catch) · [plot_recruitment](#fn-plot_recruitment) · [plot_SSB_Rec](#fn-plot_ssb_rec)
 
 ## 示例环境 / Example context
 
-用下面的代码载入示例数据。回溯分析的示例生成 `ra` 和 `rb`，模拟示例依次运行 `initialize_params()`、`sim_cal()` 和 `sim_data()`。计算生物学量的函数不需要拟合结果。
+用下面的代码载入示例数据。回溯性分析的示例生成 `ra` 和 `rb`，模拟示例依次运行 `initialize_params()`、`sim_cal()` 和 `sim_data()`。计算生物学量的函数不需要拟合结果。
 
 Load the example data with the following code. The retrospective examples define `ra` and `rb`, and the simulation examples run `initialize_params()`, `sim_cal()` and `sim_data()` in that order. Functions that calculate biological quantities need no fit.
 
@@ -36,11 +36,11 @@ b <- run_alscl(x, silent = TRUE)
 <a id="fn-plot_catl"></a>
 ## `plot_CatL()`
 
-绘制观测与拟合的体长别调查指数 / Plot observed and fitted survey indices at length
+绘制各体长组调查丰度指数的观测值与拟合值 / Plot observed and fitted survey indices at length
 
-`facet_by = "length"`（默认）每个体长组一个面板，横轴为时间，观测画成点，拟合值画成线。`facet_by = "year"` 每个时间步一个面板，横轴为体长，观测和拟合值都画成线，`line_size1` 设置拟合线宽，`line_size2` 设置观测线宽；缺测会断开观测线，孤立的观测画成点，大小由 `point_size` 控制。图下方的图例标出观测和拟合两条序列；`facet_by = "year"` 时观测序列的图标与面板中的画法一致，为线、点或两者，所有观测都孤立时也保留在图例中。`facet_by = "length"` 时第一个和最后一个体长组是开放区间，面板标签给出它与相邻体长组的边界，例如 "Length bin <17.5"，取自 `model_result$len_border`。
+`facet_by = "length"`（默认）每个体长组一个面板，横轴为时间，观测画成点，拟合值画成线。`facet_by = "year"` 每个时间步一个面板，横轴为体长，观测和拟合值都画成线，`line_size1` 设置拟合线宽，`line_size2` 设置观测线宽；缺测会断开观测线，孤立的观测画成点，大小由 `point_size` 控制。图下方的图例标出观测和拟合两条序列；`facet_by = "year"` 时观测序列的图标与面板中的画法一致，为线、点或两者，所有观测都孤立时也保留在图例中。`facet_by = "length"` 时第一个体长组没有下限，最后一个体长组没有上限，它们的面板标签给出与相邻体长组的边界，例如 "Length bin <17.5"，取自 `model_result$len_border`。
 
-With `facet_by = "length"` (default) each length bin has a panel with time on the x axis; the observations are points and the fitted values a line. With `facet_by = "year"` each time step has a panel with length on the x axis, and both are lines. `line_size1` sets the width of the fitted line and `line_size2` that of the observed line. Gaps split the observed line, and an isolated observation is drawn as a point sized by `point_size`. A legend below the panels names the observed and the fitted series; with `facet_by = "year"` the key of the observed series is a line, a point or both, as the panels draw it, and stays in the legend when every observation is isolated. With `facet_by = "length"` the first and the last length bin are open, and their panel labels give the border they share with the next bin, for example "Length bin <17.5", read from `model_result$len_border`.
+With `facet_by = "length"` (default) each length bin has a panel with time on the x axis; the observations are points and the fitted values a line. With `facet_by = "year"` each time step has a panel with length on the x axis, and both are lines. `line_size1` sets the width of the fitted line and `line_size2` that of the observed line. Gaps split the observed line, and an isolated observation is drawn as a point sized by `point_size`. A legend below the panels names the observed and the fitted series; with `facet_by = "year"` the key of the observed series is a line, a point or both, as the panels draw it, and stays in the legend when every observation is isolated. With `facet_by = "length"` the first length bin has no lower bound and the last has no upper bound, and their panel labels give the border they share with the next bin, for example "Length bin <17.5", read from `model_result$len_border`.
 
 线宽取主题默认值时，面板多的图中线会变细，4 个面板以内为原宽度，5 到 12 个面板为三分之二，更多面板为一半。例如 20 个面板时 `line_size1` 和 `line_size2` 的默认值为 0.6 和 0.33。调用中给出的线宽，以及与样式默认值不同的全局 line_size，保持不变。
 
@@ -128,7 +128,7 @@ plot_CatL(b, facet_by = "length", exp_transform = FALSE,
 
 绘制丰度随时间的变化 / Plot abundance over time
 
-各模式的标题、坐标轴标签、时间轴刻度（`x_breaks`）和留白（`x_expand`）继承全局主题设置。标题键为 N、NA_ 和 NL，区间图在键名后加 `_se`（年龄别丰度为 `NA_se`）；坐标轴标签为 `xlab$year` 和 `ylab$abundance`。调用中给出的 `title`、`xlab`、`ylab`、字体和线条参数优先。
+各模式的标题、坐标轴标签、时间轴刻度（`x_breaks`）和留白（`x_expand`）继承全局主题设置。标题键为 N、NA_ 和 NL，区间图在键名后加 `_se`（各年龄组的丰度为 `NA_se`）；坐标轴标签为 `xlab$year` 和 `ylab$abundance`。调用中给出的 `title`、`xlab`、`ylab`、字体和线条参数优先。
 
 Titles, axis labels, time-axis breaks (`x_breaks`) and expansion (`x_expand`) inherit the global theme settings. The title keys are N, NA_ and NL, with `_se` appended for interval plots (`NA_se` for abundance at age), and the axis labels are `xlab$year` and `ylab$abundance`. A `title`, `xlab`, `ylab`, typography or line argument given in the call takes priority.
 
@@ -158,7 +158,7 @@ plot_abundance (model_result, line_size = NULL, line_color = NULL, line_type = "
 | `se` | `FALSE` | 是否用标准误绘制近似 95% 区间；默认 FALSE。 | Logical. Draw approximate 95% intervals from the standard errors. Default FALSE. |
 | `se_color` | `NULL` | 区间颜色；NULL 取线条的颜色；若全局 se_color 设成了与调色板区间颜色不同的颜色，则取全局 se_color。 | Character or NULL. NULL takes the color of the line, or the global se_color when it was set to a color other than the band color of the palette. |
 | `se_alpha` | `NULL` | 区间阴影的透明度；NULL 继承全局 se_alpha 设置（默认样式为 0.3，"classic" 为 0.2）。 | Numeric or NULL. Transparency of the interval band. NULL inherits the global se_alpha setting (0.3 under the default style, 0.2 under "classic"). |
-| `type` | `c("N", "NA", "NL")` | "N" 为总尾数，"NA" 为年龄别尾数，"NL" 为体长别尾数。不区分大小写，例如 "na" 与 "NA" 相同。 | Character. "N" (total), "NA" (at age) or "NL" (at length). Default "N". Letter case does not matter, so "na" gives the same as "NA". |
+| `type` | `c("N", "NA", "NL")` | "N" 为总尾数，"NA" 为各年龄组的尾数，"NL" 为各体长组的尾数。不区分大小写，例如 "na" 与 "NA" 相同。 | Character. "N" (total), "NA" (at age) or "NL" (at length). Default "N". Letter case does not matter, so "na" gives the same as "NA". |
 | `facet_ncol` | `NULL` | 面板的列数；NULL（默认）按面板数选择，例如 15 个面板排成 5 × 3，23 个排成 6 × 4。 | Integer or NULL. Number of columns of panels. NULL chooses it from the number of panels, for example 5 × 3 for 15 panels and 6 × 4 for 23. |
 | `facet_scales` | `"free"` | 各面板坐标轴的尺度，可为 "fixed"、"free"、"free_x" 或 "free_y"。不区分大小写。 | Character. Axis scales of the panels, "fixed", "free", "free_x" or "free_y". Letter case does not matter. |
 | `return_data` | `FALSE` | TRUE 返回包含图和绘图数据的列表（见返回值）；默认 FALSE。 | Logical. TRUE returns a list with the plot and the plotted data (see Value). Default FALSE. |
@@ -184,11 +184,11 @@ A ggplot object, or with `return_data = TRUE` a list with `plot` and the plotted
 
 The values after the last time step with a survey observation are predictions (see `extract_estimates()`). The plot draws these time steps as a dashed line with an open point at each of them, and a caption says so. The data returned with `return_data = TRUE` mark them in the column extrapolated.
 
-`se = TRUE` 时默认绘制对数正态区间。把正估计值的对数视为正态，其标准误为 SE / estimate（delta 方法），区间为 `exp(log(estimate) +/- 1.96 * SE / estimate)`，因此不会低于零。估计值及其标准误（SE）取自 `model_result$est_std`。`interval = "wald"` 或 `acl_theme_set(interval = "wald")` 给出对称区间 `estimate +/- 1.96 * SE`。使用对数正态区间时，恰为零的估计值取 Wald 上限，下限为零。两种区间都不能弥补数值状态不好的拟合；使用区间前先检查拟合诊断。
+`se = TRUE` 时默认绘制对数正态区间。把正估计值的对数视为正态，其标准误为 SE / estimate（delta 方法），区间为 `exp(log(estimate) +/- 1.96 * SE / estimate)`，因此不会低于零。估计值及其标准误（SE）取自 `model_result$est_std`。`interval = "wald"` 或 `acl_theme_set(interval = "wald")` 给出对称区间 `estimate +/- 1.96 * SE`。使用对数正态区间时，恰为零的估计值取 Wald 上限，下限为零。如果拟合本身没有可靠地确定估计值，两种区间都不能弥补；使用区间前先检查拟合诊断。
 
 With `se = TRUE` the default interval is lognormal. The log of a positive estimate is treated as normal with standard error SE / estimate (delta method), so the bounds are `exp(log(estimate) +/- 1.96 * SE / estimate)` and cannot fall below zero. The estimate and its standard error (SE) are those stored in `model_result$est_std`. `interval = "wald"`, or `acl_theme_set(interval = "wald")`, gives the symmetric interval `estimate +/- 1.96 * SE`. With the lognormal interval, an estimate of exactly zero gets the Wald upper bound and a lower bound of zero. Neither interval corrects for a poorly determined fit; inspect the fit diagnostics before using the intervals.
 
-年龄面板用 `model_result$age` 中的拟合年龄标注。最大的年龄组是末组，用加号标出，例如 "Age 15+"。没有年龄元数据的拟合结果使用位置标签 "Age bin 1"、"Age bin 2" 等。
+年龄面板用 `model_result$age` 中的拟合年龄标注。最大的年龄组是附加年龄组（plus group），用加号标出，例如 "Age 15+"。没有年龄元数据的拟合结果使用位置标签 "Age bin 1"、"Age bin 2" 等。
 
 Age panels are labelled with the fitted ages in `model_result$age`. The oldest age class is a plus group and is marked with a plus sign, for example "Age 15+". A fit without age metadata gets the position labels "Age bin 1", "Age bin 2" and so on.
 
@@ -238,7 +238,7 @@ plot_biomass (model_result, line_size = NULL, line_color = NULL, line_type = "so
 | `se` | `FALSE` | 是否用标准误绘制近似 95% 区间；默认 FALSE。 | Logical. Draw approximate 95% intervals from the standard errors. Default FALSE. |
 | `se_color` | `NULL` | 区间颜色；NULL 取线条的颜色；若全局 se_color 设成了与调色板区间颜色不同的颜色，则取全局 se_color。 | Character or NULL. NULL takes the color of the line, or the global se_color when it was set to a color other than the band color of the palette. |
 | `se_alpha` | `NULL` | 区间阴影的透明度；NULL 继承全局 se_alpha 设置（默认样式为 0.3，"classic" 为 0.2）。 | Numeric or NULL. Transparency of the interval band. NULL inherits the global se_alpha setting (0.3 under the default style, 0.2 under "classic"). |
-| `type` | `c("B", "BL", "BA")` | "B" 为总生物量，"BL" 为体长别生物量，"BA" 为年龄别生物量。不区分大小写，例如 "bl" 与 "BL" 相同。 | Character. "B" (total), "BL" (at length) or "BA" (at age). Default "B". Letter case does not matter, so "bl" gives the same as "BL". |
+| `type` | `c("B", "BL", "BA")` | "B" 为总生物量，"BL" 为各体长组的生物量，"BA" 为各年龄组的生物量。不区分大小写，例如 "bl" 与 "BL" 相同。 | Character. "B" (total), "BL" (at length) or "BA" (at age). Default "B". Letter case does not matter, so "bl" gives the same as "BL". |
 | `facet_ncol` | `NULL` | 面板的列数；NULL（默认）按面板数选择，例如 15 个面板排成 5 × 3，23 个排成 6 × 4。 | Integer or NULL. Number of columns of panels. NULL chooses it from the number of panels, for example 5 × 3 for 15 panels and 6 × 4 for 23. |
 | `facet_scales` | `"free"` | 各面板坐标轴的尺度，可为 "fixed"、"free"、"free_x" 或 "free_y"。不区分大小写。 | Character. Axis scales of the panels, "fixed", "free", "free_x" or "free_y". Letter case does not matter. |
 | `return_data` | `FALSE` | TRUE 返回包含图和绘图数据的列表（见返回值）；默认 FALSE。 | Logical. TRUE returns a list with the plot and the plotted data (see Value). Default FALSE. |
@@ -264,11 +264,11 @@ A ggplot object, or with `return_data = TRUE` a list with `plot` and the plotted
 
 The values after the last time step with a survey observation are predictions (see `extract_estimates()`). The plot draws these time steps as a dashed line with an open point at each of them, and a caption says so. The data returned with `return_data = TRUE` mark them in the column extrapolated.
 
-`se = TRUE` 时默认绘制对数正态区间。把正估计值的对数视为正态，其标准误为 SE / estimate（delta 方法），区间为 `exp(log(estimate) +/- 1.96 * SE / estimate)`，因此不会低于零。估计值及其标准误（SE）取自 `model_result$est_std`。`interval = "wald"` 或 `acl_theme_set(interval = "wald")` 给出对称区间 `estimate +/- 1.96 * SE`。使用对数正态区间时，恰为零的估计值取 Wald 上限，下限为零。两种区间都不能弥补数值状态不好的拟合；使用区间前先检查拟合诊断。
+`se = TRUE` 时默认绘制对数正态区间。把正估计值的对数视为正态，其标准误为 SE / estimate（delta 方法），区间为 `exp(log(estimate) +/- 1.96 * SE / estimate)`，因此不会低于零。估计值及其标准误（SE）取自 `model_result$est_std`。`interval = "wald"` 或 `acl_theme_set(interval = "wald")` 给出对称区间 `estimate +/- 1.96 * SE`。使用对数正态区间时，恰为零的估计值取 Wald 上限，下限为零。如果拟合本身没有可靠地确定估计值，两种区间都不能弥补；使用区间前先检查拟合诊断。
 
 With `se = TRUE` the default interval is lognormal. The log of a positive estimate is treated as normal with standard error SE / estimate (delta method), so the bounds are `exp(log(estimate) +/- 1.96 * SE / estimate)` and cannot fall below zero. The estimate and its standard error (SE) are those stored in `model_result$est_std`. `interval = "wald"`, or `acl_theme_set(interval = "wald")`, gives the symmetric interval `estimate +/- 1.96 * SE`. With the lognormal interval, an estimate of exactly zero gets the Wald upper bound and a lower bound of zero. Neither interval corrects for a poorly determined fit; inspect the fit diagnostics before using the intervals.
 
-年龄面板用 `model_result$age` 中的拟合年龄标注。最大的年龄组是末组，用加号标出，例如 "Age 15+"。没有年龄元数据的拟合结果使用位置标签 "Age bin 1"、"Age bin 2" 等。
+年龄面板用 `model_result$age` 中的拟合年龄标注。最大的年龄组是附加年龄组（plus group），用加号标出，例如 "Age 15+"。没有年龄元数据的拟合结果使用位置标签 "Age bin 1"、"Age bin 2" 等。
 
 Age panels are labelled with the fitted ages in `model_result$age`. The oldest age class is a plus group and is marked with a plus sign, for example "Age 15+". A fit without age metadata gets the position labels "Age bin 1", "Age bin 2" and so on.
 
@@ -323,7 +323,7 @@ plot_SSB (model_result, line_size = NULL, line_color = NULL, line_type = "solid"
 | `se` | `FALSE` | 是否用标准误绘制近似 95% 区间；默认 FALSE。 | Logical. Draw approximate 95% intervals from the standard errors. Default FALSE. |
 | `se_color` | `NULL` | 区间颜色；NULL 取线条的颜色；若全局 se_color 设成了与调色板区间颜色不同的颜色，则取全局 se_color。 | Character or NULL. NULL takes the color of the line, or the global se_color when it was set to a color other than the band color of the palette. |
 | `se_alpha` | `NULL` | 区间阴影的透明度；NULL 继承全局 se_alpha 设置（默认样式为 0.3，"classic" 为 0.2）。 | Numeric or NULL. Transparency of the interval band. NULL inherits the global se_alpha setting (0.3 under the default style, 0.2 under "classic"). |
-| `type` | `c("SSB", "SBL", "SBA")` | "SSB" 为总产卵生物量，"SBL" 为体长别产卵生物量，"SBA" 为年龄别产卵生物量。不区分大小写，例如 "sbl" 与 "SBL" 相同。 | Character. "SSB" (total), "SBL" (at length) or "SBA" (at age). Default "SSB". Letter case does not matter, so "sbl" gives the same as "SBL". |
+| `type` | `c("SSB", "SBL", "SBA")` | "SSB" 为总产卵生物量，"SBL" 为各体长组的产卵生物量，"SBA" 为各年龄组的产卵生物量。不区分大小写，例如 "sbl" 与 "SBL" 相同。 | Character. "SSB" (total), "SBL" (at length) or "SBA" (at age). Default "SSB". Letter case does not matter, so "sbl" gives the same as "SBL". |
 | `facet_ncol` | `NULL` | 面板的列数；NULL（默认）按面板数选择，例如 15 个面板排成 5 × 3，23 个排成 6 × 4。 | Integer or NULL. Number of columns of panels. NULL chooses it from the number of panels, for example 5 × 3 for 15 panels and 6 × 4 for 23. |
 | `facet_scales` | `"free"` | 各面板坐标轴的尺度，可为 "fixed"、"free"、"free_x" 或 "free_y"。不区分大小写。 | Character. Axis scales of the panels, "fixed", "free", "free_x" or "free_y". Letter case does not matter. |
 | `return_data` | `FALSE` | TRUE 返回包含图和绘图数据的列表（见返回值）；默认 FALSE。 | Logical. TRUE returns a list with the plot and the plotted data (see Value). Default FALSE. |
@@ -340,7 +340,7 @@ plot_SSB (model_result, line_size = NULL, line_color = NULL, line_type = "solid"
 | `base_theme` | `NULL` | 基础 ggplot2 主题的名称，如 "bw"、"minimal" 或 "theme_bw"；NULL 使用全局主题设置。不区分大小写。 | Character or NULL. Name of the base ggplot2 theme, such as "bw", "minimal" or "theme_bw". NULL uses the global theme setting. Letter case does not matter. |
 | `title_hjust` | `NULL` | 标题的水平位置，0 为左对齐，0.5 为居中，1 为右对齐；NULL 使用全局主题设置。 | Numeric or NULL. Horizontal position of the title, 0 for left, 0.5 for centered and 1 for right. NULL uses the global theme setting. |
 | `interval` | `NULL` | `se = TRUE` 时绘制的 95% 区间。"lognormal" 为 `exp(log(estimate) +/- 1.96 * SE / estimate)`，不会低于零；"wald" 为 `estimate +/- 1.96 * SE`，可能低于零。NULL 继承全局 `interval` 设置（默认 "lognormal"）。两种区间的点估计相同。不区分大小写。 | Character or NULL. The 95% interval drawn when `se = TRUE`. "lognormal" is `exp(log(estimate) +/- 1.96 * SE / estimate)` and stays above zero. "wald" is `estimate +/- 1.96 * SE` and can fall below zero. NULL inherits the global `interval` setting (default "lognormal"). Point estimates are the same for both. Letter case does not matter. |
-| `maturity_at_age` | `NULL` | NULL（默认），或年龄别成熟比例，写法与 `ssb_at_age()` 的 `maturity` 相同，即每个年龄组一个值的向量，或年龄组乘时间步的矩阵。`type = "SSB"` 时，把按这条年龄别成熟曲线算出的 SSB 加画为虚线，并用图例区分两条序列；其他类型下给出会报错。 | NULL (default) or the proportion mature at age, given as `maturity` in `ssb_at_age()`, either a vector with one value per age class or a matrix by age class and time step. With `type = "SSB"`, the SSB from this maturity ogive by age is added as a dashed line, and a legend names the two series. It is an error with the other types. |
+| `maturity_at_age` | `NULL` | NULL（默认），或各年龄组的性成熟比例，写法与 `ssb_at_age()` 的 `maturity` 相同，即每个年龄组一个值的向量，或年龄组乘时间步的矩阵。`type = "SSB"` 时，把用这条按年龄给出的成熟曲线算出的 SSB 加画为虚线，并用图例区分两条序列；其他类型下给出会报错。 | NULL (default) or the proportion mature at age, given as `maturity` in `ssb_at_age()`, either a vector with one value per age class or a matrix by age class and time step. With `type = "SSB"`, the SSB from this maturity ogive by age is added as a dashed line, and a legend names the two series. It is an error with the other types. |
 | `weight_at_age` | `NULL` | NULL，或各年龄平均体重，写法与 `ssb_at_age()` 的 `weight` 相同，与 `maturity_at_age` 一起使用。 | NULL or mean weight at age, as `weight` in `ssb_at_age()`, used with `maturity_at_age`. |
 
 **返回 / Returns:** ggplot 对象；`return_data = TRUE` 时返回包含 `plot` 和绘图数据 `data` 的列表，`data` 的逻辑列 extrapolated 标出预测的时间步。
@@ -351,15 +351,15 @@ A ggplot object, or with `return_data = TRUE` a list with `plot` and the plotted
 
 The values after the last time step with a survey observation are predictions (see `extract_estimates()`). The plot draws these time steps as a dashed line with an open point at each of them (a dotted line with `maturity_at_age`, whose series is dashed), and a caption says so. The data returned with `return_data = TRUE` mark them in the column extrapolated.
 
-模型按体长别成熟比例计算 SSB。给出 `maturity_at_age` 时，图中加画 `ssb_at_age()` 按年龄别成熟比例算出的 SSB（各年龄生物量乘以该年龄成熟比例后求和），用于和使用年龄别成熟曲线的年龄型评估比较。`se = TRUE` 的区间属于模型的 SSB，加画的序列没有标准误。两条序列的单位都是模型生物量，其水平取决于假定的调查可捕性。不给 `maturity_at_age` 时只画模型的 SSB。
+模型按各体长组的性成熟比例计算 SSB。给出 `maturity_at_age` 时，图中加画 `ssb_at_age()` 按各年龄组的性成熟比例算出的 SSB（各年龄生物量乘以该年龄成熟比例后求和），用于与采用按年龄给出的成熟曲线的年龄结构评估比较。`se = TRUE` 的区间属于模型的 SSB，加画的序列没有标准误。两条序列的单位都是模型生物量，其水平取决于假定的调查可捕系数。不给 `maturity_at_age` 时只画模型的 SSB。
 
 The models calculate SSB from the proportion mature at length. With `maturity_at_age`, the figure adds the SSB that `ssb_at_age()` calculates from maturity at age (the sum over age classes of biomass at age multiplied by the proportion mature at age), for a comparison with an age-based assessment that uses a maturity ogive by age. The interval of `se = TRUE` belongs to the SSB of the model; the added series has no standard error. Both series are in the unit of model biomass, whose level depends on the assumed survey catchability. Without `maturity_at_age` only the SSB of the model is drawn.
 
-`se = TRUE` 时默认绘制对数正态区间。把正估计值的对数视为正态，其标准误为 SE / estimate（delta 方法），区间为 `exp(log(estimate) +/- 1.96 * SE / estimate)`，因此不会低于零。估计值及其标准误（SE）取自 `model_result$est_std`。`interval = "wald"` 或 `acl_theme_set(interval = "wald")` 给出对称区间 `estimate +/- 1.96 * SE`。使用对数正态区间时，恰为零的估计值（例如没有成熟个体的体长组的产卵生物量）取 Wald 上限，下限为零。两种区间都不能弥补数值状态不好的拟合；使用区间前先检查拟合诊断。
+`se = TRUE` 时默认绘制对数正态区间。把正估计值的对数视为正态，其标准误为 SE / estimate（delta 方法），区间为 `exp(log(estimate) +/- 1.96 * SE / estimate)`，因此不会低于零。估计值及其标准误（SE）取自 `model_result$est_std`。`interval = "wald"` 或 `acl_theme_set(interval = "wald")` 给出对称区间 `estimate +/- 1.96 * SE`。使用对数正态区间时，恰为零的估计值（例如没有成熟个体的体长组的产卵生物量）取 Wald 上限，下限为零。如果拟合本身没有可靠地确定估计值，两种区间都不能弥补；使用区间前先检查拟合诊断。
 
 With `se = TRUE` the default interval is lognormal. The log of a positive estimate is treated as normal with standard error SE / estimate (delta method), so the bounds are `exp(log(estimate) +/- 1.96 * SE / estimate)` and cannot fall below zero. The estimate and its standard error (SE) are those stored in `model_result$est_std`. `interval = "wald"`, or `acl_theme_set(interval = "wald")`, gives the symmetric interval `estimate +/- 1.96 * SE`. With the lognormal interval, an estimate of exactly zero, such as spawning stock biomass in a length bin with no mature fish, gets the Wald upper bound and a lower bound of zero. Neither interval corrects for a poorly determined fit; inspect the fit diagnostics before using the intervals.
 
-年龄面板用 `model_result$age` 中的拟合年龄标注。最大的年龄组是末组，用加号标出，例如 "Age 15+"。没有年龄元数据的拟合结果使用位置标签 "Age bin 1"、"Age bin 2" 等。
+年龄面板用 `model_result$age` 中的拟合年龄标注。最大的年龄组是附加年龄组（plus group），用加号标出，例如 "Age 15+"。没有年龄元数据的拟合结果使用位置标签 "Age bin 1"、"Age bin 2" 等。
 
 Age panels are labelled with the fitted ages in `model_result$age`. The oldest age class is a plus group and is marked with a plus sign, for example "Age 15+". A fit without age metadata gets the position labels "Age bin 1", "Age bin 2" and so on.
 
@@ -377,7 +377,7 @@ plot_SSB(b, type = "SSB", se = TRUE)
 <a id="fn-plot_catch"></a>
 ## `plot_catch()`
 
-绘制总渔获尾数及年龄别或体长别渔获尾数 / Plot catch in numbers in total and at age or length
+绘制总渔获尾数及各年龄组或各体长组的渔获尾数 / Plot catch in numbers in total and at age or length
 
 各模式的标题、坐标轴标签、时间轴刻度（`x_breaks`）和留白（`x_expand`）继承全局主题设置。标题键为 CN、CNA 和 CNL，区间图在键名后加 `_se`；坐标轴标签为 `xlab$year` 和 `ylab$catch`。调用中给出的 `title`、`xlab`、`ylab`、字体和线条参数优先。
 
@@ -411,7 +411,7 @@ plot_catch (model_result, line_size = NULL, line_color = NULL, line_type = "soli
 | `se_alpha` | `NULL` | 区间阴影的透明度；NULL 继承全局 se_alpha 设置（默认样式为 0.3，"classic" 为 0.2）。柱上的误差线不透明，除非给出 se_alpha。 | Numeric or NULL. Transparency of the interval band. NULL inherits the global se_alpha setting (0.3 under the default style, 0.2 under "classic"). Error bars on bars are opaque unless se_alpha is given. |
 | `facet_ncol` | `NULL` | 面板的列数；NULL（默认）按面板数选择，例如 15 个面板排成 5 × 3，23 个排成 6 × 4。 | Integer or NULL. Number of columns of panels. NULL chooses it from the number of panels, for example 5 × 3 for 15 panels and 6 × 4 for 23. |
 | `facet_scales` | `"free"` | 各面板坐标轴的尺度，可为 "fixed"、"free"、"free_x" 或 "free_y"。不区分大小写。 | Character. Axis scales of the panels, "fixed", "free", "free_x" or "free_y". Letter case does not matter. |
-| `type` | `c("CN", "CNA", "CNL")` | "CN" 为总渔获尾数，"CNA" 为年龄别渔获尾数，"CNL" 为体长别渔获尾数。不区分大小写，例如 "cnl" 与 "CNL" 相同。 | Character. "CN" (total), "CNA" (at age) or "CNL" (at length). Default "CN". Letter case does not matter, so "cnl" gives the same as "CNL". |
+| `type` | `c("CN", "CNA", "CNL")` | "CN" 为总渔获尾数，"CNA" 为各年龄组的渔获尾数，"CNL" 为各体长组的渔获尾数。不区分大小写，例如 "cnl" 与 "CNL" 相同。 | Character. "CN" (total), "CNA" (at age) or "CNL" (at length). Default "CN". Letter case does not matter, so "cnl" gives the same as "CNL". |
 | `return_data` | `FALSE` | TRUE 返回包含图和绘图数据的列表（见返回值）；默认 FALSE。 | Logical. TRUE returns a list with the plot and the plotted data (see Value). Default FALSE. |
 | `title` | `NULL` | NULL（默认）画默认标题；FALSE、NA 或 "" 不画标题；字符串按原样画出。默认标题和 show_title 设置见 `acl_theme_set()`。 | NULL (default) draws the default title, FALSE, NA or "" draws no title, and a character string draws that string; see `acl_theme_set()` for the default titles and the show_title setting. |
 | `xlab` | `NULL` | 横轴标签；NULL 使用全局主题设置。 | Character or NULL. Label of the x axis. NULL uses the global theme setting. |
@@ -426,17 +426,17 @@ plot_catch (model_result, line_size = NULL, line_color = NULL, line_type = "soli
 | `base_theme` | `NULL` | 基础 ggplot2 主题的名称，如 "bw"、"minimal" 或 "theme_bw"；NULL 使用全局主题设置。不区分大小写。 | Character or NULL. Name of the base ggplot2 theme, such as "bw", "minimal" or "theme_bw". NULL uses the global theme setting. Letter case does not matter. |
 | `title_hjust` | `NULL` | 标题的水平位置，0 为左对齐，0.5 为居中，1 为右对齐；NULL 使用全局主题设置。 | Numeric or NULL. Horizontal position of the title, 0 for left, 0.5 for centered and 1 for right. NULL uses the global theme setting. |
 | `interval` | `NULL` | `se = TRUE` 时绘制的 95% 区间。"lognormal" 为 `exp(log(estimate) +/- 1.96 * SE / estimate)`，不会低于零；"wald" 为 `estimate +/- 1.96 * SE`，可能低于零。NULL 继承全局 `interval` 设置（默认 "lognormal"）。两种区间的点估计相同。不区分大小写。 | Character or NULL. The 95% interval drawn when `se = TRUE`. "lognormal" is `exp(log(estimate) +/- 1.96 * SE / estimate)` and stays above zero. "wald" is `estimate +/- 1.96 * SE` and can fall below zero. NULL inherits the global `interval` setting (default "lognormal"). Point estimates are the same for both. Letter case does not matter. |
-| `geom` | `NULL` | 总渔获量（`type = "CN"`）的画法。"bar" 画成宽 0.8 个时间步的柱，`se = TRUE` 时带误差线；"line" 画成线，`se = TRUE` 时带区间带。NULL（默认）跟随全局 bars 设置，默认样式下为柱，"classic" 下为线。年龄别和体长别渔获量始终画成线。不区分大小写。 | Character or NULL. Form of total catch (`type = "CN"`). "bar" draws bars 0.8 of a time step wide, with error bars when `se = TRUE`; "line" draws a line, with a band when `se = TRUE`. NULL (default) follows the global bars setting, which gives bars under the default style and a line under "classic". Catch at age and at length are always lines. Letter case does not matter. |
+| `geom` | `NULL` | 总渔获量（`type = "CN"`）的画法。"bar" 画成宽 0.8 个时间步的柱，`se = TRUE` 时带误差线；"line" 画成线，`se = TRUE` 时带区间带。NULL（默认）跟随全局 bars 设置，默认样式下为柱，"classic" 下为线。各年龄组和各体长组的渔获量始终画成线。不区分大小写。 | Character or NULL. Form of total catch (`type = "CN"`). "bar" draws bars 0.8 of a time step wide, with error bars when `se = TRUE`; "line" draws a line, with a band when `se = TRUE`. NULL (default) follows the global bars setting, which gives bars under the default style and a line under "classic". Catch at age and at length are always lines. Letter case does not matter. |
 
 **返回 / Returns:** ggplot 对象；`return_data = TRUE` 时返回包含 `plot` 和绘图数据 `data` 的列表，`data` 的逻辑列 extrapolated 标出预测的时间步。
 
 A ggplot object, or with `return_data = TRUE` a list with `plot` and the plotted values `data`, in which the logical column extrapolated marks the predicted time steps.
 
-`se = TRUE` 时默认绘制对数正态区间。把正估计值的对数视为正态，其标准误为 SE / estimate（delta 方法），区间为 `exp(log(estimate) +/- 1.96 * SE / estimate)`，因此不会低于零。估计值及其标准误（SE）取自 `model_result$est_std`。`interval = "wald"` 或 `acl_theme_set(interval = "wald")` 给出对称区间 `estimate +/- 1.96 * SE`。使用对数正态区间时，恰为零的估计值取 Wald 上限，下限为零。两种区间都不能弥补数值状态不好的拟合；使用区间前先检查拟合诊断。
+`se = TRUE` 时默认绘制对数正态区间。把正估计值的对数视为正态，其标准误为 SE / estimate（delta 方法），区间为 `exp(log(estimate) +/- 1.96 * SE / estimate)`，因此不会低于零。估计值及其标准误（SE）取自 `model_result$est_std`。`interval = "wald"` 或 `acl_theme_set(interval = "wald")` 给出对称区间 `estimate +/- 1.96 * SE`。使用对数正态区间时，恰为零的估计值取 Wald 上限，下限为零。如果拟合本身没有可靠地确定估计值，两种区间都不能弥补；使用区间前先检查拟合诊断。
 
 With `se = TRUE` the default interval is lognormal. The log of a positive estimate is treated as normal with standard error SE / estimate (delta method), so the bounds are `exp(log(estimate) +/- 1.96 * SE / estimate)` and cannot fall below zero. The estimate and its standard error (SE) are those stored in `model_result$est_std`. `interval = "wald"`, or `acl_theme_set(interval = "wald")`, gives the symmetric interval `estimate +/- 1.96 * SE`. With the lognormal interval, an estimate of exactly zero gets the Wald upper bound and a lower bound of zero. Neither interval corrects for a poorly determined fit; inspect the fit diagnostics before using the intervals.
 
-年龄面板用 `model_result$age` 中的拟合年龄标注。最大的年龄组是末组，用加号标出，例如 "Age 15+"。没有年龄元数据的拟合结果使用位置标签 "Age bin 1"、"Age bin 2" 等。最后一个时间步的 F 没有调查观测提供信息，所以该时间步的渔获量，以及从最后一个有调查观测的时间步起每个时间步的渔获量，都是预测值（见 `extract_estimates()`）。图中这些时间步画成虚线，每个时间步画一个空心点，或画成颜色较浅、轮廓为虚线的柱，并在图注中说明。`return_data = TRUE` 返回的数据在 extrapolated 列中标出这些时间步。
+年龄面板用 `model_result$age` 中的拟合年龄标注。最大的年龄组是附加年龄组（plus group），用加号标出，例如 "Age 15+"。没有年龄元数据的拟合结果使用位置标签 "Age bin 1"、"Age bin 2" 等。最后一个时间步的 F 没有调查观测提供信息，所以该时间步的渔获量，以及从最后一个有调查观测的时间步起每个时间步的渔获量，都是预测值（见 `extract_estimates()`）。图中这些时间步画成虚线，每个时间步画一个空心点，或画成颜色较浅、轮廓为虚线的柱，并在图注中说明。`return_data = TRUE` 返回的数据在 extrapolated 列中标出这些时间步。
 
 Age panels are labelled with the fitted ages in `model_result$age`. The oldest age class is a plus group and is marked with a plus sign, for example "Age 15+". A fit without age metadata gets the position labels "Age bin 1", "Age bin 2" and so on. No survey observation informs F in the last time step, so the catch of that time step, and of every time step from the last one with a survey observation on, is a prediction (see `extract_estimates()`). The plot draws these time steps as a dashed line with an open point at each of them, or as light bars with a dashed outline, and a caption says so. The data returned with `return_data = TRUE` mark them in the column extrapolated.
 
@@ -454,15 +454,15 @@ plot_catch(b, type = "CN", se = TRUE)
 <a id="fn-plot_relative_catch"></a>
 ## `plot_relative_catch()`
 
-绘制各时间步的相对渔获量 / Plot relative catch by time step
+绘制各时间步渔获量与其平均值之比 / Plot catch divided by its mean for each time step
 
 图中画出模型的渔获尾数或渔获重量除以其均值后的序列，数值来自 `relative_catch()`；可加画上报渔获量，它除以自己在同样时间步上的均值。用它比较模型渔获量和上报渔获量的趋势。
 
 The figure shows the model catch in numbers or in weight divided by its mean, from `relative_catch()`, and optionally a reported catch series divided by its mean over the same time steps. Use it to compare the trend of the model catch with reported catch.
 
-ACL 和 ALSCL 只拟合调查指数。这样的拟合不含渔获量或捕捞死亡率绝对水平的信息，它们取决于假定的自然死亡率和调查可捕性（见 `relative_catch()`）。所以只应比较趋势。两条序列都除以各自在同样时间步上的均值，纵轴标签写明数值是相对值，副标题给出求均值的时间步，水平点线标出数值 1。最后一个时间步的捕捞死亡率没有观测提供信息，该时间步的模型渔获量是预测值，从最后一个有调查观测的时间步起每个时间步也是如此。图中通过这些时间步的线画成虚线，每个时间步画一个空心点，并在图注中说明；`return_data = TRUE` 时 `extrapolated` 列标出这些时间步。ACL 拟合结果既没有可用的 TMB 对象、也没有保存的输入和设置时，没有渔获重量，`type = "weight"` 会报错。标题使用主题键 `relative_catch`，坐标轴标签使用 `xlab$year` 和 `ylab$relative_catch_number` 或 `ylab$relative_catch_weight`。
+ACL 和 ALSCL 只拟合调查丰度指数。这样的拟合不含渔获量或捕捞死亡系数绝对水平的信息，它们取决于假定的自然死亡系数和调查可捕系数（见 `relative_catch()`）。所以只应比较趋势。两条序列都除以各自在同样时间步上的均值，纵轴标签写明数值已除以均值，副标题给出求均值的时间步，水平点线标出数值 1。最后一个时间步的捕捞死亡系数没有观测提供信息，该时间步的模型渔获量是预测值，从最后一个有调查观测的时间步起每个时间步也是如此。图中通过这些时间步的线画成虚线，每个时间步画一个空心点，并在图注中说明；`return_data = TRUE` 时 `extrapolated` 列标出这些时间步。ACL 拟合结果既没有可用的 TMB 对象、也没有保存的输入和设置时，没有渔获重量，`type = "weight"` 会报错。标题使用主题键 `relative_catch`，坐标轴标签使用 `xlab$year` 和 `ylab$relative_catch_number` 或 `ylab$relative_catch_weight`。
 
-ACL and ALSCL are fitted to a survey index alone. Such a fit has no information on the absolute level of catch or of the fishing mortality rate, which depend on the assumed natural mortality rate and the assumed survey catchability (see `relative_catch()`). Only the trend should be compared. Both series are therefore divided by their mean over the same time steps, the y-axis label states that the values are relative, the subtitle gives the time steps of the mean, and a dotted horizontal line marks the value 1. No observation informs the fishing mortality rate in the terminal time step, so the model catch in that time step is a prediction, as it is in every time step from the last one with a survey observation on. The plot draws the line through these time steps dashed, with an open point at each of them, and says so in a caption, and `return_data = TRUE` marks them in the column `extrapolated`. For an ACL fit with neither a live TMB object nor the stored inputs and settings, catch in weight is unavailable and `type = "weight"` is an error. The title uses the theme key `relative_catch`; the axis labels use `xlab$year` and `ylab$relative_catch_number` or `ylab$relative_catch_weight`.
+ACL and ALSCL are fitted to a survey index alone. Such a fit has no information on the absolute level of catch or of the fishing mortality rate, which depend on the assumed natural mortality rate and the assumed survey catchability (see `relative_catch()`). Only the trend should be compared. Both series are therefore divided by their mean over the same time steps, the y-axis label states that the values are divided by their mean, the subtitle gives the time steps of the mean, and a dotted horizontal line marks the value 1. No observation informs the fishing mortality rate in the terminal time step, so the model catch in that time step is a prediction, as it is in every time step from the last one with a survey observation on. The plot draws the line through these time steps dashed, with an open point at each of them, and says so in a caption, and `return_data = TRUE` marks them in the column `extrapolated`. For an ACL fit with neither a live TMB object nor the stored inputs and settings, catch in weight is unavailable and `type = "weight"` is an error. The title uses the theme key `relative_catch`; the axis labels use `xlab$year` and `ylab$relative_catch_number` or `ylab$relative_catch_weight`.
 
 ```r
 plot_relative_catch (fit, observed = NULL, type = c("number", "weight"), years = NULL,
@@ -475,7 +475,7 @@ plot_relative_catch (fit, observed = NULL, type = c("number", "weight"), years =
 
 | 参数 / Argument | 默认值 / Default | 中文说明 | English |
 |---|---|---|---|
-| `fit` | `必填 / required` | ACL 或 ALSCL 的拟合结果，也可以是用 `read_assessment()` 读取的保存的拟合结果。 | An ACL or ALSCL fit, or a saved fit read with `read_assessment()`. |
+| `fit` | `必填 / required` | ACL 或 ALSCL 的拟合结果，也可以是用 `save_assessment()` 保存、再用 `read_assessment()` 读取的拟合结果。 | An ACL or ALSCL fit, or a fit saved with `save_assessment()` and read with `read_assessment()`. |
 | `observed` | `NULL` | NULL，或上报渔获量的数据框，画成点。数据框须有 `year` 列（时间步，取 `fit$year` 中的值）和 `catch` 列（上报的渔获尾数或渔获重量，与 `type` 一致，单位不限）。不在拟合时间步内的行和渔获量缺失的行不画。`year` 与拟合某个时间步之差不超过一个时间步的百分之一时视为该时间步，所以写成三位小数的月份时间（2000.083）也能对上；同一时间步有两行会报错。 | NULL or a data frame of reported catch, drawn as points. It needs the columns `year` (the time step, as in `fit$year`) and `catch` (reported catch in numbers or in weight, to match `type`, in any unit). Rows of time steps that are not in the fit and rows with a missing catch are not drawn. A year matches a time step of the fit to within one hundredth of a time step, so monthly times written with three decimals (2000.083) match; two rows for one time step are an error. |
 | `type` | `c("number", "weight")` | `"number"`（默认）为渔获尾数，`"weight"` 为渔获重量。不区分大小写。 | Character. `"number"` (default) for catch in numbers, `"weight"` for catch in weight. Letter case does not matter. |
 | `years` | `NULL` | NULL，或计算均值所用的时间步，取 `fit$year` 中的值。NULL 使用拟合的全部时间步；给出 `observed` 时使用其中有上报渔获量的时间步。给出 `observed` 时，`years` 中没有上报渔获量的时间步不计入。数值与 `fit$year` 的匹配方式与 `observed` 的年份相同。 | NULL or the time steps over which the mean is calculated, as values of `fit$year`. NULL uses all time steps of the fit, or, with `observed`, the time steps of the fit that have a reported catch. With `observed`, time steps without a reported catch are left out of `years`. Values are matched to `fit$year` as the years of `observed` are. |
@@ -513,7 +513,7 @@ simulated <- data.frame(year = b$year, catch = x$truth$CB)
 plot_relative_catch(b, observed = simulated, type = "weight", observed_name = "Simulated catch")
 ```
 
-![示例图 / Example figure: `plot_relative_catch(b, observed = simulated, type = "weight", observed_name = "Simulated catch")`](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/relative_catch.png?raw=true&v=3233d70e4697)
+![示例图 / Example figure: `plot_relative_catch(b, observed = simulated, type = "weight", observed_name = "Simulated catch")`](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/relative_catch.png?raw=true&v=34eb84725f8c)
 
 [查看实际 YTF 图和解读 / Rendered YTF examples](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PLOT_GALLERY.md#plot_relative_catch)。
 
@@ -572,7 +572,7 @@ A ggplot object, or with `return_data = TRUE` a list with `plot` and the plotted
 
 The values after the last time step with a survey observation are predictions (see `extract_estimates()`). The plot draws these time steps as a dashed line with an open point at each of them, or as light bars with a dashed outline, and a caption says so. The data returned with `return_data = TRUE` mark them in the column extrapolated.
 
-`se = TRUE` 时默认绘制对数正态区间。把正估计值的对数视为正态，其标准误为 SE / estimate（delta 方法），区间为 `exp(log(estimate) +/- 1.96 * SE / estimate)`，因此不会低于零。估计值及其标准误（SE）取自 `model_result$est_std`。`interval = "wald"` 或 `acl_theme_set(interval = "wald")` 给出对称区间 `estimate +/- 1.96 * SE`。使用对数正态区间时，恰为零的估计值取 Wald 上限，下限为零。两种区间都不能弥补数值状态不好的拟合；使用区间前先检查拟合诊断。
+`se = TRUE` 时默认绘制对数正态区间。把正估计值的对数视为正态，其标准误为 SE / estimate（delta 方法），区间为 `exp(log(estimate) +/- 1.96 * SE / estimate)`，因此不会低于零。估计值及其标准误（SE）取自 `model_result$est_std`。`interval = "wald"` 或 `acl_theme_set(interval = "wald")` 给出对称区间 `estimate +/- 1.96 * SE`。使用对数正态区间时，恰为零的估计值取 Wald 上限，下限为零。如果拟合本身没有可靠地确定估计值，两种区间都不能弥补；使用区间前先检查拟合诊断。
 
 With `se = TRUE` the default interval is lognormal. The log of a positive estimate is treated as normal with standard error SE / estimate (delta method), so the bounds are `exp(log(estimate) +/- 1.96 * SE / estimate)` and cannot fall below zero. The estimate and its standard error (SE) are those stored in `model_result$est_std`. `interval = "wald"`, or `acl_theme_set(interval = "wald")`, gives the symmetric interval `estimate +/- 1.96 * SE`. With the lognormal interval, an estimate of exactly zero gets the Wald upper bound and a lower bound of zero. Neither interval corrects for a poorly determined fit; inspect the fit diagnostics before using the intervals.
 

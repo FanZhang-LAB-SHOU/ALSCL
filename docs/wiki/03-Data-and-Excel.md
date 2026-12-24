@@ -4,19 +4,19 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/02-Theory) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/04-Built-in-YTF)
 
-**ALSCL 2.5.8 · 简体中文 / English**
+**ALSCL 2.5.9 · 简体中文 / English**
 
-本页将调查数据整理成 `run_acl(x)` 和 `run_alscl(x)` 使用的输入列表 `x`，并在拟合前检查数据。请先[安装 ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)，准备各体长组在每个时间步的调查指数、平均体重和成熟比例。第 4 步列出还需提供的种群生物学参数。
+本页将调查数据整理成 `run_acl(x)` 和 `run_alscl(x)` 使用的输入列表 `x`，并在拟合前检查数据。输入列表是一个 R 列表，包含三张调查数据表和模型的设置。请先[安装 ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)，准备各体长组在每个时间步的调查丰度指数、平均体重和成熟比例。第 4 步列出还需提供的种群生物学参数。
 
-Prepare an input bundle `x` for `run_acl(x)` and `run_alscl(x)` and check it before fitting. [Install ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start) and gather the survey index, mean weight and proportion mature by length and time step. Step 4 lists the biological inputs for your stock.
+Prepare an input list `x` for `run_acl(x)` and `run_alscl(x)` and check it before fitting. The input list is an R list that holds the three survey tables and the settings of the models. [Install ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start) and gather the survey index, mean weight and proportion mature by length and time step. Step 4 lists the biological inputs for your stock.
 
 | 步骤 / Step | 完成后得到什么 / What you will have afterwards |
 |---|---|
 | 1. 排好三张表 / 1. Lay out three tables | 行列完全一致的工作簿或三个 CSV 文件 / A workbook or three CSV files with identical rows and columns |
 | 2. 确定时间步 / 2. Choose the time step | 没有隐藏缺口的时间网格，以及零值的处理决定 / A time grid without hidden gaps and a decision about zeros |
 | 3. 读入文件 / 3. Read the files | R 中已检查对齐的三张表列表 / The three tables as a list in R, already checked for alignment |
-| 4. 加入生物学设置 / 4. Add the biology | 带有本种群设置的输入列表 `x` / The input bundle `x` with your stock's settings |
-| 5. 检查输入列表 / 5. Check the bundle | 确认 `x` 可以拟合，并得到将被估计的参数清单 / A confirmation that `x` can be fitted, and the list of parameters that will be estimated |
+| 4. 加入生物学设置 / 4. Add the biology | 带有本种群设置的输入列表 `x` / The input list `x` with your stock's settings |
+| 5. 检查输入列表 / 5. Check the input list | 确认 `x` 可以拟合，并得到将被估计的参数清单 / A confirmation that `x` can be fitted, and the list of parameters that will be estimated |
 
 <a id="data-preparation-table-layout"></a>
 
@@ -28,7 +28,7 @@ Download the [example workbook](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/
 
 | 表名 / Table | 每个单元格填什么 / What to enter in each cell |
 |---|---|
-| `data.CatL` | 体长别调查尾数或标准化指数，如每网次尾数 / Survey numbers at length or a standardized index, such as numbers per tow |
+| `data.CatL` | 各体长组的调查尾数或标准化指数，如每网次尾数 / Survey numbers at length or a standardized index, such as numbers per tow |
 | `data.wgt` | 单尾平均体重 / Mean weight of one fish |
 | `data.mat` | 成熟个体比例，取值为 0 到 1 / Proportion of fish that are mature, from 0 to 1 |
 
@@ -57,11 +57,11 @@ Under the three headings below, each table of the example is shown in full; the 
 
 Use the same standardization throughout the survey series. Decimal values are valid. A zero means the survey sampled the bin and caught no fish. For an unobserved bin, leave the cell blank or enter `NA`. Avoid a dash, `<1` or a zero for missing data.
 
-**标注图轴前，先确认指数的尺度。** 若使用每网次尾数等相对指数，丰度、生物量、产卵生物量（SSB）、补充量和渔获量都应按相对值报告。默认 logistic 曲线在大体长处趋近于 1，两个模型都不估计可捕性的整体比例系数。
+**标注图轴前，先确认指数的尺度。** 若使用每网次尾数等相对指数，丰度、生物量、产卵生物量（SSB）、补充量和渔获量都应按相对值报告。默认 logistic 曲线在大体长处趋近于 1，两个模型都不估计可捕系数的整体比例系数。
 
-**Check the scale before labelling plots.** With an index such as numbers per tow, report abundance, biomass, spawning stock biomass (SSB), recruitment and catch on a relative scale. The default logistic catchability approaches 1 for large fish. The models do not estimate an overall catchability multiplier.
+**Check the scale before labelling plots.** With an index such as numbers per tow, report abundance, biomass, spawning stock biomass (SSB), recruitment and catch on a relative scale. The default logistic catchability approaches 1 for large fish. The models do not estimate the overall scale of catchability.
 
-要报告绝对值，调查指数和可捕性必须经过校准，能够反映种群的绝对丰度。例如，按扫海面积将调查结果扩展到种群分布区时，还要考虑调查网具的可捕性。把所有指数值乘以同一个常数会改变丰度的尺度，捕捞死亡率仍按原时间单位表示。
+要报告绝对值，调查指数和可捕系数必须经过校准，能够反映种群的绝对丰度。例如，按扫海面积将调查结果扩展到种群分布区时，还要考虑调查网具的可捕系数。把所有指数值乘以同一个常数会改变丰度的尺度，捕捞死亡系数仍按原时间单位表示。
 
 Absolute estimates require an index and catchability calibrated to stock abundance. For example, when expanding a swept-area survey to the stock area, account for the catchability of the survey gear. Multiplying every index value by the same constant changes the abundance scale but leaves fishing mortality rates on the same time scale.
 
@@ -190,9 +190,9 @@ The models advance the population one time step at a time, and `growth_step` is 
 
 Supply one midpoint per length bin (`len_mid`) and one internal boundary between adjacent bins (`len_border`). With equally spaced midpoints, the internal boundaries lie halfway between them. Otherwise give the boundaries used in the survey. For unevenly spaced numeric labels, omitting `len_border` makes the model use the halfway points and issue a warning.
 
-也可以用 `7-9` 这样的区间作标签，连接符可用连字符、短破折号或减号。首尾两组可用 `<7` 和 `>49` 这样的开口组。模型根据区间标签补齐缺少的 `len_mid` 或 `len_border`。除非两者都已提供，否则相邻区间必须连续。
+也可以用 `7-9` 这样的区间作标签，连接符可用连字符、短破折号或减号。第一个体长组可以没有下限，最后一个体长组可以没有上限，例如写作 `<7` 和 `>49`。模型根据区间标签补齐缺少的 `len_mid` 或 `len_border`。除非两者都已提供，否则相邻区间必须连续。
 
-You can also label bins with intervals such as `7-9`, using a hyphen, an en dash or a minus sign. Open ends such as `<7` and `>49` are allowed for the first and last bins. The model uses these labels to fill in a missing `len_mid` or `len_border`. Unless you supply both, adjacent intervals must meet without gaps.
+You can also label bins with intervals such as `7-9`, using a hyphen, an en dash or a minus sign. The first bin may have no lower bound and the last bin no upper bound, written for example as `<7` and `>49`. The model uses these labels to fill in a missing `len_mid` or `len_border`. Unless you supply both, adjacent intervals must meet without gaps.
 
 <a id="data-preparation-import"></a>
 
@@ -245,25 +245,25 @@ For `.xlsx` and `.xlsm` files, a formula without a saved result also stops the i
 
 Native numeric columns retain their precision when other time columns contain numeric text or factors. This also applies when you pass tables directly to `run_acl()` or `run_alscl()`; diagnostics read the same values. Complex-valued cells are invalid.
 
-计算年龄-体长概率时，首组和末组分别吸收正态分布的下尾和上尾，数学边界为负无穷和正无穷。该分布不在零处截断；这是分配概率的约定，不表示观测到负体长。
+计算年龄-体长转换矩阵时，第一个和最后一个体长组分别吸收正态分布的下尾和上尾，数学边界为负无穷和正无穷。该分布不在零处截断；这是分配概率的约定，不表示观测到负体长。
 
-In the age-length probability calculation, the first and last bins absorb the normal distribution's lower and upper tails, with mathematical bounds of negative and positive infinity. The distribution is not truncated at zero; this is a probability-allocation convention, not a negative observed length.
+In the calculation of the age-length transition matrix, the first and last length bins absorb the normal distribution's lower and upper tails, with mathematical bounds of negative and positive infinity. The distribution is not truncated at zero; this is a probability-allocation convention, not a negative observed length.
 
 <a id="data-preparation-bundle"></a>
 
-### 4. 加入生物学设置，组成输入列表 / Add the biology and build the input bundle
+### 4. 加入生物学设置，组成输入列表 / Add the biology and build the input list
 
 `prepare_alscl_data()` 把三张表和两个模型共用的设置 `fit_args` 组合成输入列表 `x`。这些设置描述你的种群和调查，模型把它们当作已知值。
 
-`prepare_alscl_data()` combines the three tables with the settings both models share, `fit_args`, into the input bundle `x`. The settings describe your stock and your survey; the models take them as given.
+`prepare_alscl_data()` combines the three tables with the settings both models share, `fit_args`, into the input list `x`. The settings describe your stock and your survey; the models take them as given.
 
 | 设置 / Setting | 含义 / Meaning | 数值来源 / Where the value comes from |
 |---|---|---|
 | `rec.age` | 模型中最小年龄组的年龄（年） / Age of the youngest age class in the model, in years | 鱼首次出现在调查中的年龄 / Age at which fish first appear in the survey |
-| `nage` | 年龄组数，最后一组包括达到或超过该组起始年龄的个体 / Number of age classes, including the oldest (plus) group | 在年龄网格上选定末组起始年龄 A（年），取 `nage = 1 + (A - rec.age) / growth_step` / Choose the starting age A of the plus group on the age grid, in years. Set `nage = 1 + (A - rec.age) / growth_step` |
-| `M` | 每个时间步的自然死亡率，可采用下文列出的形式 / Natural mortality rate per time step, in one of the forms below | 优先采用该种群评估中的值。若最大年龄可靠，可用 5.40 除以最大年龄（年）估算年 M（[Hamel 和 Cope 2022](https://doi.org/10.1016/j.fishres.2022.106477)，式 7）。季度时间步将年率除以 4 / Use the stock assessment where available. With a reliable maximum age in years, one option for annual M is 5.40 divided by that age ([Hamel and Cope 2022](https://doi.org/10.1016/j.fishres.2022.106477), Eq. 7). Divide an annual rate by 4 for quarterly steps |
-| `sel_L50`、`sel_L95` / `sel_L50`, `sel_L95` | 调查可捕性达到其最大值的 50% 和 95% 时的体长；最大值固定为 1。给出 `survey_q` 时两者都不要给 / Lengths at which survey catchability reaches 50% and 95% of its maximum, which is fixed at 1. Leave both out when `survey_q` is supplied | 调查网具的校准资料或对比捕捞试验。借用外部曲线时，说明假设并检验结果对该曲线的敏感性。 / Calibration or comparative fishing trials for the survey gear. If borrowing a curve, document the assumption and test sensitivity to it. |
-| `survey_q`、`survey_q_age` / `survey_q`, `survey_q_age` | 可选。直接给出的体长别调查可捕性，以及年龄别调查可捕性乘数 / Optional. Survey catchability at length supplied directly, and a survey catchability multiplier by age class | 见下一小节 / Next subsection |
+| `nage` | 年龄组数，包括最后的附加年龄组（plus group），该组包含达到或超过其起始年龄的个体 / Number of age classes, including the oldest (plus) group | 在年龄网格上选定附加年龄组起始年龄 A（年），取 `nage = 1 + (A - rec.age) / growth_step` / Choose the starting age A of the plus group on the age grid, in years. Set `nage = 1 + (A - rec.age) / growth_step` |
+| `M` | 每个时间步的自然死亡系数，可采用下文列出的形式 / Natural mortality rate per time step, in one of the forms below | 优先采用该种群评估中的值。若最大年龄可靠，可用 5.40 除以最大年龄（年）估算年 M（[Hamel 和 Cope 2022](https://doi.org/10.1016/j.fishres.2022.106477)，式 7）。季度时间步将年自然死亡系数除以 4 / Use the stock assessment where available. With a reliable maximum age in years, one option for annual M is 5.40 divided by that age ([Hamel and Cope 2022](https://doi.org/10.1016/j.fishres.2022.106477), Eq. 7). Divide an annual rate by 4 for quarterly steps |
+| `sel_L50`、`sel_L95` / `sel_L50`, `sel_L95` | 调查可捕系数达到其最大值的 50% 和 95% 时的体长；最大值固定为 1。给出 `survey_q` 时两者都不要给 / Lengths at which survey catchability reaches 50% and 95% of its maximum, which is fixed at 1. Leave both out when `survey_q` is supplied | 调查网具的校准资料或对比捕捞试验。借用外部曲线时，说明假设并检验结果对该曲线的敏感性。 / Calibration or comparative fishing trials for the survey gear. If borrowing a curve, document the assumption and test sensitivity to it. |
+| `survey_q`、`survey_q_age` / `survey_q`, `survey_q_age` | 可选。直接给出的各体长组调查可捕系数，以及各年龄组的调查选择性（与前者相乘） / Optional. Survey catchability at length supplied directly, and survey selectivity at age, which multiplies it | 见下一小节 / Next subsection |
 | `growth_step` | 每个时间步的年数 / Years per time step | 第 2 步 / Step 2 |
 | `len_mid`、`len_border` / `len_mid`, `len_border` | 体长组中点和内部边界 / Bin midpoints and internal boundaries | 第 2 步 / Step 2 |
 | `zero_action` | 调查表中 0 的处理方式 / How a 0 in the survey table is treated | `"missing"`（默认）或 `"error"` / `"missing"` (default) or `"error"` |
@@ -282,7 +282,7 @@ The numbers above are the settings of the synthetic example; replace them with t
 
 <a id="data-preparation-mortality-catchability"></a>
 
-#### 自然死亡率和调查可捕性的其他形式 / Natural mortality and survey catchability in other forms
+#### 自然死亡系数和调查可捕系数的其他形式 / Natural mortality and survey catchability in other forms
 
 ```r
 mid <- seq(6, 50, 2)
@@ -291,7 +291,7 @@ M_age <- matrix(c(0.4, 0.3, rep(0.2, 13)), ncol = 1)
 # 按体长组的 M（仅 ALSCL）：与体长成反比，40 cm 处为 0.2 / M by length bin (ALSCL only): inversely proportional to length, 0.2 at 40 cm
 M_length <- lorenzen_M(mid, M_ref = 0.2, L_ref = 40)
 round(M_length, 2)
-# 用穹顶形调查可捕性代替 sel_L50 和 sel_L95 / A dome-shaped survey catchability in place of sel_L50 and sel_L95
+# 用钟形（dome-shaped）调查可捕系数代替 sel_L50 和 sel_L95 / A dome-shaped survey catchability in place of sel_L50 and sel_L95
 q_dome <- survey_catchability(mid, "dome", L50 = 15, L95 = 20,
                               L50_desc = 42, L95_desc = 34, minimum = 0.2)
 round(q_dome, 2)
@@ -301,7 +301,7 @@ x_dome <- prepare_alscl_data(tables, fit_args = list(
 check_alscl_data(x_dome, "acl")$valid
 ```
 
-示例中的 `x_dome` 使用 `M_age` 和 `q_dome`。请确认 `check_alscl_data(x_dome, "acl")$valid` 返回 `TRUE`。向量 `M_length` 演示另一种仅适用于 ALSCL 的输入。所有 M 都是每个时间步的死亡率。
+示例中的 `x_dome` 使用 `M_age` 和 `q_dome`。请确认 `check_alscl_data(x_dome, "acl")$valid` 返回 `TRUE`。向量 `M_length` 演示另一种仅适用于 ALSCL 的输入。所有 M 都是每个时间步的死亡系数。
 
 The example uses `M_age` and `q_dome`. Check that `check_alscl_data(x_dome, "acl")$valid` returns `TRUE`. The vector `M_length` illustrates a separate option for ALSCL. All M values are rates per time step.
 
@@ -320,29 +320,29 @@ The example uses `M_age` and `q_dome`. Check that `check_alscl_data(x_dome, "acl
 
 The default approximates the within-population relationship reported by [Lorenzen et al. (2022), Table 2](https://doi.org/10.1016/j.fishres.2022.106327). Young juveniles below about 20% of asymptotic length may depart from this relationship ([Lorenzen 2022, Fig. 8](https://doi.org/10.1016/j.fishres.2022.106454)).
 
-**选择调查可捕性的输入方式。** 使用 `sel_L50` 和 `sel_L95`，或单独提供 `survey_q`。两种方式混用会报错。`survey_q` 为每个体长组提供一个正值。若调查网具曾更换，可用矩阵，每行一个体长组，每列一个时间步。可选的 `survey_q_age` 给出各年龄组的可捕性乘数，每个年龄组一个正值。
+**选择调查可捕系数的输入方式。** 使用 `sel_L50` 和 `sel_L95`，或单独提供 `survey_q`。两种方式混用会报错。`survey_q` 为每个体长组提供一个正值。若调查网具曾更换，可用矩阵，每行一个体长组，每列一个时间步。可选的 `survey_q_age` 给出各年龄组的调查选择性，每个年龄组一个值。这些值与各体长组的调查可捕系数相乘，可取任意正数，最大值不会调整为 1。
 
-**Choose how to supply survey catchability.** Use either `sel_L50` and `sel_L95` or `survey_q`. Supplying both forms causes an error. Give `survey_q` one positive value per length bin. If gear changed, use a matrix with length bins in rows and time steps in columns. An optional `survey_q_age` multiplies catchability by age, with one positive value per age class.
+**Choose how to supply survey catchability.** Use either `sel_L50` and `sel_L95` or `survey_q`. Supplying both forms causes an error. Give `survey_q` one positive value per length bin. If gear changed, use a matrix with length bins in rows and time steps in columns. The optional `survey_q_age` gives survey selectivity at age, with one value per age class. These values multiply survey catchability at length, may be any positive number and are not rescaled to a maximum of one.
 
-`survey_catchability()` 可计算 logistic 或穹顶形曲线。对穹顶形曲线，下降的 logistic 曲线在 `L95_desc` 处取 0.95，在 `L50_desc` 处取 0.5。本例设 `minimum = 0.2`，调整后的下降因子在 34 cm 处为 0.96，在 42 cm 处为 0.60。函数将该因子与上升曲线相乘，再把乘积的峰值缩放到 1。因此，这两个体长处返回的可捕性可以与 0.96 和 0.60 不同。
+`survey_catchability()` 可计算 logistic 或钟形曲线。对钟形曲线，下降的 logistic 曲线在 `L95_desc` 处取 0.95，在 `L50_desc` 处取 0.5。本例设 `minimum = 0.2`，调整后的下降因子在 34 cm 处为 0.96，在 42 cm 处为 0.60。函数将该因子与上升曲线相乘，再把乘积的峰值缩放到 1。因此，这两个体长处返回的可捕系数可以与 0.96 和 0.60 不同。
 
-`survey_catchability()` produces a logistic or dome-shaped curve. For a dome, the descending logistic curve equals 0.95 at `L95_desc` and 0.5 at `L50_desc`. With `minimum = 0.2`, the adjusted descending factor equals 0.96 at 34 cm and 0.60 at 42 cm in this example. The function multiplies this factor by the ascending curve and scales the product to a peak of 1. The returned values at these lengths can therefore differ from 0.96 and 0.60.
+`survey_catchability()` produces a logistic or dome-shaped curve. For a dome-shaped curve, the descending logistic curve equals 0.95 at `L95_desc` and 0.5 at `L50_desc`. With `minimum = 0.2`, the adjusted descending factor equals 0.96 at 34 cm and 0.60 at 42 cm in this example. The function multiplies this factor by the ascending curve and scales the product to a peak of 1. The returned values at these lengths can therefore differ from 0.96 and 0.60.
 
 若 `M` 或 `survey_q` 矩阵每个时间步一列，请对照 `names(x$data.CatL)[-1]` 检查 `colnames(M)` 或 `colnames(survey_q)`。只要有一列用数字标明时间，所有列名就都要和对应的时间步匹配。没有时间标签时，软件包按列序读取，请自行核对顺序。行也按顺序读取。行名若是年龄、体长标签或体长组中点，就必须与模型的年龄组或体长组顺序一致；否则拟合和 `check_alscl_data()` 都会停止，并指出第一个位置不对的行。没有行名时，请自行核对行序。
 
 For a matrix of `M` or `survey_q` with one column per time step, compare `colnames(M)` or `colnames(survey_q)` with `names(x$data.CatL)[-1]`. If one column gives a numeric time, every column must match its time step. Without time labels the package uses column order, so check that order yourself. Rows are also read in order. Row names that are ages, length labels or bin midpoints must follow the age classes or the length bins of the model; otherwise the fit and `check_alscl_data()` stop and name the first row out of place. Without row names, check the row order yourself.
 
-仅凭相对调查指数，很难区分捕捞死亡率与自然死亡率。调查中大鱼少，可能是存活率低、可捕性低，或两者共同作用的结果（[模型原理](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-survey)）。
+仅凭相对调查指数，很难区分捕捞死亡系数与自然死亡系数。调查中大鱼少，可能是存活率低、可捕系数低，或两者共同作用的结果（[模型原理](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-survey)）。
 
 A relative survey index alone gives limited information on the split between fishing and natural mortality. Fewer large fish in the survey may reflect lower survival, lower catchability or both ([Model principles](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-survey)).
 
-请采用独立资料，例如用多鱼种评估确定各年龄组在各时间步的 M，用网具研究确定调查可捕性。记录每项输入的来源，并在报告估计结果前[比较不同合理假设的影响](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics-sensitivity)。
+请采用独立资料，例如用多鱼种评估确定各年龄组在各时间步的 M，用网具研究确定调查可捕系数。记录每项输入的来源，并在报告估计结果前[比较不同合理假设的影响](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics-sensitivity)。
 
 Use independent evidence, such as a multispecies assessment for M by age and time step or gear studies for survey catchability. Record the source of each input and [compare plausible alternatives](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics-sensitivity) before reporting your estimates.
 
 <a id="data-preparation-check"></a>
 
-### 5. 拟合前检查输入列表 / Check the bundle before fitting
+### 5. 拟合前检查输入列表 / Check the input list before fitting
 
 ```r
 check <- check_alscl_data(x, "acl")
@@ -354,9 +354,9 @@ plan <- inspect_parameters(x, "acl")
 plan[, c("parameter", "status", "natural_start", "n_free")]
 ```
 
-`check_alscl_data()` 按拟合时的方式准备数据，但不编译任何东西，然后报告输入列表能否拟合。`check$summary` 统计体长组数、时间步数、正观测数、零值数、空白数、没有任何观测的时间步和体长组，以及将被估计的标量参数（`free_fixed`）和随机效应（`free_random`）数量。`inspect_parameters()` 列出每个参数在自然尺度上的初值及其状态：`free`（估计）、`fixed`（固定）或 `tied`（共享）。打算拟合 ALSCL 时，用 `"alscl"` 再运行一遍这两个函数。
+`check_alscl_data()` 按拟合时的方式准备数据，但不编译任何东西，然后报告输入列表能否拟合。`check$summary` 统计体长组数、时间步数、正观测数、零值数、空白数、没有任何观测的时间步和体长组，以及将被估计的固定效应参数（`free_fixed`）和随机效应（`free_random`）数量。`inspect_parameters()` 列出每个参数在自然尺度上的初值及其状态：`free`（估计）、`fixed`（固定）或 `tied`（共享）。打算拟合 ALSCL 时，用 `"alscl"` 再运行一遍这两个函数。
 
-`check_alscl_data()` prepares the data exactly as a fit would, without compiling anything, and reports whether the bundle can be fitted. `check$summary` counts the bins, time steps, positive observations, zeros, blanks, time steps and bins without any observation, and the numbers of scalar (`free_fixed`) and random-effect (`free_random`) parameters that will be estimated. `inspect_parameters()` lists every parameter with its starting value on the natural scale and its status: `free` (estimated), `fixed` or `tied`. Run both again with `"alscl"` when you intend to fit that model.
+`check_alscl_data()` prepares the data exactly as a fit would, without compiling anything, and reports whether the input list can be fitted. `check$summary` counts the bins, time steps, positive observations, zeros, blanks, time steps and bins without any observation, and the numbers of fixed-effect parameters (`free_fixed`) and random effects (`free_random`) that will be estimated. `inspect_parameters()` lists every parameter with its starting value on the natural scale and its status: `free` (estimated), `fixed` or `tied`. Run both again with `"alscl"` when you intend to fit that model.
 
 若 `check$valid` 为 `FALSE`，`check$errors` 中的信息会指出要修改的表、列或设置；警告提示值得查看的情况，例如零值很多或某个时间步没有观测。检查通过后，用 `run_acl(x)` 或 `run_alscl(x)` 拟合，并按[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)继续。
 
@@ -376,7 +376,7 @@ Scripts that call `validate_survey_tables()` or `fit_survey_tables()` from `scri
 
 | 想做什么 / What you want to do | 阅读 / Read |
 |---|---|
-| 拟合输入列表并判断结果 / Fit the bundle and judge the result | [理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin) / [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin) |
+| 拟合输入列表并判断结果 / Fit the input list and judge the result | [理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin) / [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin) |
 | 决定哪些参数固定、哪些估计，选择 F 结构 / Decide which parameters to fix or estimate, choose the F structure | [选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting) / [Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting) |
 | 跟着完整的自有数据示例从 CSV 做到保存结果 / Follow a complete own-data example from CSV to saved results | [如何拟合自己的调查数据？](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md) / [How do I fit my own survey data?](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md) |
 | 检查季度调查的时间网格 / Check the time grid of a quarterly survey | [年度与季度时间步](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASE_STUDIES.md) / [Annual and quarterly time steps](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASE_STUDIES.md) |

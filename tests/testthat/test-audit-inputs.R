@@ -326,8 +326,8 @@ test_that("project_model() checks row names of M by age, and a known nonfinite g
   }
   bad <- legacy
   bad$gradient[1L] <- Inf
-  expect_error(project(bad, 0.2), "The source fit failed the numerical checks.", fixed = TRUE)
-  expect_error(simulate_fit(bad, seed = 7), "The source fit failed the numerical checks.", fixed = TRUE)
+  expect_error(project(bad, 0.2), "The original fit failed the convergence diagnostics.", fixed = TRUE)
+  expect_error(simulate_fit(bad, seed = 7), "The original fit failed the convergence diagnostics.", fixed = TRUE)
   expect_warning(override <- project(bad, 0.2, allow_failed_fit = TRUE), "exploratory projection")
   expect_identical(override$assumptions$source_fit_status, "failed")
   expect_warning(simulated <- simulate_fit(bad, seed = 7, allow_failed_fit = TRUE), "exploratory simulation")

@@ -1,4 +1,4 @@
-test_that("a malformed speed option stops refinement with its own message (F65)", {
+test_that("a malformed speed option stops the additional Newton steps with its own message (F65)", {
   obj <- list(fn = function(x) sum((x - 2)^2), gr = function(x) 2 * (x - 2))
   withr::local_options(list(ALSCL.sd_cores = 1L, ALSCL.sd_backend = NULL,
                             ALSCL.se_level = NULL, ALSCL.delta_method = NULL))
@@ -22,7 +22,7 @@ test_that("a malformed speed option stops refinement with its own message (F65)"
   expect_true(nzchar(saddle$hessian_message))
 })
 
-test_that("diagnostics report unfinished refinement and an SD driven toward zero (F70)", {
+test_that("diagnostics report unfinished additional Newton steps and an SD driven toward zero (F70)", {
   fit <- list(opt = list(par = c(mean_log_R = 5, log_std_log_N0 = log(2.15e-4), log_std_index = log(.2))),
     vcov = diag(c(.01, 337^2, .01)), convergence_code = 0L, max_abs_gradient = 2.17e-5,
     pdHess = TRUE, bound_hit = FALSE, refinement = list(enabled = TRUE, status = "iteration_limit"))
@@ -33,7 +33,7 @@ test_that("diagnostics report unfinished refinement and an SD driven toward zero
   expect_identical(d$sd_near_zero, "log_std_log_N0")
   expect_true(d$refinement_unfinished)
   expect_true(any(grepl("SD estimate close to zero.*log_std_log_N0", d$issues)))
-  expect_true(any(grepl("refinement stopped before its gradient tolerance \\(iteration_limit\\)", d$issues)))
+  expect_true(any(grepl("additional Newton steps stopped before their gradient tolerance \\(iteration_limit\\)", d$issues)))
   expect_identical(d$thresholds$sd_near_zero, 1e-3)
 
   # A well-determined small SD, and an SD that is not small, are not reported.

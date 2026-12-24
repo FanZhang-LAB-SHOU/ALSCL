@@ -26,7 +26,7 @@ test_that("known failed fits require an explicit projection override", {
     fit$diagnostics$numerical_ok <- FALSE
     expect_error(project_status_fixture(fit), "allow_failed_fit = TRUE", fixed = TRUE)
     expect_warning(exploratory <- project_status_fixture(fit, allow_failed_fit = TRUE),
-      "source fit failed the numerical checks", fixed = TRUE)
+      "original fit failed the convergence diagnostics", fixed = TRUE)
     expect_false(exploratory$assumptions$source_fit_numerical_ok)
     expect_identical(exploratory$assumptions$source_fit_status, "failed")
     expect_true(exploratory$assumptions$failed_fit_override)
@@ -36,7 +36,7 @@ test_that("known failed fits require an explicit projection override", {
   }
 })
 
-test_that("passing numerical screens preserve projection calculations", {
+test_that("passing convergence diagnostics preserve projection calculations", {
   for (model in c("ACL", "ALSCL")) {
     fit <- projection_status_fixture(model)
     expect_no_warning(ordinary <- project_status_fixture(fit))
@@ -48,7 +48,7 @@ test_that("passing numerical screens preserve projection calculations", {
   }
 })
 
-test_that("legacy numerical status remains unknown rather than passing", {
+test_that("an unrecorded status of an old fit remains unknown rather than passing", {
   for (model in c("ACL", "ALSCL")) {
     fit <- projection_status_fixture(model)
     reference <- project_status_fixture(fit)
@@ -74,7 +74,7 @@ test_that("failed-fit protection survives saving and reloading report-only fits"
   on.exit(unlink(path), add = TRUE)
   saveRDS(fit, path)
   restored <- readRDS(path)
-  expect_error(project_status_fixture(restored), "source fit failed the numerical checks", fixed = TRUE)
+  expect_error(project_status_fixture(restored), "original fit failed the convergence diagnostics", fixed = TRUE)
   expect_warning(p <- project_status_fixture(restored, allow_failed_fit = TRUE),
     "allow_failed_fit = TRUE", fixed = TRUE)
   expect_true(p$assumptions$failed_fit_override)

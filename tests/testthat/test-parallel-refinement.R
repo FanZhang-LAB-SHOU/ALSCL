@@ -2,7 +2,7 @@ refinement_objective <- function() list(
   fn = function(x) sum((x - c(.3, -.2))^2) / 2,
   gr = function(x) x - c(.3, -.2))
 
-test_that("refinement agrees with TMB random effects in both assessment models", {
+test_that("the additional Newton steps agree with TMB random effects in both assessment models", {
   skip_on_os("windows")
   old <- options(ALSCL.sd_cores = 1L, ALSCL.sd_backend = "fork")
   on.exit(options(old), add = TRUE)
@@ -30,7 +30,7 @@ test_that("refinement agrees with TMB random effects in both assessment models",
   }
 })
 
-test_that("parallel refinement retains the sequential numerical result", {
+test_that("parallel additional Newton steps retain the sequential numerical result", {
   skip_on_os("windows")
   old <- options(ALSCL.sd_cores = 1L, ALSCL.sd_backend = "fork")
   on.exit(options(old), add = TRUE)
@@ -47,7 +47,7 @@ test_that("parallel refinement retains the sequential numerical result", {
   expect_true(all(parallel$hessian_calculations$cores == 2L))
 })
 
-test_that("refinement keeps unsafe backends and unchecked TMB versions sequential", {
+test_that("the additional Newton steps keep unsafe backends and unchecked TMB versions sequential", {
   old <- options(ALSCL.sd_cores = 4L)
   on.exit(options(old), add = TRUE)
   obj <- refinement_objective(); p <- c(x = 3.1, y = 1.3)
@@ -71,7 +71,7 @@ test_that("refinement keeps unsafe backends and unchecked TMB versions sequentia
   expect_identical(.acl_refinement_hessian(scalar, c(x = 2))$method, "sequential")
 })
 
-test_that("failed parallel refinement falls back without losing the finishing step", {
+test_that("a failed parallel Hessian falls back without losing the finishing step", {
   old <- options(ALSCL.sd_cores = 1L)
   on.exit(options(old), add = TRUE)
   obj <- refinement_objective(); p <- c(x = 3.1, y = 1.3)
@@ -81,7 +81,7 @@ test_that("failed parallel refinement falls back without losing the finishing st
     .acl_sd_backend = function(...) "fork",
     .acl_optimhess = function(...) stop(.acl_parallel_error("unable to fork")))
   expect_warning(answer <- .acl_polish(obj, p, c(-10, -10), c(10, 10)),
-    "Parallel refinement Hessian failed.*unable to fork.*sequentially")
+    "parallel Hessian of the additional Newton steps failed.*unable to fork.*sequentially")
   expect_identical(answer[names(answer) != "hessian_calculations"],
     reference[names(reference) != "hessian_calculations"])
   expect_true(all(answer$hessian_calculations$method == "sequential"))
@@ -89,7 +89,7 @@ test_that("failed parallel refinement falls back without losing the finishing st
   expect_true(all(grepl("unable to fork", answer$hessian_calculations$note)))
 })
 
-test_that("disabled or already stationary refinement creates no Hessian tasks", {
+test_that("disabled or already finished additional Newton steps create no Hessian tasks", {
   local_mocked_bindings(.acl_refinement_hessian = function(...) stop("unneeded Hessian"))
   obj <- refinement_objective()
   disabled <- .acl_polish(obj, c(x = 3.1, y = 1.3), c(-10, -10), c(10, 10), enabled = FALSE)

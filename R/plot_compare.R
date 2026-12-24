@@ -177,11 +177,11 @@ utils::globalVariables(c(
 #'   (catch in numbers) and "CB" (catch in weight). Default
 #'   c("SSB","R","B","N","CN"), the quantities reported with uncertainty by
 #'   both ACL and ALSCL. CB can be requested explicitly when both supplied
-#'   results contain it.
-#'   For F, use \code{plot_compare_F_ts()} and choose the group mean or the
-#'   apical summary, because the fits report F by age or length, not as one
-#'   series.
-#'   Letter case does not matter, so \code{"ssb"} gives the same as \code{"SSB"} and \code{"rec"} the same as \code{"Rec"}.
+#'   results contain it. For F, use \code{plot_compare_F_ts()} and choose the
+#'   mean or the maximum over ages or length bins, because the fits report F by
+#'   age or length, not as one series. Letter case does not matter, so
+#'   \code{"ssb"} gives the same as \code{"SSB"} and \code{"rec"} the same as
+#'   \code{"Rec"}.
 #' @param se Logical. Show 95% confidence intervals. Default FALSE.
 #' @param interval Character or NULL. The interval drawn when \code{se = TRUE}.
 #'   \code{"lognormal"} is \code{exp(log(estimate) +/- 1.96 * SE / estimate)} and
@@ -452,9 +452,9 @@ plot_compare_ts <- function(model1, model2,
 #'   fits have different length bins. When the panels share one y axis (the
 #'   compare_facet_scales setting "fixed" or "free_x" of
 #'   \code{\link{acl_theme_set}()}), rows of one kind are ordered by age or
-#'   by length-bin midpoint. The first and the last length bin are open, and
-#'   their labels give the border they share with the next bin, for example
-#'   "<17.5", read from \code{len_border} of the fit.
+#'   by length-bin midpoint. The first length bin has no lower bound and the
+#'   last has no upper bound, and their labels give the border they share with
+#'   the next bin, for example "<17.5", read from \code{len_border} of the fit.
 #' @return A ggplot object.
 #' @examples
 #' \donttest{
@@ -647,15 +647,15 @@ plot_compare_F <- function(model1, model2,
 #' @return A patchwork object (a ggplot object that combines the four panels).
 #' @details These are in-sample residuals. The time labels, length labels,
 #'   positive observations and missing values that a fit records must match
-#'   both fitted results. Zeros and NA are left out as in fitting. For a saved
-#'   fit that does not store its observations, the alignment with the data
-#'   cannot be fully checked. Data frames, matrices and tibbles are converted
-#'   to numbers as in fitting.
-#'   The mean-residual axis keeps the full fitted time range, including time
-#'   steps without observations at the start or the end, and the line breaks
-#'   at time steps without observations. A time step observed alone stays
-#'   visible as a point, and a standard deviation bar needs at least two
-#'   observed length bins in that time step.
+#'   both fitted results. Zeros and NA are left out as in fitting. For a fit
+#'   saved with \code{save_assessment()} that does not store its observations,
+#'   the alignment with the data cannot be fully checked. Data frames, matrices
+#'   and tibbles are converted to numbers as in fitting. The mean-residual axis
+#'   keeps the full fitted time range, including time steps without
+#'   observations at the start or the end, and the line breaks at time steps
+#'   without observations. A time step observed alone stays visible as a point,
+#'   and a standard deviation bar needs at least two observed length bins in
+#'   that time step.
 #' @examples
 #' \donttest{
 #' # Fit both models to the last ten years of the example data. The shorter
@@ -918,7 +918,7 @@ plot_compare_residuals <- function(model1, model2, data.CatL,
 #' Compares the growth of two fits in two panels. The left panel shows mean
 #' length at age of each model, calculated on the same basis for both
 #' ([length_at_age()]) and averaged over the time steps. For an ACL fit the
-#' values come from its age-length probability matrix, and for an ALSCL fit
+#' values come from its age-length transition matrix, and for an ALSCL fit
 #' from the fitted numbers at length and age. Observed mean length at age
 #' from age readings can be added as points (`observed`), and a von
 #' Bertalanffy curve fitted to observed age-length pairs with \code{nls()}
@@ -994,17 +994,17 @@ plot_compare_residuals <- function(model1, model2, data.CatL,
 #'   in each time step. Results without them give an error. The heatmap
 #'   cells sit at the ages in \code{model$age} and span the length bins:
 #'   from border to border (\code{model$len_border}), so that bins of
-#'   unequal width meet without gaps or overlaps. The first and the last bin
-#'   are open; each is drawn as wide on the outer side of its midpoint as on
-#'   the inner side. A fit without borders takes the points halfway between
-#'   the midpoints in \code{model$len_mid}. For an ACL fit on the population
-#'   basis, the heatmap is its age-length probability matrix
-#'   (\code{report$pla}). For an ALSCL fit it is the proportion of each age
-#'   class in each length bin from the fitted numbers, averaged over the time
-#'   steps; \code{report$pla} of an ALSCL fit is the length distribution of
-#'   recruits (and, with the original structure, of every age class in the
-#'   first time step) and is shown by [plot_pla()].
-#'   The subtitle of the left panel states the basis and the time steps.
+#'   unequal width meet without gaps or overlaps. The first bin has no lower
+#'   bound and the last has no upper bound; each is drawn as wide on the outer
+#'   side of its midpoint as on the inner side. A fit without borders takes the
+#'   points halfway between the midpoints in \code{model$len_mid}. For an ACL
+#'   fit on the population basis, the heatmap is its age-length transition
+#'   matrix (\code{report$pla}). For an ALSCL fit it is the proportion of each
+#'   age class in each length bin from the fitted numbers, averaged over the
+#'   time steps; \code{report$pla} of an ALSCL fit is the length distribution
+#'   of recruits (and, with the original structure, of every age class in the
+#'   first time step) and is shown by [plot_pla()]. The subtitle of the left
+#'   panel states the basis and the time steps.
 #' @seealso [length_at_age()], [plot_VB()], [plot_length_at_age()],
 #'   [compare_models()].
 #' @details \code{title} is the title of the whole figure. The titles of the
@@ -1171,7 +1171,7 @@ plot_compare_growth <- function(model1, model2, age_range = NULL,
 
       all_colors[ref_name]    <- ref_color
       all_linetypes[ref_name] <- ref_linetype
-      ref_text <- sprintf("%s with asymptotic length (Linf) %.1f and growth rate (k) %.3f per year",
+      ref_text <- sprintf("%s with asymptotic length (Linf) %.1f and growth rate parameter (k) %.3f per year",
                           ref_name, nls_coef["Linf"], nls_coef["k"])
     }
   }
@@ -1383,13 +1383,13 @@ plot_compare_growth <- function(model1, model2, age_range = NULL,
 #'   bins and time steps that the fits record must match too. Zeros and NA are
 #'   left out of the observed points as in fitting; the predicted curves keep
 #'   every length of each selected time step and must be finite at every
-#'   plotted cell. For a saved fit that does not store its observations, the
-#'   alignment with the data cannot be fully checked. Data frames, matrices
-#'   and tibbles are converted to numbers as in fitting.
-#'   The y-axis uses the global survey label, independently of the catch label.
-#'   When the survey label is unset, a customized abundance label is used;
-#'   otherwise the default is "Survey index". The plotted predictions are
-#'   exp(Elog_index), the exponential of the predicted log survey index.
+#'   plotted cell. For a fit saved with \code{save_assessment()} that does not
+#'   store its observations, the alignment with the data cannot be fully
+#'   checked. Data frames, matrices and tibbles are converted to numbers as in
+#'   fitting. The y-axis uses the global survey label, independently of the
+#'   catch label. When the survey label is unset, a customized abundance label
+#'   is used; otherwise the default is "Survey index". The plotted predictions
+#'   are exp(Elog_index), the exponential of the predicted log survey index.
 #' @export
 #'
 #' @examples
@@ -1790,16 +1790,16 @@ plot_compare_metrics <- function(model1, model2, data.CatL,
 #'   point-size override, if set, or the global point_size setting.
 #' @param ... The deprecated argument name linewidth, accepted with a warning.
 #' @return A ggplot object.
-#' @details A saved fit is drawn without refitting. Survey catchability is
-#'   computed from sel_L50 and sel_L95 of its recipe at the fitted length
-#'   midpoints, or taken from its survey_q when the fit used survey
-#'   catchability at length supplied directly. A fit without a recipe uses
-#'   the catchability in the data of its live TMB object: log_q_LY, by length
-#'   and time step, when present, and log_q otherwise. Every value from zero
-#'   up is drawn, including values above one. When survey catchability differs
-#'   among time steps, one line is drawn for each distinct curve and a
-#'   caption says so. For plotting, values that agree to 15 significant
-#'   digits share a curve. A survey catchability multiplier by age
+#' @details A fit saved with \code{save_assessment()} is drawn without
+#'   refitting. Survey catchability is computed from sel_L50 and sel_L95 of its
+#'   recipe at the fitted length midpoints, or taken from its survey_q when the
+#'   fit used survey catchability at length supplied directly. A fit without a
+#'   recipe uses the catchability in the data of its live TMB object: log_q_LY,
+#'   by length and time step, when present, and log_q otherwise. Every value
+#'   from zero up is drawn, including values above one. When survey
+#'   catchability differs among time steps, one line is drawn for each distinct
+#'   curve and a caption says so. For plotting, values that agree to 15
+#'   significant digits share a curve. The survey selectivity at age
 #'   (survey_q_age) is not shown.
 #' @examples
 #' \donttest{
@@ -1877,9 +1877,12 @@ plot_compare_selectivity <- function(model1, model2,
 #'
 #' @inheritParams plot_compare_ts
 #' @param method Character. How F is summarized over the groups of each time
-#'   step: \code{"apical"} (default), the maximum, or \code{"mean"}, the
-#'   unweighted arithmetic mean.
-#'   Letter case does not matter.
+#'   step: \code{"apical"} (default), the maximum over ages or length bins, or
+#'   \code{"mean"}, the unweighted arithmetic mean. Apical F is the maximum F
+#'   over ages, so the y axis of the default is labelled "Apical fishing
+#'   mortality rate" when both maxima are over ages, "Maximum fishing mortality
+#'   rate over length bins" when both are over length bins and "Maximum fishing
+#'   mortality rate" otherwise. Letter case does not matter.
 #' @param basis Character. The groups over which F is summarized.
 #'   \code{"native"} (default) uses the F matrix that each model estimates: F at
 #'   age for ACL and F at length for ALSCL. An ACL summary and an ALSCL summary
@@ -2030,8 +2033,14 @@ plot_compare_F_ts <- function(model1, model2,
   }
   bases <- unique(c(.acl_rate_basis(model1), .acl_rate_basis(model2)))
   rate_basis <- if (length(bases) == 1L) bases else "per time step"
-  ylab <- paste0(if (method == "apical") "Apical fishing mortality rate (" else
-    "Mean fishing mortality rate (", rate_basis, ")")
+  # Apical F is a maximum over ages. A maximum over length bins is named as
+  # such, and the caption names both groups when the two fits differ.
+  by_length <- if (basis == "age") c(FALSE, FALSE) else
+    c(!is.null(model1$report$FL), !is.null(model2$report$FL))
+  F_name <- if (method == "mean") "Mean fishing mortality rate" else
+    if (!any(by_length)) "Apical fishing mortality rate" else
+      if (all(by_length)) "Maximum fishing mortality rate over length bins" else "Maximum fishing mortality rate"
+  ylab <- .acl_wrap_ylab(paste0(F_name, " (", rate_basis, ")"))
   # With one shared time step the existing point layer is sufficient.
   lines <- df[!.acl_singleton_rows(df, "Model"), , drop = FALSE]
   p <- ggplot2::ggplot(df, ggplot2::aes(x = Year, y = MeanF, color = Model, linetype = Model)) +

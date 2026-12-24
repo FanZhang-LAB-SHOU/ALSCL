@@ -14,7 +14,7 @@ writeLines(capture.output(sessionInfo()), "sessionInfo.txt")
 
 `save_assessment()` 保存拟合结果，不含当前会话的 TMB 对象 `a$obj`，并在 `recipe` 字段中保存重新拟合所需的数据、设置和版本信息。
 
-| 内容 | 在保存的拟合结果中的位置 |
+| 内容 | 在用 `save_assessment()` 保存的拟合中的位置 |
 |---|---|
 | 数据表、设置、参数初值、边界、`map`、`nstarts` 和调用的其他参数 | `recipe$args` |
 | ALSCL、TMB 和 R 的版本 | `recipe$versions` |
@@ -35,9 +35,9 @@ max(abs(refit$opt$par - saved$opt$par))
 all.equal(refit$report$SSB, saved$report$SSB)
 ```
 
-`read_assessment()` 返回保存的拟合结果，所有绘图和提取函数都能使用它；它不含当前会话的 TMB 对象，因为 `a$obj` 保存的是指向拟合时所在会话中编译模型的指针。`plot_compare_selectivity()` 从保存的输入恢复固定调查可捕性，原结果与保存结果的曲线重合，无须重新拟合。`refit_model()` 使用保存的输入和设置重新拟合，返回带有当前会话 TMB 对象的拟合结果；传入的命名参数会覆盖对应的设置，`map` 这类列表会整体替换保存的列表。
+`read_assessment()` 返回保存的拟合，所有绘图和提取函数都能使用它；它不含当前会话的 TMB 对象，因为 `a$obj` 保存的是指向拟合时所在会话中编译模型的指针。`plot_compare_selectivity()` 从保存的输入恢复固定的调查可捕系数，原结果与保存结果的曲线重合，无须重新拟合。`refit_model()` 使用保存的输入和设置重新拟合，返回带有当前会话 TMB 对象的拟合结果；传入的命名参数会覆盖对应的设置，`map` 这类列表会整体替换保存的列表。
 
-应显式比较重新拟合后的估计值。`all.equal()` 检查数值是否在容差内一致，返回 TRUE 不证明逐位相同。`identical()` 可作包括属性在内的对象精确比较。匹配软件包版本有助于复现，但源码修订、编译器和数值库、拟合设置及数值敏感性也可能影响结果。如果差异影响结论，先比较这些记录、目标函数值、梯度和其他初值的结果，再解释变化。
+应显式比较重新拟合后的估计值。`all.equal()` 检查数值是否在容差内一致，返回 TRUE 不证明逐位相同。`identical()` 可作包括属性在内的对象精确比较。匹配软件包版本有助于复现，但源码修订、编译器和数值库、拟合设置及数值敏感性也可能影响结果。如果差异影响结论，先比较这些记录、目标函数值、梯度和从其他初值出发的拟合，再解释变化。
 
 `refit_model()` 在拟合之前把模型源文件的 MD5 值、源码的 Git 修订号以及 ALSCL、TMB、Matrix 和 RcppEigen 的版本与保存的记录比较，有差异就给出警告。用 `remotes::install_github()` 安装或从 Git 仓库的工作目录加载软件包时，才有修订号的记录；从源码文件夹加载软件包时（例如用 `pkgload::load_all()`），还比较 R 源文件的 MD5 值。保存的记录或当前安装缺少的项不比较；R 版本、平台以及 BLAS 和 LAPACK 库只记录，不比较。重建原运行环境时，应结合 `saved$recipe$versions`、实现记录和会话信息。`A complete fit recipe is required` 表示拟合结果缺少原始输入和设置；按第 1 步用 `x` 重新保存。
 
@@ -49,20 +49,20 @@ a4$start_diagnostics
 a4$workers
 ```
 
-`ncores` 决定一个函数启动多少个 socket 进程，即新的 R 进程。每个初值的优化或每次拟合都在一个进程中完整运行，因此结果与顺序运行相同。
+`ncores` 决定一个函数启动多少个 socket 进程，即新的 R 进程。每组初值的优化或每次拟合都在一个进程中完整运行，因此结果与顺序运行相同。
 
-| 函数 | 分配给进程的工作 | 每次拟合的初值个数 |
+| 函数 | 分配给进程的工作 | 每次拟合的初值组数 |
 |---|---|---|
-| `run_acl()`、`run_alscl()` | 各个初值，最多 `min(ncores, nstarts)` 个进程 | `nstarts`，默认等于 `ncores` |
-| `retro_model()`、`retro_acl()`、`retro_alscl()` | 回溯分析的各轮 | 输入列表或调用中明确给出的 `nstarts`，否则为一个，依次运行 |
+| `run_acl()`、`run_alscl()` | 从各组初值出发的优化，每组一次，最多 `min(ncores, nstarts)` 个进程 | `nstarts`，默认等于 `ncores` |
+| `retro_model()`、`retro_acl()`、`retro_alscl()` | 回溯性分析的各轮 | 输入列表或调用中明确给出的 `nstarts`，否则为一组，依次运行 |
 | `fit_scenarios()`、`hindcast_model()` | 各项任务：每个情景或每个训练折 | 同上 |
-| `sim_model()`、`sim_acl()`、`sim_alscl()` | 各个重复 | `nstarts`，默认为一个 |
+| `sim_model()`、`sim_acl()`、`sim_alscl()` | 各个重复 | `nstarts`，默认为一组 |
 
-由于 `nstarts` 默认等于 `ncores`，比较耗时时请同时设置两者。后续初值加上固定的扰动，最后选出目标函数最小的初值，因此无论 `ncores` 为多少，结果都相同；`a4$start_diagnostics` 记录每个初值。其他函数不使用输入列表中的 `ncores`，每次拟合只用一个进程。在并行工作进程上运行的拟合用一个核计算标准误；`ncores = 1` 时拟合在主会话中运行，使用会话的 `sd_cores` 设置，结果完全相同。
+由于 `nstarts` 默认等于 `ncores`，比较耗时时请同时设置两者。后续各组初值由第一组加上固定的扰动得到，最后保留目标函数值最低的一次优化，因此无论 `ncores` 为多少，结果都相同；`a4$start_diagnostics` 记录每次优化。其他函数不使用输入列表中的 `ncores`，每次拟合只用一个进程。在并行工作进程上运行的拟合用一个核计算标准误；`ncores = 1` 时拟合在主会话中运行，使用会话的 `sd_cores` 设置，结果完全相同。
 
 一次拟合内部计算标准误所用的核数是另一项设置，`alscl_speed(sd_cores = ...)`，结果与顺序计算完全相同；[速度设置](speed.html)有说明。
 
-2026 年 10 月 7 日的基准测试（Apple M2 Pro，R 4.6.0，TMB 1.9.21）用 `YTF_example` 的前 10 年拟合两个模型，每次使用相同的四个初值，每种进程数重复三次；不计编译，计入进程启动。
+2026 年 10 月 7 日的基准测试（Apple M2 Pro，R 4.6.0，TMB 1.9.21）用 `YTF_example` 的前 10 年拟合两个模型，每次使用相同的四组初值，每种进程数重复三次；不计编译，计入进程启动。
 
 | 模型 | 进程数 | 中位数（秒） | 范围（秒） | 加速比 |
 |---|---:|---:|---:|---:|
@@ -114,20 +114,20 @@ list.files(getOption("ALSCL.tmb.cache"))
 | `numerical_ok` 为 `FALSE`，`issues` 指出某个参数实际上已到极限 | 方差被估计为零，相关系数落在取值范围的端点，或 ALSCL 的 `t0` 等于 `t0_lower` | 按 `diagnostics$advice` 处理；见[判断拟合是否可用](diagnostics.html#limits) |
 | `survey_q replaces the logistic survey catchability curve, so it cannot be combined with sel_L50 or sel_L95` | 输入列表或保存的拟合中存有 `sel_L50` 和 `sel_L95` | 在调用中加上 `sel_L50 = NULL, sel_L95 = NULL` |
 | `run_acl()` 提示 `M is a numeric vector, which is read as the natural mortality rate by length` | 向量被当作按体长的 M，只有 ALSCL 接受 | 按年龄的 M 请给出只有一列的矩阵：`matrix(M_at_age, ncol = 1)` |
-| `project_model()` 提示 `The fitted natural mortality rate varies over time, and no value is carried forward` | 拟合的年龄别 M 在不同时间步不同 | 给出未来各时间步的 `M` |
+| `project_model()` 提示 `The fitted natural mortality rate varies over time, and no value is carried forward` | 拟合所用的 M 按年龄组给出，且随时间步变化 | 给出未来各时间步的 `M` |
 | 季度 F 看起来偏小 | F 在所有输出中都按时间步计 | 按时间步报告 F |
 | 对 ACL 拟合调用 `plot_fishing_mortality(a, type = "length")` 给出警告 | ACL 没有按体长的 F；`"length"` 等同 `"age"` | 用 `type = "age"`，或拟合 ALSCL |
 | `plot_VB()` 只画出一条线，没有区间 | 生长参数被固定 | 属于预期；用 `map` 释放 |
 | 第一次拟合报错，信息中出现 `TMB::compile`、`make`、`g++` 或 `clang`，但没有下一行的提示信息 | 没有编译器，或 Rtools 对应另一个 R 版本 | 安装编译器（第 4 步），重启 R |
 | `TMB::compile() stopped: Compilation failed`，信息中有 `could not compile the model templates with RcppEigen`，并给出已安装的 TMB 和 RcppEigen 版本 | 使用 RcppEigen 0.5.0 或更高版本时，TMB 必须是 1.9.25 或更高版本；已安装的 TMB 低于 1.9.25 | 把 TMB 更新到 1.9.25 或更高版本；无法更新时（在 Windows 上使用 R 4.1 至 4.2.2），按[安装软件包](getting-started.html#install)的说明安装 RcppEigen 0.3.4.0.2。然后重启 R，再运行一次拟合。如果仍然编译失败，按上一行处理 |
 | `Install RcppEigen to compile model templates` 或 `Model sources are missing` | 缺少 RcppEigen，或安装损坏 | 安装 RcppEigen 或重新安装 ALSCL |
-| `All optimization starts failed`，信息中有 `NA/NaN`，且之前有警告说 TMB 构建时用的是另一个 Matrix ABI 版本 | TMB 的二进制包与已安装的 Matrix 不匹配 | 运行 `install.packages(c("Matrix", "TMB"))` 并重启 R；如果 TMB 仍给出警告，运行 `install.packages("TMB", type = "source")`。若是这个原因，报错信息会给出两个 ABI 版本 |
+| `The optimization failed from every set of starting values`，信息中有 `NA/NaN`，且之前有警告说 TMB 构建时用的是另一个 Matrix ABI 版本 | TMB 的二进制包与已安装的 Matrix 不匹配 | 运行 `install.packages(c("Matrix", "TMB"))` 并重启 R；如果 TMB 仍给出警告，运行 `install.packages("TMB", type = "source")`。若是这个原因，报错信息会给出两个 ABI 版本 |
 | 安装或 `library(ALSCL)` 提示需要 TMB 1.9.17 或更高版本 | CRAN 为 R 4.2 及更早版本保留的 TMB 二进制包低于 1.9.17 | 按[安装软件包](getting-started.html#install)中对应你的 R 版本的说明从源码安装 TMB，再重新安装 ALSCL |
 | `Could not initialize ... socket workers` | 工作进程已启动，但未能加载相同的软件包、模型或依赖包 | 先核对括号中的具体原因。单核重试时按提示设 `ncores = 1`，单次拟合保留提示中的 `nstarts`。 |
-| `creation of server socket failed` 或 `port ... cannot be opened` | R 无法为工作进程打开本地端口 | 保留初值数，改为顺序运行，例如 `run_acl(x, nstarts = 4, ncores = 1)`。批量拟合也设 `ncores = 1`。 |
+| `creation of server socket failed` 或 `port ... cannot be opened` | R 无法为工作进程打开本地端口 | 保留初值的组数，改为顺序运行，例如 `run_acl(x, nstarts = 4, ncores = 1)`。批量拟合也设 `ncores = 1`。 |
 | `Socket worker loaded a different ALSCL installation` | 进程先找到了另一个库中的副本 | 只保留一个安装，或用 `ncores = 1` |
 | Windows 或 RStudio 中 socket 进程失败，或 `Parallel standard errors failed` | 新的 R 进程无法启动 | 用 `ncores = 1` 或 `alscl_speed(sd_cores = 1)` |
-| 回溯分析后 `rho_text$Rho` 是 `NA` | 某次拟合未通过数值检查 | 查看 `fit_diagnostics` 和 `rho_by_peel`，修正该拟合 |
+| 回溯性分析后 `rho_text$Rho` 是 `NA` | 某次拟合未通过收敛诊断（`diagnostics$numerical_ok` 为 `FALSE`） | 查看 `fit_diagnostics` 和 `rho_by_peel`，修正该拟合 |
 | `The current implementation differs from the saved assessment` | 保存之后模型源文件或 R 源文件、源码的 Git 修订号，或 ALSCL、TMB、Matrix、RcppEigen 的版本变了；警告信息列出变化的项 | 预期末位有差异，或安装记录的版本 |
 | `A complete fit recipe is required` | 缺少重新拟合所需的输入和设置 | 重新拟合，或带 `x = x` 保存 |
 | `fit is the result of a retrospective analysis (...), not one fit` | 需要单个拟合结果的函数（例如 `save_assessment()`）收到了 `retro_model()` 的结果；其他结果（例如 `hindcast_model()` 的结果）在信息中也以同样方式写明 | 传入单个拟合结果；这类结果用 `saveRDS()` 保存，用 `readRDS()` 读取 |
@@ -138,6 +138,6 @@ list.files(getOption("ALSCL.tmb.cache"))
 |---|---|
 | 检验估计值对固定值的敏感性 | [判断拟合是否可用](diagnostics.html#sensitivity) |
 | 选择速度设置并检查本会话的实际情况 | [速度设置](speed.html) |
-| 运行回溯分析并解读 Mohn's rho | [运行回溯分析](retrospectives.html) |
+| 运行回溯性分析并解读 Mohn's rho | [运行回溯性分析](retrospectives.html) |
 | 从拟合模型模拟调查数据，或检验对留出时间步的预测 | [模型能重现观测并预测留出时间步吗？](case-model-validation.html) |
-| 比较情景、做参数剖面和投影 | [评估工作流](assessment-workflows.html) |
+| 比较情景、做剖面似然和投影 | [评估工作流](assessment-workflows.html) |

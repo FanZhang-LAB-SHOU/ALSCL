@@ -17,7 +17,7 @@ fixes253_tables <- function() YTF_example[c("data.CatL", "data.wgt", "data.mat")
 
 # R1: inputs, summary and help of the model core -----------------------------
 
-test_that("a bundle keeps settings of one model in fit_args and works for both models (R1 1)", {
+test_that("an input list keeps settings of one model in fit_args and works for both models (R1 1)", {
   x <- prepare_alscl_data(fixes253_tables(), fit_args = c(YTF_example$fit_args, list(t0_lower = -1)))
   expect_message(check <- check_alscl_data(x, "acl"),
                  "ACL does not use t0_lower of x$fit_args, which is a setting of ALSCL only", fixed = TRUE)
@@ -122,7 +122,7 @@ test_that("help of length_at_age(), ssb_at_age() and create_parameters() states 
   rd <- fixes253_rd("create_parameters.Rd")
   expect_false(grepl("wide bounds, suitable for exploration", rd, fixed = TRUE))
   expect_false(grepl("ready to use", rd, fixed = TRUE))
-  expect_match(rd, "which are narrower than # those of ALSCL for five parameters", fixed = TRUE)
+  expect_match(rd, "which are narrower # than those of ALSCL for five parameters", fixed = TRUE)
 })
 
 test_that("summary() names the N0 and observation-error standard deviations correctly (R1 10)", {
@@ -239,7 +239,7 @@ test_that("a retrospective whose every fit fails stops with the reason (M1 4)", 
   mapping$dev_log_R <- factor(c(NA, 1:4))
   x$map <- mapping
   expect_error(retro_acl(x, nyear = 1, silent = TRUE),
-               "The full fit and every retrospective peel failed. Each fit stopped with: map$dev_log_R fixes deviations",
+               "The full model and every retrospective peel failed. Each fit stopped with: map$dev_log_R fixes deviations",
                fixed = TRUE)
   # Some failed fits: the retrospective returns and records the failures.
   y <- c(f$input, list(parameters = f$parameters, map = f$map))
@@ -247,7 +247,7 @@ test_that("a retrospective whose every fit fails stops with the reason (M1 4)", 
   retro <- suppressWarnings(retro_acl(y, nyear = 1, silent = TRUE))
   expect_match(retro$fit_diagnostics$error[1L], "Weights must be finite and nonnegative")
   expect_identical(retro$fit_diagnostics$error[2L], "")
-  expect_match(fixes253_rd("retro_model.Rd"), "otherwise the full fit and every peel fail, and the call stops with the reason",
+  expect_match(fixes253_rd("retro_model.Rd"), "otherwise the full model and every peel fail, and the call stops with the reason",
                fixed = TRUE)
 })
 
@@ -281,7 +281,7 @@ test_that("help pages describe what the functions return and print (M1 2, 5 to 9
     expect_match(rd, element, fixed = TRUE, info = element)
   expect_match(fixes253_rd("fit_scenarios.Rd"), "F_summary (the group summary of F used in estimates)", fixed = TRUE)
   rd <- fixes253_rd("retro_model.Rd")
-  expect_match(rd, "the number of starts of each fit", fixed = TRUE)
+  expect_match(rd, "the number of sets of starting values of each fit", fixed = TRUE)
   expect_match(rd, "the position of the rho text on the x axis of the plot", fixed = TRUE)
   expect_match(fixes253_rd("acl_theme_set.Rd"), "are not changed by a palette", fixed = TRUE)
 })

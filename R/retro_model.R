@@ -203,18 +203,18 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
 
 #' Retrospective analysis for ACL or ALSCL models
 #'
-#' Fits the model through the last positive survey observation by default
-#' and refits it with the last time steps removed, one peel at a time.
-#' Mohn's rho measures how much the estimates of SSB, recruitment, biomass
-#' and abundance at the end of each peel differ from those of the full fit.
-#' `model_type` selects ACL or ALSCL; [retro_acl()] and [retro_alscl()] are
-#' shorter calls for one model.
+#' Fits the model to all time steps, by default through the last positive
+#' survey observation (the full model), and refits it with the last time steps
+#' removed, one peel at a time. Mohn's rho measures how much the estimates of
+#' SSB, recruitment, biomass and abundance at the end of each peel differ from
+#' those of the full model. `model_type` selects ACL or ALSCL; [retro_acl()]
+#' and [retro_alscl()] are shorter calls for one model.
 #'
 #' @param nyear Integer. Number of retrospective peels (default 5). Each
 #'   peel removes `peel_step` more time steps; with the default
 #'   `peel_step = 1`, one peel removes one time step (one quarter for
 #'   quarterly data).
-#' @param data.CatL An input bundle such as [YTF_example], as used by
+#' @param data.CatL An input list such as [YTF_example], as used by
 #'   [run_acl()] and [run_alscl()], or the survey index table, for example
 #'   `retro_acl(x, nyear = 3)`.
 #' @param data.wgt,data.mat The weight and maturity tables, when `data.CatL`
@@ -229,9 +229,9 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
 #' @param sel_L50,sel_L95 Lengths at 50 and 95 percent survey catchability;
 #'   NULL when `survey_q` is supplied.
 #' @param survey_q,survey_q_age Survey catchability at length and survey
-#'   catchability multiplier by age, passed to every full and peel fit; see
-#'   [run_acl()]. A bundle's own settings are used unless these are given in
-#'   the call.
+#'   selectivity at age, passed to the full model and every peel; see
+#'   [run_acl()]. An input list's own settings are used unless these are given
+#'   in the call.
 #' @param model_type Character. Model to fit: `"acl"` (default) or `"alscl"`.
 #'   Letter case does not matter.
 #' @param model Same as `model_type`, accepted for consistency with the other
@@ -249,7 +249,7 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
 #'   releases, are used unchanged. Fixed entries or ties of dev_log_R or
 #'   dev_log_F are accepted only when the standard deviation and the
 #'   correlations of that process are fixed too, as in [run_acl()];
-#'   otherwise the full fit and every peel fail, and the call stops with the
+#'   otherwise the full model and every peel fail, and the call stops with the
 #'   reason.
 #' @param len_mid,len_border Optional length-bin midpoints and interior
 #'   borders, as in [run_acl()].
@@ -258,36 +258,38 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
 #'   other bounds must match len_border, so these arguments cannot change a
 #'   fit.
 #' @param train_times Positive integer. Number of optimizer passes from each
-#'   start (default 1); `nstarts` sets the number of independent starts.
-#' @param nstarts Positive integer. Number of independent starts of each full
-#'   and peel fit, run one after the other within the fit; default 1, or the
-#'   nstarts of the bundle.
-#' @param ncores Integer. Number of socket workers for the full fit and the
-#'   peels (default 1). With more than one worker, the full fit and the peels
+#'   set of starting values (default 1); `nstarts` sets the number of sets.
+#' @param nstarts Positive integer. Number of sets of starting values for the
+#'   full model and for every peel, run one after the other within the fit;
+#'   default 1, or the nstarts of the input list.
+#' @param ncores Integer. Number of socket workers for the full model and the
+#'   peels (default 1). With more than one worker, the full model and the peels
 #'   run in one batch, and the estimates are the same as with one worker.
-#'   The ncores of a bundle is not used, so give this argument in the call.
-#'   Each fit runs its starts one after the other with one worker, so that
-#'   workers do not start workers.
+#'   The ncores of an input list is not used, so give this argument in the call.
+#'   Each fit runs its sets of starting values one after the other with one
+#'   worker, so that workers do not start workers.
 #' @param silent Logical. TRUE suppresses the progress messages; warnings of
-#'   the numerical checks are still given. Default FALSE. As in [run_acl()],
-#'   the output of the C++ compiler is not suppressed; it appears the first
-#'   time a model template is compiled in a cache folder.
+#'   the convergence diagnostics (gradient, Hessian and covariance matrix,
+#'   bounds and parameters at their limit) are still given. Default FALSE. As
+#'   in [run_acl()], the output of the C++ compiler is not suppressed; it
+#'   appears the first time a model template is compiled in a cache folder.
 #' @param peel_step Positive integer. Number of time steps that each further
 #'   peel removes (default 1). For quarterly data, `peel_step = 4` gives
-#'   annual peels, and peel k then ends k years before the end of the full fit.
-#' @param retro_end End of the full fit. The default `"last_observed"`
+#'   annual peels, and peel k then ends k years before the end of the full
+#'   model.
+#' @param retro_end End of the full model. The default `"last_observed"`
 #'   excludes time steps after the last positive survey index before fitting.
 #'   `"last_step"` uses the last time step of the input tables, as in
 #'   earlier versions, and retains peels that remove no additional positive
 #'   observations in the calculation of Mohn's rho. Letter case does not matter.
-#' @param structure,start_spread,t0_lower Passed to every full and peel fit;
-#'   see [run_alscl()]. A bundle's own settings are used unless these are
-#'   given in the call. An ALSCL `structure` that changes only some of the
-#'   four settings of the set `"von_bertalanffy"` gives the message described
-#'   in [run_alscl()] once for the call, unless `silent = TRUE`.
-#' @param bounds Passed to every full and peel fit of ACL; see [run_acl()]. A
-#'   bundle's own setting is used unless this is given in the call. ALSCL has
-#'   no such argument.
+#' @param structure,start_spread,t0_lower Passed to the full model and every
+#'   peel; see [run_alscl()]. An input list's own settings are used unless
+#'   these are given in the call. An ALSCL `structure` that changes only some
+#'   of the four settings of the set `"von_bertalanffy"` gives the message
+#'   described in [run_alscl()] once for the call, unless `silent = TRUE`.
+#' @param bounds Passed to the full model and every peel of ACL; see
+#'   [run_acl()]. An input list's own setting is used unless this is given in
+#'   the call. ALSCL has no such argument.
 #' @param plot Logical. TRUE adds the plot to the result (default FALSE).
 #'   When no fit has finite estimates, `plot` is NULL with a warning, and
 #'   `fit_diagnostics` and `errors` are still returned.
@@ -297,18 +299,18 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
 #' @param ... The deprecated argument names facet_col and facet_row,
 #'   accepted with a warning.
 #' @inheritParams run_acl
-#' @details Settings of an input bundle are taken in the order of [run_acl()]:
+#' @details Settings of an input list are taken in the order of [run_acl()]:
 #'   fit_args, the fit_config of the model, then the arguments of the call. A
 #'   `map`, `parameters` or `control` given in the call replaces the whole
 #'   stored list, also when it is NULL. zero_action, control and nstarts are
-#'   passed to every full and peel fit.
+#'   passed to the full model and every peel.
 #'
 #'   Mohn's rho is the mean over peels of the relative difference between the
-#'   terminal estimate of a peel and the estimate of the full fit for the same
+#'   terminal estimate of a peel and the estimate of the full model for the same
 #'   time step. With `peel_step = 1` on quarterly data it is a mean over
 #'   quarterly peels; use `peel_step = 4` for a rho based on annual peels. A
-#'   rho is reported for a quantity only when the full fit and every
-#'   requested peel pass the numerical checks and have finite terminal
+#'   rho is reported for a quantity only when the full model and every
+#'   requested peel pass the convergence diagnostics and have finite terminal
 #'   estimates, with a reference estimate that is not zero. Fits that fail
 #'   are kept in the result.
 #'
@@ -323,22 +325,22 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
 #'   `retro_end = "last_step"` a warning identifies any such peels,
 #'   since averaging their differences can change the interpretation of rho.
 #'
-#'   A parameter that the map fixes has the same value in the full fit and in
+#'   A parameter that the map fixes has the same value in the full model and in
 #'   every peel. When the map fixes mean_log_R and `parameters` gives no
 #'   value for it, the value is derived once from the complete data (the log
 #'   of the mean, over the time steps with a positive total, of the survey
 #'   index summed over length bins, minus the log of the first value of
 #'   `survey_q_age` when that is given) and used in every fit.
 #'   In ACL, when the map fixes `log_Linf` without an explicit value, every
-#'   peel uses the start of the full fit. This keeps Linf fixed even when
-#'   removing time steps changes the length bin at which the cumulative
+#'   peel uses the starting value of the full model. This keeps Linf fixed even
+#'   when removing time steps changes the length bin at which the cumulative
 #'   survey index reaches 99 percent of its total (see [run_acl()]). The
-#'   default start of `log_init_Z` uses M in the first time step, which
-#'   every peel keeps.
+#'   default starting value of `log_init_Z` uses M in the first time step,
+#'   which every peel keeps.
 #'
-#'   Every peel uses the optimizer bounds of the full fit for the estimated
+#'   Every peel uses the optimizer bounds of the full model for the estimated
 #'   parameters. In ACL the default bounds of Linf can come from the survey
-#'   index (see [run_acl()]), and with the bounds of the full fit they do not
+#'   index (see [run_acl()]), and with the bounds of the full model they do not
 #'   change as time steps are removed. The other bounds that a fit derives
 #'   from its inputs depend on M in the first time step, the ages or the
 #'   length bins, which every peel keeps.
@@ -357,23 +359,22 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
 #'   and Valid for each quantity and peel, and `raw_rho_text` holds the mean
 #'   of RawRho, NA when a terminal comparison is missing.
 #'
-#'   `fit_diagnostics` records the full fit (Peel = 0) and every requested
-#'   peel: errors, the numerical checks, the selected optimizer message and
-#'   pass, the codes and messages of all passes, the refinement status,
-#'   steps and gradient before refinement, and the warnings of each fit.
-#'   `last_observed` is the last retained time step with a positive survey
-#'   index for each fit. `positive_removed` counts positive length-by-time
-#'   cells removed since the previous fit and `positive_removed_total`
-#'   counts them since the full fit. Both are zero for the full fit.
-#'   The result also gives `retro_end`, the full fit's `last_observed`
-#'   and `trailing_steps_removed`, the number of time steps excluded
-#'   before fitting.
-#'   Records that a failed fit lacks are NA. The history can hold a failed
-#'   restart next to a successful pass, so read the selected pass together
-#'   with the final numerical checks. `errors` lists the fit errors.
-#'   `model_type`, `peel_step`, `workers` (the number of workers used) and
-#'   `nstarts` (the number of starts of each fit) record the settings, and
-#'   `plot` holds the plot when `plot = TRUE`.
+#'   `fit_diagnostics` records the full model (Peel = 0) and every requested
+#'   peel: errors, the convergence diagnostics, the selected optimizer message
+#'   and pass, the codes and messages of all passes, the status and number of
+#'   the additional Newton steps and the gradient before them, and the warnings
+#'   of each fit. `last_observed` is the last retained time step with a
+#'   positive survey index for each fit. `positive_removed` counts positive
+#'   length-by-time cells removed since the previous fit and
+#'   `positive_removed_total` counts them since the full model. Both are zero
+#'   for the full model. The result also gives `retro_end`, the full model's
+#'   `last_observed` and `trailing_steps_removed`, the number of time steps
+#'   excluded before fitting. Records that a failed fit lacks are NA. The
+#'   history can hold a failed pass next to a successful one, so read the
+#'   selected pass together with the final convergence diagnostics. `errors`
+#'   lists the fit errors. `model_type`, `peel_step`, `workers` (the number of
+#'   workers used) and `nstarts` (the number of sets of starting values of each
+#'   fit) record the settings, and `plot` holds the plot when `plot = TRUE`.
 #' @seealso [plot_retro()];
 #'   [Run a retrospective analysis](https://fanzhang-lab-shou.github.io/ALSCL/articles/retrospectives.html).
 #' @export
@@ -430,7 +431,7 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
     peels <- 5L
     if (!missing(data.CatL)) {
       if (!is.numeric(data.CatL) || length(data.CatL) != 1L)
-        stop("The first argument is an input bundle, so data.CatL must not be supplied as well. ",
+        stop("The first argument is an input list, so data.CatL must not be supplied as well. ",
              "Give the number of peels by name, for example retro_model(x, nyear = 3).",
              call. = FALSE)
       peels <- data.CatL
@@ -463,7 +464,7 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
   fit_args[c("ncores", "silent", "output")] <- list(1L, TRUE, FALSE)
   if (!"nstarts" %in% names(fit_args)) fit_args$nstarts <- 1L
   if (!is.data.frame(fit_args$data.CatL) && !is.matrix(fit_args$data.CatL))
-    stop("data.CatL must be a data frame, matrix or input bundle.", call. = FALSE)
+    stop("data.CatL must be a data frame, matrix or input list.", call. = FALSE)
   # Checked before any fit, with the message of the fits.
   times <- .acl_time_label_values(colnames(fit_args$data.CatL)[-1L], ncol(fit_args$data.CatL) - 1L)
   # A suffix of prediction steps can yield near-zero differences without
@@ -485,7 +486,7 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
     .acl_preflight(fit_args, model_type)
     fit_args <- .acl_retro_truncate(fit_args, trim, model_type)
     warning("The last positive survey observation is at ", times[last], ". Excluding ", trim,
-            if (trim == 1L) " trailing time step" else " trailing time steps", " from the full fit and all peels. ",
+            if (trim == 1L) " trailing time step" else " trailing time steps", " from the full model and all peels. ",
             "Use retro_end = \"last_step\" to retain them.", call. = FALSE)
   }
   # Count cells in the additional block removed by each peel, not only
@@ -560,9 +561,9 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
   # recorded in fit_diagnostics.
   if (all(nzchar(fit_diagnostics$error))) {
     reasons <- unique(fit_diagnostics$error)
-    stop("The full fit and every retrospective peel failed. ",
+    stop("The full model and every retrospective peel failed. ",
          if (length(reasons) == 1L) paste0("Each fit stopped with: ", reasons) else
-           paste0("The full fit stopped with: ", sub("\\s+$", "", fit_diagnostics$error[1L]),
+           paste0("The full model stopped with: ", sub("\\s+$", "", fit_diagnostics$error[1L]),
                   " Some peels stopped with ", if (length(reasons) > 2L) "other messages." else
                     "another message."),
          call. = FALSE)
@@ -635,7 +636,7 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
             if (retro_end == "last_observed" && length(empty))
               paste0("no additional positive survey observations removed by ",
                      if (length(empty) == 1L) "peel " else "peels ", paste(empty, collapse = ", "), ". ") else
-              "a full or peel fit failed the numerical checks or a terminal estimate is missing. ",
+              "the full model or a peel failed the convergence diagnostics or a terminal estimate is missing. ",
             "Inspect fit_diagnostics, errors and rho_by_peel; raw_rho_text is descriptive only.",
             call. = FALSE)
   progress(sprintf("Retrospective analysis complete: %.1f sec.",
@@ -681,13 +682,14 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
 #' the conditions for a valid Mohn's rho.
 #'
 #' @param nyear Integer. Number of retrospective peels (default 5).
-#' @param data.CatL An input bundle such as [YTF_example], or the survey
+#' @param data.CatL An input list such as [YTF_example], or the survey
 #'   index table, as in [run_acl()].
 #' @param data.wgt,data.mat,rec.age,nage,M,sel_L50,sel_L95 The weight and
 #'   maturity tables and the settings of [run_acl()], needed only when
 #'   `data.CatL` is a table.
-#' @param parameters,parameters.L,parameters.U,map,len_mid,len_border,train_times,ncores
-#'   Settings of the full fit and the peels; see [retro_model()].
+#' @param
+#'   parameters,parameters.L,parameters.U,map,len_mid,len_border,train_times,ncores
+#'   Settings of the full model and the peels; see [retro_model()].
 #' @param plot,line_size,point_size,point_shape,facet_scales,facet_ncol,facet_nrow,title,xlab,ylab,font_family,title_size,axis_title_size,axis_text_size,strip_text_size,legend_text_size,x_breaks,base_theme,title_hjust,rho_digits,rho_position,rho_size
 #'   The plot returned with `plot = TRUE`; see [plot_retro()].
 #' @param ... Other arguments of [retro_model()], for example `nstarts`,
@@ -720,7 +722,7 @@ retro_acl <- function(nyear = 5, data.CatL, data.wgt, data.mat, rec.age, nage, M
 #' and the conditions for a valid Mohn's rho.
 #'
 #' @param nyear Integer. Number of retrospective peels (default 5).
-#' @param data.CatL An input bundle such as [YTF_example], or the survey
+#' @param data.CatL An input list such as [YTF_example], or the survey
 #'   index table, as in [run_alscl()].
 #' @param data.wgt,data.mat,rec.age,nage,M,sel_L50,sel_L95,growth_step The
 #'   weight and maturity tables and the settings of [run_alscl()], needed
@@ -775,7 +777,7 @@ retro_alscl <- function(nyear = 5, data.CatL, data.wgt, data.mat,
 
 #' Plot the results of a retrospective analysis
 #'
-#' Draws the estimates of the full fit and of every peel of a retrospective
+#' Draws the estimates of the full model and of every peel of a retrospective
 #' analysis, one panel per quantity, with Mohn's rho in each panel. The plot
 #' is drawn from the stored result, so display options can be changed
 #' without fitting again.
@@ -824,7 +826,7 @@ retro_alscl <- function(nyear = 5, data.CatL, data.wgt, data.mat,
 #' @param palette Character or NULL. Palette name ("default", "npg", "aaas",
 #'   "nejm", "lancet", "jama"). NULL inherits the global palette. The colors
 #'   of the palette are interpolated when there are more fits than colors.
-#'   With NULL under the default global palette, the full fit is orange and
+#'   With NULL under the default global palette, the full model is orange and
 #'   the earlier fits are greys, darkest for the first peel. A unique
 #'   abbreviation is accepted, such as "lan" for "lancet"; any other value is
 #'   an error. Letter case does not matter.
@@ -836,19 +838,19 @@ retro_alscl <- function(nyear = 5, data.CatL, data.wgt, data.mat,
 #'   "Terminal period" for shorter steps, where quarters are labelled as in
 #'   "2019 Q4". Default colors follow the retrospective peel, so the fit with
 #'   a given terminal time step has the same color whether or not another
-#'   fit returned estimates. A fit that failed the numerical checks is drawn
-#'   with a dashed line, and a "Numerical checks" legend is added. A
-#'   requested fit without estimates, for example after a fit error, stays in
+#'   fit returned estimates. A fit that failed the convergence diagnostics is
+#'   drawn with a dashed line, and a "Convergence diagnostics" legend is added.
+#'   A requested fit without estimates, for example after a fit error, stays in
 #'   the legend and is marked "(no estimates)". The subtitle names both kinds
 #'   of fit. A panel whose Mohn's rho is withheld reads "Mohn's rho not
-#'   available", and the caption states how many requested peels are valid
-#'   and refers to the fit diagnostics. The caption identifies time steps
-#'   after the last positive survey index and peels that removed no
-#'   additional positive survey observations.
+#'   available", and the caption states how many requested peels are valid and
+#'   refers to the fit diagnostics. The caption identifies time steps after the
+#'   last positive survey index and peels that removed no additional positive
+#'   survey observations.
 #'
 #'   Each panel leaves room for the rho text above the lines (below them for
 #'   the bottom positions). With colors and palette NULL under the default
-#'   global palette, the full fit is drawn again on top of the earlier fits.
+#'   global palette, the full model is drawn again on top of the earlier fits.
 #' @param ... The deprecated argument names facet_col and facet_row,
 #'   accepted with a warning.
 #' @export
@@ -1020,7 +1022,7 @@ plot_retro <- function(retro_result,
                   y = if (!is.null(ylab)) ylab else "Estimate", color = legend_title,
                   title = .acl_plot_title(title, default = auto_title %||% NA))
   if (mark_screen)
-    p <- p + ggplot2::scale_linetype_manual(name = "Numerical checks",
+    p <- p + ggplot2::scale_linetype_manual(name = "Convergence diagnostics",
       values = c(Passed = "solid", Failed = "dashed"), drop = FALSE,
       guide = ggplot2::guide_legend(order = 2L)) +
       ggplot2::theme(legend.box = "vertical")
@@ -1059,8 +1061,8 @@ plot_retro <- function(retro_result,
     fits <- function(periods) paste0(if (length(periods) == 1L) "The fit with " else "The fits with ",
       unit, if (length(periods) > 1L) "s", " ", .acl_word_list(gsub(" ", "\u00a0", rev(periods), fixed = TRUE)))
     subtitle <- paste(c(
-      "The figure shows the available estimates; some fits failed the numerical checks or have no terminal estimates.",
-      if (length(failed_periods)) paste0(fits(failed_periods), " failed the numerical checks."),
+      "The figure shows the available estimates; some fits failed the convergence diagnostics or have no terminal estimates.",
+      if (length(failed_periods)) paste0(fits(failed_periods), " failed the convergence diagnostics."),
       if (length(absent_periods)) paste0(fits(absent_periods), " returned no estimates.")), collapse = "\n")
     # Each line is wrapped to the width that acl_figure_size() recommends for
     # the layout of the panels (8 inches for one column and 10 for more), at

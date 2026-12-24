@@ -204,7 +204,7 @@
 #' tables <- read_survey_csv(folder)
 #' tables$data.CatL[1:3, 1:4]
 #'
-#' # Add the biological settings and check the input bundle before fitting
+#' # Add the biological settings and check the input list before fitting
 #' x <- prepare_alscl_data(tables, fit_args = YTF_example$fit_args)
 #' check_alscl_data(x, "acl")$valid
 #' unlink(folder, recursive = TRUE)
@@ -462,14 +462,14 @@ read_survey_excel <- function(file) {
   .acl_input_tables(tables)
 }
 
-#' Prepare an input bundle for ACL and ALSCL fitting
+#' Prepare an input list for ACL and ALSCL fitting
 #'
-#' Builds an input bundle, the named list that [run_acl()] and [run_alscl()]
+#' Builds an input list, the named list that [run_acl()] and [run_alscl()]
 #' take as their first argument, from the three survey tables and the
 #' fitting settings. The tables are checked for alignment and values without
 #' compiling or fitting. Supply the biological settings in fit_args; no stock
 #' biology, time step or map is read from a file. Run [check_alscl_data()]
-#' to check the complete input bundle for a model before fitting.
+#' to check the complete input list for a model before fitting.
 #' @param data.CatL The survey index table, or a named list containing all
 #'   three tables.
 #' @param data.wgt The weight table (weight at length).
@@ -481,17 +481,17 @@ read_survey_excel <- function(file) {
 #'   nage, M, and either sel_L50 and sel_L95 or survey_q. M can be a single
 #'   number, a matrix by age and time step or, for ALSCL, a vector by length;
 #'   survey_q can be a vector by length or a matrix by length and time step;
-#'   survey_q_age is an optional survey catchability multiplier by age. See
-#'   [run_alscl()] for these forms and for the column names of the matrices
-#'   by time step. Matrices of M and survey_q are read in order: row names
-#'   that are ages or length labels must follow the age classes or the
-#'   length bins of the model, and [check_alscl_data()] names the first row
-#'   that does not. Keep the three tables outside this list.
-#'   The ALSCL arguments len_lower and len_upper are deprecated; they cannot
-#'   change a fit, ACL fits ignore them, and they will be removed. A setting
-#'   that only one model takes (bounds for ACL, t0_lower for ALSCL) can be
-#'   kept here. A fit of the other model leaves it out with a message that
-#'   names it, so the bundle works for both models.
+#'   survey_q_age is the optional survey selectivity at age, one value per age
+#'   class that multiplies survey catchability at length. See [run_alscl()] for
+#'   these forms and for the column names of the matrices by time step.
+#'   Matrices of M and survey_q are read in order: row names that are ages or
+#'   length labels must follow the age classes or the length bins of the model,
+#'   and [check_alscl_data()] names the first row that does not. Keep the three
+#'   tables outside this list. The ALSCL arguments len_lower and len_upper are
+#'   deprecated; they cannot change a fit, ACL fits ignore them, and they will
+#'   be removed. A setting that only one model takes (bounds for ACL, t0_lower
+#'   for ALSCL) can be kept here. A fit of the other model leaves it out with a
+#'   message that names it, so the input list works for both models.
 #' @param fit_config Optional named list with acl and/or alscl model-specific
 #'   settings. A model without an entry uses the shared fit_args only.
 #' @details Settings are taken in this order, each replacing the one
@@ -509,10 +509,10 @@ read_survey_excel <- function(file) {
 #'   Store such a setting in `x$fit_args` or `x$fit_config$acl` or
 #'   `x$fit_config$alscl`. A top-level `parameters` entry is not used either.
 #'   Fitting warns about it only when all its names are parameters of the
-#'   model, as listed by [create_parameters()], because example bundles such
+#'   model, as listed by [create_parameters()], because example input lists such
 #'   as YTF_example keep their simulation settings there. Put starting values
 #'   in `x$fit_config$acl$parameters` or `x$fit_config$alscl$parameters`.
-#' @return An input bundle with the three tables, fit_args and optional
+#' @return An input list with the three tables, fit_args and optional
 #'   fit_config. It can be saved with saveRDS() and used with either model.
 #' @examples
 #' x <- prepare_alscl_data(YTF_example[c("data.CatL", "data.wgt", "data.mat")],
@@ -633,34 +633,34 @@ prepare_alscl_data <- function(data.CatL = NULL, data.wgt = NULL, data.mat = NUL
   out
 }
 
-#' Inspect effective parameter starts, bounds and map restrictions
+#' Inspect the starting values, bounds and map restrictions of a fit
 #'
-#' Lists the scalar parameters and process-deviation blocks that a fit of an
-#' input bundle would use, with their starting values, bounds and status
+#' Lists the fixed-effect parameters and random-effect blocks that a fit of an
+#' input list would use, with their starting values, bounds and status
 #' (estimated, fixed or tied), without compiling or fitting. The table is
-#' built by the same preparation as a fit, so it shows starts set from the
-#' data, starts moved into their bounds, bounds set from the recruitment age
-#' and the parameters fixed by a shared F, which a table made only from
-#' create_parameters() cannot show. Run it after every change of map,
+#' built by the same preparation as a fit, so it shows starting values set from
+#' the data, starting values moved into their bounds, bounds set from the
+#' recruitment age and the parameters fixed by a shared F, which a table made
+#' only from create_parameters() cannot show. Run it after every change of map,
 #' starting values or bounds.
-#' @param x Named input bundle accepted by run_acl() or run_alscl().
+#' @param x Named input list accepted by run_acl() or run_alscl().
 #' @param model Model to inspect: "acl" or "alscl".
 #'   Letter case does not matter.
 #' @return A data frame with one row per parameter or random-effect block.
 #'   Columns include parameter, kind, start, natural_start, lower, upper,
-#'   transform, status, map_source, size, dimensions, n_free, n_fixed and n_tied.
-#'   Bounds and starts are on the optimizer scale. Natural starts apply exp,
-#'   plogis (2 * plogis - 1 with correlation_range = "symmetric"), identity
-#'   (ACL t0) or t0_lower + exp (ALSCL log_t0 with t0_lower other than 0); the
-#'   transform column names the one used, which for log_t0 with the default
-#'   t0_lower = 0 is exp.
-#'   exp(mean_log_R) and exp(mean_log_F) are the medians of the recruitment
-#'   and F processes, not arithmetic means. The starts of the random effects
-#'   are all zero, and their natural_start is the multiplicative factor 1.
-#'   n_free counts the values that are estimated, and n_tied the further
+#'   transform, status, map_source, size, dimensions, n_free, n_fixed and
+#'   n_tied. Bounds and starting values (start) are on the working scale (log
+#'   or logit). natural_start applies exp, plogis (2 * plogis - 1 with
+#'   correlation_range = "symmetric"), identity (ACL t0) or t0_lower + exp
+#'   (ALSCL log_t0 with t0_lower other than 0); the transform column names the
+#'   one used, which for log_t0 with the default t0_lower = 0 is exp.
+#'   exp(mean_log_R) and exp(mean_log_F) are the medians of the recruitment and
+#'   F processes, not arithmetic means. The starting values of the random
+#'   effects are all zero, and their natural_start is the multiplicative factor
+#'   1. n_free counts the values that are estimated, and n_tied the further
 #'   entries that share one of these values. kind = "fixed_effect" marks a
-#'   scalar parameter, whatever its status. An inactive correlation is fixed
-#'   because a shared F does not use it.
+#'   fixed-effect parameter, whatever its status. An inactive correlation is
+#'   fixed because a shared F does not use it.
 #' @seealso [check_alscl_data()], [prepare_alscl_data()]
 #' @examples
 #' starts <- inspect_parameters(YTF_example, "alscl")
@@ -671,27 +671,27 @@ inspect_parameters <- function(x, model = c("acl", "alscl")) {
   .acl_parameter_table(.acl_preflight(x, model, "inspect_parameters"), model)
 }
 
-#' Check a complete input bundle for ACL or ALSCL without fitting
+#' Check a complete input list for ACL or ALSCL without fitting
 #'
 #' Runs the checks of the tables, time steps, biology, length bins, natural
 #' mortality rate and survey catchability (including the row and column
 #' names of their matrices), starting values, bounds and map that a fit
 #' runs, without compiling TMB or running the optimizer, and returns the
-#' errors and warnings instead of stopping.
-#' Use it before a fit and after every change of the bundle. A bundle that
-#' passes is consistent; whether the parameters are identifiable and the fit
-#' converges is known only after fitting.
-#' @param x Named input bundle accepted by run_acl() or run_alscl().
+#' errors and warnings instead of stopping. Use it before a fit and after every
+#' change of the input list. An input list that passes is consistent; whether
+#' the parameters are identifiable and the fit converges is known only after
+#' fitting.
+#' @param x Named input list accepted by run_acl() or run_alscl().
 #' @param model Model to check: "acl" or "alscl".
 #'   Letter case does not matter.
 #' @return A list with valid, model (the model checked), errors, warnings,
-#'   summary, time and length_bins.
-#'   An invalid bundle returns valid = FALSE and an error message. summary
-#'   records the positive, zero and missing observations, the time steps and
-#'   length bins without observations, and the numbers of estimated scalar
-#'   parameters and random effects. Warnings name excluded zeros, time steps
-#'   and length bins without observations, and very sparse observations;
-#'   they are not a statistical test of whether the data suffice.
+#'   summary, time and length_bins. An invalid input list returns valid = FALSE
+#'   and an error message. summary records the positive, zero and missing
+#'   observations, the time steps and length bins without observations, and the
+#'   numbers of estimated fixed-effect parameters and random effects. Warnings
+#'   name excluded zeros, time steps and length bins without observations, and
+#'   very sparse observations; they are not a statistical test of whether the
+#'   data suffice.
 #' @seealso [inspect_parameters()], [prepare_alscl_data()]
 #' @examples
 #' check <- check_alscl_data(YTF_example, "acl")

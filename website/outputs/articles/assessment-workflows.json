@@ -1,7 +1,7 @@
 {
  "page": "articles/assessment-workflows",
  "environment": {
-  "ALSCL": "2.5.8",
+  "ALSCL": "2.5.9",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -26,7 +26,7 @@
       "ACL fit",
       "Time steps 2000 to 2019 (annual), 20 time steps",
       "F structure: group_year (one F deviation per age class and time step)",
-      "Numerical checks: passed",
+      "Convergence diagnostics: passed",
       " Check                                  Value",
       " Optimizer convergence code             0",
       " Maximum absolute gradient              0.000000005606",
@@ -56,7 +56,7 @@
       " Correlation of log fishing mortality rate between time     0.75  logit_log_F_y",
       "   steps",
       " Correlation of log fishing mortality rate between ages     0.75  logit_log_F_a",
-      " Growth rate (k, per year)                                   0.2  log_vbk",
+      " Growth rate parameter (k, per year)                         0.2  log_vbk",
       " Asymptotic length (Linf)                                     60  log_Linf",
       " Age at length zero (t0)                                 0.01667  t0",
       " Coefficient of variation of length at age                   0.2  log_cv_len"
@@ -68,7 +68,7 @@
       "ALSCL fit",
       "Time steps 2000 to 2019 (annual), 20 time steps",
       "F structure: group_year (one F deviation per length bin and time step)",
-      "Numerical checks: passed",
+      "Convergence diagnostics: passed",
       " Check                                  Value",
       " Optimizer convergence code             0",
       " Maximum absolute gradient              0.000000000008029",
@@ -99,7 +99,7 @@
       "   time steps",
       " Correlation of log fishing mortality rate between        0.75  logit_log_F_l",
       "   length bins",
-      " Growth rate (k, per year)                                 0.2  log_vbk",
+      " Growth rate parameter (k, per year)                       0.2  log_vbk",
       " Asymptotic length (Linf)                                   60  log_Linf",
       " Age at length zero (t0)                               0.01667  log_t0",
       " Coefficient of variation of length at age                 0.2  log_cv_len",
@@ -186,7 +186,7 @@
       "ALSCL fit",
       "Time steps 2000 to 2019 (annual), 20 time steps",
       "F structure: group_year (one F deviation per length bin and time step)",
-      "Numerical checks: passed",
+      "Convergence diagnostics: passed",
       " Check                                  Value",
       " Optimizer convergence code             0",
       " Maximum absolute gradient              0.000000000008029",
@@ -217,7 +217,7 @@
       "   time steps",
       " Correlation of log fishing mortality rate between        0.75  logit_log_F_l",
       "   length bins",
-      " Growth rate (k, per year)                                 0.2  log_vbk",
+      " Growth rate parameter (k, per year)                       0.2  log_vbk",
       " Asymptotic length (Linf)                                   60  log_Linf",
       " Age at length zero (t0)                               0.01667  log_t0",
       " Coefficient of variation of length at age                 0.2  log_cv_len",
@@ -228,7 +228,7 @@
      "after": 9,
      "text": [
       "$ALSCL",
-      "[1] \"2.5.8\"",
+      "[1] \"2.5.9\"",
       "",
       "$TMB",
       "[1] \"1.9.25\"",
@@ -399,7 +399,7 @@
     "  labs(x = \"Year\", y = \"Spawning stock biomass (SSB)\", color = \"Scenario\",",
     "       title = \"ACL spawning stock biomass under three model settings\") +",
     "  scale_colour_manual(values = setNames(acl_palette(3), scenario_ids), breaks = scenario_ids,",
-    "    labels = c(reference = \"Reference\",",
+    "    labels = c(reference = \"Base model\",",
     "      low_M = \"Natural mortality rate 0.15 per year\",",
     "      shared_F = \"Fishing mortality by year only\")) +",
     "  expand_limits(y = 0) + theme_acl(quantity = \"stock\") +",
@@ -411,10 +411,10 @@
     {
      "after": 6,
      "text": [
-      "   scenario elapsed  pid error warnings convergence_code    max_abs_gradient",
-      "1 reference   6.620 1296                               0 0.00000000560559885",
-      "2     low_M   6.352 1298                               0 0.00000000036910741",
-      "3  shared_F   1.864 1298                               0 0.00000000005703146",
+      "   scenario elapsed   pid error warnings convergence_code    max_abs_gradient",
+      "1 reference   7.678 45699                               0 0.00000000560559885",
+      "2     low_M   7.598 45700                               0 0.00000000036910741",
+      "3  shared_F   1.960 45700                               0 0.00000000005703146",
       "  pdHess bound_hit natural_boundary numerical_ok issues",
       "1   TRUE     FALSE            FALSE         TRUE",
       "2   TRUE     FALSE            FALSE         TRUE",
@@ -457,14 +457,14 @@
     {
      "after": 4,
      "text": [
-      "      value internal_value objective             delta_nll scenario elapsed pid",
-      "1 0.2782041       -1.27940 -334.7033  0.432260275340695443  point_1   3.357 877",
-      "2 0.3091157       -1.17404 -335.1356 -0.000000000005002221  point_2   1.823 877",
-      "3 0.3400272       -1.07873 -334.7822  0.353398008706449218  point_3   3.306 877",
-      "  error warnings convergence_code     max_abs_gradient pdHess bound_hit",
-      "1                               0 0.000000005888020502   TRUE     FALSE",
-      "2                               0 0.000000000002388364   TRUE     FALSE",
-      "3                               0 0.000000032667969663   TRUE     FALSE",
+      "      value internal_value objective             delta_nll scenario elapsed",
+      "1 0.2782041       -1.27940 -334.7033  0.432260275340695443  point_1   3.293",
+      "2 0.3091157       -1.17404 -335.1356 -0.000000000005002221  point_2   1.735",
+      "3 0.3400272       -1.07873 -334.7822  0.353398008706449218  point_3   2.773",
+      "    pid error warnings convergence_code     max_abs_gradient pdHess bound_hit",
+      "1 45351                               0 0.000000005888020502   TRUE     FALSE",
+      "2 45351                               0 0.000000000002388364   TRUE     FALSE",
+      "3 45351                               0 0.000000032667969663   TRUE     FALSE",
       "  natural_boundary numerical_ok issues",
       "1            FALSE         TRUE",
       "2            FALSE         TRUE",
@@ -609,8 +609,8 @@
      "after": 21,
      "text": [
       "     replicate elapsed error convergence_code  max_abs_gradient pdHess",
-      "1 result_rep_1  37.963                      0 0.000000004633013   TRUE",
-      "2 result_rep_2  29.367                      0 0.000000001724242   TRUE",
+      "1 result_rep_1  28.474                      0 0.000000004633013   TRUE",
+      "2 result_rep_2  27.973                      0 0.000000001724242   TRUE",
       "  bound_hit natural_boundary numerical_ok issues converged failure_reasons",
       "1     FALSE            FALSE         TRUE             TRUE",
       "2     FALSE            FALSE         TRUE             TRUE"
@@ -626,8 +626,8 @@
       "1               40          40 -1.289977   -0.01556494  4.132425     0.65",
       "2               40          40 32.054953    0.10398694 39.238849     0.60",
       "  mean_elapsed",
-      "1       33.665",
-      "2       33.665"
+      "1      28.2235",
+      "2      28.2235"
      ]
     }
    ]
@@ -651,10 +651,10 @@
     {
      "after": 4,
      "text": [
-      "  fold elapsed  pid error warnings convergence_code    max_abs_gradient pdHess",
-      "1    1   4.982 1718                               0 0.00000000022359581   TRUE",
-      "2    2   4.903 1719                               0 0.00000000497286123   TRUE",
-      "3    3   6.427 1719                               0 0.00000000001542076   TRUE",
+      "  fold elapsed   pid error warnings convergence_code    max_abs_gradient pdHess",
+      "1    1   4.448 46089                               0 0.00000000022359581   TRUE",
+      "2    2   4.498 46090                               0 0.00000000497286123   TRUE",
+      "3    3   6.002 46090                               0 0.00000000001542076   TRUE",
       "  bound_hit natural_boundary numerical_ok issues origin_index origin nstarts",
       "1     FALSE            FALSE         TRUE                  17   2016       1",
       "2     FALSE            FALSE         TRUE                  18   2017       1",

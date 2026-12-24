@@ -137,9 +137,9 @@ residuals:
 \item "year" plots them over length, with one facet per time step.
 }
 
-Missing and zero observations
-are left out, using the observations stored in the fit, so a saved fit
-without a TMB object can be plotted.
+Missing and zero observations are left out, using the observations stored in
+the fit, so a fit saved with \code{\link[=save_assessment]{save_assessment()}}, which has no TMB object,
+can be plotted.
 }
 \details{
 Within each facet, missing observations break the residual line

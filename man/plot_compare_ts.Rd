@@ -34,11 +34,11 @@ reference).}
 (catch in numbers) and "CB" (catch in weight). Default
 c("SSB","R","B","N","CN"), the quantities reported with uncertainty by
 both ACL and ALSCL. CB can be requested explicitly when both supplied
-results contain it.
-For F, use \code{plot_compare_F_ts()} and choose the group mean or the
-apical summary, because the fits report F by age or length, not as one
-series.
-Letter case does not matter, so \code{"ssb"} gives the same as \code{"SSB"} and \code{"rec"} the same as \code{"Rec"}.}
+results contain it. For F, use \code{plot_compare_F_ts()} and choose the
+mean or the maximum over ages or length bins, because the fits report F by
+age or length, not as one series. Letter case does not matter, so
+\code{"ssb"} gives the same as \code{"SSB"} and \code{"rec"} the same as
+\code{"Rec"}.}
 
 \item{se}{Logical. Show 95\% confidence intervals. Default FALSE.}
 

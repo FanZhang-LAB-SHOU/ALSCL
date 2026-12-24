@@ -15,7 +15,7 @@ test_that("an ACL-only fit_config leaves ALSCL on the shared settings (F73)", {
   expect_error(ALSCL:::.acl_bundle_args(x, "alscl"), "unique, non-empty names")
 })
 
-test_that("misplaced top-level fitting arguments of a structured bundle are reported (F38)", {
+test_that("misplaced top-level fitting arguments of a structured input list are reported (F38)", {
   f <- fixture_frames()
   x <- prepare_alscl_data(f[c("data.CatL", "data.wgt", "data.mat")], fit_args = f[-(1:3)])
   reference <- expect_no_warning(ALSCL:::.acl_bundle_args(x, "acl"))

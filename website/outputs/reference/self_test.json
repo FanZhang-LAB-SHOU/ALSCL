@@ -1,7 +1,7 @@
 {
  "page": "reference/self_test",
  "environment": {
-  "ALSCL": "2.5.8",
+  "ALSCL": "2.5.9",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -29,8 +29,8 @@
     {
      "after": 2,
      "text": [
-      "Self-test of ACL: 5 data sets simulated with process = \"conditional\"; refits with start = \"original\" and 1 start",
-      "Refits that pass the numerical checks: 5 of 5 (0 stopped with an error)",
+      "Self-test of ACL: 5 data sets simulated with process = \"conditional\"; refits with start = \"original\" and 1 set of starting values",
+      "Refits that pass the convergence diagnostics: 5 of 5 (0 stopped with an error)",
       "",
       "Relative error of the time series, refits that pass the checks:",
       " quantity n_values median_relative_error q10_relative_error q90_relative_error",
@@ -57,7 +57,7 @@
       "           0.019311                        0.02335           5      1.0",
       "           0.070467                        0.04148           5      0.8",
       "",
-      "Coverage is the share of 95% intervals that contain the truth."
+      "Coverage is the share of 95% intervals that contain the true value."
      ]
     },
     {

@@ -1,6 +1,6 @@
 # How do I simulate survey data?
 
-On this page you generate survey tables from a known population, fit ACL and ALSCL to one replicate and compare the estimates with the truth. You need the package installed ([Install ALSCL](getting-started.html)). At the end you have the tables, one replicate with its truth, two fits and a figure of their estimates against the truth. The figures show the flatfish preset, replicate 4, drawn by [scripts/case_studies.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/case_studies.R).
+On this page you generate survey tables from a known population, fit ACL and ALSCL to one replicate and compare the estimates with the true values. You need the package installed ([Install ALSCL](getting-started.html)). At the end you have the tables, one replicate with its true values, two fits and a figure of their estimates against the true values. The figures show the flatfish preset, replicate 4, drawn by [scripts/case_studies.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/case_studies.R).
 
 <h2 id="quick">1. Create annual input tables with the quick simulator</h2>
 
@@ -16,9 +16,9 @@ quick <- simulate_example_data(
 str(quick, max.level = 1)
 ```
 
-`simulate_example_data()` is the quick simulator for testing import, fitting and plotting. It returns the three tables `data.CatL`, `data.wgt` and `data.mat` and the generating values `true_params`, and `save_csv = TRUE` writes the three CSV files to `output_dir`. Experiments use the operating model of step 2. An invalid setting, such as `L95_sel` below `L50_sel`, stops the call before any file is written; [Simulate survey data](simulation.html#choose) lists every setting.
+`simulate_example_data()` is the quick simulator for testing import, fitting and plotting. It returns the three tables `data.CatL`, `data.wgt` and `data.mat` and the true values `true_params`, and `save_csv = TRUE` writes the three CSV files to `output_dir`. Experiments use the operating model of step 2. An invalid setting, such as `L95_sel` below `L50_sel`, stops the call before any file is written; [Simulate survey data](simulation.html#choose) lists every setting.
 
-<h2 id="replicate">2. Generate one replicate with the full operating model</h2>
+<h2 id="replicate">2. Generate one replicate with the operating model</h2>
 
 ```r
 pa <- initialize_params(species = "flatfish", first.year = 2000,
@@ -32,7 +32,7 @@ saveRDS(list(parameters = pa, truth = sm, inputs = inputs),
 str(inputs)
 ```
 
-`initialize_params()` builds the flatfish preset (age-based dynamics, 20 annual time steps labelled 2000-2019 after an 80-year burn-in), `sim_cal()` derives the biological arrays and `sim_data()` runs the population. `iter_range` gives the replicate ids and seeds, each saved as `sim_rep<id>` with `save()` (read it back with `load()`), and `return_iter = 4` returns that replicate as `sm`, with the survey numbers `SN_at_len`, the retained `years` and the truth `SSB`, `Rec` and `TB` ([Simulate survey data](simulation.html#generate) lists every element). `simulation_to_tables(sm, pa)` returns the three tables with the length midpoints as rows and `sm$years` as columns; `str(inputs)` should show three 23-by-21 data frames. If the converter stops because `len_mid` differs from the replicate's recorded coordinates, pass the parameter list that generated the file.
+`initialize_params()` builds the flatfish preset (an age-based operating model, 20 annual time steps labelled 2000-2019 after an 80-year burn-in), `sim_cal()` derives the biological arrays and `sim_data()` runs the population. `iter_range` gives the replicate ids and seeds, each saved as `sim_rep<id>` with `save()` (read it back with `load()`), and `return_iter = 4` returns that replicate as `sm`, with the survey numbers `SN_at_len`, the retained `years` and the true values `SSB`, `Rec` and `TB` ([Simulate survey data](simulation.html#generate) lists every element). `simulation_to_tables(sm, pa)` returns the three tables with the length midpoints as rows and `sm$years` as columns; `str(inputs)` should show three 23-by-21 data frames. If the converter stops because `len_mid` differs from the replicate's recorded coordinates, pass the parameter list that generated the file.
 
 <h2 id="plot">3. Plot the simulated observations</h2>
 
@@ -61,11 +61,11 @@ acl_save_plot(p_data, "my_full_simulation/survey.png")
 
 The heatmap shows the log10 survey index by year and length bin, with `pa$len_mid` as the 23 bin midpoints; `acl_save_plot()` saves it at 300 dpi in the size that `acl_figure_size()` recommends for its layout.
 
-![Full flatfish simulation: simulated survey index by length and year](../assets/manual/figures/cases/flatfish_data.png)
+![Flatfish operating model: simulated survey index by length and year](../assets/manual/figures/cases/flatfish_data.png)
 
 The figure shows how the survey index varies across lengths and years. Moving bands can reflect cohort growth, but several ages can contribute to one length bin; use the simulated age-specific states to track a cohort. The index is small below 10 cm, where catchability is under 0.1, and largest at 15-30 cm. Changing survey catchability changes the expected indices for a given population state.
 
-![Generating growth curve, maturity and survey catchability](../assets/manual/figures/cases/flatfish_biology.png)
+![Growth curve, maturity and survey catchability of the operating model](../assets/manual/figures/cases/flatfish_biology.png)
 
 The left panel is the growth curve, 11 cm at age 1 to 57 cm at age 15. The right panel shows the proportion mature (L50 35 cm, from `data.mat`) and survey catchability (L50 15 cm, from `sel_L50` and `sel_L95`); your stock needs its own values.
 
@@ -98,13 +98,13 @@ checks <- list(ACL = diagnose_model(x$data.CatL, a),
 c(a$diagnostics$numerical_ok, b$diagnostics$numerical_ok)
 ```
 
-The input bundle `x` carries the generating biology in `fit_args` and each model's starting values and `map`, under its own parameter names, in `fit_config`. The mean growth parameters and CV of length at age are fixed to the preset values. ALSCL's growth-increment CV is fixed to its preset value, although this parameter is not used by the age-based flatfish generator. For F, `pa$F_sd` is an innovation SD, so the code converts it to the fitted models' marginal SD with `pa$F_sd / sqrt(1 - pa$F_ar^2)` (0.3023716 for this preset). The initial-abundance SD and recruitment correlation are fixed as specified fitting assumptions; both F correlations are fixed at 0.75. Each model estimates five scalar parameters.
+The input list `x` carries the biology of the operating model in `fit_args` and each model's starting values and `map`, under its own parameter names, in `fit_config`. The mean growth parameters and CV of length at age are fixed to the preset values. ALSCL's growth-increment CV is fixed to its preset value, although this parameter is not used by the age-based operating model of the flatfish case. For F, `pa$F_sd` is an innovation SD, so the code converts it to the fitted models' marginal SD with `pa$F_sd / sqrt(1 - pa$F_ar^2)` (0.3023716 for this preset). The SD of the initial log-number-at-age deviations and the recruitment correlation are fixed as specified fitting assumptions; both F correlations are fixed at 0.75. Each model estimates five fixed-effect parameters.
 
 The operating model combines a shared time series of F with selectivity. In this example the assessment models allow F to vary by group and time. Both the operating model and the assessments initialize numbers at age recursively with independent log-scale increments. The operating model is initialized at the start of its burn-in period and the assessment at the start of the retained series. See [Annual and quarterly time steps](case-studies.html#annual).
 
-`pa$len_border` runs from `-Inf` to `Inf`; dropping its ends leaves the 22 internal boundaries. `check_alscl_data()` should report 23 length bins, 20 time steps, 460 positive observations and `free_fixed` 5 for both models; the last line should print `TRUE TRUE`. Fitting time depends on the machine and optimization path; `a$elapsed` and `b$elapsed` record it for each fit. If a check fails, run `diagnose_model()` as on [Understand your first fit](first-model.html#checks) and add starts with `nstarts`.
+`pa$len_border` runs from `-Inf` to `Inf`; dropping its ends leaves the 22 internal boundaries. `check_alscl_data()` should report 23 length bins, 20 time steps, 460 positive observations and `free_fixed` 5 for both models; the last line should print `TRUE TRUE`. Fitting time depends on the machine and optimization path; `a$elapsed` and `b$elapsed` record it for each fit. If a check fails, run `diagnose_model()` as on [Understand your first fit](first-model.html#checks) and use more sets of starting values with `nstarts`.
 
-<h2 id="truth">5. Compare the estimates with the generating truth</h2>
+<h2 id="truth">5. Compare the estimates with the true values</h2>
 
 ```r
 panels <- c("Total biomass", "Spawning stock biomass (SSB)", "Recruitment")
@@ -148,9 +148,9 @@ saveRDS(list(parameters = pa, truth = sm, inputs = inputs, checks = checks,
 
 The simulator calls total biomass `TB` and the fitted report calls it `B`; the code lines them up by year and quantity and labels the panels as in the figure below. `series` holds the two fits and the simulated values, so one legend names all three lines, and `acl_save_plot()` saves the figure at 300 dpi in the size that `acl_figure_size()` recommends for its layout.
 
-![Flatfish replicate 4: generating truth and conditional ACL/ALSCL estimates](../assets/manual/figures/cases/flatfish_truth.png)
+![Flatfish replicate 4: true values and conditional ACL/ALSCL estimates](../assets/manual/figures/cases/flatfish_truth.png)
 
-Dashed lines are the simulated values (the truth), solid lines the two conditional estimates; the y scales are free, so compare within each panel. For total biomass and spawning stock biomass (SSB), both models follow the decline to 2010 and the rise after it, and ALSCL sits below the truth for both after 2014. One replicate of an age-based generator is shown; ranking the models needs many replicates with the failed fits kept, which [Simulate survey data](simulation.html#fit) summarizes with `summarize_simulations()`.
+Dashed lines are the simulated (true) values, solid lines the two conditional estimates; the y scales are free, so compare within each panel. For total biomass and spawning stock biomass (SSB), both models follow the decline to 2010 and the rise after it, and ALSCL lies below the true values of both after 2014. One replicate of an age-based operating model is shown; ranking the models needs many replicates with the failed fits kept, which [Simulate survey data](simulation.html#fit) summarizes with `summarize_simulations()`.
 
 <h2 id="next">What next</h2>
 

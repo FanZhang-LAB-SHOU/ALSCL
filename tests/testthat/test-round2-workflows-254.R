@@ -182,15 +182,16 @@ test_that("the subtitle of plot_retro() fits the recommended size of the figure 
   expect_equal(acl_figure_size(one)[["width"]], 8)
   expect_true(round2w_subtitle_fits(one))
   expect_identical(strsplit(one$labels$subtitle, "\n", fixed = TRUE)[[1L]],
-                   c("The figure shows the available estimates; some fits failed the numerical checks or have",
-                     "no terminal estimates.", "The fits with terminal years 2016 and 2017 failed the numerical checks."))
-  # At 10 inches the lines are not wrapped.
+                   c("The figure shows the available estimates; some fits failed the convergence diagnostics",
+                     "or have no terminal estimates.", "The fits with terminal years 2016 and 2017 failed the convergence diagnostics."))
+  # At 10 inches only the last word of the first sentence is wrapped.
   two <- plot_retro(r)
   expect_equal(acl_figure_size(two)[["width"]], 10)
   expect_true(round2w_subtitle_fits(two))
   expect_identical(strsplit(two$labels$subtitle, "\n", fixed = TRUE)[[1L]],
-                   c("The figure shows the available estimates; some fits failed the numerical checks or have no terminal estimates.",
-                     "The fits with terminal years 2016 and 2017 failed the numerical checks."))
+                   c("The figure shows the available estimates; some fits failed the convergence diagnostics or have no terminal",
+                     "estimates.",
+                     "The fits with terminal years 2016 and 2017 failed the convergence diagnostics."))
   # A long list of quarters is wrapped between labels, not within them,
   # and the label spaces are plain spaces.
   q <- round2w_retro(2010 + (0:39) / 4, peels = 8L, failed = 1:8)
@@ -199,7 +200,7 @@ test_that("the subtitle of plot_retro() fits the recommended size of the figure 
     expect_false(grepl("[0-9]{4}\n", p$labels$subtitle))
     expect_false(grepl("\u00a0", p$labels$subtitle, fixed = TRUE))
     expect_match(gsub("\n", " ", p$labels$subtitle, fixed = TRUE),
-                 "The fits with terminal periods 2017 Q4, 2018 Q1, 2018 Q2, 2018 Q3, 2018 Q4, 2019 Q1, 2019 Q2 and 2019 Q3 failed the numerical checks.",
+                 "The fits with terminal periods 2017 Q4, 2018 Q1, 2018 Q2, 2018 Q3, 2018 Q4, 2019 Q1, 2019 Q2 and 2019 Q3 failed the convergence diagnostics.",
                  fixed = TRUE)
   }
 })
@@ -232,7 +233,7 @@ test_that("plot_retro() checks rho_digits and colors (refC2-15)", {
   expect_match(round2w_rd("plot_retro.Rd"), "Integer from 0 to 10. Decimal places of Mohn's rho", fixed = TRUE)
 })
 
-test_that("the help of retro_model() gives the start of a fixed mean_log_R as the code computes it", {
+test_that("the help of retro_model() gives the starting value of a fixed mean_log_R as the code computes it", {
   expect_match(round2w_rd("retro_model.Rd"),
                paste("the log of the mean, over the time steps with a positive total, of the survey index",
                      "summed over length bins, minus the log of the first value of"), fixed = TRUE)
@@ -326,7 +327,7 @@ test_that("check_fit() names its argument fit in the messages on unusable input 
 test_that("the help of residuals() states the refits of the residual standard deviation plainly (W1)", {
   rd <- round2w_rd("residuals.alscl_fit.Rd")
   expect_match(rd, "In 48 refits to data simulated from fits of ACL and ALSCL to", fixed = TRUE)
-  expect_match(rd, paste("47 passed the numerical checks, and in each of these 47 the standard deviation of the",
+  expect_match(rd, paste("47 passed the convergence diagnostics, and in each of these 47 the standard deviation of the",
                          "standardized conditional residuals was below one (0.94 to 0.98)."), fixed = TRUE)
   expect_false(grepl("in the 47 of 48", rd, fixed = TRUE))
   expect_match(round2w_rd("check_fit.Rd"), "0.94 to 0.98 in the 47 refits described in", fixed = TRUE)

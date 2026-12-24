@@ -4,13 +4,13 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.8 · 简体中文 / English**
+**ALSCL 2.5.9 · 简体中文 / English**
 
 [plot_compare_ts](#fn-plot_compare_ts) · [plot_compare_CatL](#fn-plot_compare_catl) · [plot_compare_F](#fn-plot_compare_f) · [plot_compare_F_ts](#fn-plot_compare_f_ts) · [plot_compare_growth](#fn-plot_compare_growth) · [plot_compare_selectivity](#fn-plot_compare_selectivity) · [plot_compare_residuals](#fn-plot_compare_residuals) · [plot_compare_metrics](#fn-plot_compare_metrics) · [plot_compare_annual_F](#fn-plot_compare_annual_f)
 
 ## 示例环境 / Example context
 
-用下面的代码载入示例数据。回溯分析的示例生成 `ra` 和 `rb`，模拟示例依次运行 `initialize_params()`、`sim_cal()` 和 `sim_data()`。计算生物学量的函数不需要拟合结果。
+用下面的代码载入示例数据。回溯性分析的示例生成 `ra` 和 `rb`，模拟示例依次运行 `initialize_params()`、`sim_cal()` 和 `sim_data()`。计算生物学量的函数不需要拟合结果。
 
 Load the example data with the following code. The retrospective examples define `ra` and `rb`, and the simulation examples run `initialize_params()`, `sim_cal()` and `sim_data()` in that order. Functions that calculate biological quantities need no fit.
 
@@ -42,7 +42,7 @@ b <- run_alscl(x, silent = TRUE)
 
 Every requested quantity must be a finite series that matches the time metadata of its fit; unknown or unavailable quantities are errors. With `se = TRUE`, both fits need complete, finite estimates and finite, nonnegative standard errors for every requested quantity; use `se = FALSE` when they are not available.
 
-默认比较两个模型都报告且带标准误的 SSB、补充量、B、N 和 CN。CB 须明确请求，且两个拟合都须含有它；ACL 不报告 CB，两个模型都不报告 CB 的标准误。最后一个时间步的 F 没有调查观测提供信息，所以该时间步以及从最后一个有调查观测的时间步起每个时间步的渔获量（CN 和 CB）都是预测值（见 `extract_estimates()`）；最后一个有调查观测的时间步之后的 SSB、补充量、B 和 N 也是预测值。两个模型已用线型区分，所以这些时间步画成点线和空心点，并在图注中说明。`return_data = TRUE` 时数据在 extrapolated 列中标出这些时间步。所画数值全是预测值时，图例图标为点线和空心点。一个图例按参数顺序列出两个模型，`model1` 在前，并给出各自的颜色、线型和区间。`model2` 的时间与 `model1` 某个时间步之差不超过一个时间步的百分之一时，画在该时间步上。捕捞死亡率用 `plot_compare_F_ts(a, b, method = "apical")` 或 `method = "mean"` 比较，它们在每个时间步取各组的最大值或不加权的均值，不合并时间步，也不给出汇总 F 的区间。
+默认比较两个模型都报告且带标准误的 SSB、补充量、B、N 和 CN。CB 须明确请求，且两个拟合都须含有它；ACL 不报告 CB，两个模型都不报告 CB 的标准误。最后一个时间步的 F 没有调查观测提供信息，所以该时间步以及从最后一个有调查观测的时间步起每个时间步的渔获量（CN 和 CB）都是预测值（见 `extract_estimates()`）；最后一个有调查观测的时间步之后的 SSB、补充量、B 和 N 也是预测值。两个模型已用线型区分，所以这些时间步画成点线和空心点，并在图注中说明。`return_data = TRUE` 时数据在 extrapolated 列中标出这些时间步。所画数值全是预测值时，图例图标为点线和空心点。一个图例按参数顺序列出两个模型，`model1` 在前，并给出各自的颜色、线型和区间。`model2` 的时间与 `model1` 某个时间步之差不超过一个时间步的百分之一时，画在该时间步上。捕捞死亡系数用 `plot_compare_F_ts(a, b, method = "apical")` 或 `method = "mean"` 比较，它们在每个时间步取各组的最大值或不加权的均值，不合并时间步，也不给出汇总 F 的区间。
 
 The default quantities are SSB, recruitment, B, N and CN, which both models report with standard errors. CB must be requested explicitly and be present in both fits; ACL does not report CB, and neither model reports its standard errors. No survey observation informs F in the last time step, so catch (CN and CB) in that time step, and in every time step from the last one with a survey observation on, is a prediction (see `extract_estimates()`), and so are SSB, recruitment, B and N after the last time step with a survey observation. These time steps are drawn as dotted lines with open points, because the two models already differ by line type, and a caption says so. With `return_data = TRUE` the data mark them in the column extrapolated. When every value drawn is a prediction, the legend keys are dotted lines with open points. One legend names the models in the order of the arguments, `model1` first, with the color, line type and interval of each. A time of `model2` that matches a time step of `model1` to within one hundredth of a time step is drawn at that time step. For fishing mortality use `plot_compare_F_ts(a, b, method = "apical")` or `method = "mean"`, which take the maximum or the unweighted mean over groups in each time step, do not combine time steps and draw no interval for the summary.
 
@@ -86,7 +86,7 @@ A ggplot object, or with `return_data = TRUE` a list with `plot` and `data`, the
 
 Two fits of the same model get distinct default names, such as `ACL (group_year)` and `ACL (year)`; `model1_name` and `model2_name` set other names, which must differ. Each fit keeps its own time steps, so the two fits can cover different years. A visual comparison does not show that the likelihoods or the biological assumptions of the two fits are comparable.
 
-`se = TRUE` 时默认绘制对数正态区间。把正估计值的对数视为正态，其标准误为 SE / estimate（delta 方法），区间为 `exp(log(estimate) +/- 1.96 * SE / estimate)`，因此不会低于零。估计值及其标准误（SE）取自各拟合的 `est_std`。`interval = "wald"` 或 `acl_theme_set(interval = "wald")` 给出对称区间 `estimate +/- 1.96 * SE`。使用对数正态区间时，恰为零的估计值取 Wald 上限，下限为零。两种区间都不能弥补数值状态不好的拟合；使用区间前先检查拟合诊断。
+`se = TRUE` 时默认绘制对数正态区间。把正估计值的对数视为正态，其标准误为 SE / estimate（delta 方法），区间为 `exp(log(estimate) +/- 1.96 * SE / estimate)`，因此不会低于零。估计值及其标准误（SE）取自各拟合的 `est_std`。`interval = "wald"` 或 `acl_theme_set(interval = "wald")` 给出对称区间 `estimate +/- 1.96 * SE`。使用对数正态区间时，恰为零的估计值取 Wald 上限，下限为零。如果拟合本身没有可靠地确定估计值，两种区间都不能弥补；使用区间前先检查拟合诊断。
 
 With `se = TRUE` the default interval is lognormal. The log of a positive estimate is treated as normal with standard error SE / estimate (delta method), so the bounds are `exp(log(estimate) +/- 1.96 * SE / estimate)` and cannot fall below zero. The estimate and its standard error (SE) are those stored in `est_std` of each fit. `interval = "wald"`, or `acl_theme_set(interval = "wald")`, gives the symmetric interval `estimate +/- 1.96 * SE`. With the lognormal interval, an estimate of exactly zero gets the Wald upper bound and a lower bound of zero. Neither interval corrects for a poorly determined fit; inspect the fit diagnostics before using the intervals.
 
@@ -104,7 +104,7 @@ plot_compare_ts(a, b, se = TRUE)
 <a id="fn-plot_compare_catl"></a>
 ## `plot_compare_CatL()`
 
-比较两个拟合的体长别调查指数 / Compare the fitted survey indices at length of two fits
+比较两个拟合的各体长组调查丰度指数 / Compare the fitted survey indices at length of two fits
 
 ```r
 plot_compare_CatL (model1, model2, data.CatL, years = NULL, model1_name = NULL, model2_name = NULL,
@@ -143,9 +143,9 @@ A ggplot object, which can be styled further or saved with `acl_save_plot()`.
 
 The plot compares the survey observations with the predictions exp(Elog_index) of both fits on the original scale of the index, where Elog_index is the fitted natural-log survey index. The predictions are medians, without a lognormal correction to the mean.
 
-零观测和缺失观测不画成点，与拟合时相同；预测曲线保留所选时间步的每个体长组，且须为有限值。拟合保存了观测时，其正观测值和缺失位置须与 `data.CatL` 一致。不含观测的保存的拟合结果仍可绘图，但无法完整核对它与数据的对齐。纵轴使用全局 survey 标签，与 `plot_CatL()` 相同。
+零观测和缺失观测不画成点，与拟合时相同；预测曲线保留所选时间步的每个体长组，且须为有限值。拟合保存了观测时，其正观测值和缺失位置须与 `data.CatL` 一致。用 `save_assessment()` 保存但不含观测的拟合结果仍可绘图，但无法完整核对它与数据的对齐。纵轴使用全局 survey 标签，与 `plot_CatL()` 相同。
 
-Zero and missing observations are left out of the observed points, as in fitting; the prediction curves keep every length bin of each selected time step and must be finite. When the fits store their observations, their positive observations and their pattern of missing data must match `data.CatL`. A saved fit without stored observations can be plotted, but its alignment with the data cannot be checked in full. The y axis uses the global survey label, as in `plot_CatL()`.
+Zero and missing observations are left out of the observed points, as in fitting; the prediction curves keep every length bin of each selected time step and must be finite. When the fits store their observations, their positive observations and their pattern of missing data must match `data.CatL`. A fit saved with `save_assessment()` but without stored observations can be plotted, but its alignment with the data cannot be checked in full. The y axis uses the global survey label, as in `plot_CatL()`.
 
 同一模型的两个拟合有不同的默认名称，例如 `ACL (group_year)` 和 `ACL (year)`；用 `model1_name` 和 `model2_name` 可另取名称，两者须不同。匹配观测与预测之前，函数用 `data.CatL` 核对两个拟合的时间和体长元数据，不一致时报错。图上的比较不说明两个拟合的似然或生物学假设可以相互比较。
 
@@ -165,13 +165,13 @@ plot_compare_CatL(a, b, dat, years = c(2000, 2005, 2010, 2015))
 <a id="fn-plot_compare_f"></a>
 ## `plot_compare_F()`
 
-比较两个拟合的捕捞死亡率热图 / Compare the fishing mortality heat maps of two fits
+比较两个拟合的捕捞死亡系数热图 / Compare the fishing mortality heat maps of two fits
 
-ACL 热图按拟合使用的年龄标示各行，季度数据显示小数年龄。最大的年龄组是末组，用加号标出，例如 "Age 15+"。没有年龄坐标的拟合结果，行标签为 "Age bin 1" 这样的年龄组序号。ALSCL 的各行对应拟合的体长组。每个面板按各自拟合的顺序排列其行，最小的年龄或最短的体长组在最上方，两个 ALSCL 拟合的体长组不同时也是如此；面板共用纵轴时（compare_facet_scales 设置为 "fixed" 或 "free_x"），同一类的行按年龄或体长组中点排序。第一个和最后一个体长组是开放区间，标签给出它与相邻体长组的边界，例如 "<17.5"。ACL 拟合与 ALSCL 拟合的行不同，两张热图不能逐行比较；要在相同年龄上汇总两个拟合，使用 `plot_compare_F_ts(basis = "age")`。
+ACL 热图按拟合使用的年龄标示各行，季度数据显示小数年龄。最大的年龄组是附加年龄组（plus group），用加号标出，例如 "Age 15+"。没有年龄坐标的拟合结果，行标签为 "Age bin 1" 这样的年龄组序号。ALSCL 的各行对应拟合的体长组。每个面板按各自拟合的顺序排列其行，最小的年龄或最短的体长组在最上方，两个 ALSCL 拟合的体长组不同时也是如此；面板共用纵轴时（compare_facet_scales 设置为 "fixed" 或 "free_x"），同一类的行按年龄或体长组中点排序。第一个体长组没有下限，最后一个体长组没有上限，标签给出它们与相邻体长组的边界，例如 "<17.5"。ACL 拟合与 ALSCL 拟合的行不同，两张热图不能逐行比较；要在相同年龄上汇总两个拟合，使用 `plot_compare_F_ts(basis = "age")`。
 
-The ACL rows show fitted ages, including fractional ages for quarterly data. The oldest age class is a plus group and is marked with a plus sign, for example "Age 15+". For a fit without age coordinates, the rows are labelled with numbered age bins, such as "Age bin 1". ALSCL rows follow the fitted length bins. Each panel shows the rows of its own fit in the order of that fit, the youngest age or the shortest length bin at the top, also when two ALSCL fits have different length bins; when the panels share one y axis (the compare_facet_scales setting "fixed" or "free_x"), rows of one kind are ordered by age or length-bin midpoint. The first and the last length bin are open, and their labels give the border they share with the next bin, for example "<17.5". An ACL fit and an ALSCL fit have different rows, so their heatmaps cannot be compared row by row. For a summary of both fits over the same ages, use `plot_compare_F_ts(basis = "age")`.
+The ACL rows show fitted ages, including fractional ages for quarterly data. The oldest age class is a plus group and is marked with a plus sign, for example "Age 15+". For a fit without age coordinates, the rows are labelled with numbered age bins, such as "Age bin 1". ALSCL rows follow the fitted length bins. Each panel shows the rows of its own fit in the order of that fit, the youngest age or the shortest length bin at the top, also when two ALSCL fits have different length bins; when the panels share one y axis (the compare_facet_scales setting "fixed" or "free_x"), rows of one kind are ordered by age or length-bin midpoint. The first length bin has no lower bound and the last has no upper bound, and their labels give the border they share with the next bin, for example "<17.5". An ACL fit and an ALSCL fit have different rows, so their heatmaps cannot be compared row by row. For a summary of both fits over the same ages, use `plot_compare_F_ts(basis = "age")`.
 
-F 是每个时间步的捕捞死亡率，因此 `plot_compare_F()` 和 `plot_compare_F_ts()` 都要求两个模型的时间步长相同。热图用虚线框标出预测的 F，对应图中数据的 `extrapolated = TRUE`。
+F 是每个时间步的捕捞死亡系数，因此 `plot_compare_F()` 和 `plot_compare_F_ts()` 都要求两个模型的时间步长相同。热图用虚线框标出预测的 F，对应图中数据的 `extrapolated = TRUE`。
 
 Both `plot_compare_F()` and `plot_compare_F_ts()` require the same time step because F is a rate per time step. Dashed borders enclose predicted F in the heat map. These cells have `extrapolated = TRUE` in the plot data.
 
@@ -196,7 +196,7 @@ A ggplot object, which can be styled further or saved with `acl_save_plot()`.
 
 Two fits of the same model get distinct default names, such as `ACL (group_year)` and `ACL (year)`; `model1_name` and `model2_name` set other names, which must differ. Each fit keeps its own time steps, so the two fits can cover different years. A visual comparison does not show that the likelihoods or the biological assumptions of the two fits are comparable.
 
-比较捕捞死亡率前，函数会检查两个模型的输出维度。若有非有限值，请按报错提示核对模型、组别和时间步。
+比较捕捞死亡系数前，函数会检查两个模型的输出维度。若有非有限值，请按报错提示核对模型、组别和时间步。
 
 Before comparing fishing mortality, the function checks the dimensions and rejects nonfinite values in either fit. Check the model, group and time step named in the error.
 
@@ -214,9 +214,9 @@ plot_compare_F(a, b)
 <a id="fn-plot_compare_f_ts"></a>
 ## `plot_compare_F_ts()`
 
-比较两个拟合各时间步的捕捞死亡率 / Compare fishing mortality by time step between two fits
+比较两个拟合各时间步的捕捞死亡系数 / Compare fishing mortality by time step between two fits
 
-默认（`basis = "native"`）ACL 按年龄组、ALSCL 按体长组汇总 F。年龄别 F 综合了各体长的存活，因此即使是同一种群，年龄组最大值与体长组最大值也未必相同；这时应读两条线的时间变化，不要比较水平。`basis = "age"` 对两个拟合都使用年龄别 F，只汇总两者共有的拟合年龄和时间步。F 是每个时间步的瞬时率，每季度的瞬时率和每年的瞬时率不能共用一个纵轴，所以无论 `basis` 取哪个值，两个拟合的时间步长不同时函数都会停止，此时可用 `plot_fishing_mortality()` 分别绘制每个拟合。`model2` 的时间与 `model1` 某个时间步之差不超过一个时间步的百分之一时视为该时间步。纵轴标签注明捕捞死亡率的时间基准，图注说明每个汇总量覆盖的组别。最后一个时间步以及从最后一个有调查观测的时间步起的各时间步，F 都没有调查观测提供信息，是预测值（见 `extract_estimates()`）。两个模型已用线型区分，所以这些时间步画成点线和空心点，图注也说明这一点。比较时应同时报告组别和汇总方法。
+默认（`basis = "native"`）ACL 按年龄组、ALSCL 按体长组汇总 F。各年龄组的 F 综合了各体长的存活，因此即使是同一种群，年龄组最大值与体长组最大值也未必相同；这时应读两条线的时间变化，不要比较水平。`basis = "age"` 对两个拟合都使用各年龄组的 F，只汇总两者共有的拟合年龄和时间步。F 是每个时间步的瞬时率，每季度的瞬时率和每年的瞬时率不能共用一个纵轴，所以无论 `basis` 取哪个值，两个拟合的时间步长不同时函数都会停止，此时可用 `plot_fishing_mortality()` 分别绘制每个拟合。`model2` 的时间与 `model1` 某个时间步之差不超过一个时间步的百分之一时视为该时间步。纵轴标签注明捕捞死亡系数的时间基准，图注说明每个汇总量覆盖的组别。最后一个时间步以及从最后一个有调查观测的时间步起的各时间步，F 都没有调查观测提供信息，是预测值（见 `extract_estimates()`）。两个模型已用线型区分，所以这些时间步画成点线和空心点，图注也说明这一点。比较时应同时报告组别和汇总方法。
 
 By default (`basis = "native"`) ACL summarizes F across age groups and ALSCL across length bins. An age-group maximum need not equal a length-bin maximum, even for the same population, because age-specific F combines survival across lengths. Read the time pattern of such a pair, not the difference in level. `basis = "age"` uses F at age for both fits and summarizes only the fitted ages and time steps present in both. F is a rate per time step, so a rate per quarter and a rate per year cannot share one axis: with either basis the function stops when the two fits have different time steps, and each fit can be drawn with `plot_fishing_mortality()`. A time of `model2` that matches a time step of `model1` to within one hundredth of a time step counts as that time step. The y-axis label gives the time basis of the fishing mortality rate and the caption states the groups that each summary covers. Report the grouping and summary method with the comparison. No survey observation informs F in the last time step, nor in any time step from the last one with a survey observation on, so F in these time steps is a prediction (see `extract_estimates()`). They are drawn as dotted lines with open points, because the two models already differ by line type, and the caption says so.
 
@@ -232,13 +232,13 @@ plot_compare_F_ts (model1, model2, model1_name = NULL, model2_name = NULL, metho
 | `model2` | `必填 / required` | 第二个拟合结果。 | The second fit. |
 | `model1_name` | `NULL` | 第一个拟合在图中和默认标题中的名称。NULL 取模型类型（"ACL" 或 "ALSCL"）；两个拟合属于同一模型时，名称后加括号注明 F 结构或 1、2。 | Character or NULL. Name of the first fit in the plot and in the default title. NULL takes the model type ("ACL" or "ALSCL"); when both fits have the same type, the F structure, or 1 and 2, is added in parentheses. |
 | `model2_name` | `NULL` | 第二个拟合在图中和默认标题中的名称。NULL 取模型类型（"ACL" 或 "ALSCL"）；两个拟合属于同一模型时，名称后加括号注明 F 结构或 1、2。 | Character or NULL. Name of the second fit in the plot and in the default title. NULL takes the model type ("ACL" or "ALSCL"); when both fits have the same type, the F structure, or 1 and 2, is added in parentheses. |
-| `method` | `c("apical", "mean")` | 每个时间步内各组 F 的汇总方法，"apical" 取最大值，"mean" 取不加权的算术均值；速率不做年化。ACL 按年龄组、ALSCL 按体长组汇总，两种汇总量都取决于组别。不区分大小写。 | Character. Summary over groups within each time step, "apical" for the maximum F and "mean" for the unweighted arithmetic mean. Rates are not annualized. ACL uses age classes and ALSCL length bins, and both summaries depend on that grouping. Letter case does not matter. |
+| `method` | `c("apical", "mean")` | 每个时间步内各组 F 的汇总方法，"apical" 取各组的最大值（按年龄组汇总时即 apical F），"mean" 取不加权的算术均值；速率不做年化。ACL 按年龄组、ALSCL 按体长组汇总，两种汇总量都取决于组别。不区分大小写。 | Character. Summary over groups within each time step, "apical" for the maximum F over the groups (apical F when the groups are age classes) and "mean" for the unweighted arithmetic mean. Rates are not annualized. ACL uses age classes and ALSCL length bins, and both summaries depend on that grouping. Letter case does not matter. |
 | `colors` | `NULL` | 两种颜色，按模型名称命名或按模型顺序给出；NULL 使用全局 compare_colors 设置。少于两种颜色时给出警告并使用全局设置。 | Character vector of two colors, named by model or in model order. NULL uses the global compare_colors setting; fewer than two colors give a warning, and the global setting is used. |
 | `linetypes` | `NULL` | 两种线型，规则与 `colors` 相同；NULL 使用全局 compare_linetypes 设置。 | Character vector of two line types, with the same rules as `colors`. NULL uses the global compare_linetypes setting. |
 | `line_size` | `NULL` | 线宽；NULL 使用全局 compare_line_size 设置。 | Numeric or NULL. Line width. NULL uses the global compare_line_size setting. |
 | `...` | 可选 / optional | 旧参数名 linewidth（即 line_size），仍可使用，但会给出警告。 | The former argument name linewidth (for line_size), accepted with a warning. |
 | `point_size` | `NULL` | 点的大小；NULL 使用全局 compare_point_size 设置，它为 NULL 时使用 point_size（默认 2.5）。 | Numeric or NULL. Point size. NULL uses the global compare_point_size setting, or point_size (default 2.5) when that is NULL. |
-| `basis` | `c("native", "age")` | 汇总 F 时所用的组别。"native"（默认）使用各模型估计的 F 矩阵，ACL 为年龄别 F，ALSCL 为体长别 F。"age" 对两个拟合都使用年龄别 F（ACL 的 `report$F` 和 ALSCL 推算的 `report$FA`），只汇总两者共有的拟合年龄和时间步。ALSCL 的年龄别 F 是按年龄汇总存活得到的量，不是模型实际施加的 F（体长别 F）；M 随体长变化时，它可以低于该年龄组所有体长的 F，甚至为负（见 `extract_estimates()`）。函数为 ALSCL 补算末组和最后一个时间步的年龄别 F。M 为常数时，函数使用体长和年龄别尾数（`report$NLA`）和体长别总死亡率（`report$ZL`）补算年龄别 F。报告含有 `report$M_LAY` 时，使用 `report$NLA`、体长别捕捞死亡率（`report$FL`）和按体长、年龄及时间步给出的自然死亡率（`report$M_LAY`）。若缺少所需数据，两个拟合均排除末组和最后一个时间步。不区分大小写。 | Character. The groups over which F is summarized. "native" (default) uses the F matrix that each model estimates, F at age for ACL and F at length for ALSCL. "age" uses F at age for both fits (`report$F` for ACL and the derived `report$FA` for ALSCL) and summarizes only the fitted ages and the time steps present in both fits. ALSCL F at age is a summary of survival by age, not the F that the model applies (F at length); when M varies with length it can be lower than F at every length of the age class and can be negative (see `extract_estimates()`). For ALSCL the function fills in the plus group and last time step. For constant M, the function completes F at age using numbers at length and age (`report$NLA`) and total mortality at length (`report$ZL`). If `report$M_LAY` is present, it uses `report$NLA`, fishing mortality at length (`report$FL`) and natural mortality by length, age and time step (`report$M_LAY`). Without the required inputs, it excludes the plus group and last time step from both series. Letter case does not matter. |
+| `basis` | `c("native", "age")` | 汇总 F 时所用的组别。"native"（默认）使用各模型估计的 F 矩阵，ACL 为各年龄组的 F，ALSCL 为各体长组的 F。"age" 对两个拟合都使用各年龄组的 F（ACL 的 `report$F` 和 ALSCL 推算的 `report$FA`），只汇总两者共有的拟合年龄和时间步。ALSCL 的各年龄组 F 是按年龄汇总存活得到的量，不是模型实际施加的 F（各体长组的 F）；M 随体长变化时，它可以低于该年龄组所有体长的 F，甚至为负（见 `extract_estimates()`）。函数为 ALSCL 补算附加年龄组（plus group）和最后一个时间步的各年龄组 F。M 为常数时，函数使用按体长和年龄划分的尾数（`report$NLA`）和各体长组的总死亡系数（`report$ZL`）补算各年龄组的 F。报告含有 `report$M_LAY` 时，使用 `report$NLA`、各体长组的捕捞死亡系数（`report$FL`）和按体长、年龄及时间步给出的自然死亡系数（`report$M_LAY`）。若缺少所需数据，两个拟合均排除附加年龄组和最后一个时间步。不区分大小写。 | Character. The groups over which F is summarized. "native" (default) uses the F matrix that each model estimates, F at age for ACL and F at length for ALSCL. "age" uses F at age for both fits (`report$F` for ACL and the derived `report$FA` for ALSCL) and summarizes only the fitted ages and the time steps present in both fits. ALSCL F at age is a summary of survival by age, not the F that the model applies (F at length); when M varies with length it can be lower than F at every length of the age class and can be negative (see `extract_estimates()`). For ALSCL the function fills in the plus group and last time step. For constant M, the function completes F at age using numbers at length and age (`report$NLA`) and total mortality at length (`report$ZL`). If `report$M_LAY` is present, it uses `report$NLA`, fishing mortality at length (`report$FL`) and natural mortality by length, age and time step (`report$M_LAY`). Without the required inputs, it excludes the plus group and last time step from both series. Letter case does not matter. |
 | `title` | `NULL` | NULL（默认）画默认标题；FALSE、NA 或 "" 不画标题；字符串按原样画出。默认标题和 show_title 设置见 `acl_theme_set()`。 | NULL (default) draws the default title, FALSE, NA or "" draws no title, and a character string draws that string; see `acl_theme_set()` for the default titles and the show_title setting. |
 
 **返回 / Returns:** ggplot 对象，可继续调整样式，或用 `acl_save_plot()` 保存。
@@ -249,7 +249,7 @@ A ggplot object, which can be styled further or saved with `acl_save_plot()`.
 
 Two fits of the same model get distinct default names, such as `ACL (group_year)` and `ACL (year)`; `model1_name` and `model2_name` set other names, which must differ. Each fit keeps its own time steps, so the two fits can cover different years. A visual comparison does not show that the likelihoods or the biological assumptions of the two fits are comparable.
 
-比较捕捞死亡率前，函数会检查两个模型的输出维度。若有非有限值，请按报错提示核对模型、组别和时间步。
+比较捕捞死亡系数前，函数会检查两个模型的输出维度。若有非有限值，请按报错提示核对模型、组别和时间步。
 
 Before comparing fishing mortality, the function checks the dimensions and rejects nonfinite values in either fit. Check the model, group and time step named in the error.
 
@@ -258,23 +258,23 @@ Before comparing fishing mortality, the function checks the dimensions and rejec
 ```r
 # 调用示例；变量按上文创建 / Use objects defined above
 plot_compare_F_ts(a, b, method = "apical",
-  title = "Apical fishing mortality rate by time step")
+  title = "Maximum fishing mortality rate by time step")
 ```
 
-![示例图 / Example figure: `plot_compare_F_ts(a, b, method = "apical", title = "Apical fishing mortality rate by time step")`](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F_apical.png?raw=true&v=e2fdf2f309a1)
+![示例图 / Example figure: `plot_compare_F_ts(a, b, method = "apical", title = "Maximum fishing mortality rate by time step")`](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F_apical.png?raw=true&v=80dc16efb602)
 
 [查看实际 YTF 图和解读 / Rendered YTF examples](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PLOT_GALLERY.md#plot_compare_F_ts)。
 
 <a id="fn-plot_compare_growth"></a>
 ## `plot_compare_growth()`
 
-比较两个拟合的年龄别平均体长 / Compare mean length at age between two fits
+比较两个拟合的各年龄组平均体长 / Compare mean length at age between two fits
 
-左图比较两次拟合的各年龄平均体长，两者按同一口径计算（`length_at_age()`）并取各时间步的均值。ACL 的值来自年龄-体长概率矩阵，ALSCL 的值来自拟合的体长和年龄别尾数。右图是同一口径、同样时间步的给定年龄的体长分布热图，单元位于 `model$age` 中的年龄上，并从体长组的下界画到上界（`model$len_border`），所以宽度不等的体长组之间没有空隙也不重叠。第一个和最后一个体长组是开放区间，各自在中点外侧画出与内侧相同的宽度。没有边界的拟合取 `model$len_mid` 中相邻中点的中间值作边界。ACL 在种群口径下的热图就是其年龄-体长概率矩阵（`report$pla`）。ALSCL 的热图是拟合尾数中各年龄组在各体长组的比例；`report$pla` 在 ALSCL 中是补充个体（原始结构下还有第一个时间步各年龄）的体长分布，用 `plot_pla()` 查看。
+左图比较两次拟合的各年龄平均体长，两者按同一口径计算（`length_at_age()`）并取各时间步的均值。ACL 的值来自年龄-体长转换矩阵，ALSCL 的值来自拟合得到的按体长和年龄划分的尾数。右图是同一口径、同样时间步的给定年龄的体长分布热图，单元位于 `model$age` 中的年龄上，并从体长组的下界画到上界（`model$len_border`），所以宽度不等的体长组之间没有空隙也不重叠。第一个体长组没有下限，最后一个体长组没有上限，各自在中点外侧画出与内侧相同的宽度。没有边界的拟合取 `model$len_mid` 中相邻中点的中间值作边界。ACL 在种群口径下的热图就是其年龄-体长转换矩阵（`report$pla`）。ALSCL 的热图是拟合尾数中各年龄组在各体长组的比例；`report$pla` 在 ALSCL 中是补充个体（原始结构下还有第一个时间步各年龄）的体长分布，用 `plot_pla()` 查看。
 
-The left panel compares mean length at age of the two fits, calculated on the same basis for both (`length_at_age()`) and averaged over the time steps. For ACL it comes from the age-length probability matrix, for ALSCL from the fitted numbers at length and age. The right panel shows heatmaps of the probability of length given age on the same basis and for the same time steps, with cells at the ages in `model$age` that span the length bins from border to border (`model$len_border`), so that bins of unequal width meet without gaps or overlaps. The first and the last bin are open; each is drawn as wide on the outer side of its midpoint as on the inner side. A fit without borders takes the points halfway between the midpoints in `model$len_mid`. For an ACL fit on the population basis, the heatmap is its age-length probability matrix (`report$pla`). For an ALSCL fit it is the proportion of each age class in each length bin from the fitted numbers; `report$pla` of an ALSCL fit is the length distribution of recruits (and, with the original structure, of every age class in the first time step) and is shown by `plot_pla()`.
+The left panel compares mean length at age of the two fits, calculated on the same basis for both (`length_at_age()`) and averaged over the time steps. For ACL it comes from the age-length transition matrix, for ALSCL from the fitted numbers at length and age. The right panel shows heatmaps of the probability of length given age on the same basis and for the same time steps, with cells at the ages in `model$age` that span the length bins from border to border (`model$len_border`), so that bins of unequal width meet without gaps or overlaps. The first bin has no lower bound and the last has no upper bound; each is drawn as wide on the outer side of its midpoint as on the inner side. A fit without borders takes the points halfway between the midpoints in `model$len_mid`. For an ACL fit on the population basis, the heatmap is its age-length transition matrix (`report$pla`). For an ALSCL fit it is the proportion of each age class in each length bin from the fitted numbers; `report$pla` of an ALSCL fit is the length distribution of recruits (and, with the original structure, of every age class in the first time step) and is shown by `plot_pla()`.
 
-左图不画由两个模型的生长参数计算的曲线，副标题也不列出它们的 `Linf` 和 `k`，因为这些参数在两个模型中含义不同。在 ACL 中它们是各年龄平均体长曲线的参数，在 ALSCL 中它们决定体长别生长增量和补充个体的平均体长。副标题给出口径和求均值的时间步。两个面板都需要每次拟合的年龄、体长组中点和时间步，ALSCL 还需要各时间步的体长和年龄别尾数；缺少这些信息的结果会报错。
+左图不画由两个模型的生长参数计算的曲线，副标题也不列出它们的 `Linf` 和 `k`，因为这些参数在两个模型中含义不同。在 ACL 中它们是各年龄平均体长曲线的参数，在 ALSCL 中它们决定各体长组的生长增量和补充个体的平均体长。副标题给出口径和求均值的时间步。两个面板都需要每次拟合的年龄、体长组中点和时间步，ALSCL 还需要各时间步按体长和年龄划分的尾数；缺少这些信息的结果会报错。
 
 The left panel draws no curves computed from the growth parameters of the two models, and the subtitle does not list their `Linf` and `k`, because these parameters mean different things in the two models. In ACL they are the parameters of a curve of mean length at age; in ALSCL they set the growth increment at length and the mean length of recruits. The subtitle states the basis and the time steps of the mean. Both panels need the ages, the length-bin midpoints and the time steps of each fit, and an ALSCL fit needs its numbers at length and age in each time step; a result without them is an error.
 
@@ -290,7 +290,7 @@ Fitting the reference curve requires complete age and length pairs at three or m
 
 Omit `age_range` to draw all age classes of both fits. An explicit range must contain two finite increasing ages and selects the age classes within it; each fit needs at least one age class in the range.
 
-每个面板的年龄轴标出该面板所画的第一个和最后一个年龄，两次拟合的年龄组不同或 `ref_data`、`observed` 的点超出拟合年龄时也是如此；两次拟合在该面板所画的每个年龄组处都有刻度线。某次拟合的最大年龄组是其末组，标签带加号，例如 "15+"，除非另一次拟合也有这个年龄组和更大的年龄组。
+每个面板的年龄轴标出该面板所画的第一个和最后一个年龄，两次拟合的年龄组不同或 `ref_data`、`observed` 的点超出拟合年龄时也是如此；两次拟合在该面板所画的每个年龄组处都有刻度线。某次拟合的最大年龄组是其附加年龄组（plus group），标签带加号，例如 "15+"，除非另一次拟合也有这个年龄组和更大的年龄组。
 
 The age axis of each panel labels the first and the last age that the panel draws, also when the two fits have different age classes or the points of `ref_data` or `observed` lie beyond the fitted ages, and has a tick at every age class of the two fits that it draws. The oldest age class of a fit is its plus group, and its label has a plus sign, for example "15+", unless the other fit also has that age class and older ones.
 
@@ -327,7 +327,7 @@ plot_compare_growth (model1, model2, age_range = NULL, model1_name = NULL, model
 | `nls_start` | `NULL` | 参考曲线的初值。默认渐近体长为观测最大体长的 1.1 倍，`k = 0.3`，`t0 = 0`。也可用列表或数值向量给出分别名为 `Linf`、`k` 和 `t0` 的三个有限数，顺序不限。 | Starting values for the reference curve. The defaults are 1.1 times the largest observed length for `Linf`, 0.3 for `k` and 0 for `t0`. A list or numeric vector may supply three finite values named `Linf`, `k` and `t0` in any order. |
 | `...` | 可选 / optional | 旧参数名 linewidth（即 line_size），仍可使用，但会给出警告。 | The former argument name linewidth (for line_size), accepted with a warning. |
 | `observed` | `NULL` | NULL，或年龄鉴定得到的各年龄平均体长数据框，画成左图中的点。数据框须有 `age`（龄）和 `mean_length` 列，可另有 `sd_length`（或 `sd`）列，画成均值上下各一个标准差的线段，或 `lower` 和 `upper` 列，画成区间线段，以及 `year` 列（时间步）。每行画一个点。给出 `years` 时只画这些时间步的行，没有时间步的行总是画出。 | NULL or a data frame of observed mean length at age from age readings, drawn as points in the left panel. It needs the columns `age` (years) and `mean_length`, and may have `sd_length` (or `sd`), drawn as bars of one standard deviation on each side of the mean, or `lower` and `upper`, drawn as the bars of an interval, and `year` (the time step). Every row is drawn as one point. With `years`, only the rows of those time steps are drawn; rows without a time step are always drawn. |
-| `basis` | `c("population", "survey")` | `"population"`（默认）给出种群中的各年龄平均体长和给定年龄的体长分布；`"survey"` 给出调查渔获中的值，即体长别尾数先乘以拟合所用的体长别调查可捕性。与调查中采集的年龄鉴定资料比较时用 `"survey"`。不区分大小写。 | Character. `"population"` (default) gives mean length at age and the length distribution at age in the population; `"survey"` gives them in the survey catch, with numbers at length multiplied by the survey catchability at length used in each fit. Use `"survey"` to compare with age readings of fish caught in the survey. Letter case does not matter. |
+| `basis` | `c("population", "survey")` | `"population"`（默认）给出种群中的各年龄平均体长和给定年龄的体长分布；`"survey"` 给出调查渔获中的值，即各体长组的尾数先乘以拟合所用的各体长组调查可捕系数。与调查中采集的年龄鉴定资料比较时用 `"survey"`。不区分大小写。 | Character. `"population"` (default) gives mean length at age and the length distribution at age in the population; `"survey"` gives them in the survey catch, with numbers at length multiplied by the survey catchability at length used in each fit. Use `"survey"` to compare with age readings of fish caught in the survey. Letter case does not matter. |
 | `years` | `NULL` | NULL（每次拟合的全部时间步），或求均值的时间步，须为两次拟合共有的时间步。`observed` 中一行的 `year` 与其中某个时间步之差不超过两个拟合中较短时间步的百分之一时，视为该时间步。 | NULL (all time steps of each fit) or the time steps over which the values are averaged, which must be time steps of both fits. The `year` of a row of `observed` matches one of them to within one hundredth of the shorter time step of the two fits. |
 | `observed_name` | `"Age readings"` | `observed` 的点在图例中的名称，须与两个模型的名称和 `ref_name` 都不同；默认 "Age readings"。 | Character. Name of the points of `observed` in the legend, distinct from both model names and from `ref_name`. Default "Age readings". |
 | `title` | `NULL` | NULL（默认）画默认标题；FALSE、NA 或 "" 不画标题；字符串按原样画出。默认标题和 show_title 设置见 `acl_theme_set()`。 | NULL (default) draws the default title, FALSE, NA or "" draws no title, and a character string draws that string; see `acl_theme_set()` for the default titles and the show_title setting. |
@@ -351,7 +351,7 @@ plot_compare_growth(a, b, age_range = c(1, 15), ref_data = ref,
     ref_name = "Simulated age readings", nls_start = list(Linf = 60, k = 0.2, t0 = 1/60))
 ```
 
-![示例图 / Example figure: `plot_compare_growth(a, b, age_range = c(1, 15), ref_data = ref, ref_name = "Simulated age readings", nls_start = list(Linf = 60, k = 0.2, t0 = 1/60))`](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_growth.png?raw=true&v=fb4bb14a02ad)
+![示例图 / Example figure: `plot_compare_growth(a, b, age_range = c(1, 15), ref_data = ref, ref_name = "Simulated age readings", nls_start = list(Linf = 60, k = 0.2, t0 = 1/60))`](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_growth.png?raw=true&v=1d759d33d8e2)
 
 [查看实际 YTF 图和解读 / Rendered YTF examples](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PLOT_GALLERY.md#plot_compare_growth)。
 
@@ -362,11 +362,11 @@ The reference points are age-length data simulated in this example to show the r
 <a id="fn-plot_compare_selectivity"></a>
 ## `plot_compare_selectivity()`
 
-比较给定的体长别调查可捕性 / Compare supplied survey catchability at length
+比较给定的各体长组调查可捕系数 / Compare supplied survey catchability at length
 
-用 `read_assessment()` 读取的保存的拟合结果无须重新拟合即可绘图。调查可捕性由保存的 sel_L50 和 sel_L95 在拟合的体长组中点上重新计算；拟合直接给定体长别调查可捕性时取自其 survey_q。survey_q 按体长和时间步给出时，每条不同的曲线各画一条线，并在图注中说明。年龄别调查可捕性乘数（survey_q_age）不显示。没有保存输入和设置的拟合使用其 TMB 对象数据中的可捕性，有按体长和时间步给出的 `log_q_LY` 时取它，否则取 `log_q`，从 0 起的每个值都画出，包括大于 1 的值；缺少这些输入的保存的拟合结果须先用原始输入列表 `x` 重新保存。
+用 `save_assessment()` 保存、再用 `read_assessment()` 读取的拟合结果无须重新拟合即可绘图。调查可捕系数由保存的 sel_L50 和 sel_L95 在拟合的体长组中点上重新计算；拟合直接给定各体长组的调查可捕系数时取自其 survey_q。survey_q 按体长和时间步给出时，每条不同的曲线各画一条线，并在图注中说明。各年龄组的调查选择性（survey_q_age）不显示。没有保存输入和设置的拟合使用其 TMB 对象数据中的可捕系数，有按体长和时间步给出的 `log_q_LY` 时取它，否则取 `log_q`，从 0 起的每个值都画出，包括大于 1 的值；缺少这些输入的已保存拟合结果须先用原始输入列表 `x` 重新保存。
 
-A saved fit read with `read_assessment()` can be plotted without refitting. The survey catchability is calculated again from the stored sel_L50 and sel_L95 at the fitted length-bin midpoints, or taken from survey_q when the fit was given survey catchability at length directly. When survey_q was given by length and time step, one line is drawn for each distinct curve and a caption says so. The survey catchability multiplier by age (survey_q_age) is not shown. A fit without its stored inputs and settings uses the catchability in the data of its live TMB object, `log_q_LY` by length and time step when present and `log_q` otherwise, and draws every value from zero up, including values above one; a saved fit without them must first be saved again with its original input bundle `x`.
+A fit saved with `save_assessment()` and read with `read_assessment()` can be plotted without refitting. The survey catchability is calculated again from the stored sel_L50 and sel_L95 at the fitted length-bin midpoints, or taken from survey_q when the fit was given survey catchability at length directly. When survey_q was given by length and time step, one line is drawn for each distinct curve and a caption says so. The survey selectivity at age (survey_q_age) is not shown. A fit without its stored inputs and settings uses the catchability in the data of its live TMB object, `log_q_LY` by length and time step when present and `log_q` otherwise, and draws every value from zero up, including values above one; a saved fit without them must first be saved again with its original input list `x`.
 
 ```r
 plot_compare_selectivity (model1, model2, model1_name = NULL, model2_name = NULL, colors = NULL,
@@ -424,7 +424,7 @@ plot_compare_residuals (model1, model2, data.CatL, model1_name = NULL, model2_na
 |---|---|---|---|
 | `model1` | `必填 / required` | 第一个拟合结果。 | The first fit. |
 | `model2` | `必填 / required` | 第二个拟合结果。 | The second fit. |
-| `data.CatL` | `必填 / required` | 两个拟合共同使用的调查指数表，首列为体长组，其后每个时间步一列调查指数。 | The survey index table used for both fits, with a length-bin column followed by one column of survey indices per time step. |
+| `data.CatL` | `必填 / required` | 两个拟合共同使用的调查指数表，首列为体长组，其后每个时间步一列调查丰度指数。 | The survey index table used for both fits, with a length-bin column followed by one column of survey indices per time step. |
 | `model1_name` | `NULL` | 第一个拟合在图中和默认标题中的名称。NULL 取模型类型（"ACL" 或 "ALSCL"）；两个拟合属于同一模型时，名称后加括号注明 F 结构或 1、2。 | Character or NULL. Name of the first fit in the plot and in the default title. NULL takes the model type ("ACL" or "ALSCL"); when both fits have the same type, the F structure, or 1 and 2, is added in parentheses. |
 | `model2_name` | `NULL` | 第二个拟合在图中和默认标题中的名称。NULL 取模型类型（"ACL" 或 "ALSCL"）；两个拟合属于同一模型时，名称后加括号注明 F 结构或 1、2。 | Character or NULL. Name of the second fit in the plot and in the default title. NULL takes the model type ("ACL" or "ALSCL"); when both fits have the same type, the F structure, or 1 and 2, is added in parentheses. |
 | `colors` | `NULL` | 两种颜色，按模型名称命名或按模型顺序给出；NULL 使用全局 compare_colors 设置。少于两种颜色时给出警告并使用全局设置。 | Character vector of two colors, named by model or in model order. NULL uses the global compare_colors setting; fewer than two colors give a warning, and the global setting is used. |
@@ -442,9 +442,9 @@ plot_compare_residuals (model1, model2, data.CatL, model1_name = NULL, model2_na
 
 A patchwork object with four panels (the distribution of the log residuals, a normal QQ plot, the mean log residual by time step and the absolute log residual by length bin), which can be displayed or saved with `acl_save_plot()`.
 
-这些是样本内残差。时间标签、体长标签、正观测值和缺失位置须与两个拟合一致；零观测和缺失观测与拟合时一样不计入。不含观测的保存的拟合结果仍可绘图，但无法完整核对它与数据的对齐。`title` 是整幅图的标题；去掉它时各面板的标题保留，因为它们标明面板内容。
+这些是样本内残差。时间标签、体长标签、正观测值和缺失位置须与两个拟合一致；零观测和缺失观测与拟合时一样不计入。用 `save_assessment()` 保存但不含观测的拟合结果仍可绘图，但无法完整核对它与数据的对齐。`title` 是整幅图的标题；去掉它时各面板的标题保留，因为它们标明面板内容。
 
-These are in-sample residuals. The time labels, length labels, positive observations and pattern of missing data must match both fits, and zero and missing observations are left out as in fitting. A saved fit without stored observations can be plotted, but its alignment with the data cannot be checked in full. `title` is the title of the whole figure; the panel titles stay when it is removed, because they name the panels.
+These are in-sample residuals. The time labels, length labels, positive observations and pattern of missing data must match both fits, and zero and missing observations are left out as in fitting. A fit saved with `save_assessment()` but without stored observations can be plotted, but its alignment with the data cannot be checked in full. `title` is the title of the whole figure; the panel titles stay when it is removed, because they name the panels.
 
 同一模型的两个拟合有不同的默认名称，例如 `ACL (group_year)` 和 `ACL (year)`；用 `model1_name` 和 `model2_name` 可另取名称，两者须不同。匹配观测与预测之前，函数用 `data.CatL` 核对两个拟合的时间和体长元数据，不一致时报错。图上的比较不说明两个拟合的似然或生物学假设可以相互比较。
 
@@ -480,7 +480,7 @@ plot_compare_metrics (model1, model2, data.CatL, model1_name = NULL, model2_name
 |---|---|---|---|
 | `model1` | `必填 / required` | 第一个拟合结果。 | The first fit. |
 | `model2` | `必填 / required` | 第二个拟合结果。 | The second fit. |
-| `data.CatL` | `必填 / required` | 两个拟合共同使用的调查指数表，首列为体长组，其后每个时间步一列调查指数。 | The survey index table used for both fits, with a length-bin column followed by one column of survey indices per time step. |
+| `data.CatL` | `必填 / required` | 两个拟合共同使用的调查指数表，首列为体长组，其后每个时间步一列调查丰度指数。 | The survey index table used for both fits, with a length-bin column followed by one column of survey indices per time step. |
 | `model1_name` | `NULL` | 第一个拟合在图中和默认标题中的名称。NULL 取模型类型（"ACL" 或 "ALSCL"）；两个拟合属于同一模型时，名称后加括号注明 F 结构或 1、2。 | Character or NULL. Name of the first fit in the plot and in the default title. NULL takes the model type ("ACL" or "ALSCL"); when both fits have the same type, the F structure, or 1 and 2, is added in parentheses. |
 | `model2_name` | `NULL` | 第二个拟合在图中和默认标题中的名称。NULL 取模型类型（"ACL" 或 "ALSCL"）；两个拟合属于同一模型时，名称后加括号注明 F 结构或 1、2。 | Character or NULL. Name of the second fit in the plot and in the default title. NULL takes the model type ("ACL" or "ALSCL"); when both fits have the same type, the F structure, or 1 and 2, is added in parentheses. |
 | `colors` | `NULL` | 两种颜色，按模型名称命名或按模型顺序给出；NULL 使用全局 compare_colors 设置。少于两种颜色时给出警告并使用全局设置。 | Character vector of two colors, named by model or in model order. NULL uses the global compare_colors setting; fewer than two colors give a warning, and the global setting is used. |

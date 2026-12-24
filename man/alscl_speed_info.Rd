@@ -17,7 +17,8 @@ how the work is shared and which automatic-differentiation library is used. Use
 it to check that a session gets the expected speed-up, and to record the
 settings together with results. After a fit, \code{fit$sd_info} records
 what was actually done for standard errors;
-\code{fit$refinement$hessian_calculations} records each refinement Hessian.
+\code{fit$refinement$hessian_calculations} records each Hessian of the
+additional Newton steps.
 }
 \examples{
 alscl_speed_info()

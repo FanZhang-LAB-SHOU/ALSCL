@@ -86,8 +86,8 @@ utils::globalVariables(c("LengthGroup", "Count", "SSB_at_age"))
 #'   \code{estimate +/- 1.96 * SE}. An estimate that is
 #'   exactly zero, such as spawning stock biomass in a length bin with no
 #'   mature fish, keeps the Wald upper bound, and its lower bound is set to
-#'   zero. Check the numerical checks of the fit before
-#'   using the intervals.
+#'   zero. Check the convergence diagnostics of the fit (gradient, Hessian and
+#'   bounds; see [diagnose_model()]) before using the intervals.
 #'
 #' @details The models calculate SSB from the proportion mature at length.
 #'   With `maturity_at_age`, the figure adds the SSB calculated by

@@ -26,7 +26,7 @@ library(ALSCL)
 
 Fitting compiles the bundled TMB models, so an R-compatible C++ toolchain is required. See [installation and compilation](articles/getting-started.html) for platform-specific guidance.
 
-The website describes ALSCL 2.5.8; see [News](news/index.html) for the changes in each release.
+The website describes ALSCL 2.5.9; see [News](news/index.html) for the changes in each release.
 
 <h2 id="models">Two model structures</h2>
 
@@ -35,7 +35,7 @@ ALSCL uses [TMB](https://github.com/kaskr/adcomp) to fit both models. See [Zhang
 | | ACL | ALSCL |
 |---|---|---|
 | Population state | Numbers at age in each time step | Numbers at length and age in each time step |
-| Length and growth | Age-length probability matrix | Probability matrix for recruits and initial numbers; growth transition matrix for survivors |
+| Length and growth | Age-length transition matrix | Age-length transition matrix for recruits and initial numbers at age; growth transition matrix for survivors |
 | Fishing mortality | Estimated by age | Estimated by length; F at age is derived |
 | Fitting function | `run_acl()` | `run_alscl()` |
 
@@ -50,12 +50,12 @@ data("YTF_example")
 x <- YTF_example
 a <- run_acl(x, silent = TRUE)    # age-structured model; the first call compiles it
 b <- run_alscl(x, silent = TRUE)  # age- and length-structured model; about 25 s
-diagnose_model(x$data.CatL, a)    # check first; expect Numerical checks: TRUE
+diagnose_model(x$data.CatL, a)    # check first; expect Convergence diagnostics: TRUE
 diagnose_model(x$data.CatL, b)
 plot_compare_ts(a, b, se = TRUE)
 ```
 
-`run_acl(x)` and `run_alscl(x)` read the same input bundle `x` (three tables plus settings) and each selects its own stored configuration. [Understand your first fit](articles/first-model.html) explains the fitted object, the checks and the estimates step by step; [Choose the fitting settings](articles/fitting-controls.html) explains what you can change, and [Speed settings](articles/speed.html) how to use several cores.
+`run_acl(x)` and `run_alscl(x)` read the same input list `x` (three tables plus settings) and each selects its own stored configuration. [Understand your first fit](articles/first-model.html) explains the fitted object, the checks and the estimates step by step; [Choose the fitting settings](articles/fitting-controls.html) explains what you can change, and [Speed settings](articles/speed.html) how to use several cores.
 
 ![Spawning stock biomass, recruitment, total biomass, total abundance and catch in numbers estimated by ACL and ALSCL for the synthetic YTF example](assets/manual/figures/ytf/compare_ts.png)
 
@@ -71,7 +71,7 @@ comparison$summary
 comparison$comparison
 ```
 
-Read the convergence code and the numerical checks first (gradient, Hessian, bounds, parameters at their limit), then the residual patterns, then the sensitivity to the fixed inputs such as natural mortality and survey catchability. [Judge whether a fit can be used](articles/diagnostics.html) walks through these checks and [Model comparisons](articles/model-comparison.html) shows the comparison figures.
+Read the convergence code and the convergence diagnostics first (gradient, Hessian, bounds, parameters at their limit), then the residual patterns, then the sensitivity to the fixed inputs such as natural mortality and survey catchability. [Judge whether a fit can be used](articles/diagnostics.html) walks through these checks and [Model comparisons](articles/model-comparison.html) shows the comparison figures.
 
 Check `comparison$comparison$eligible` before interpreting the AIC difference. If it is `FALSE`, read `comparison$comparison$issues` to see which checks failed or which assumptions differ.
 

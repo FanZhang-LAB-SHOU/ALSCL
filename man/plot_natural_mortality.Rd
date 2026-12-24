@@ -28,8 +28,8 @@ plot_natural_mortality(
 )
 }
 \arguments{
-\item{fit}{A fitted ACL or ALSCL result, including a saved fit read with
-\code{\link[=read_assessment]{read_assessment()}}.}
+\item{fit}{A fitted ACL or ALSCL result, including a fit saved with
+\code{\link[=save_assessment]{save_assessment()}} and read with \code{\link[=read_assessment]{read_assessment()}}.}
 
 \item{line_size}{Numeric or NULL. NULL inherits the global line_size setting.}
 

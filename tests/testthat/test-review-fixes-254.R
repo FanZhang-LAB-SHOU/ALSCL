@@ -43,7 +43,7 @@ fixes254_compare <- function(a, b, names = c("first", "second")) {
 
 # R4: statistics that judge fits ---------------------------------------------
 
-test_that("compare_models() gives no preference when the maps of the process deviations differ (R4 1)", {
+test_that("compare_models() gives no preference when the maps of the random effects differ (R4 1)", {
   a <- fixes254_cmp_fit(10)
   # Same recipe: AIC still names the fit with the lower AIC.
   x <- fixes254_compare(a, fixes254_cmp_fit(20))
@@ -64,11 +64,11 @@ test_that("compare_models() gives no preference when the maps of the process dev
   expect_true(x$comparison$data_verified)
   expect_identical(x$comparison$issues, paste(
     "the fits differ in the map of the recruitment deviations (dev_log_R: free and restricted by the map).",
-    "The objective keeps the density of the complete arrays of process deviations whatever the map,",
+    "The objective keeps the density of the complete arrays of random effects whatever the map,",
     "so the objectives (and AIC) are not comparable"))
   expect_identical(x$comparison$reason, "the fits differ in assumptions that the objective cannot compare; see issues")
   expect_match(paste(output, collapse = " "),
-               "no preference: the fits differ in the maps of the process deviations, which AIC cannot compare",
+               "no preference: the fits differ in the maps of the random effects, which AIC cannot compare",
                fixed = TRUE)
   # AIC and BIC are still reported.
   expect_equal(x$comparison$delta_aic, 20)
@@ -112,10 +112,10 @@ test_that("compare_models() gives no preference when the maps of the process dev
   output <- utils::capture.output(suppressWarnings(compare_models(a, fixes254_cmp_fit(20,
     utils::modifyList(restricted_args, list(M = 0.4))), fixture_frames()$data.CatL)))
   expect_match(paste(output, collapse = " "),
-               "the fits differ in the maps of the process deviations and M, which AIC cannot compare", fixed = TRUE)
+               "the fits differ in the maps of the random effects and M, which AIC cannot compare", fixed = TRUE)
   failed <- restricted; failed$pdHess <- FALSE
   x <- fixes254_compare(a, failed)
-  expect_identical(x$comparison$reason, paste("data not verified or a fit failed the numerical checks, and the",
+  expect_identical(x$comparison$reason, paste("data not verified or a fit failed the convergence diagnostics, and the",
     "fits differ in assumptions that the objective cannot compare; see issues"))
   # The help says so.
   rd <- fixes254_rd("compare_models.Rd")
@@ -246,7 +246,7 @@ test_that("compare_models() gives no preference when M or survey catchability di
   expect_identical(x$comparison$preferred, "first")
   x <- fixes254_compare(a, fixes254_cmp_fit(20, list(survey_q_age = c(0.5, 1, 1, 1))))
   expect_null(x$comparison$preferred)
-  expect_match(x$comparison$issues, "survey catchability multipliers by age (survey_q_age)", fixed = TRUE)
+  expect_match(x$comparison$issues, "survey selectivity at age (survey_q_age)", fixed = TRUE)
   x <- fixes254_compare(a, fixes254_cmp_fit(20, list(survey_q_age = rep(1, 4))))
   expect_identical(x$comparison$preferred, "first")
   # The printed verdict gives the reason.
@@ -286,7 +286,7 @@ test_that("the help states the residual standard deviation that a script reprodu
                fixed = TRUE)
 })
 
-test_that("the help separates the numerical checks from the optimizer code (R4 6)", {
+test_that("the help separates the convergence diagnostics from the optimizer code (R4 6)", {
   rd <- fixes254_rd("run_acl.Rd")
   expect_false(grepl("Besides the optimizer code", rd, fixed = TRUE))
   expect_match(rd, "not the raw optimizer code, which is reported separately", fixed = TRUE)
@@ -294,10 +294,10 @@ test_that("the help separates the numerical checks from the optimizer code (R4 6
 
 test_that("summarize_simulations() defines bias, relative_bias and rmse (R4 7)", {
   rd <- fixes254_rd("summarize_simulations.Rd")
-  expect_match(rd, "bias is the mean of estimate minus truth", fixed = TRUE)
-  expect_match(rd, "relative_bias is the mean of (estimate - truth) / truth", fixed = TRUE)
+  expect_match(rd, "bias is the mean of estimate minus true value", fixed = TRUE)
+  expect_match(rd, "relative_bias is the mean of (estimate - true value) / true value", fixed = TRUE)
   expect_match(rd, "which reports the median relative error", fixed = TRUE)
-  expect_match(fixes254_rd("self_test.Rd"), "which is the mean of estimate minus truth", fixed = TRUE)
+  expect_match(fixes254_rd("self_test.Rd"), "which is the mean of estimate minus true value", fixed = TRUE)
 })
 
 test_that("the help of diagnostic_metrics() and diagnose_model() gives scale, AIC, BIC and rows (R4 8)", {

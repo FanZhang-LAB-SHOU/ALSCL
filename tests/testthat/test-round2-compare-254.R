@@ -85,17 +85,17 @@ round2_r2_panel <- function(plot) {
 round2_workflow_results <- function() list(
   "the result of a retrospective analysis (retro_model(), retro_acl() or retro_alscl())" =
     list(results = list(), rho_text = data.frame(), model_type = "acl", errors = list()),
-  "the result of a hindcast validation (hindcast_model())" =
+  "the result of a hindcast cross-validation (hindcast_model())" =
     list(predictions = data.frame(), scores = data.frame(), fits = list()),
   "the result of fit_scenarios()" = list(fits = list(), status = data.frame(), estimates = data.frame()))
 
 # refC2-2 and refC2-3 ----------------------------------------------------------
 
-test_that("the help of plot_self_test() divides the error by the absolute truth (refC2-2)", {
+test_that("the help of plot_self_test() divides the error by the absolute true value (refC2-2)", {
   rd <- round2_rd("plot_self_test.Rd")
-  expect_match(rd, "The relative error is (estimate - truth) / |truth|, shown in percent, so a positive value is an overestimate whatever the sign of the truth",
+  expect_match(rd, "The relative error is (estimate - true value) / |true value|, shown in percent, so a positive value is an overestimate whatever the sign of the true value",
                fixed = TRUE)
-  expect_false(grepl("(estimate - truth) / truth,", rd, fixed = TRUE))
+  expect_false(grepl("(estimate - true value) / true value,", rd, fixed = TRUE))
 })
 
 test_that("one part of plot_self_test() shows its whole subtitle at the recommended size (refC2-3)", {

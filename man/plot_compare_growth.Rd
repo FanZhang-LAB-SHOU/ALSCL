@@ -129,7 +129,7 @@ A patchwork object (a ggplot object that combines the two panels).
 Compares the growth of two fits in two panels. The left panel shows mean
 length at age of each model, calculated on the same basis for both
 (\code{\link[=length_at_age]{length_at_age()}}) and averaged over the time steps. For an ACL fit the
-values come from its age-length probability matrix, and for an ALSCL fit
+values come from its age-length transition matrix, and for an ALSCL fit
 from the fitted numbers at length and age. Observed mean length at age
 from age readings can be added as points (\code{observed}), and a von
 Bertalanffy curve fitted to observed age-length pairs with \code{nls()}
@@ -149,17 +149,17 @@ steps of each fit, and an ALSCL fit needs its numbers at length and age
 in each time step. Results without them give an error. The heatmap
 cells sit at the ages in \code{model$age} and span the length bins:
 from border to border (\code{model$len_border}), so that bins of
-unequal width meet without gaps or overlaps. The first and the last bin
-are open; each is drawn as wide on the outer side of its midpoint as on
-the inner side. A fit without borders takes the points halfway between
-the midpoints in \code{model$len_mid}. For an ACL fit on the population
-basis, the heatmap is its age-length probability matrix
-(\code{report$pla}). For an ALSCL fit it is the proportion of each age
-class in each length bin from the fitted numbers, averaged over the time
-steps; \code{report$pla} of an ALSCL fit is the length distribution of
-recruits (and, with the original structure, of every age class in the
-first time step) and is shown by \code{\link[=plot_pla]{plot_pla()}}.
-The subtitle of the left panel states the basis and the time steps.
+unequal width meet without gaps or overlaps. The first bin has no lower
+bound and the last has no upper bound; each is drawn as wide on the outer
+side of its midpoint as on the inner side. A fit without borders takes the
+points halfway between the midpoints in \code{model$len_mid}. For an ACL
+fit on the population basis, the heatmap is its age-length transition
+matrix (\code{report$pla}). For an ALSCL fit it is the proportion of each
+age class in each length bin from the fitted numbers, averaged over the
+time steps; \code{report$pla} of an ALSCL fit is the length distribution
+of recruits (and, with the original structure, of every age class in the
+first time step) and is shown by \code{\link[=plot_pla]{plot_pla()}}. The subtitle of the left
+panel states the basis and the time steps.
 
 \code{title} is the title of the whole figure. The titles of the
 panels stay when it is removed, because they name the panels.

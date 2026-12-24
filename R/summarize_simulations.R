@@ -8,51 +8,54 @@
 #'
 #' @param fits Named list of fitted results or error records, such as the
 #'   output of sim_model().
-#' @param truth Named list with exactly the same replicate names as fits. Each
-#'   element supplies year and a finite vector for every requested quantity.
-#'   The time coordinates must match the fitted time steps; values are never
-#'   recycled.
-#'   Time coordinates and quantity values must be numeric vectors, not matrices
-#'   or arrays; grouped quantities must be aggregated explicitly before calling.
+#' @param truth Named list of the true values, with exactly the same replicate
+#'   names as fits. Each element supplies year and a finite vector for every
+#'   requested quantity. The time coordinates must match the fitted time steps;
+#'   values are never recycled. Time coordinates and quantity values must be
+#'   numeric vectors, not matrices or arrays; grouped quantities must be
+#'   aggregated explicitly before calling.
 #' @param quantities Time-series quantities to assess, from SSB, Rec, B, N, CN, CB.
 #'   Letter case does not matter, so \code{"rec"} gives the same as \code{"Rec"}.
 #'   ACL fits do not report CB; a quantity that none of the fits reports is
 #'   an error.
 #' @param conf_level Nominal confidence level of the intervals based on
 #'   reported standard errors, strictly between zero and one. The returned
-#'   coverage is the observed fraction of usable intervals containing truth.
+#'   coverage is the observed fraction of usable intervals containing the true
+#'   value.
 #' @param interval Form of the interval whose coverage is reported.
 #'   `"lognormal"` (default) is `exp(log(estimate) +/- z * SE / estimate)`, as
 #'   in [extract_estimates()], the plots of the package and [self_test()].
 #'   `"wald"` is `estimate +/- z * SE`.
 #'   Letter case does not matter.
 #' @return A list with summary (pooled over replicates and time by quantity),
-#'   replicates (numerical status, elapsed seconds and errors), estimates
-#'   (every replicate/time/truth/estimate pair, including failed or invalid fits),
-#'   conf_level (the confidence level used), summary_converged and failures.
-#'   Summary denominators distinguish attempted replicates, valid fits, valid
-#'   estimate pairs and usable intervals. In summary, bias is the mean of
-#'   estimate minus truth, in the units of the quantity; relative_bias is the
-#'   mean of (estimate - truth) / truth; rmse is the square root of the mean
-#'   of (estimate - truth)^2; coverage is the fraction of usable intervals
-#'   that contain the truth. Each is pooled over the replicates and the time
-#'   steps. Bias and RMSE use valid estimate pairs;
-#'   coverage uses only valid fits with available finite standard errors.
-#'   These are not the statistics of [self_test()], which reports the median
-#'   relative error, (estimate - truth) / |truth|, and its percentiles.
-#'   summary_converged repeats the statistics of summary for all converged
-#'   fits, whether or not they pass the numerical checks. failures counts
-#'   the replicates that fail the checks, by reason; n_replicates is the
-#'   number of replicates with that reason and n_sole the number for which it
-#'   is the only reason. In replicates, converged marks converged fits and failure_reasons
-#'   lists the reasons of each replicate. In estimates, converged and
-#'   covered_converged give the same information for each estimate pair.
-#' @details Fits that fail the numerical checks stay in the output but do
+#'   replicates (whether the fit passes the convergence diagnostics, elapsed
+#'   seconds and errors), estimates (one row per replicate, quantity and time
+#'   step, with the true value in the column truth and the estimate, including
+#'   failed or invalid fits), conf_level (the confidence level used),
+#'   summary_converged and failures. Summary denominators distinguish attempted
+#'   replicates, valid fits, valid estimate pairs and usable intervals. In
+#'   summary, bias is the mean of estimate minus true value, in the units of
+#'   the quantity; relative_bias is the mean of (estimate - true value) / true
+#'   value; rmse is the square root of the mean of (estimate - true value)^2;
+#'   coverage is the fraction of usable intervals that contain the true value.
+#'   Each is pooled over the replicates and the time steps. Bias and RMSE use
+#'   valid estimate pairs; coverage uses only valid fits with available finite
+#'   standard errors. These are not the statistics of [self_test()], which
+#'   reports the median relative error, (estimate - true value) / |true value|,
+#'   and its percentiles. summary_converged repeats the statistics of summary
+#'   for all converged fits, whether or not they pass the convergence
+#'   diagnostics. failures counts the replicates that fail the checks, by
+#'   reason; n_replicates is the number of replicates with that reason and
+#'   n_sole the number for which it is the only reason. In replicates,
+#'   converged marks converged fits and failure_reasons lists the reasons of
+#'   each replicate. In estimates, converged and covered_converged give the
+#'   same information for each estimate pair.
+#' @details Fits that fail the convergence diagnostics stay in the output but do
 #'   not enter bias, RMSE or coverage, so read the summary together with the
 #'   failure rate. Missing uncertainty does not count as a failed interval.
 #'   A converged fit returned no error and has a finite objective and a
 #'   maximum absolute gradient below 0.001, the gradient threshold of the
-#'   numerical checks. Such a fit can still fail the checks, for example
+#'   convergence diagnostics. Such a fit can still fail the checks, for example
 #'   because an estimated correlation or standard deviation lies at a
 #'   natural-scale boundary or the Hessian is not positive definite. Compare
 #'   summary with summary_converged to see whether the fits that fail the
@@ -142,7 +145,7 @@ summarize_simulations <- function(fits, truth, quantities = c("SSB", "Rec"), con
     reasons <- if (isTRUE(status$numerical_ok)) character() else if (!is.null(fit$error)) "fit error" else c(
       if (!stationary) "large or nonfinite gradient",
       if (!isTRUE(status$pdHess)) "Hessian unavailable or not positive definite",
-      if (isTRUE(status$bound_hit)) "optimizer-scale boundary",
+      if (isTRUE(status$bound_hit)) "working-scale boundary",
       if (isTRUE(status$natural_boundary)) "natural-scale boundary",
       if (grepl("limit in practice", status$issues, fixed = TRUE)) "parameter at its limit in practice")
     if (!isTRUE(status$numerical_ok) && !length(reasons)) reasons <- "other"
@@ -215,7 +218,7 @@ summarize_simulations <- function(fits, truth, quantities = c("SSB", "Rec"), con
       coverage = mean_or_na(d$covered_converged[!is.na(d$covered_converged)]))
   }))
   reason_levels <- c("fit error", "large or nonfinite gradient",
-    "Hessian unavailable or not positive definite", "optimizer-scale boundary",
+    "Hessian unavailable or not positive definite", "working-scale boundary",
     "natural-scale boundary", "parameter at its limit in practice", "other")
   reason_list <- strsplit(replicates$failure_reasons, "; ", fixed = TRUE)
   failures <- data.frame(reason = reason_levels,

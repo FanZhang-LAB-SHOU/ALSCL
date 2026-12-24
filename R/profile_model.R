@@ -1,7 +1,7 @@
-#' Profile one free scalar model parameter
+#' Profile one estimated fixed-effect parameter
 #'
-#' Computes a likelihood profile. One estimated scalar parameter is fixed at
-#' each value of a grid, and the other estimated parameters and the random
+#' Computes a likelihood profile. One estimated fixed-effect parameter is fixed
+#' at each value of a grid, and the other estimated parameters and the random
 #' effects are refitted; the change of the objective shows how well the data
 #' determine that parameter. Inputs such as M or survey catchability are not
 #' parameters; study them with [fit_scenarios()].
@@ -17,43 +17,43 @@
 #'   parameter is a correlation between -1 and 1 (2 * plogis - 1). For an
 #'   ALSCL fit, the natural value of log_t0 is t0 = t0_lower + exp(log_t0),
 #'   which must exceed `t0_lower`. Parameter names always remain the internal
-#'   names. "internal" uses optimizer coordinates directly.
-#'   Letter case does not matter.
+#'   names. "internal" uses the working scale (log or logit) directly. Letter
+#'   case does not matter.
 #' @param ncores Integer. Maximum number of socket workers for the grid.
 #'   A single point or a single worker runs in the current session and keeps
 #'   its `sd_cores` setting (see [alscl_speed()]). When grid points run in
 #'   parallel, each worker computes standard errors on one core. Every fit
-#'   keeps the number of starts of the original fit.
+#'   keeps the number of sets of starting values (nstarts) of the original fit.
 #' @return A list with parameter, scale, grid (including objective, delta_nll,
-#'   numerical diagnostics, warnings and errors), the named fits without
-#'   their TMB objects,
-#'   settings, reference_objective (the objective of the original fit),
-#'   reference_numerical_ok (the numerical checks of the original fit),
-#'   elapsed (seconds), model and workers.
-#'   delta_nll is relative to the original fit; negative values are not clipped.
-#'   `workers` is 1 for sequential fitting. For a parallel grid it gives
-#'   the number of socket workers.
-#' @details At least one other scalar parameter must be estimated. Grid
+#'   convergence diagnostics (gradient, Hessian and bounds), warnings and
+#'   errors), the named fits without their TMB objects, settings,
+#'   reference_objective (the objective of the original fit),
+#'   reference_numerical_ok (the convergence diagnostics of the original fit),
+#'   elapsed (seconds), model and workers. delta_nll is relative to the
+#'   original fit; negative values are not clipped. `workers` is 1 for
+#'   sequential fitting. For a parallel grid it gives the number of socket
+#'   workers.
+#' @details At least one other fixed-effect parameter must be estimated. Grid
 #'   values must lie within the optimizer bounds of the original fit. A
 #'   natural value obtained by transforming a bound uses that exact bound
-#'   on the internal scale, avoiding roundoff in the inverse transform. The
+#'   on the working scale, avoiding roundoff in the inverse transform. The
 #'   other estimated parameters start from the fitted optimum, and fixed
 #'   parameters and named NULL releases of the map are kept. Every grid fit
 #'   uses the optimizer bounds of the original fit (`fit$par_low_up`) for the
-#'   estimated parameters, also the bounds that the original fit derived from
-#'   M or the data, such as the upper bound of log_init_Z for a large M (see
-#'   [run_acl()]); `settings` holds them in parameters.L and parameters.U.
-#'   If the original implementation is unknown or differs from the current
-#'   one, an additional refit fixes the parameter at its original estimate.
-#'   It must reproduce the original objective to within 1 x 10^-6 in absolute
-#'   value. If the original fit passed the numerical checks, this refit must
-#'   pass them too. If this check fails, check the inputs and refit the model
-#'   before profiling.
-#'   A delta_nll below -1 x 10^-6 gives a warning to check the original fit; very small
-#'   negative differences can come from roundoff. Check the numerical checks
-#'   of each grid fit as well. The profile is conditional on the model and on
-#'   the fixed parameters. It gives no confidence interval or chi-square
-#'   cutoff, and grid fits that fail the numerical checks stay in grid.
+#'   estimated parameters, also the bounds that the original fit derived from M
+#'   or the data, such as the upper bound of log_init_Z for a large M (see
+#'   [run_acl()]); `settings` holds them in parameters.L and parameters.U. If
+#'   the original implementation is unknown or differs from the current one, an
+#'   additional refit fixes the parameter at its original estimate. It must
+#'   reproduce the original objective to within 1 x 10^-6 in absolute value. If
+#'   the original fit passed the convergence diagnostics, this refit must pass
+#'   them too. If this check fails, check the inputs and refit the model before
+#'   profiling. A delta_nll below -1 x 10^-6 gives a warning to check the
+#'   original fit; very small negative differences can come from roundoff.
+#'   Check the convergence diagnostics of each grid fit as well. The profile is
+#'   conditional on the model and on the fixed parameters. It gives no
+#'   confidence interval or chi-square cutoff, and grid fits that fail the
+#'   convergence diagnostics stay in grid.
 #' @examples
 #' \donttest{
 #' fit <- run_acl(YTF_example, silent = TRUE)
@@ -92,10 +92,10 @@ profile_model <- function(fit, parameter, values, scale = c("natural", "internal
   objective <- check$opt$objective
   if (!is.numeric(objective) || length(objective) != 1L || !is.finite(objective) ||
       abs(objective - reference) > 1e-6)
-    stop("The profile refit at the original estimate did not reproduce the reference objective ",
-         "within 1e-6. Check the saved recipe and refit the model before profiling.", call. = FALSE)
+    stop("The profile refit at the original estimate did not reproduce the objective of the ",
+         "original fit within 1 x 10^-6. Check the saved recipe and refit the model before profiling.", call. = FALSE)
   if (numerical_ok && !isTRUE(.acl_numerical_ok(check)))
-    stop("The saved fit passed the numerical checks, but the profile refit at the original ",
+    stop("The saved fit passed the convergence diagnostics, but the profile refit at the original ",
          "estimate failed them. Refit the model before profiling.", call. = FALSE)
   invisible(NULL)
 }
@@ -120,12 +120,13 @@ profile_model <- function(fit, parameter, values, scale = c("natural", "internal
   if (!is.character(parameter) || length(parameter) != 1L || is.na(parameter) ||
       !is.numeric(free) || any(!is.finite(free)) ||
       anyNA(names(free)) || sum(names(free) == parameter) != 1L)
-    stop("parameter must name one free scalar in fit$opt$par; use fit_scenarios() for external inputs.", call. = FALSE)
+    stop("parameter must name one estimated fixed-effect parameter in fit$opt$par; use fit_scenarios() ",
+         "for external inputs.", call. = FALSE)
   scalars <- names(create_parameters(recipe$model)$parameters)
   if (!parameter %in% scalars)
-    stop("Only scalar fixed-effect parameters can be profiled.", call. = FALSE)
+    stop("Only fixed-effect parameters can be profiled.", call. = FALSE)
   if (length(free) < 2L)
-    stop("Profiling requires at least one other free scalar parameter.", call. = FALSE)
+    stop("Profiling requires at least one other free fixed-effect parameter.", call. = FALSE)
   if (!is.numeric(values) || !is.null(dim(values)) || !length(values) || any(!is.finite(values)) || anyDuplicated(values))
     stop("values must be a nonempty vector of distinct finite numbers.", call. = FALSE)
   internal <- values
@@ -170,7 +171,7 @@ profile_model <- function(fit, parameter, values, scale = c("natural", "internal
     stop("Profile values must lie within the original optimizer bounds.", call. = FALSE)
   reference <- fit$opt$objective
   if (!is.numeric(reference) || length(reference) != 1L || !is.finite(reference))
-    stop("The reference fit must have a finite objective.", call. = FALSE)
+    stop("The original fit must have a finite objective.", call. = FALSE)
   reference <- as.numeric(reference)
   if (!is.null(recipe$settings$ALSCL.framework)) {
     old <- options(ALSCL.framework = recipe$settings$ALSCL.framework)

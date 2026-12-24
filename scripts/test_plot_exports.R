@@ -1,5 +1,5 @@
 # Run from the repository root. Check export guards, then execute the plotting
-# tutorials using freshly fitted teaching models; no cached assessments required.
+# tutorials using freshly fitted example models; no cached assessments required.
 # The script first loads the ALSCL code of this checkout (with pkgload, or the
 # installed package if it matches the checkout), because save_grid_free_plot()
 # saves through ALSCL::acl_save_plot(); no installed ALSCL is needed.
@@ -45,6 +45,6 @@ local({
 source('scripts/test_checkout_guard.R')
 
 # Exercise every maintained styling block in all three documentation copies.
-# Fits are built from the package's teaching data when CI has no local cache.
+# Fits are built from the package's example data when CI has no local cache.
 source('scripts/test_plot_examples.R')
 check_plot_examples()

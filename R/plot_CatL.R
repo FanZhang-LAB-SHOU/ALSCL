@@ -117,13 +117,11 @@ utils::globalVariables("survey_run")
 #'   its key for the observed series is a line when observations of adjacent
 #'   bins are joined, a point when an observation is isolated, and both when
 #'   the plot has both; the key keeps the observed series also when every
-#'   observation is isolated.
-#'   With \code{facet_by = "length"} the first and the last length bin are
-#'   open, and their panel labels give the border they share with the next
-#'   bin, for example "Length bin <17.5", read from
-#'   \code{model_result$len_border} (a fit without it keeps the labels of its
-#'   length bins).
-#'   Dimensions and metadata must agree;
+#'   observation is isolated. With \code{facet_by = "length"} the first length
+#'   bin has no lower bound and the last has no upper bound, and their panel
+#'   labels give the border they share with the next bin, for example "Length
+#'   bin <17.5", read from \code{model_result$len_border} (a fit without it
+#'   keeps the labels of its length bins). Dimensions and metadata must agree;
 #'   predictions must be finite, including after an exponential transformation.
 #'
 #' @examples

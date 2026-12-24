@@ -58,8 +58,8 @@ test_that("profile grids and recruitment intervals verify an archived objective 
   expect_equal(grid(archive(.2))$grid$delta_nll, grid(fit)$grid$delta_nll, tolerance = 1e-8)
   for (M in c(.22, .4)) {
     old <- archive(M)
-    expect_error(grid(old), "reference objective")
-    expect_error(interval(old), "reference objective")
+    expect_error(grid(old), "did not reproduce the objective of the original fit")
+    expect_error(interval(old), "did not reproduce the objective of the original fit")
   }
   # A changed implementation requires the same check even without a
   # user-supplied recipe. A compatible refit can still be profiled.
@@ -67,8 +67,8 @@ test_that("profile grids and recruitment intervals verify an archived objective 
   changed$recipe$implementation$model_sources[1] <- "old"
   expect_equal(grid(changed)$grid$delta_nll, grid(fit)$grid$delta_nll, tolerance = 1e-8)
   changed$opt$objective <- changed$opt$objective + .01
-  expect_error(grid(changed), "reference objective")
-  expect_error(interval(changed), "reference objective")
+  expect_error(grid(changed), "did not reproduce the objective of the original fit")
+  expect_error(interval(changed), "did not reproduce the objective of the original fit")
 
   # A preliminary grid can use just the Hessian. Verification of an
   # uncertain reference still needs the full diagnostics, even on error.
@@ -79,7 +79,7 @@ test_that("profile grids and recruitment intervals verify an archived objective 
     batch(args, model)
   })
   withr::local_options(list(ALSCL.se_level = "hessian"))
-  expect_error(grid(changed), "reference objective")
+  expect_error(grid(changed), "did not reproduce the objective of the original fit")
   expect_identical(observed, "full")
   expect_identical(ALSCL:::.acl_se_level(), "hessian")
 })
@@ -109,7 +109,7 @@ test_that("natural correlations at either optimizer bound map back exactly", {
   }
 })
 
-test_that("bootstrap calibration matches equivalent settings but detects a changed start or model", {
+test_that("the bootstrap interval accepts equivalent settings but detects a changed starting value or model", {
   skip_on_cran()
   fit <- ar1_example()
   calibration <- ar1_calibration_fixture(fit, .3, 1)
@@ -147,7 +147,7 @@ test_that("bootstrap calibration matches equivalent settings but detects a chang
   }
 })
 
-test_that("bootstrap calibration uses separate ranks, original scale and a Wald floor", {
+test_that("the bootstrap interval uses separate ranks, original scale and a Wald floor", {
   skip_on_cran()
   f <- ar1_example()
   a <- ar1_calibration_fixture(f, .2, .8)
@@ -178,7 +178,7 @@ test_that("bootstrap calibration uses separate ranks, original scale and a Wald 
                "original")
 })
 
-test_that("a calibration with incompatible inputs or invalid passing records is rejected", {
+test_that("self-test refits with incompatible inputs or invalid passing records is rejected", {
   skip_on_cran()
   f <- ar1_example()
   a <- ar1_calibration_fixture(f, .5, 1)
@@ -200,10 +200,10 @@ test_that("a calibration with incompatible inputs or invalid passing records is 
   x <- a; x$parameters$replicate[1] <- "sim_2"
   expect_error(check(x), "incomplete or inconsistent")
   f$diagnostics$numerical_ok <- FALSE
-  expect_error(check(a), "numerical checks")
+  expect_error(check(a), "convergence diagnostics")
 })
 
-test_that("generating rho affects the process and truth without leaking into the refits", {
+test_that("generating rho affects the process and true values without leaking into the refits", {
   skip_on_cran()
   f <- ar1_example()
   simulate <- function(r) simulate_fit(f, seed = 5, process = "resample", recruitment_rho = r)

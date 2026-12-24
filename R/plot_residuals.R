@@ -8,9 +8,9 @@
 #' 1) "length" plots them over time, with one facet per length bin;
 #' 2) "year" plots them over length, with one facet per time step.
 #'
-#' Missing and zero observations
-#' are left out, using the observations stored in the fit, so a saved fit
-#' without a TMB object can be plotted.
+#' Missing and zero observations are left out, using the observations stored in
+#' the fit, so a fit saved with [save_assessment()], which has no TMB object,
+#' can be plotted.
 #'
 #' @param model_result A fit from \code{run_acl} or \code{run_alscl}, with
 #'   report$resid_index, the stored observations and the time steps and

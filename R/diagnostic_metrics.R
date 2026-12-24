@@ -21,10 +21,10 @@
 #'   AIC is \code{2 * k + 2 * objective} and BIC is
 #'   \code{k * log(n) + 2 * objective}, where the objective is the negative
 #'   log likelihood of the fit with the random effects integrated out by the
-#'   Laplace approximation, k is the number of free scalar parameters
+#'   Laplace approximation, k is the number of free fixed-effect parameters
 #'   (process standard deviations and correlations included) and n is the
 #'   number of positive observations. AIC and BIC cannot compare fits that
-#'   differ in the maps of the process deviations (dev_log_R, dev_log_F,
+#'   differ in the maps of the random effects (dev_log_R, dev_log_F,
 #'   dev_log_N0), in the natural mortality rate (M), in survey catchability
 #'   at length (survey_q, or sel_L50 and sel_L95) or in survey_q_age;
 #'   [compare_models()] gives no preference between such fits.
@@ -33,12 +33,11 @@
 #'   deviation and active correlations for that process in both fits. Its
 #'   full density otherwise contributes different factors to the objectives.
 #'
-#'   The following rule applies to processes with all deviations free.
-#'   Fits that
-#'   differ only in which process standard deviations and correlations are
-#'   fixed, and at what values, can be compared, because the process
-#'   deviations are random effects integrated out of the objective by the
-#'   Laplace approximation.
+#'   The following rule applies to processes with all deviations free. Fits
+#'   that differ only in which process standard deviations and correlations are
+#'   fixed, and at what values, can be compared, because the deviations are
+#'   random effects, integrated out of the objective by the Laplace
+#'   approximation.
 #'
 #'   Only finite positive observations are included. MASE divides MAE by
 #'   the pooled absolute one-step differences within each length-bin time series;
@@ -78,7 +77,7 @@ diagnostic_metrics <- function(data.CatL, model_result) {
   if (fit)
     stop(fun, "() takes the survey index table first and the fit second: ", usage, ".", call. = FALSE)
   if (!is.null(data.CatL[["data.CatL"]]))
-    stop(fun, "() takes the survey index table of the input bundle, not the bundle: ", usage, ".",
+    stop(fun, "() takes the survey index table of the input list, not the input list: ", usage, ".",
          call. = FALSE)
   invisible(NULL)
 }

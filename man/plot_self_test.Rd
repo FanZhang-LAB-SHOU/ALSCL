@@ -113,24 +113,27 @@ in percent) when \code{return_data = TRUE}.
 }
 \description{
 Draws the relative errors of a \code{\link[=self_test]{self_test()}}: for each time series, the
-median over the refits that pass the numerical checks by time step, with a
-band between two percentiles, and for each estimated scalar parameter the
-median and the same percentiles. A line at zero marks no error.
+median over the refits that pass the convergence diagnostics by time step,
+with a band between two percentiles, and for each estimated fixed-effect
+parameter the median and the same percentiles. A line at zero marks no
+error.
 }
 \details{
-The relative error is (estimate - truth) / |truth|, shown in
-percent, so a positive value is an overestimate whatever the sign of the
-truth; the truth of each replicate is described in \code{\link[=self_test]{self_test()}}.
-Refits that fail the numerical checks are not drawn; the subtitle gives
-the number of refits drawn. Parameters are on the natural scale of
-\code{\link[=extract_parameters]{extract_parameters()}}. The plot labels them in words, for example
-"Median recruitment". With \code{return_data = TRUE} the column \code{parameter}
-of \code{parameters} holds the name used in code, for example "mean_log_R",
-and the column \code{Parameter} the label of the plot. A parameter whose
-truth is zero has no relative error and is not drawn.
+The relative error is (estimate - true value) / |true value|, shown
+in percent, so a positive value is an overestimate whatever the sign of
+the true value; the true values of each replicate are described in
+\code{\link[=self_test]{self_test()}}. Refits that fail the convergence diagnostics are not drawn;
+the subtitle gives the number of refits drawn. Parameters are on the
+natural scale of \code{\link[=extract_parameters]{extract_parameters()}}. The plot labels them in words,
+for example "Median recruitment". With \code{return_data = TRUE} the column
+\code{parameter} of \code{parameters} holds the name used in code, for example
+"mean_log_R", and the column \code{Parameter} the label of the plot. A
+parameter whose true value is zero has no relative error and is not drawn.
 
-The title uses the theme key \code{self_test}; the axis labels use
-\code{xlab$year} and \code{ylab$relative_error}.
+F is labelled "Apical fishing mortality rate" when it is the maximum over
+ages and "Maximum fishing mortality rate over length bins" when it is the
+maximum over length bins. The title uses the theme key \code{self_test}; the
+axis labels use \code{xlab$year} and \code{ylab$relative_error}.
 
 \code{title} is the title of the whole figure. The titles of the
 panels stay when it is removed, because they name the panels.

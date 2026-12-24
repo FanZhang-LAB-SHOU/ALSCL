@@ -7,7 +7,7 @@ On this page you install the package, confirm that it loads, fit one model to th
 | 1. Install the compiler | The tools that build the two models on your computer |
 | 2. Install the package | ALSCL and its dependencies installed from GitHub |
 | 3. Load and check | The package and the example data loaded in your session |
-| 4. Fit the example | A fitted ACL model, its numerical checks and a plot of spawning stock biomass |
+| 4. Fit the example | A fitted ACL model, its convergence diagnostics and a plot of spawning stock biomass |
 
 <h2 id="compiler">1. Install the compiler</h2>
 
@@ -32,7 +32,7 @@ On R 4.1, install the package S7 0.2.2 between these two lines, with `remotes::i
 
 ALSCL is published on GitHub, not on CRAN, so `remotes` installs it together with the packages it depends on, among them TMB 1.9.17 or later and ggplot2 4.0.0 or later. Run the same two lines again when a new release appears; the [changelog](../news/index.html) lists what changed.
 
-The command above installs the latest release from `main`. To install the version used in this manual, run `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.8")`. If you already have the dependencies and a source archive, run `install.packages(file.choose(), repos = NULL, type = "source")` and select the `.tar.gz` file. Restart R and check `packageVersion("ALSCL")`.
+The command above installs the latest release from `main`. To install the version used in this manual, run `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.9")`. If you already have the dependencies and a source archive, run `install.packages(file.choose(), repos = NULL, type = "source")` and select the `.tar.gz` file. Restart R and check `packageVersion("ALSCL")`.
 
 On Windows and macOS, R installs ready-made binary packages where it can. If it asks whether to install packages from sources (`Do you want to install from sources the packages which need compilation?`), answer as the table says for your version of R:
 
@@ -67,11 +67,11 @@ data("YTF_example")
 str(YTF_example[c("data.CatL", "data.wgt", "data.mat")])
 ```
 
-Start every session with `library(ALSCL)`. `YTF_example` is a simulated teaching dataset generated with the biological settings of yellowtail flounder (*Limanda ferruginea*, [species page](https://www.fisheries.noaa.gov/species/yellowtail-flounder)) stored in `YTF`. It contains the survey index table `data.CatL`, the weight table `data.wgt` and the maturity table `data.mat`, with one row per length bin.
+Start every session with `library(ALSCL)`. `YTF_example` is a simulated dataset generated with the biological settings of yellowtail flounder (*Limanda ferruginea*, [species page](https://www.fisheries.noaa.gov/species/yellowtail-flounder)) stored in `YTF`. It contains the survey index table `data.CatL`, the weight table `data.wgt` and the maturity table `data.mat`, with one row per length bin.
 
-For this manual, check that the installed version is 2.5.8 or later, and `23 obs. of 21 variables` for each table, that is 23 length bins and 21 columns, the first for the length-bin labels and one for each year from 2000 to 2019. Nothing is compiled yet; this step only confirms that the installation works.
+For this manual, check that the installed version is 2.5.9 or later, and `23 obs. of 21 variables` for each table, that is 23 length bins and 21 columns, the first for the length-bin labels and one for each year from 2000 to 2019. Nothing is compiled yet; this step only confirms that the installation works.
 
-If loading the package gives a warning that TMB was built with another Matrix ABI version, the TMB binary does not match the installed Matrix package, and every fit can then fail with an error that begins `All optimization starts failed` and reports that the objective function was NA or NaN. Run `install.packages(c("Matrix", "TMB"))` and restart R. If the warning remains, compile TMB with `install.packages("TMB", type = "source")` (on macOS this needs the GNU Fortran compiler named in step 2), restart R and load the package again.
+If loading the package gives a warning that TMB was built with another Matrix ABI version, the TMB binary does not match the installed Matrix package, and every fit can then fail with an error that begins `The optimization failed from every set of starting values` and reports that the objective function was NA or NaN. Run `install.packages(c("Matrix", "TMB"))` and restart R. If the warning remains, compile TMB with `install.packages("TMB", type = "source")` (on macOS this needs the GNU Fortran compiler named in step 2), restart R and load the package again.
 
 <h2 id="first-fit">4. Fit the example</h2>
 
@@ -82,9 +82,9 @@ diagnose_model(x$data.CatL, a)
 plot_SSB(a, se = TRUE)
 ```
 
-`x` is the input bundle, a list that holds the three tables and the settings. `run_acl()` fits the age-structured model, ACL, to the three tables with the biological settings and starting values stored in `x`. The first call compiles the model and prints the commands of the compiler. Compiling took about 15 s and the fit itself about 5 s on an Apple M2 Pro with R 4.6.0; slower computers take longer. `silent = TRUE` hides the progress messages of the fit but not the commands of the compiler.
+`x` is the input list, a list that holds the three tables and the settings. `run_acl()` fits the age-structured model, ACL, to the three tables with the biological settings and starting values stored in `x`. The first call compiles the model and prints the commands of the compiler. Compiling took about 15 s and the fit itself about 5 s on an Apple M2 Pro with R 4.6.0; slower computers take longer. `silent = TRUE` hides the progress messages of the fit but not the commands of the compiler.
 
-`diagnose_model()` prints the numerical checks and then a table of the fit statistics and the checks, with a short explanation of the statistics under it. For this fit the checks include `Optimizer convergence code: 0`, `Numerical checks: TRUE`, `Parameters at their limit in practice: 0` and `Plausibility notes: 0`. `Numerical checks: TRUE`, stored as `a$diagnostics$numerical_ok`, means that the gradient, Hessian, covariance and boundary criteria passed and that no parameter is at its limit in practice. The numerical checks do not use the optimizer code or strong parameter correlations. `a$diagnostics$issues` lists strong correlations; a nonzero optimizer code is listed there when the fit fails the checks, and given in `a$diagnostics$notes` with the message of `nlminb()` when the fit passes them. `diagnose_model()` prints this note at the end of its checks. The fit statistics (errors of the fitted survey index, AIC and BIC) serve later to compare fits. When a check fails, [Understand your first fit](first-model.html#checks) says what to try.
+`diagnose_model()` prints the convergence diagnostics and then a table of the fit statistics and the checks, with a short explanation of the statistics under it. For this fit the checks include `Optimizer convergence code: 0`, `Convergence diagnostics: TRUE`, `Parameters at their limit in practice: 0` and `Plausibility notes: 0`. `Convergence diagnostics: TRUE`, stored as `a$diagnostics$numerical_ok`, means that the gradient, Hessian, covariance and boundary criteria passed and that no parameter is at its limit in practice. The convergence diagnostics do not use the optimizer code or strong parameter correlations. `a$diagnostics$issues` lists strong correlations; a nonzero optimizer code is listed there when the fit fails the checks, and given in `a$diagnostics$notes` with the message of `nlminb()` when the fit passes them. `diagnose_model()` prints this note at the end of its checks. The fit statistics (errors of the fitted survey index, AIC and BIC) serve later to compare fits. When a check fails, [Understand your first fit](first-model.html#checks) says what to try.
 
 `plot_SSB()` draws spawning stock biomass with its 95% interval. In this fit it falls to a low in 2010 and then rises until 2016.
 

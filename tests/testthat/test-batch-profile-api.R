@@ -42,7 +42,7 @@ test_that("scenarios preserve settings and failures and use actual socket worker
   }
 })
 
-test_that("scenarios use the bundle's nstarts or one start, and default to ACL", {
+test_that("scenarios use the input list's nstarts or one set of starting values, and default to ACL", {
   z <- batch_recipe_fixture()
   seen <- list()
   local_mocked_bindings(.acl_batch_apply = function(settings, model, ncores) {
@@ -118,15 +118,15 @@ test_that("profiles fix the target, refit nuisance parameters and preserve paral
     }
     internal <- profile_model(fit, "log_Linf", log(values[2]), scale = "internal")
     expect_equal(internal$grid$objective, a$grid$objective[2], tolerance = 1e-8)
-    expect_error(profile_model(fit, "M", .2), "free scalar")
-    expect_error(profile_model(fit, "log_vbk", .2), "free scalar")
+    expect_error(profile_model(fit, "M", .2), "one estimated fixed-effect parameter")
+    expect_error(profile_model(fit, "log_vbk", .2), "one estimated fixed-effect parameter")
     expect_error(profile_model(fit, "log_Linf", c(60, 60)), "distinct finite")
     expect_error(profile_model(fit, "log_Linf", -1), "strictly positive")
     expect_error(profile_model(fit, "log_Linf", 1e9), "optimizer bounds")
     expect_error(profile_model(list(), "log_Linf", 60), "recipe")
   }
   one <- batch_recipe_fixture()$fit
-  expect_error(profile_model(one, "mean_log_R", 100), "other free scalar")
+  expect_error(profile_model(one, "mean_log_R", 100), "other free fixed-effect parameter")
 })
 
 test_that("comparison timing ratio uses valid elapsed seconds only", {

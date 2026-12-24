@@ -1,6 +1,6 @@
 # Survey and population plots
 
-On this page you draw the fit to the survey and the estimated population of one fit. Each section shows one figure of the survey index, abundance, biomass, spawning stock biomass, catch or recruitment, in total, by age or by length. The code uses the input bundle `x` and the ALSCL fit `b` of [Understand your first fit](first-model.html); the first block creates them when they are not in your session. Each section says what to look at in the figure and links to all arguments of the function.
+On this page you draw the fit to the survey and the estimated population of one fit. Each section shows one figure of the survey index, abundance, biomass, spawning stock biomass, catch or recruitment, in total, by age or by length. The code uses the input list `x` and the ALSCL fit `b` of [Understand your first fit](first-model.html); the first block creates them when they are not in your session. Each section says what to look at in the figure and links to all arguments of the function.
 
 ```r
 library(ALSCL)
@@ -201,7 +201,7 @@ plot_catch(b, type = "CN", se = TRUE)
 
 [![Catch in numbers CN](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_catch_CN.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/plot_catch_CN.png?raw=true)
 
-Model-derived catch in numbers (`CN`) by time step, drawn as bars with approximate 95% error bars; `geom = "line"` draws a line with a shaded band. The bar of the last time step, 2019, is light with a dashed outline, because no survey observation informs F in that time step and its catch is a prediction, as the caption says. It is computed from abundance and fishing mortality; the YTF teaching data include no observed fishery catch. Compare it with independent catch data only after matching the quantity, units, abundance scale, period and area. Landings may omit discarded fish, so their coverage of fishing removals also needs checking ([FAO definitions](https://www.fao.org/4/x8923e/X8923E03.htm)). A wide interval indicates substantial uncertainty under the fitted assumptions; its width alone does not identify the cause. A fit to a survey index alone does not determine the level of catch, which depends on the supplied natural mortality rate and survey catchability. `relative_catch()` returns catch divided by its mean over the time steps, for a comparison of trends with reported catch.
+Model-derived catch in numbers (`CN`) by time step, drawn as bars with approximate 95% error bars; `geom = "line"` draws a line with a shaded band. The bar of the last time step, 2019, is light with a dashed outline, because no survey observation informs F in that time step and its catch is a prediction, as the caption says. It is computed from abundance and fishing mortality; the simulated data in `YTF_example` include no observed fishery catch. Compare it with independent catch data only after matching the quantity, units, abundance scale, period and area. Landings may omit discarded fish, so their coverage of fishing removals also needs checking ([FAO definitions](https://www.fao.org/4/x8923e/X8923E03.htm)). A wide interval indicates substantial uncertainty under the fitted assumptions; its width alone does not identify the cause. A fit to a survey index alone does not determine the level of catch, which depends on the supplied natural mortality rate and survey catchability. `relative_catch()` returns catch divided by its mean over the time steps, for a comparison of trends with reported catch.
 
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_catch)
 
@@ -231,7 +231,7 @@ Each panel shows the expected catch in numbers for one length bin, with an appro
 
 [Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_catch)
 
-## Catch relative to its mean
+## Catch divided by its mean
 
 ```r
 # Draw this figure
@@ -240,7 +240,7 @@ plot_relative_catch(b,
   type = "weight", observed_name = "Simulated catch")
 ```
 
-[![Catch relative to its mean](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/relative_catch.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/relative_catch.png?raw=true)
+[![Catch divided by its mean](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/relative_catch.png?raw=true)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/relative_catch.png?raw=true)
 
 The line is the model catch in weight divided by its mean over the time steps, from `relative_catch()`. The points are the catch in weight of the simulation that generated `YTF_example`, divided by its mean over the same time steps. With your own data, pass the reported catch as `observed`, a data frame with the columns `year` and `catch` in any unit. A fit to a survey index alone has no information on the absolute level of catch, which depends on the assumed natural mortality rate and survey catchability, so the figure compares trends only. The y-axis label states that each series is divided by its mean, the subtitle names the time steps of the mean, and the dotted line marks 1. When the reported series covers part of the time steps, the mean is taken over the time steps that both series have, and `years` restricts it further. The catch in the last time step is a prediction, because no observation informs F in that time step, so the line into it is dashed, the time step has an open point and the caption says so.
 

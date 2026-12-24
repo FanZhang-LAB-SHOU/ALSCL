@@ -79,7 +79,7 @@ test_that("length_at_age of an ALSCL fit equals a direct calculation from NLA", 
   expect_equal(one, out[out$basis == "population", ], ignore_attr = TRUE)
 })
 
-test_that("length_at_age of an ACL fit comes from its age-length probability matrix", {
+test_that("length_at_age of an ACL fit comes from its age-length transition matrix", {
   z <- ns_output_fits(); fit <- z$acl; key <- fit$report$pla
   out <- length_at_age(fit)
   mean_population <- colSums(key * z$mid)
@@ -172,7 +172,7 @@ test_that("ssb_at_age equals the model SSB for the biomass-weighted maturity at 
                colSums(ogive * c(1, 2, 3, 4) * r[["NA"]]), tolerance = 1e-12)
 })
 
-test_that("ssb_at_age computes ACL biomass at age from the age-length probability matrix", {
+test_that("ssb_at_age computes ACL biomass at age from the age-length transition matrix", {
   z <- ns_output_fits(); fit <- z$acl; r <- fit$report
   mean_weight <- t(r$pla) %*% z$weight
   biomass <- r[["NA"]] * mean_weight
@@ -276,7 +276,7 @@ test_that("compare_models lists growth parameters by model and compares mean len
   expect_true(any(grepl("Both fits are ACL", same, fixed = TRUE)))
 })
 
-test_that("compare_models compares catch as relative catch", {
+test_that("compare_models compares catch divided by its mean", {
   z <- ns_output_fits()
   expect_no_warning(output <- capture.output(x <- compare_models(z$acl, z$alscl, z$input$data.CatL)))
   expect_identical(x$correlation$Quantity,
@@ -293,7 +293,7 @@ test_that("compare_models compares catch as relative catch", {
                                 relative_catch(z$alscl)$catch_weight), 4))
   expect_equal(x$correlation$Ratio_Mean[1],
                round(mean(z$alscl$report$SSB) / mean(z$acl$report$SSB), 4))
-  expect_true(any(grepl("compared as relative catch", output, fixed = TRUE)))
+  expect_true(grepl("compared as catch divided by its mean", gsub("\\s+", " ", paste(output, collapse = " ")), fixed = TRUE))
 })
 
 test_that("compare_models keeps its tables for results without growth or catch reports", {

@@ -11,7 +11,7 @@
       "zh": "模拟实验"
     },
     "description": {
-      "en": "Generate annual input tables or full operating-model replicates, retain truth, and choose the right simulation pathway.",
+      "en": "Generate annual input tables or full operating-model replicates, keep the true values, and choose the right simulation pathway.",
       "zh": "生成年度输入表或完整操作模型重复，保留真值，并选择适合问题的模拟流程。"
     }
   },
@@ -43,8 +43,8 @@
       "zh": "拟合资源评估模型"
     },
     "description": {
-      "en": "Fit ALSCL and ACL to the North Sea whiting index of 1983-2026, read the starts and the numerical checks, and compare the fit with age readings and with the ICES assessment.",
-      "zh": "用 1983-2026 年北海牙鳕调查指数拟合 ALSCL 和 ACL，读多个初值的结果和数值检查，并与年龄鉴定资料和 ICES 评估对比。"
+      "en": "Fit ALSCL and ACL to the North Sea whiting index of 1983-2026, read the results from several sets of starting values and the convergence diagnostics, and compare the fit with age readings and with the ICES assessment.",
+      "zh": "用 1983-2026 年北海牙鳕调查丰度指数拟合 ALSCL 和 ACL，查看从多组初值出发的结果和收敛诊断，并与年龄鉴定资料和 ICES 评估对比。"
     }
   },
   {
@@ -59,8 +59,8 @@
       "zh": "评估结果的可靠性"
     },
     "description": {
-      "en": "Fit both model structures to the same synthetic observations and examine numerical diagnostics, residuals and population estimates.",
-      "zh": "对同一组模拟观测拟合两种模型，检查数值诊断、残差及种群估计。"
+      "en": "Fit both model structures to the same synthetic observations and examine convergence diagnostics, residuals and population estimates.",
+      "zh": "对同一组模拟观测拟合两种模型，检查收敛诊断、残差及种群估计。"
     }
   },
   {
@@ -76,7 +76,7 @@
     },
     "description": {
       "en": "Refit successively shorter time series and interpret retrospective trajectories and Mohn's rho.",
-      "zh": "逐次截短时间序列并重新拟合，解释回溯轨迹与 Mohn's rho。"
+      "zh": "逐次截短时间序列并重新拟合，解释各轮估计值的轨迹与 Mohn's rho。"
     }
   },
   {
@@ -91,8 +91,8 @@
       "zh": "敏感性与未来情景"
     },
     "description": {
-      "en": "Compare M and shared-F assumptions on the same data, profile a free parameter, and project explicitly defined future F scenarios.",
-      "zh": "对同一份数据比较 M 与共享 F 假设，对自由参数做剖面，再投影假设明确的未来 F 情景。"
+      "en": "Compare M and shared-F assumptions on the same data, compute the likelihood profile of a free parameter, and project explicitly defined future F scenarios.",
+      "zh": "对同一份数据比较 M 与共享 F 假设，计算一个自由参数的剖面似然，再投影假设明确的未来 F 情景。"
     }
   },
   {
@@ -107,8 +107,8 @@
       "zh": "评估结果的可靠性"
     },
     "description": {
-      "en": "Simulate observations from fitted ACL/ALSCL models, refit retained truth, and test predictions on time-held-out data.",
-      "zh": "从拟合的 ACL／ALSCL 模拟观测，保留真值重新拟合，并用按时间留出的数据检验预测。"
+      "en": "Simulate observations from fitted ACL/ALSCL models, refit them and compare the estimates with the true values, and test predictions on time steps held out of the fit (hindcast cross-validation).",
+      "zh": "用拟合的 ACL／ALSCL 模拟观测，重新拟合并把估计值与真值比较，再用拟合时留出的时间步检验预测（后向预报检验）。"
     }
   }
 ]

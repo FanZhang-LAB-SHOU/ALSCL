@@ -39,7 +39,7 @@
 #'   \code{growth_step}; burn-in must be an exact number of time steps.
 #' @details Natural mortality and F_mean, the median of the F process, must
 #'   be finite and nonnegative. F_mean scales exponentiated AR(1) log
-#'   deviations before fishing selectivity is applied; it is not the
+#'   deviations before fishery selectivity is applied; it is not the
 #'   arithmetic mean of F.
 #'   Zero total mortality produces zero catch through the continuous Baranov
 #'   limit. Invalid biological arrays are rejected before simulation; a replicate

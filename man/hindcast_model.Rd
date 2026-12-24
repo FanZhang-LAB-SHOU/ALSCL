@@ -18,7 +18,7 @@ hindcast_model(
 )
 }
 \arguments{
-\item{x}{An input bundle accepted by run_acl() or run_alscl().}
+\item{x}{An input list accepted by run_acl() or run_alscl().}
 
 \item{model}{Model to fit, "acl" (default) or "alscl".
 Letter case does not matter.}
@@ -37,9 +37,9 @@ at least two; default three.}
 \item{ncores}{Integer. Maximum number of socket workers, each fitting one
 fold.}
 
-\item{nstarts}{Positive integer or NULL. Number of independent starts of
-each fold, run one after the other. NULL uses the nstarts of the bundle,
-or one.}
+\item{nstarts}{Positive integer or NULL. Number of sets of starting values
+for each fold, run one after the other. NULL uses the nstarts of the input
+list, or one.}
 
 \item{silent}{Logical. Suppress the progress messages of the fits; default
 TRUE. Warnings are recorded in the diagnostics of each fold. As in
@@ -47,11 +47,11 @@ TRUE. Warnings are recorded in the diagnostics of each fold. As in
 appears the first time a model template is compiled in a cache folder.}
 
 \item{save_fits}{Logical. TRUE keeps the training fits, without their TMB
-objects. Default FALSE; recipes, training settings and start diagnostics
+objects. Default FALSE; recipes, training settings and start_diagnostics
 are kept either way.}
 
 \item{...}{Arguments of run_acl() or run_alscl() that replace those of the
-bundle. Choose starting values and assumptions without looking at the
+input list. Choose starting values and assumptions without looking at the
 held-out data.}
 }
 \value{
@@ -68,54 +68,57 @@ prediction, n the cells scored for both the model and the naive
 forecast, and n_scaled the cells used for the log-scale MASE.
 }
 \description{
-Runs a hindcast validation. The model is fitted to the data up to a
+Runs a hindcast cross-validation. The model is fitted to the data up to a
 forecast origin and predicts the survey index of the next time steps,
 whose observations the fit did not use; this is repeated for several
 origins, and the prediction errors are compared with those of a naive
-forecast. The validation scores the point predictions of the log survey
-index, which a retrospective analysis does not test.
+forecast. The cross-validation scores the point predictions of the log
+survey index, which a retrospective analysis does not test.
 }
 \details{
-Each fold uses only the data up to its forecast origin, and no
-fit to the complete data is used to start the folds. The recruitment and
-F deviations of the predicted time steps are the AR(1) conditional means
-on the log scale, the last fitted deviation times phi to the power of the
-forecast horizon, where phi is the fitted AR(1) correlation over time.
-The predictions keep the scalar parameters of the training fit and the
-specified survey catchability.
-A natural mortality rate by age and time step is supplied for the
-complete time grid. Each training fit uses the columns up to its forecast
-origin, and the prediction uses the columns of the held-out time steps.
-The same holds for survey catchability supplied by length and time step.
+Each fold uses only the data up to its forecast origin, and no fit
+to the complete data supplies starting values for the folds. The
+recruitment and F deviations of the predicted time steps are the AR(1)
+conditional means on the log scale, the last fitted deviation times phi to
+the power of the forecast horizon, where phi is the fitted AR(1)
+correlation over time. The predictions keep the fixed-effect parameters of
+the training fit and the specified survey catchability. A natural
+mortality rate by age and time step is supplied for the complete time
+grid. Each training fit uses the columns up to its forecast origin, and
+the prediction uses the columns of the held-out time steps. The same holds
+for survey catchability supplied by length and time step.
 \code{\link[=project_model]{project_model()}} advances the population, with the weights and maturity
-of the last training time step repeated; they do not affect the
-predicted survey numbers. The predictions follow one conditional path of
-the log processes and are not marginal predictive means, and no
-predictive intervals or probability scores are given.
+of the last training time step repeated; they do not affect the predicted
+survey numbers. The predictions follow one conditional path of the log
+processes and are not marginal predictive means, and no predictive
+intervals or probability scores are given.
 
-Training fits must pass the numerical checks; failed fits and prediction
-errors stay in diagnostics and are not scored. A fold whose held-out time
-steps have no positive survey observation, for example when the last
-time step has no survey data, is kept in diagnostics, with prediction_ok
-as for any other fold, but adds nothing to the scores; a warning names
-the forecast origins of such folds. Maps of dev_log_R and
-dev_log_F must be absent, NULL or identity factors, because fixed or
-tied deviations over time do not say how future deviations are
-constrained; identity maps are cut to each training window. Maps of the
-initial state are accepted. A map, scalar setting or starting value that
-was tuned on the held-out data still carries information from it into
-the validation.
+Training fits must pass the convergence diagnostics (gradient, Hessian and
+covariance matrix, bounds and parameters at their limit); failed fits and
+prediction errors stay in diagnostics and are not scored. A fold whose
+held-out time steps have no positive survey observation, for example when
+the last time step has no survey data, is kept in diagnostics, with
+prediction_ok as for any other fold, but adds nothing to the scores; a
+warning names the forecast origins of such folds. Maps of dev_log_R and
+dev_log_F must be absent, NULL or identity factors, because fixed or tied
+deviations over time do not say how future deviations are constrained;
+identity maps are cut to each training window. Maps of the initial state
+are accepted. A map, setting or starting value that was tuned on the
+held-out data still carries information from it into the validation.
 
 The naive forecast keeps the latest positive training observation of
 each length bin. The log RMSE and log MAE of the model and of the naive
 forecast use the same positive held-out cells, those with both
-predictions. log_MASE divides each absolute log error by the mean
-absolute log change between adjacent time steps of that length bin in
-the training window. Only pairs of consecutive positive observations
-count, and time steps with missing or zero observations are kept, not
-removed. A zero scale or no such pair gives no scaled score for that
-cell. Overlapping folds are scored as separate predictions by origin and
-horizon, which are not independent observations.
+predictions. log_MASE, the mean absolute scaled error (MASE) on the log
+scale, divides each absolute log error by the mean absolute log change
+between adjacent time steps of that length bin in the training window.
+Only pairs of consecutive positive observations count, and time steps with
+missing or zero observations are kept, not removed. Carvalho et al. (2021,
+Eq. 3, \doi{10.1016/j.fishres.2021.105959}) scale by the changes in the
+evaluation period, whereas this function uses the training time steps, so
+the two values can differ. A zero scale or no such pair gives no scaled
+score for that cell. Overlapping folds are scored as separate predictions
+by origin and horizon, which are not independent observations.
 }
 \examples{
 \donttest{

@@ -192,8 +192,9 @@ holds negative values, such as negative ALSCL F at age.
 Matrix positions are matched to the time steps and groups of the
 fit; row and column names of the matrices do not replace these
 coordinates. Intervals need one finite estimate and one finite
-nonnegative standard error per plotted cell, so use se = FALSE for a
-saved fit without a complete table of standard errors.
+nonnegative standard error per plotted cell, so use se = FALSE for a fit
+saved with \code{\link[=save_assessment]{save_assessment()}} without a complete table of standard
+errors.
 }
 \examples{
 \donttest{

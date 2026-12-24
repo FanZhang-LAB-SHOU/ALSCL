@@ -84,7 +84,7 @@ test_that("blocked fallback covers setup and incomplete output without catching 
                "ALSCL.delta_method")
 })
 
-test_that("final numerical checks detect overflow even after an ALSCL retry", {
+test_that("final convergence diagnostics detect overflow even after an ALSCL retry", {
   withr::local_options(list(ALSCL.sd_cores = 1L, ALSCL.se_level = "full",
                             ALSCL.delta_method = "exact", ALSCL.framework = "CppAD"))
   f <- fit_fixture("ALSCL")

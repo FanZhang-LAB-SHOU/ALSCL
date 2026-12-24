@@ -1,6 +1,6 @@
 "Model","Parameter","Estimate","Meaning"
 "ACL","Linf",60,"asymptote of the von Bertalanffy curve of mean length at age (length unit)"
-"ACL","k (vbk)",0.2,"growth coefficient of that curve (per year)"
+"ACL","k (vbk)",0.2,"growth rate parameter of that curve (per year)"
 "ACL","t0",0.0167,"age at which mean length on that curve is zero (years)"
 "ACL","cv_len",0.2,"coefficient of variation of length at age"
 "ACL","sigma_index",0.0995,"standard deviation of the observation error of the log survey index"

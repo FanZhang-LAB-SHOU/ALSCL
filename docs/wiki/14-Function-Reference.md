@@ -4,17 +4,17 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/13-Colors-and-Export) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/15-Reproducibility)
 
-**ALSCL 2.5.8 · 简体中文 / English**
+**ALSCL 2.5.9 · 简体中文 / English**
 
-对应 ALSCL 2.5.8，覆盖 **81 个公开函数**。签名和默认值从 R 函数提取，每个参数都有中文说明和英文说明。签名中的 `c(...)` 通常列出可选值，第一项为默认值。选项参数和量的名称不区分大小写，例如 `type = "sbl"` 与 `type = "SBL"` 相同。`NULL` 的含义依函数而异，不一定表示停用。
+对应 ALSCL 2.5.9，覆盖 **81 个公开函数**。签名和默认值从 R 函数提取，每个参数都有中文说明和英文说明。签名中的 `c(...)` 通常列出可选值，第一项为默认值。选项参数和量的名称不区分大小写，例如 `type = "sbl"` 与 `type = "SBL"` 相同。`NULL` 的含义依函数而异，不一定表示停用。
 
-All **81 exported functions** of ALSCL 2.5.8 are covered. Signatures and defaults are extracted from the R functions, and each argument has a Chinese and an English description. For a choice argument, `c(...)` lists the options and the first is the default. Choice arguments and quantity names accept any letter case, so `type = "sbl"` gives the same as `type = "SBL"`. What `NULL` means depends on the function; it does not always switch a feature off.
+All **81 exported functions** of ALSCL 2.5.9 are covered. Signatures and defaults are extracted from the R functions, and each argument has a Chinese and an English description. For a choice argument, `c(...)` lists the options and the first is the default. Choice arguments and quantity names accept any letter case, so `type = "sbl"` gives the same as `type = "SBL"`. What `NULL` means depends on the function; it does not always switch a feature off.
 
 [使用指南 / Guide](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md) · [图谱 / Gallery](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PLOT_GALLERY.md)
 
 ## 示例环境 / Example context
 
-用下面的代码载入示例数据。回溯分析的示例生成 `ra` 和 `rb`，模拟示例依次运行 `initialize_params()`、`sim_cal()` 和 `sim_data()`。计算生物学量的函数不需要拟合结果。
+用下面的代码载入示例数据。回溯性分析的示例生成 `ra` 和 `rb`，模拟示例依次运行 `initialize_params()`、`sim_cal()` 和 `sim_data()`。计算生物学量的函数不需要拟合结果。
 
 Load the example data with the following code. The retrospective examples define `ra` and `rb`, and the simulation examples run `initialize_params()`, `sim_cal()` and `sim_data()` in that order. Functions that calculate biological quantities need no fit.
 
@@ -49,8 +49,8 @@ The functions are grouped by task, as in the function reference of the website.
 
 - <a id="read_survey_csv"></a>[read_survey_csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14a-Data#fn-read_survey_csv) · 从三个 CSV 文件读取调查指数表、体重表和成熟比例表 / Read the survey index, weight and maturity tables from three CSV files
 - <a id="read_survey_excel"></a>[read_survey_excel](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14a-Data#fn-read_survey_excel) · 从 Excel 工作簿读取调查指数表、体重表和成熟比例表 / Read the survey index, weight and maturity tables from an Excel workbook
-- <a id="prepare_alscl_data"></a>[prepare_alscl_data](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14a-Data#fn-prepare_alscl_data) · 把三张表、三个 CSV 文件或 Excel 工作簿整理为输入列表 / Prepare an input bundle from three tables, three CSV files or an Excel workbook
-- <a id="check_alscl_data"></a>[check_alscl_data](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14a-Data#fn-check_alscl_data) · 在编译或拟合之前检查输入列表和模型设置 / Check an input bundle and the model settings before compiling or fitting
+- <a id="prepare_alscl_data"></a>[prepare_alscl_data](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14a-Data#fn-prepare_alscl_data) · 把三张表、三个 CSV 文件或 Excel 工作簿整理为输入列表 / Prepare an input list from three tables, three CSV files or an Excel workbook
+- <a id="check_alscl_data"></a>[check_alscl_data](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14a-Data#fn-check_alscl_data) · 在编译或拟合之前检查输入列表和模型设置 / Check an input list and the model settings before compiling or fitting
 - <a id="inspect_parameters"></a>[inspect_parameters](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14a-Data#fn-inspect_parameters) · 查看拟合实际使用的参数初值、上下界和 map 设定 / Inspect the starting values, bounds and map settings that a fit uses
 
 ### 模型拟合 / Fit models
@@ -62,43 +62,43 @@ The functions are grouped by task, as in the function reference of the website.
 - <a id="create_parameters"></a>[create_parameters](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14b-Fitting#fn-create_parameters) · 建立 ACL 或 ALSCL 参数的初值和上下界 / Create the starting values and bounds of ACL or ALSCL parameters
 - <a id="create_parameters_alscl"></a>[create_parameters_alscl](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14b-Fitting#fn-create_parameters_alscl) · 建立 ALSCL 参数的初值和上下界 / Create the starting values and bounds of ALSCL parameters
 - <a id="generate_map"></a>[generate_map](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14b-Fitting#fn-generate_map) · 合并 ACL 默认的 map 与自定义的 map / Merge the default ACL map with a custom map
-- <a id="lorenzen_m"></a>[lorenzen_M](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14b-Fitting#fn-lorenzen_m) · 按体长的幂函数计算自然死亡率 / Calculate the natural mortality rate as a power function of length
-- <a id="survey_catchability"></a>[survey_catchability](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14b-Fitting#fn-survey_catchability) · 计算 logistic 或穹顶形的体长别调查可捕性 / Calculate survey catchability at length for logistic and dome-shaped curves
+- <a id="lorenzen_m"></a>[lorenzen_M](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14b-Fitting#fn-lorenzen_m) · 按体长的幂函数计算自然死亡系数 / Calculate the natural mortality rate as a power function of length
+- <a id="survey_catchability"></a>[survey_catchability](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14b-Fitting#fn-survey_catchability) · 计算 logistic 或钟形（dome-shaped）曲线的各体长组调查可捕系数 / Calculate survey catchability at length for logistic and dome-shaped curves
 
 ### 提取、保存与读取结果 / Extract, save and reload results
 
 - <a id="extract_parameters"></a>[extract_parameters](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14c-Results#fn-extract_parameters) · 提取参数估计值及其尺度和估计状态 / Extract parameter estimates with their scale and estimation status
 - <a id="extract_estimates"></a>[extract_estimates](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14c-Results#fn-extract_estimates) · 提取带时间和年龄或体长坐标的种群估计值 / Extract population estimates with their time and age or length coordinates
-- <a id="length_at_age"></a>[length_at_age](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14c-Results#fn-length_at_age) · 计算拟合的年龄别平均体长及其标准差 / Calculate mean length at age and its standard deviation from a fit
-- <a id="ssb_at_age"></a>[ssb_at_age](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14c-Results#fn-ssb_at_age) · 按年龄别成熟比例计算产卵生物量 / Calculate spawning stock biomass from maturity at age
-- <a id="relative_catch"></a>[relative_catch](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14c-Results#fn-relative_catch) · 计算各时间步渔获量与其平均值之比 / Calculate catch relative to its mean by time step
+- <a id="length_at_age"></a>[length_at_age](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14c-Results#fn-length_at_age) · 计算拟合的各年龄组平均体长及其标准差 / Calculate mean length at age and its standard deviation from a fit
+- <a id="ssb_at_age"></a>[ssb_at_age](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14c-Results#fn-ssb_at_age) · 按各年龄组的性成熟比例计算产卵生物量 / Calculate spawning stock biomass from maturity at age
+- <a id="relative_catch"></a>[relative_catch](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14c-Results#fn-relative_catch) · 计算各时间步渔获量与其平均值之比 / Calculate catch divided by its mean for each time step
 - <a id="save_assessment"></a>[save_assessment](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14c-Results#fn-save_assessment) · 保存拟合结果及重新拟合所需的输入和设置 / Save a fit with the inputs and settings needed to refit it
-- <a id="read_assessment"></a>[read_assessment](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14c-Results#fn-read_assessment) · 读取保存的拟合结果 / Read a saved fit
+- <a id="read_assessment"></a>[read_assessment](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14c-Results#fn-read_assessment) · 读取用 save_assessment() 保存的拟合 / Read a fit saved with save_assessment()
 - <a id="refit_model"></a>[refit_model](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14c-Results#fn-refit_model) · 用保存的输入和设置重新拟合 / Refit a model from its saved inputs and settings
 
-### 诊断与回溯分析 / Diagnostics and retrospectives
+### 诊断与回溯性分析 / Diagnostics and retrospectives
 
-- <a id="check_fit"></a>[check_fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14d-Diagnostics#fn-check_fit) · 用热图、滞后相关和 QQ 图检查调查指数的条件残差 / Check the conditional residuals of the survey index with a heat map, lag correlations and a QQ plot
-- <a id="diagnose_model"></a>[diagnose_model](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14d-Diagnostics#fn-diagnose_model) · 汇总拟合的数值检查结果 / Summarize the numerical checks of a fit
-- <a id="diagnostic_metrics"></a>[diagnostic_metrics](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14d-Diagnostics#fn-diagnostic_metrics) · 计算调查指数拟合的样本内误差和信息准则 / Calculate in-sample errors of the survey-index fit and information criteria
+- <a id="check_fit"></a>[check_fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14d-Diagnostics#fn-check_fit) · 用热图、滞后相关和 QQ 图检查调查丰度指数的条件残差 / Check the conditional residuals of the survey index with a heat map, lag correlations and a QQ plot
+- <a id="diagnose_model"></a>[diagnose_model](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14d-Diagnostics#fn-diagnose_model) · 汇总拟合的收敛诊断结果 / Summarize the convergence diagnostics of a fit
+- <a id="diagnostic_metrics"></a>[diagnostic_metrics](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14d-Diagnostics#fn-diagnostic_metrics) · 计算调查丰度指数拟合的样本内误差和信息准则 / Calculate in-sample errors of the survey-index fit and information criteria
 - <a id="compare_models"></a>[compare_models](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14d-Diagnostics#fn-compare_models) · 比较同一调查数据的两个拟合 / Compare two fits of the same survey data
-- <a id="retro_model"></a>[retro_model](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14d-Diagnostics#fn-retro_model) · 对 ACL 或 ALSCL 拟合做回溯分析 / Run a retrospective analysis of an ACL or ALSCL fit
-- <a id="retro_acl"></a>[retro_acl](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14d-Diagnostics#fn-retro_acl) · 对 ACL 拟合做回溯分析 / Run a retrospective analysis of an ACL fit
-- <a id="retro_alscl"></a>[retro_alscl](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14d-Diagnostics#fn-retro_alscl) · 对 ALSCL 拟合做回溯分析 / Run a retrospective analysis of an ALSCL fit
-- <a id="plot_retro"></a>[plot_retro](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14d-Diagnostics#fn-plot_retro) · 绘制回溯分析各轮与完整拟合的估计值 / Plot the estimates of each peel of a retrospective analysis with the full fit
+- <a id="retro_model"></a>[retro_model](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14d-Diagnostics#fn-retro_model) · 对 ACL 或 ALSCL 拟合做回溯性分析 / Run a retrospective analysis of an ACL or ALSCL fit
+- <a id="retro_acl"></a>[retro_acl](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14d-Diagnostics#fn-retro_acl) · 对 ACL 拟合做回溯性分析 / Run a retrospective analysis of an ACL fit
+- <a id="retro_alscl"></a>[retro_alscl](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14d-Diagnostics#fn-retro_alscl) · 对 ALSCL 拟合做回溯性分析 / Run a retrospective analysis of an ALSCL fit
+- <a id="plot_retro"></a>[plot_retro](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14d-Diagnostics#fn-plot_retro) · 绘制回溯性分析中使用全部数据的拟合与各轮拟合的估计值 / Plot the estimates of the full model (the fit to all time steps) and of each peel of a retrospective analysis
 
-### 敏感性、参数剖面与情景投影 / Sensitivity, profiles and projections
+### 敏感性、剖面似然与情景投影 / Sensitivity, profiles and projections
 
 - <a id="fit_scenarios"></a>[fit_scenarios](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14e-Scenarios#fn-fit_scenarios) · 在同一组观测上拟合具名的敏感性情景 / Fit named sensitivity scenarios to the same observations
-- <a id="profile_model"></a>[profile_model](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14e-Scenarios#fn-profile_model) · 逐个网格值固定一个自由标量参数并重新优化其余参数 / Fix one free scalar parameter at each grid value and reoptimize the other parameters
+- <a id="profile_model"></a>[profile_model](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14e-Scenarios#fn-profile_model) · 把一个自由估计的固定效应参数依次固定在各网格值并重新优化其余参数 / Fix one free fixed-effect parameter at each grid value and reoptimize the other parameters
 - <a id="project_model"></a>[project_model](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14e-Scenarios#fn-project_model) · 从拟合的最后一个时间步出发推演给定假设下的确定性种群情景 / Project deterministic population scenarios under stated assumptions from the last time step of a fit
 
-### 模拟与预测检验 / Simulation and prediction checks
+### 模拟与后向预报检验 / Simulation and prediction checks
 
 - <a id="simulate_fit"></a>[simulate_fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14f-Validation#fn-simulate_fit) · 从拟合模型模拟调查数据 / Simulate survey datasets from a fitted model
 - <a id="self_test"></a>[self_test](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14f-Validation#fn-self_test) · 用从拟合模拟的数据重新拟合同一模型并比较估计值与模拟所用的值 / Refit a model to data simulated from its fit and compare the estimates with the values used to simulate
-- <a id="plot_self_test"></a>[plot_self_test](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14f-Validation#fn-plot_self_test) · 绘制自检的相对误差 / Plot the relative errors of a self-test
-- <a id="hindcast_model"></a>[hindcast_model](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14f-Validation#fn-hindcast_model) · 用较早的时间步拟合并评价对留出时间步调查指数的预测 / Fit earlier time steps and score the survey-index predictions for the time steps left out
+- <a id="plot_self_test"></a>[plot_self_test](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14f-Validation#fn-plot_self_test) · 绘制 self_test() 所得估计值的相对误差 / Plot the relative errors of a self-test
+- <a id="hindcast_model"></a>[hindcast_model](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14f-Validation#fn-hindcast_model) · 用较早的时间步拟合并评价对留出时间步调查丰度指数的预测 / Fit earlier time steps and score the survey-index predictions for the time steps left out
 - <a id="sim_model"></a>[sim_model](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14f-Validation#fn-sim_model) · 用 ACL 或 ALSCL 拟合保存的模拟重复 / Fit saved simulation replicates with ACL or ALSCL
 - <a id="sim_acl"></a>[sim_acl](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14f-Validation#fn-sim_acl) · 用 ACL 拟合模拟重复 / Fit simulation replicates with ACL
 - <a id="sim_alscl"></a>[sim_alscl](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14f-Validation#fn-sim_alscl) · 用 ALSCL 拟合模拟重复 / Fit simulation replicates with ALSCL
@@ -112,39 +112,39 @@ The functions are grouped by task, as in the function reference of the website.
 - <a id="sim_cal"></a>[sim_cal](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14g-Simulation#fn-sim_cal) · 从模拟参数计算生物数组 / Calculate the biological arrays of a simulation from its parameters
 - <a id="sim_data"></a>[sim_data](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14g-Simulation#fn-sim_data) · 运行完整的随机种群模拟 / Run the full stochastic population simulation
 - <a id="simulation_to_tables"></a>[simulation_to_tables](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14g-Simulation#fn-simulation_to_tables) · 把一个模拟重复转换为拟合用的三张表 / Convert one simulated replicate to the tables used for fitting
-- <a id="simulate_example_data"></a>[simulate_example_data](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14g-Simulation#fn-simulate_example_data) · 生成小型年度教学数据 / Generate small annual teaching datasets
+- <a id="simulate_example_data"></a>[simulate_example_data](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14g-Simulation#fn-simulate_example_data) · 生成用于演示的小型年度模拟数据 / Generate small annual simulated datasets for demonstration
 
 ### 调查与种群绘图 / Survey and population plots
 
-- <a id="plot_catl"></a>[plot_CatL](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14h-Population-Plots#fn-plot_catl) · 绘制观测与拟合的体长别调查指数 / Plot observed and fitted survey indices at length
+- <a id="plot_catl"></a>[plot_CatL](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14h-Population-Plots#fn-plot_catl) · 绘制各体长组调查丰度指数的观测值与拟合值 / Plot observed and fitted survey indices at length
 - <a id="plot_abundance"></a>[plot_abundance](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14h-Population-Plots#fn-plot_abundance) · 绘制丰度随时间的变化 / Plot abundance over time
 - <a id="plot_biomass"></a>[plot_biomass](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14h-Population-Plots#fn-plot_biomass) · 绘制生物量随时间的变化 / Plot biomass over time
 - <a id="plot_ssb"></a>[plot_SSB](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14h-Population-Plots#fn-plot_ssb) · 绘制产卵生物量随时间的变化 / Plot spawning stock biomass over time
-- <a id="plot_catch"></a>[plot_catch](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14h-Population-Plots#fn-plot_catch) · 绘制总渔获尾数及年龄别或体长别渔获尾数 / Plot catch in numbers in total and at age or length
-- <a id="plot_relative_catch"></a>[plot_relative_catch](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14h-Population-Plots#fn-plot_relative_catch) · 绘制各时间步的相对渔获量 / Plot relative catch by time step
+- <a id="plot_catch"></a>[plot_catch](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14h-Population-Plots#fn-plot_catch) · 绘制总渔获尾数及各年龄组或各体长组的渔获尾数 / Plot catch in numbers in total and at age or length
+- <a id="plot_relative_catch"></a>[plot_relative_catch](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14h-Population-Plots#fn-plot_relative_catch) · 绘制各时间步渔获量与其平均值之比 / Plot catch divided by its mean for each time step
 - <a id="plot_recruitment"></a>[plot_recruitment](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14h-Population-Plots#fn-plot_recruitment) · 绘制补充量随时间的变化 / Plot recruitment over time
 - <a id="plot_ssb_rec"></a>[plot_SSB_Rec](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14h-Population-Plots#fn-plot_ssb_rec) · 绘制产卵生物量与补充量的关系 / Plot recruitment against spawning stock biomass
 
-### 生长、死亡率与残差 / Growth, mortality and residuals
+### 生长、死亡与残差 / Growth, mortality and residuals
 
-- <a id="plot_vb"></a>[plot_VB](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14i-Growth-and-Mortality#fn-plot_vb) · 绘制 von Bertalanffy 曲线或拟合尾数给出的年龄别平均体长 / Plot mean length at age from the von Bertalanffy curve or the fitted numbers
-- <a id="plot_length_at_age"></a>[plot_length_at_age](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14i-Growth-and-Mortality#fn-plot_length_at_age) · 绘制各时间步的年龄别平均体长 / Plot mean length at age by time step
+- <a id="plot_vb"></a>[plot_VB](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14i-Growth-and-Mortality#fn-plot_vb) · 绘制 von Bertalanffy 曲线或拟合尾数给出的各年龄组平均体长 / Plot mean length at age from the von Bertalanffy curve or the fitted numbers
+- <a id="plot_length_at_age"></a>[plot_length_at_age](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14i-Growth-and-Mortality#fn-plot_length_at_age) · 绘制各时间步各年龄组的平均体长 / Plot mean length at age by time step
 - <a id="plot_pla"></a>[plot_pla](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14i-Growth-and-Mortality#fn-plot_pla) · 绘制给定年龄的体长概率 / Plot the probability of length given age
-- <a id="plot_fishing_mortality"></a>[plot_fishing_mortality](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14i-Growth-and-Mortality#fn-plot_fishing_mortality) · 按年龄或体长绘制捕捞死亡率 / Plot fishing mortality by age or length
-- <a id="plot_natural_mortality"></a>[plot_natural_mortality](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14i-Growth-and-Mortality#fn-plot_natural_mortality) · 绘制拟合所用的自然死亡率 / Plot the natural mortality rate used in a fit
-- <a id="plot_survey_catchability"></a>[plot_survey_catchability](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14i-Growth-and-Mortality#fn-plot_survey_catchability) · 绘制拟合所用的调查可捕性 / Plot the survey catchability used in a fit
-- <a id="plot_residuals"></a>[plot_residuals](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14i-Growth-and-Mortality#fn-plot_residuals) · 按时间步或体长组绘制调查指数的对数残差 / Plot log residuals of the survey index by time step or length bin
-- <a id="plot_deviance"></a>[plot_deviance](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14i-Growth-and-Mortality#fn-plot_deviance) · 绘制补充量和捕捞死亡率的过程偏差 / Plot the process deviations of recruitment and fishing mortality
+- <a id="plot_fishing_mortality"></a>[plot_fishing_mortality](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14i-Growth-and-Mortality#fn-plot_fishing_mortality) · 按年龄或体长绘制捕捞死亡系数 / Plot fishing mortality by age or length
+- <a id="plot_natural_mortality"></a>[plot_natural_mortality](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14i-Growth-and-Mortality#fn-plot_natural_mortality) · 绘制拟合所用的自然死亡系数 / Plot the natural mortality rate used in a fit
+- <a id="plot_survey_catchability"></a>[plot_survey_catchability](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14i-Growth-and-Mortality#fn-plot_survey_catchability) · 绘制拟合所用的调查可捕系数 / Plot the survey catchability used in a fit
+- <a id="plot_residuals"></a>[plot_residuals](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14i-Growth-and-Mortality#fn-plot_residuals) · 按时间步或体长组绘制调查丰度指数的对数残差 / Plot log residuals of the survey index by time step or length bin
+- <a id="plot_deviance"></a>[plot_deviance](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14i-Growth-and-Mortality#fn-plot_deviance) · 绘制补充量偏差和捕捞死亡系数偏差 / Plot the recruitment and fishing mortality deviations
 - <a id="plot_ridges"></a>[plot_ridges](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14i-Growth-and-Mortality#fn-plot_ridges) · 绘制各时间步观测与拟合的调查体长组成 / Plot observed and fitted survey length compositions by time step
 
 ### 模型比较绘图 / Compare models visually
 
 - <a id="plot_compare_ts"></a>[plot_compare_ts](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14j-Comparison-Plots#fn-plot_compare_ts) · 比较两个拟合的种群时间序列 / Compare the population time series of two fits
-- <a id="plot_compare_catl"></a>[plot_compare_CatL](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14j-Comparison-Plots#fn-plot_compare_catl) · 比较两个拟合的体长别调查指数 / Compare the fitted survey indices at length of two fits
-- <a id="plot_compare_f"></a>[plot_compare_F](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14j-Comparison-Plots#fn-plot_compare_f) · 比较两个拟合的捕捞死亡率热图 / Compare the fishing mortality heat maps of two fits
-- <a id="plot_compare_f_ts"></a>[plot_compare_F_ts](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14j-Comparison-Plots#fn-plot_compare_f_ts) · 比较两个拟合各时间步的捕捞死亡率 / Compare fishing mortality by time step between two fits
-- <a id="plot_compare_growth"></a>[plot_compare_growth](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14j-Comparison-Plots#fn-plot_compare_growth) · 比较两个拟合的年龄别平均体长 / Compare mean length at age between two fits
-- <a id="plot_compare_selectivity"></a>[plot_compare_selectivity](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14j-Comparison-Plots#fn-plot_compare_selectivity) · 比较给定的体长别调查可捕性 / Compare supplied survey catchability at length
+- <a id="plot_compare_catl"></a>[plot_compare_CatL](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14j-Comparison-Plots#fn-plot_compare_catl) · 比较两个拟合的各体长组调查丰度指数 / Compare the fitted survey indices at length of two fits
+- <a id="plot_compare_f"></a>[plot_compare_F](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14j-Comparison-Plots#fn-plot_compare_f) · 比较两个拟合的捕捞死亡系数热图 / Compare the fishing mortality heat maps of two fits
+- <a id="plot_compare_f_ts"></a>[plot_compare_F_ts](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14j-Comparison-Plots#fn-plot_compare_f_ts) · 比较两个拟合各时间步的捕捞死亡系数 / Compare fishing mortality by time step between two fits
+- <a id="plot_compare_growth"></a>[plot_compare_growth](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14j-Comparison-Plots#fn-plot_compare_growth) · 比较两个拟合的各年龄组平均体长 / Compare mean length at age between two fits
+- <a id="plot_compare_selectivity"></a>[plot_compare_selectivity](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14j-Comparison-Plots#fn-plot_compare_selectivity) · 比较给定的各体长组调查可捕系数 / Compare supplied survey catchability at length
 - <a id="plot_compare_residuals"></a>[plot_compare_residuals](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14j-Comparison-Plots#fn-plot_compare_residuals) · 比较两个拟合的残差诊断 / Compare the residual diagnostics of two fits
 - <a id="plot_compare_metrics"></a>[plot_compare_metrics](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14j-Comparison-Plots#fn-plot_compare_metrics) · 比较两个拟合的拟合指标 / Compare the fit statistics of two fits
 - <a id="plot_compare_annual_f"></a>[plot_compare_annual_F](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14j-Comparison-Plots#fn-plot_compare_annual_f) · 已弃用，改用 plot_compare_F_ts() / Deprecated, use plot_compare_F_ts()
@@ -162,34 +162,34 @@ The functions are grouped by task, as in the function reference of the website.
 <a id="estimation_parameters"></a>
 ## 初值列表内部可以改什么 / Inside estimation parameter lists
 
-`parameters`、`parameters.L` 和 `parameters.U` 的键名如下。表中的变换把优化器尺度上的值换算到自然尺度；初值和上下界都在优化器尺度上填写。`create_parameters()` 返回的三个命名列表对应拟合函数的同名参数。
+`parameters`、`parameters.L` 和 `parameters.U` 的键名如下。表中的变换把优化时使用的变换尺度（对数或 logit 尺度）上的值换算到自然尺度；初值和上下界都按优化时使用的变换尺度填写。`create_parameters()` 返回的三个命名列表对应拟合函数的同名参数。
 
-The keys below apply to `parameters`, `parameters.L` and `parameters.U`. The transforms map values on the optimizer scale to the natural scale; enter starting values and bounds on the optimizer scale. The three named lists returned by `create_parameters()` match the fitting arguments of the same names.
+The keys below apply to `parameters`, `parameters.L` and `parameters.U`. The transforms map values on the working scale (log or logit) to the natural scale; enter starting values and bounds on the working scale. The three named lists returned by `create_parameters()` match the fitting arguments of the same names.
 
 | ACL 键名 / Key | ALSCL 键名 / Key | 变换 / Transform | 含义 / Meaning |
 |---|---|---|---|
-| `log_init_Z` | `log_init_Z` | exp | 用于构造初始年龄结构的总死亡率参数 / Total mortality parameter used to construct the initial age structure |
-| `log_std_log_N0` | `log_sigma_log_N0` | exp | 初始年龄别对数尾数偏差的标准差；默认 `initial_deviations = "cumulative"` 时为逐龄增量，"independent" 时为各年龄独立的偏差 / SD of the log deviations of the initial numbers at age, increments between ages with the default `initial_deviations = "cumulative"` and one deviation per age with "independent" |
+| `log_init_Z` | `log_init_Z` | exp | 用于构造初始年龄结构的总死亡系数参数 / Total mortality parameter used to construct the initial age structure |
+| `log_std_log_N0` | `log_sigma_log_N0` | exp | 各年龄组初始资源尾数的对数偏差的标准差；默认 `initial_deviations = "cumulative"` 时为逐龄增量，"independent" 时为各年龄独立的偏差 / SD of the initial log-number-at-age deviations, increments between ages with the default `initial_deviations = "cumulative"` and one deviation per age with "independent" |
 | `mean_log_R` | `mean_log_R` | exp | 对数补充量过程的均值；exp 后为自然尺度的中位数 / Log recruitment process mean; exp gives its natural-scale median |
-| `log_std_log_R` | `log_sigma_log_R` | exp | 对数补充量偏差的边际标准差 / Marginal SD of log recruitment deviations |
+| `log_std_log_R` | `log_sigma_log_R` | exp | 对数补充量偏差的边缘标准差 / Marginal SD of log recruitment deviations |
 | `logit_log_R` | `logit_log_R` | plogis；`correlation_range = "symmetric"` 时为 2 * plogis - 1 / plogis; 2 * plogis - 1 with `correlation_range = "symmetric"` | 补充量的一阶自回归（AR(1)）相关，默认在 0 和 1 之间，对称范围下在 -1 和 1 之间 / First-order autoregressive (AR(1)) correlation of recruitment, between 0 and 1 by default and between -1 and 1 with the symmetric range |
 | `mean_log_F` | `mean_log_F` | exp | 对数 F 过程的均值；exp 后为自然尺度的中位数 / Log F process mean; exp gives its natural-scale median |
-| `log_std_log_F` | `log_sigma_log_F` | exp | 对数 F 偏差的边际标准差 / Marginal SD of log F deviations |
+| `log_std_log_F` | `log_sigma_log_F` | exp | 对数 F 偏差的边缘标准差 / Marginal SD of log F deviations |
 | `logit_log_F_y` | `logit_log_F_y` | 同 `logit_log_R` / As `logit_log_R` | F 的时间相关 / Temporal F correlation |
 | `logit_log_F_a` | `logit_log_F_l` | 同 `logit_log_R` / As `logit_log_R` | F 在年龄（ACL）或体长（ALSCL）间的相关 / Correlation of F between ages (ACL) or length bins (ALSCL) |
-| `log_vbk` | `log_vbk` | exp | von Bertalanffy 生长系数 k，单位为每年 / von Bertalanffy growth coefficient k, per year |
+| `log_vbk` | `log_vbk` | exp | von Bertalanffy 生长系数 k，单位为每年 / von Bertalanffy growth rate parameter k, per year |
 | `log_Linf` | `log_Linf` | exp | 渐近体长 / Asymptotic length |
 | `t0` | `log_t0` | ACL 原值；ALSCL 为 `t0_lower` + exp（`t0_lower` 为默认值 0 时即 exp） / Identity (ACL); `t0_lower` + exp (ALSCL), which is exp with the default `t0_lower` of 0 | von Bertalanffy t0；ALSCL 中它大于 `t0_lower`（默认 0） / von Bertalanffy t0; in ALSCL it lies above `t0_lower`, which is 0 by default |
 | `log_cv_len` | `log_cv_len` | exp | 同龄个体体长的变异系数 / Coefficient of variation of length among fish of the same age |
 | （无） / (none) | `log_cv_grow` | exp | 生长增量的变异系数 / Coefficient of variation of growth increments |
-| `log_std_index` | `log_sigma_index` | exp | 调查指数对数观测误差的标准差 / SD of the observation error of the log survey index |
+| `log_std_index` | `log_sigma_index` | exp | 调查丰度指数对数观测误差的标准差 / SD of the observation error of the log survey index |
 
-`exp(mean_log_R)` 和 `exp(mean_log_F)` 是对数尺度位置参数的指数；有过程偏差时，它们不是无条件的算术平均值。AR(1) 相关默认为正；`structure = list(correlation_range = "symmetric")` 允许 -1 到 1 之间的值。相关过程中标准差的尺度见使用指南的模型原理部分。
+`exp(mean_log_R)` 和 `exp(mean_log_F)` 是对数尺度位置参数的指数；有随机效应时，它们不是无条件的算术平均值。AR(1) 相关默认为正；`structure = list(correlation_range = "symmetric")` 允许 -1 到 1 之间的值。相关过程中标准差的尺度见使用指南的模型原理部分。
 
-The exponential of a location on the log scale, such as `exp(mean_log_R)` or `exp(mean_log_F)`, is not the unconditional arithmetic mean when process deviations are present. AR(1) correlations are positive by default; `structure = list(correlation_range = "symmetric")` allows values between -1 and 1. The model theory section of the guide gives the scale of the SDs in correlated processes.
+The exponential of a location on the log scale, such as `exp(mean_log_R)` or `exp(mean_log_F)`, is not the unconditional arithmetic mean when random effects are present. AR(1) correlations are positive by default; `structure = list(correlation_range = "symmetric")` allows values between -1 and 1. The model theory section of the guide gives the scale of the SDs in correlated processes.
 
 ```r
-# 查看某物种的全部初值和上下界 / Inspect all starts and bounds for a preset
+# 查看某物种的全部初值和上下界 / Inspect all starting values and bounds for a preset
 p <- create_parameters(model_type = "alscl", species = "flatfish")
 keys <- names(p$parameters)
 parameter_table <- data.frame(
@@ -198,16 +198,16 @@ parameter_table <- data.frame(
   Lower = unlist(p$parameters.L[keys]),
   Upper = unlist(p$parameters.U[keys]))
 parameter_table
-# 改一个初值及上界，参数仍然被估计 / Change a start and upper bound; the parameter is still estimated
+# 改一个初值及上界，参数仍然被估计 / Change a starting value and an upper bound; the parameter is still estimated
 p$parameters$log_sigma_index <- log(0.15)
 p$parameters.U$log_sigma_index <- log(0.5)
 # 要固定该 SD，还需显式给出 map，固定值取自 parameters / An explicit map fixes the SD at the value in parameters
 fixed_index <- list(log_sigma_index = factor(NA))
 ```
 
-拟合按数据的维度建立过程偏差 `dev_log_R`、`dev_log_F` 和 `dev_log_N0`，它们不是本表中的标量参数。模拟参数的名称（例如 `std_logR`、`F_mean`）不能用作这些列表的键名。
+拟合按数据的维度建立随机效应 `dev_log_R`、`dev_log_F` 和 `dev_log_N0`，它们不是本表中的固定效应参数。模拟参数的名称（例如 `std_logR`、`F_mean`）不能用作这些列表的键名。
 
-A fit builds the process deviations `dev_log_R`, `dev_log_F` and `dev_log_N0` from the dimensions of the data; they are not scalar parameters of this table. Names of simulation parameters, such as `std_logR` and `F_mean`, are not keys of these lists.
+A fit builds the random effects `dev_log_R`, `dev_log_F` and `dev_log_N0` from the dimensions of the data; they are not fixed-effect parameters of this table. Names of simulation parameters, such as `std_logR` and `F_mean`, are not keys of these lists.
 
 ---
 

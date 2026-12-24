@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 from bs4 import BeautifulSoup
+from terms import former_terms
 
 ROOT=Path(__file__).resolve().parents[1]
 SITE=ROOT/'_site'
@@ -66,6 +67,14 @@ for path,soup in pages.items():
                       if part.find_parent(['code','pre']) is None)
         if r'\n\n' in prose:
             errors.append(f'{name}: escaped paragraph break is visible in prose')
+    # Former terms without a published source; the changelog keeps old wording.
+    if not name.endswith(('news/index.html','articles/glossary.html')) and soup.main:
+        language='zh' if name.startswith('zh/') else 'en'
+        prose=' '.join(' '.join(str(part) for part in soup.main.find_all(string=True)
+                       if part.find_parent(['code','pre','script','style']) is None).split())
+        prose+=' '+' '.join(image.get('alt','') for image in soup.main.select('img'))
+        for term,use in dict.fromkeys(former_terms(prose,language)):
+            errors.append(f'{name}: former term "{term}"; use: {use} (website/terms.py)')
     if path.name == '404.html':
         # Pages can serve this document at any missing URL, including nested paths.
         base = soup.select_one('base[href]')

@@ -10,7 +10,7 @@
   tryCatch(list(value = .acl_optimhess(obj, par, cores),
     method = "forked processes", cores = as.integer(cores), note = ""),
     acl_parallel_error = function(e) {
-      warning("Parallel refinement Hessian failed (", conditionMessage(e),
+      warning("The parallel Hessian of the additional Newton steps failed (", conditionMessage(e),
         "); computing it sequentially.", call. = FALSE)
       sequential(paste("parallel calculation failed:", conditionMessage(e)))
     })
@@ -53,7 +53,7 @@
         h <- calculation$value
         h <- (h + t(h))/2
         if (any(!is.finite(h)))
-          stop("The refinement Hessian contains nonfinite entries.", call. = FALSE)
+          stop("The Hessian of the additional Newton steps contains nonfinite entries.", call. = FALSE)
         # chol both checks positive definiteness and avoids an unstable inverse.
         r <- chol(h)
         as.numeric(backsolve(r, forwardsolve(t(r), current$gradient)))
@@ -186,7 +186,7 @@
   report_issues <- .acl_report_issues(fit)
   report_ok <- !length(report_issues)
   issues <- c(issues, report_issues)
-  if (isTRUE(fit$bound_hit)) issues <- c(issues, "optimizer-scale boundary")
+  if (isTRUE(fit$bound_hit)) issues <- c(issues, "working-scale boundary")
   if (any(natural$near_boundary)) issues <- c(issues, "natural-scale boundary")
   wide_advice <- character()
   if (length(screened$wide)) {
@@ -208,7 +208,7 @@
                              "nonfinite_evaluation") &&
     !(is.finite(fit$max_abs_gradient) && fit$max_abs_gradient < 1e-6)
   if (refinement_unfinished) issues <- c(issues, paste0(
-    "optimizer refinement stopped before its gradient tolerance (", refinement_status, ")"))
+    "additional Newton steps stopped before their gradient tolerance (", refinement_status, ")"))
   # A parameter at its limit in practice is treated as a bound hit: the fit
   # fails the screen. Plausibility notes do not change the verdict. See
   # R/fit_checks.R.
@@ -223,7 +223,7 @@
   # its gradient tolerance after nlminb() stopped at its iteration limit. A
   # nonzero or unavailable code is the first issue of a fit that fails the
   # checks and a note of a fit that passes them, so that summary() does not
-  # list it under Issues below "Numerical checks: passed".
+  # list it under Issues below "Convergence diagnostics: passed".
   notes <- character()
   optimizer <- .acl_optimizer_code_text(fit, numerical_ok)
   if (length(optimizer)) {
@@ -253,7 +253,7 @@
 .acl_optimizer_code_text <- function(fit, passed) {
   code <- fit$convergence_code
   if (length(code) != 1L || is.na(code))
-    return(if (passed) "The optimizer code is unavailable; the numerical checks do not use it." else
+    return(if (passed) "The optimizer code is unavailable; the convergence diagnostics do not use it." else
       "optimizer code unavailable")
   if (isTRUE(code == 0L)) return(NULL)
   # `[[` matches names exactly: `$` would take convergence_code for converge.
@@ -267,7 +267,7 @@
   refined <- isTRUE(fit$refinement$enabled) && identical(fit$refinement$status, "gradient_tolerance") &&
     isTRUE(fit$refinement$steps > 0)
   paste0(stopped, ". ", if (refined)
-    paste0("The optimizer refinement then reached its gradient tolerance, with a maximum absolute gradient of ",
+    paste0("The additional Newton steps then reached their gradient tolerance, with a maximum absolute gradient of ",
            gradient) else paste0("The maximum absolute gradient is ", gradient),
-    ", and the fit passes the numerical checks, which do not use the optimizer code.")
+    ", and the fit passes the convergence diagnostics, which do not use the optimizer code.")
 }

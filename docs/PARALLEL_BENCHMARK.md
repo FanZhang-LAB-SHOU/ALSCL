@@ -23,7 +23,7 @@ Each entry summarizes **three runs**, with **four identical starts** and **two s
 
 ## Data and machine / 数据与环境
 
-- Synthetic `YTF_example`, seed 4: first 10 annual columns (2000–2009), all 23 length bins and 15 age classes. These are teaching data, not empirical stock observations.
+- Synthetic `YTF_example`, seed 4: first 10 annual columns (2000–2009), all 23 length bins and 15 age classes. These are simulated data, not empirical stock observations.
 - The same bundled `fit_args` and model-specific `fit_config` were used at every worker count. Known biological assumptions stay fixed; other configured fixed effects and random effects are estimated. These conditional fits do not establish performance for every full assessment. The `fit_config` bundled at the time of the measurement fixed the standard deviation of log F at 0.2; the current one fixes it at 0.302, the marginal SD of the generating AR(1) process, so current fits take other times.
 - Apple M2 Pro, 10 logical CPUs, 32 GiB RAM; R 4.6.0, TMB 1.9.21, RcppEigen 0.3.4.0.2; optimized C++ templates compiled with `-O2`, without template OpenMP.
 - Worker order rotates (1,2,4; 2,4,1; 4,1,2), and model order alternates. Other user analyses shared the machine. These are shared-machine measurements, not an isolated hardware benchmark or a universal speed guarantee.

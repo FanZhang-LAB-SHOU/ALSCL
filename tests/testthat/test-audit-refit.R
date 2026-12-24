@@ -48,7 +48,7 @@ bound_difference <- function(refit, source) {
   max(abs(a[common, c("lower", "upper")] - b[common, c("lower", "upper")]))
 }
 
-test_that("the source fits of the audit cases derive bounds that a start would change", {
+test_that("the original fits of the audit cases derive bounds that a starting value would change", {
   skip_on_cran()
   z <- audit_refit_case("init_Z")$fit
   expect_true(z$diagnostics$numerical_ok)
@@ -70,7 +70,7 @@ test_that("the source fits of the audit cases derive bounds that a start would c
   }
 })
 
-test_that("self_test refits keep the bounds of the source fit with either start", {
+test_that("self_test refits keep the bounds of the original fit with either choice of start", {
   skip_on_cran()
   for (name in c("init_Z", "Linf")) {
     fit <- audit_refit_case(name)$fit
@@ -114,7 +114,7 @@ test_that("profile_model at the estimate reproduces the source optimum on both s
   expect_lt(p$fits[[1]]$max_abs_gradient, 1e-6)
 })
 
-test_that("the profile interval of mean_log_R refits with the bounds of the source fit", {
+test_that("the profile interval of mean_log_R refits with the bounds of the original fit", {
   skip_on_cran()
   fit <- audit_refit_case("init_Z")$fit
   original <- profile_model
@@ -135,7 +135,7 @@ test_that("the profile interval of mean_log_R refits with the bounds of the sour
   expect_true(all(points$numerical_ok))
 })
 
-test_that("refit_model keeps the bounds when only the starts change", {
+test_that("refit_model keeps the bounds when only the starting values change", {
   skip_on_cran()
   for (name in c("init_Z", "Linf")) {
     fit <- audit_refit_case(name)$fit
@@ -165,7 +165,7 @@ test_that("refit_model keeps the bounds when only the starts change", {
   expect_equal(low_M$par_low_up["log_init_Z", "upper"], 0)
 })
 
-test_that("bounds explicitly supplied to the source fit stay in every refit", {
+test_that("bounds explicitly supplied to the original fit stay in every refit", {
   skip_on_cran()
   case <- audit_refit_case("init_Z")
   fit <- run_acl(case$x, parameters.U = list(log_init_Z = log(4)), silent = TRUE)
@@ -206,7 +206,7 @@ test_that("saved fits and fits without a bound record give the same refit bounds
   expect_equal(one$x$fit_config$acl$parameters.U[free], as.list(fit$par_low_up[free, "upper"]))
 })
 
-test_that("retrospective peels use the bounds of the full fit", {
+test_that("retrospective peels use the bounds of the full model", {
   skip_on_cran()
   # Small fish whose default Linf bounds come from the survey index. In the
   # last two years the largest fish are more frequent, so the length at
@@ -270,11 +270,11 @@ test_that("bounds derived from M are the same in every peel and hindcast fold", 
   }
 })
 
-test_that("ALSCL refits keep the bounds of the source fit", {
+test_that("ALSCL refits keep the bounds of the original fit", {
   skip_on_cran()
   x <- audit_refit_case("init_Z")$x
   fit <- run_alscl(x, silent = TRUE)
-  skip_if_not(isTRUE(fit$diagnostics$numerical_ok), "the ALSCL source fit fails the numerical checks")
+  skip_if_not(isTRUE(fit$diagnostics$numerical_ok), "the ALSCL original fit fails the convergence diagnostics")
   mu <- fit$opt$par[["mean_log_F"]]
   p <- profile_model(fit, "mean_log_F", exp(mu))
   expect_identical(bound_difference(p$fits[[1]], fit), 0)

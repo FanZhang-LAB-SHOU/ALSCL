@@ -12,14 +12,14 @@ test_that("both simulation models return the selected replicate", {
   }
 })
 
-test_that("refinement records a nonfinite Hessian without moving the estimates", {
+test_that("the additional Newton steps record a nonfinite Hessian without moving the estimates", {
   local_mocked_bindings(.acl_refinement_hessian = function(...) {
     list(value = matrix(NaN), method = "sequential", cores = 1L, note = "")
   }, .package = "ALSCL")
   obj <- list(fn = function(x) x^2, gr = function(x) 2 * x)
   refinement <- ALSCL:::.acl_polish(obj, 1, -10, 10)
   expect_identical(refinement$status, "hessian_unusable")
-  expect_identical(refinement$hessian_message, "The refinement Hessian contains nonfinite entries.")
+  expect_identical(refinement$hessian_message, "The Hessian of the additional Newton steps contains nonfinite entries.")
   expect_identical(refinement$par, 1)
   expect_identical(refinement$steps, 0L)
 })
@@ -51,7 +51,7 @@ test_that("fork failures report the worker's reason without a second warning fro
                  "numerical warning")
 })
 
-test_that("a fork wrapper failure completes the refinement Hessian sequentially", {
+test_that("a fork wrapper failure completes the Hessian of the additional Newton steps sequentially", {
   local_mocked_bindings(.acl_cores = function() 2L, .acl_tmb_supported = function() TRUE,
                         .acl_sd_backend = function() "fork", .package = "ALSCL")
   local_mocked_bindings(mclapply = function(...) list(
@@ -66,7 +66,7 @@ test_that("a fork wrapper failure completes the refinement Hessian sequentially"
   expect_length(warnings, 1L)
   expect_null(conditionCall(warnings[[1L]]))
   expect_identical(conditionMessage(warnings[[1L]]),
-    "Parallel refinement Hessian failed (fatal error in wrapper code); computing it sequentially.")
+    "The parallel Hessian of the additional Newton steps failed (fatal error in wrapper code); computing it sequentially.")
   expect_identical(result$method, "sequential")
   expect_identical(result$note, "parallel calculation failed: fatal error in wrapper code")
   expect_identical(result$value, stats::optimHess(par, obj$fn, obj$gr))

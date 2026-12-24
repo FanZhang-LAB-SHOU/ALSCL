@@ -17,7 +17,7 @@ comparison_fixture <- function() {
   list(data = d, model = m)
 }
 
-test_that("comparison preference requires numerical screens and matching observations", {
+test_that("comparison preference requires the convergence diagnostics and matching observations", {
   f <- comparison_fixture(); a <- f$model; b <- a
   b$opt$objective <- 20
   output <- capture.output(x <- compare_models(a, b, f$data, "first", "second"))

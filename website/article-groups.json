@@ -22,7 +22,7 @@
       "zh": "模型结构与拟合"
     },
     "description": {
-      "en": "Understand the model assumptions and time scales, then choose initial values, bounds and estimated parameters.",
+      "en": "Understand the model assumptions and time scales, then choose starting values, bounds and estimated parameters.",
       "zh": "理解模型假设与时间尺度，设置初值、边界和待估参数。"
     },
     "articles": [
@@ -40,7 +40,7 @@
     },
     "description": {
       "en": "Check fits and residuals, compare model results, and assess retrospective patterns.",
-      "zh": "检查拟合与残差、比较模型结果，并评估回溯分析中的变化。"
+      "zh": "检查拟合与残差、比较模型结果，并评估回溯性分析中的变化。"
     },
     "articles": [
       "diagnostics",
@@ -57,7 +57,7 @@
     },
     "description": {
       "en": "Visualize survey data, population quantities, growth, mortality and residuals; customize and export figures.",
-      "zh": "绘制调查数据、种群指标、生长、死亡率与残差图，调整样式并导出图片。"
+      "zh": "绘制调查数据、种群指标、生长、死亡与残差图，调整样式并导出图片。"
     },
     "articles": [
       "population-plots",
@@ -72,7 +72,7 @@
       "zh": "模拟与时间步"
     },
     "description": {
-      "en": "Generate data with known truth and explore annual and quarterly assessment workflows.",
+      "en": "Generate data with known true values and explore annual and quarterly assessment workflows.",
       "zh": "生成具有已知真值的模拟数据，了解年度与季度评估流程。"
     },
     "articles": [
@@ -83,16 +83,17 @@
   {
     "id": "reproducibility",
     "title": {
-      "en": "Reproducibility and troubleshooting",
-      "zh": "复现与故障处理"
+      "en": "Reproducibility, sources and terms",
+      "zh": "复现、文献来源与术语"
     },
     "description": {
-      "en": "Save analysis settings, record the computing environment, and resolve common data and compilation issues.",
-      "zh": "保存分析设置、记录计算环境，并排查常见数据与编译问题。"
+      "en": "Save analysis settings, record the computing environment, resolve common data and compilation issues, and find the source of a method or a term.",
+      "zh": "保存分析设置、记录计算环境，排查常见数据与编译问题，并查找方法和名词的出处。"
     },
     "articles": [
       "reproducibility",
-      "sources"
+      "sources",
+      "glossary"
     ]
   }
 ]

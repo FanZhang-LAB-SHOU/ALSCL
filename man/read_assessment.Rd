@@ -2,7 +2,7 @@
 % Please edit documentation in R/result_workflow.R
 \name{read_assessment}
 \alias{read_assessment}
-\title{Read a saved fit from a file}
+\title{Read a fit saved with save_assessment()}
 \usage{
 read_assessment(file)
 }
@@ -15,12 +15,12 @@ An alscl_fit object with a recipe and no TMB object (obj).
 \description{
 Reads a fit written by \code{\link[=save_assessment]{save_assessment()}}. The result can be summarized,
 plotted and passed to the extract and workflow functions; it has no TMB
-object until \code{\link[=refit_model]{refit_model()}} rebuilds one. When a saved fit passed an
-earlier version of the numerical checks, the current package also checks
-whether the Wald interval for an estimated correlation spans both
-practical limits (see \code{\link[=run_acl]{run_acl()}}). If the archive lacks a report check,
-the package checks the stored estimates and the standard errors required
-by the original fit. A recorded failure stays a failure.
+object until \code{\link[=refit_model]{refit_model()}} rebuilds one. When the saved fit passed an
+earlier version of the convergence diagnostics, the current package also
+checks whether the Wald interval for an estimated correlation spans both
+practical limits (see \code{\link[=run_acl]{run_acl()}}). If the archive lacks a report check, the
+package checks the stored estimates and the standard errors required by the
+original fit. A recorded failure stays a failure.
 }
 \examples{
 \donttest{

@@ -1,3 +1,38 @@
+# ALSCL 2.5.9
+
+### Terms
+
+- The technical terms in the help pages, printed text, figures and website now follow published sources. The new page [Terms and their sources](https://fanzhang-lab-shou.github.io/ALSCL/articles/glossary.html) lists each term with its meaning in ALSCL and the place where the source uses it. Where no published name was found, the text describes the quantity in words.
+- Printed text and messages: "Numerical checks" is now "Convergence diagnostics", "Refinement" is "Additional Newton steps", the issue "optimizer-scale boundary" is "working-scale boundary", and `alscl_speed_info()` names its row "Hessian, additional Newton steps" in place of "refinement Hessian". The table that `diagnose_model()` returns names its row "Convergence diagnostics passed" in place of "Numerical checks passed"; code that selects this row by name needs the new name. Fits saved with earlier versions show the new wording when they are read.
+- Figures: deviation plots with `log = FALSE` are labelled as recruitment or fishing mortality relative to its median, `plot_relative_catch()` as catch divided by its mean, `plot_survey_catchability(type = "age")` as survey selectivity, and the von Bertalanffy k as growth rate parameter. "Apical fishing mortality rate" is used only for the maximum over ages; the maximum over length bins is written out.
+- Names of functions, arguments, list elements and columns are unchanged, and so are the estimates.
+
+### Website
+
+- The menu lists the guides and the case studies by topic. Each page shows where it belongs and links to the previous and next page, and wide screens show the list of all pages beside the text. Long printed results start folded.
+
+### Documentation
+
+- The help page of `hindcast_model()` states that its mean absolute scaled error uses the changes between the training time steps, whereas Carvalho et al. (2021, equation 3) use those of the evaluation period.
+
+### 2.5.9 · 简体中文
+
+#### 名词
+
+- 帮助页、打印内容、图和网站中的专有名词改为文献中已有的说法。新增[术语与出处](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/glossary.html)一页，逐个列出名词在 ALSCL 中的意思，以及文献中使用它的位置。没有查到现成名称的，文中直接描述意思。
+- 中文名词：捕捞、自然和总死亡率改为捕捞、自然和总死亡系数，可捕性改为可捕系数，末组改为附加年龄组，数值检查改为收敛诊断，预测检验改为后向预报检验，参数剖面改为剖面似然，年龄-体长概率矩阵改为年龄-体长转换矩阵。
+- 打印内容和提示：“Numerical checks”改为“Convergence diagnostics”，“Refinement”改为“Additional Newton steps”，问题说明“optimizer-scale boundary”改为“working-scale boundary”，`alscl_speed_info()` 的“refinement Hessian”一行改名为“Hessian, additional Newton steps”。`diagnose_model()` 返回的表中，“Numerical checks passed”一行改名为“Convergence diagnostics passed”；按名称取这一行的代码需要改用新名称。读取旧版本保存的拟合时，也显示新的说法。
+- 图：`log = FALSE` 的偏差图标为补充量或捕捞死亡系数与其中位数之比，`plot_relative_catch()` 标为渔获量除以均值，`plot_survey_catchability(type = "age")` 标为调查选择性，von Bertalanffy 的 k 标为 growth rate parameter。“Apical fishing mortality rate”只用于各年龄组的最大值；各体长组的最大值直接写明。
+- 函数、参数、列表元素和列的名称不变，估计值也不变。
+
+#### 网站
+
+- 菜单按主题列出教程和专题案例。每页标明所在位置，并链接到上一篇和下一篇；宽屏时正文旁显示全部页面的目录。较长的打印结果默认折叠。
+
+#### 文档
+
+- `hindcast_model()` 的帮助页说明，平均绝对比例误差（MASE）的分母取自训练时间步之间的变化，而 Carvalho 等（2021，式 3）使用评估时段的变化。
+
 # ALSCL 2.5.8
 
 ### Speed

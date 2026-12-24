@@ -16,7 +16,8 @@ simulate_fit(
 }
 \arguments{
 \item{fit}{A fitted ACL or ALSCL result with its report and complete recipe.
-A saved fit without a TMB object is accepted.}
+A fit saved with \code{\link[=save_assessment]{save_assessment()}}, which has no TMB object, is
+accepted.}
 
 \item{nsim}{Positive integer. Number of simulated data sets.}
 
@@ -32,14 +33,14 @@ differs. NULL draws from the current random-number stream.}
 
 \item{process}{"conditional" retains the fitted population and adds only
 observation error. "resample" draws new recruitment, fishing-mortality and
-initial-population deviations at the fitted scalar parameter values.
+initial-population deviations at the fitted fixed-effect parameter values.
 Letter case does not matter.}
 
 \item{preserve_missing}{Logical. If TRUE, original NA observations remain NA
 and excluded zeros remain zero. If FALSE, all cells receive positive draws.}
 
 \item{allow_failed_fit}{Logical. FALSE (default) rejects a fit that failed
-the numerical checks, and TRUE accepts it with a warning. A fit that
+the convergence diagnostics, and TRUE accepts it with a warning. A fit that
 does not record the checks is accepted, with the status recorded as
 unknown, unless its gradient, Hessian or bound status shows a failure,
 as in \code{\link[=project_model]{project_model()}}. A stored gradient with an infinite value or
@@ -47,33 +48,34 @@ NaN is a failure.}
 
 \item{recruitment_rho}{Optional natural-scale AR(1) correlation for
 generating recruitment deviations with \code{process = "resample"}. The
-source fit must estimate \code{logit_log_R}. Supply a number strictly between
+original fit must estimate \code{logit_log_R}. Supply a number strictly between
 0 and 1 (between -1 and 1 for a symmetric range). The default NULL uses
 the fitted correlation. Only the generating value changes. The original
-map, starts and fishing mortality correlations are retained.}
+map, starting values and fishing mortality correlations are retained.}
 }
 \value{
 A list with simulations and metadata. Each simulations element has
-replicate, x (a complete input bundle), observations (length by time) and
-truth (population quantities including year, SSB, Rec, NL and group-specific
-F; expected log and arithmetic-mean indices; scalar parameters and random
-effects). Conditional truth keeps the fitted deviations, and dev_log_N0 is
-NULL when the report of the fit lacks it. Resampled truth keeps all
-three generated deviation arrays. Metadata records the model, process,
-seed, RNG kind, coordinates, original observation mask, source fit status and the
-explicit parameter_uncertainty = "none" assumption.
+replicate, x (a complete input list), observations (length by time) and
+truth (the true values: population quantities including year, SSB, Rec, NL
+and group-specific F; expected log and arithmetic-mean indices;
+fixed-effect parameters and random effects). In conditional mode truth
+keeps the fitted deviations, and dev_log_N0 is NULL when the report of the
+fit lacks it. In resample mode it keeps all three generated deviation
+arrays. Metadata records the model, process, seed, RNG kind, coordinates,
+original observation mask, original fit status and the explicit
+parameter_uncertainty = "none" assumption.
 }
 \description{
 Simulates survey data sets from a fit under its lognormal observation
-model, either for the fitted population or after drawing new process
-deviations. Each data set is an input bundle that can be fitted again,
-for simulation-estimation experiments and the refits of \code{\link[=self_test]{self_test()}}.
-The simulation uses the recruitment and fishing mortality processes of
-the fitted model, not the stock-recruitment relationship of \code{\link[=sim_data]{sim_data()}}.
+model, either for the fitted population or after drawing new random
+effects. Each data set is an input list that can be fitted again, for
+simulation-estimation experiments and the refits of \code{\link[=self_test]{self_test()}}. The
+simulation uses the recruitment and fishing mortality processes of the
+fitted model, not the stock-recruitment relationship of \code{\link[=sim_data]{sim_data()}}.
 }
 \details{
 Both modes hold biology, survey catchability and the specified
-scalar parameters fixed across simulations. Neither includes
+fixed-effect parameters fixed across simulations. Neither includes
 parameter-estimation uncertainty. In resample mode,
 recruitment follows a stationary AR(1), fishing mortality follows the
 fitted stationary separable group-by-time AR(1) (or one time series for
@@ -88,28 +90,28 @@ exp(mean_log + deviation), without a lognormal mean correction.
 Resampling evaluates the C++ population model of the package without
 optimization. Maps that fix or tie random effects are rejected in this
 mode, because the package does not draw from the conditional
-distribution of such processes; maps of scalar parameters are accepted.
-Conditional simulation accepts both.
-Observations are exp(Elog_index + normal error), so exp(Elog_index) is their
-conditional median, and expected_index = exp(Elog_index + sigma^2 / 2)
-is their conditional arithmetic mean. Numeric overflow or underflow to
-zero gives an error, so the distribution and the mask of the
-observations are never changed.
+distribution of such processes; maps of fixed-effect parameters are
+accepted. Conditional simulation accepts both. Observations are
+exp(Elog_index + normal error), so exp(Elog_index) is their conditional
+median, and expected_index = exp(Elog_index + sigma^2 / 2) is their
+conditional arithmetic mean. Numeric overflow or underflow to zero gives
+an error, so the distribution and the mask of the observations are never
+changed.
 
 Each returned x keeps the fitting settings of the same model. The values
-of the fixed scalar parameters are written into parameters, including
-values that were derived from the source data, so a refit to other
-observations keeps these assumptions. Estimated scalar parameters keep
-their original starting values or the rule used to calculate them.
-For example, if ACL derived the start of \code{log_Linf} from the survey,
-it is recalculated for each simulated survey. The optimizer bounds
-(\code{fit$par_low_up}) are written into parameters.L and parameters.U,
-including bounds that the source fit derived from M or the data (see
-\code{\link[=run_acl]{run_acl()}}), so a refit to other observations or from other starts has
-the bounds of the source fit. The session settings output,
-ncores and silent are chosen when the bundle is fitted with run_acl(x)
-or run_alscl(x). The function does not refit the model (\code{\link[=self_test]{self_test()}}
-does) and computes no bootstrap intervals.
+of the fixed-effect parameters that are not estimated are written into
+parameters, including values that were derived from the original data, so
+a refit to other observations keeps these assumptions. Estimated
+fixed-effect parameters keep their original starting values or the rule
+used to calculate them. For example, if ACL derived the starting value of
+\code{log_Linf} from the survey, it is recalculated for each simulated survey.
+The optimizer bounds (\code{fit$par_low_up}) are written into parameters.L and
+parameters.U, including bounds that the original fit derived from M or the
+data (see \code{\link[=run_acl]{run_acl()}}), so a refit to other observations or from other
+starting values has the bounds of the original fit. The session settings
+output, ncores and silent are chosen when the input list is fitted with
+run_acl(x) or run_alscl(x). The function does not refit the model
+(\code{\link[=self_test]{self_test()}} does) and computes no bootstrap intervals.
 }
 \examples{
 \donttest{
@@ -117,7 +119,7 @@ fit <- run_acl(YTF_example, silent = TRUE)
 simulated <- simulate_fit(fit, nsim = 3, seed = 42, process = "resample")
 simulated$simulations[[1]]$truth$SSB
 
-# Each simulated data set is an input bundle that can be fitted again
+# Each simulated data set is an input list that can be fitted again
 refit <- run_acl(simulated$simulations[[1]]$x, silent = TRUE)
 refit$report$SSB
 }

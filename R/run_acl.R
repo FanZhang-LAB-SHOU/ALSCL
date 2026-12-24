@@ -3,13 +3,13 @@
 #' Fits the age-structured catch-at-length (ACL) model to a survey index at
 #' length. ACL follows the numbers at age and converts them to numbers at
 #' length with the probability of length given age. The fit holds the
-#' estimates, their standard errors and the numerical checks, and the other
-#' functions of the package take it as input.
+#' estimates, their standard errors and the convergence diagnostics, and the
+#' other functions of the package take it as input.
 #'
 #' @param data.CatL The survey index table, a data frame or matrix with the
 #'   length-bin labels in its first column, followed by at least two time
-#'   columns with numeric labels. Alternatively, an input bundle such as
-#'   [YTF_example], which supplies the other arguments; see "Input bundles"
+#'   columns with numeric labels. Alternatively, an input list such as
+#'   [YTF_example], which supplies the other arguments; see "Input lists"
 #'   in Details.
 #' @param data.wgt The weight table, weight at length with the same labels,
 #'   columns and dimensions as `data.CatL`.
@@ -43,12 +43,13 @@
 #' @param sel_L50,sel_L95 Lengths at 50 and 95 percent survey catchability,
 #'   which define a logistic survey catchability curve with a maximum of 1.
 #'   Leave both as NULL when `survey_q` is supplied.
-#' @param parameters Named list of starting values of the scalar parameters,
-#'   on the optimizer scale, for example `list(log_Linf = log(65))`.
-#'   Parameters left out, and all of them with NULL, take the default
-#'   starting values; see "Starts, bounds and refinement" in Details.
+#' @param parameters Named list of starting values of the fixed-effect
+#'   parameters, on the working scale (log or logit), for example
+#'   `list(log_Linf = log(65))`. Parameters left out, and all of them with
+#'   NULL, take the default starting values; see "Starting values, bounds and
+#'   additional Newton steps" in Details.
 #' @param parameters.L,parameters.U Named lists of lower and upper bounds on
-#'   the optimizer scale. They apply to the parameters that `map` leaves
+#'   the working scale. They apply to the parameters that `map` leaves
 #'   free; NULL uses the default bounds.
 #' @param map Named list of TMB map factors. `factor(NA)` fixes a parameter
 #'   at its starting value, and a named NULL releases a parameter that the
@@ -64,15 +65,16 @@
 #' @param output Logical. TRUE saves diagnostic tables and plots in the
 #'   folder output/ of the working directory.
 #' @param train_times Positive integer. Number of optimizer passes from each
-#'   start.
+#'   set of starting values.
 #' @param ncores Positive integer. Maximum number of socket workers that fit
-#'   the starts at the same time; at most `nstarts` are used. One start runs
-#'   in one worker.
-#' @param nstarts Positive integer. Number of independent starts; the default
-#'   is `ncores`, so set it when you compare worker counts at equal work.
-#'   Start 1 uses the supplied values, and later starts add deterministic
-#'   perturbations (see `start_spread`) to the estimated parameters only, the
-#'   same in sequential and parallel fits.
+#'   from different sets of starting values at the same time; at most `nstarts`
+#'   are used. One set runs in one worker.
+#' @param nstarts Positive integer. Number of sets of starting values, with one
+#'   optimization run from each; the default is `ncores`, so set it when you
+#'   compare worker counts at equal work. The first set holds the supplied
+#'   values, and the later sets add deterministic perturbations (see
+#'   `start_spread`) to the estimated parameters only, the same in sequential
+#'   and parallel fits.
 #' @param silent Logical. TRUE suppresses the progress messages of the fit.
 #'   It does not suppress the output of the C++ compiler, which appears the
 #'   first time a model template is compiled in a cache folder (by default a
@@ -104,15 +106,15 @@
 #'   correlation across ages or lengths is fixed and left out of the reports,
 #'   and the other default fixes still apply. With quarterly time steps the
 #'   shared F is one value per quarter. Letter case does not matter.
-#' @param polish Logical. TRUE (default) finishes the selected fit with up to
-#'   five Newton steps, and up to five more when the maximum absolute
-#'   gradient is still 0.001 or more because a step could not be accepted or
-#'   the five were used. A step is kept only when the Hessian is positive
-#'   definite, the parameters stay within their bounds, the maximum absolute
-#'   gradient decreases and the objective does not rise by more than
+#' @param polish Logical. TRUE (default) takes up to five additional Newton
+#'   steps after `nlminb()` in the selected fit, and up to five more when the
+#'   maximum absolute gradient is still 0.001 or more because a step could not
+#'   be accepted or the five were used. A step is kept only when the Hessian is
+#'   positive definite, the parameters stay within their bounds, the maximum
+#'   absolute gradient decreases and the objective does not rise by more than
 #'   1 x 10^-8, or, in the further five steps, by more than its working
-#'   precision. FALSE skips them. The Details of
-#'   [run_acl()] list all conditions under "Starts, bounds and refinement".
+#'   precision. FALSE skips them. The Details of [run_acl()] list all
+#'   conditions under "Starting values, bounds and additional Newton steps".
 #' @param structure Optional model structures, the name of a set or a named
 #'   list of settings. The default (an empty list) and `"original"` are the
 #'   original structure, and `"von_bertalanffy"` is the other set. A list can
@@ -123,9 +125,10 @@
 #'   names of sets and the values of settings. See "Model structures" in
 #'   Details.
 #' @param start_spread Positive number. Standard deviation of the normal
-#'   deviates added to the starting values of the second and later starts, on
-#'   the optimizer scale (mostly logarithms); default 0.15. See "Starts,
-#'   bounds and refinement" in Details for when to use a larger value.
+#'   deviates added to the starting values of the second and later sets, on the
+#'   working scale (mostly logarithms); default 0.15. See "Starting values,
+#'   bounds and additional Newton steps" in Details for when to use a larger
+#'   value.
 #' @param survey_q Optional survey catchability at length, a fixed input
 #'   used in place of the logistic curve of `sel_L50` and `sel_L95`. A
 #'   numeric vector has one positive value per length bin; a matrix with one
@@ -139,24 +142,26 @@
 #'   of `data.CatL` or the bin midpoints, in their order.
 #'   [survey_catchability()] computes logistic and dome-shaped curves.
 #'   Supplying `survey_q` together with `sel_L50` or `sel_L95` is an error;
-#'   when an input bundle or a stored fit holds these two, add
+#'   when an input list or a stored fit holds these two, add
 #'   `sel_L50 = NULL, sel_L95 = NULL` to the call.
-#' @param survey_q_age Optional survey catchability multiplier by age, a
-#'   fixed input with one positive value per age class; NULL (default) is 1
-#'   for every age. It multiplies the numbers at each age before they are
-#'   summed over ages into the expected survey index at length
+#' @param survey_q_age Optional survey selectivity at age, a fixed input with
+#'   one value per age class; NULL (default) is 1 for every age. The values
+#'   multiply survey catchability at length, may be any positive number and are
+#'   not rescaled to a maximum of one. Each value multiplies the numbers at its
+#'   age before they are summed over ages into the expected survey index at
+#'   length
 #'   ([Survey observations](https://fanzhang-lab-shou.github.io/ALSCL/articles/model-theory.html#survey)).
-#'   When `parameters` holds no start for mean_log_R, the default start of
-#'   mean_log_R is raised by `-log(survey_q_age[1])`, because the survey
-#'   then sees only that fraction of the recruits; the fit gives a message
-#'   with this change unless `silent = TRUE`. Names that are numbers must be
-#'   the ages of the model in their order.
+#'   When `parameters` holds no starting value of mean_log_R, the default
+#'   starting value of mean_log_R is raised by `-log(survey_q_age[1])`, because
+#'   the survey then sees only that fraction of the recruits; the fit gives a
+#'   message with this change unless `silent = TRUE`. Names that are numbers
+#'   must be the ages of the model in their order.
 #' @param bounds `"default"` or `"wide"`. `"default"` uses the default
 #'   bounds of [create_parameters()]. `"wide"` gives ACL the wider bounds
 #'   that ALSCL has for five parameters, which [create_parameters()] lists.
-#'   Entries of `parameters.L` and `parameters.U` replace these bounds. When an ACL fit stops at one of the default upper
-#'   bounds, `diagnostics$advice` and the message of the fit name this
-#'   argument. Letter case does not matter.
+#'   Entries of `parameters.L` and `parameters.U` replace these bounds. When an
+#'   ACL fit stops at one of the default upper bounds, `diagnostics$advice` and
+#'   the message of the fit name this argument. Letter case does not matter.
 #' @details M and F are rates per time step, and vbk is a rate per year. The
 #'   first and last length bins take in the tails of the length
 #'   distribution. The model template is compiled into a writable cache of
@@ -164,33 +169,34 @@
 #'   [Choose the fitting settings](https://fanzhang-lab-shou.github.io/ALSCL/articles/fitting-controls.html)
 #'   explains the settings.
 #'
-#'   ## Input bundles
+#'   ## Input lists
 #'
-#'   `run_acl(x)` also takes an input bundle, either a named list of fitting
-#'   arguments or a structured bundle such as [YTF_example] with data.CatL,
+#'   `run_acl(x)` also takes an input list, either a named list of fitting
+#'   arguments or a structured input list such as [YTF_example] with data.CatL,
 #'   data.wgt and data.mat, the shared settings in fit_args and optional ACL
 #'   settings in fit_config$acl. Each source replaces the one before in this
 #'   order: the tables, fit_args, fit_config$acl, the arguments of the call.
 #'   A `parameters`, `map` or `control` given in the call replaces the whole
 #'   stored list, also when it is NULL, and the fit names the stored
 #'   starting values that such a `parameters` list leaves out (unless
-#'   `silent = TRUE`). Other elements of a structured bundle, such as
+#'   `silent = TRUE`). Other elements of a structured input list, such as
 #'   simulation parameters and true values, are not fitting settings.
 #'
 #'   ## Estimated and fixed parameters
 #'
-#'   Every scalar parameter is estimated unless `map` fixes it. By default
+#'   Every fixed-effect parameter is estimated unless `map` fixes it. By default
 #'   ACL fixes log_std_log_F, logit_log_F_y, logit_log_F_a and t0, which
-#'   leaves 10 scalar parameters to estimate. To release one, pass
+#'   leaves 10 fixed-effect parameters to estimate. To release one, pass
 #'   `map = list(log_std_log_F = NULL)`. In a stored map, write the release
 #'   as `map["name"] <- list(NULL)`, because `map$name <- NULL` deletes the
 #'   entry and the default fix then applies again. A map given in the call
-#'   replaces the stored map as a whole, so for an input bundle that stores
+#'   replaces the stored map as a whole, so for an input list that stores
 #'   a map, release the parameter in a copy of that map:
 #'   `cfg <- x$fit_config$acl; cfg$map["log_std_log_F"] <- list(NULL); run_acl(x, map = cfg$map)`.
 #'   M, survey catchability,
 #'   weights, maturity and the age and length-bin settings are inputs. The
-#'   process deviations are random effects and are not in `opt$par`.
+#'   recruitment deviations, the fishing mortality deviations and the initial
+#'   log-number-at-age deviations are random effects and are not in `opt$par`.
 #'
 #'   A map that fixes or ties entries of dev_log_R, dev_log_F or dev_log_N0
 #'   is accepted only when the standard deviation and the correlations of
@@ -202,85 +208,86 @@
 #'   `restricted_random` in the fit names the arrays concerned. For one F
 #'   per time step, use `F_structure = "year"`.
 #'
-#'   ## Starts, bounds and refinement
+#'   ## Starting values, bounds and additional Newton steps
 #'
-#'   A single start can stop at a local optimum that passes every numerical
-#'   check, so a fit with one start (the default) gives a message unless
-#'   `silent = TRUE`. For results that will be reported, use at least three
-#'   starts with a wider spread, for example
-#'   `nstarts = 3, start_spread = 0.5`, and compare the starts in
-#'   `start_diagnostics` and `start_summary`
+#'   An optimization from one set of starting values can stop at a local
+#'   optimum that passes every convergence diagnostic, so a fit from one set
+#'   (the default) gives a message unless `silent = TRUE`. For results that
+#'   will be reported, use at least three sets of starting values with a wider
+#'   spread, for example `nstarts = 3, start_spread = 0.5`, and compare the
+#'   runs in `start_diagnostics` and `start_summary`
 #'   ([Control the optimizer](https://fanzhang-lab-shou.github.io/ALSCL/articles/fitting-controls.html#optimizer)).
 #'
 #'   Starting values outside their bounds are moved to the nearest bound,
-#'   with a warning when the start was supplied and a message for a default
-#'   start; `clamped_starts` lists them.
+#'   with a warning for a supplied starting value and a message for a default
+#'   one; `clamped_starts` lists them.
 #'
-#'   The default starts of mean_log_R and log_init_Z, and in some cases that
-#'   of Linf, are taken from the data, not from [create_parameters()]. The
-#'   start of mean_log_R is the log of the mean, over the time steps with a
-#'   positive total, of the survey index summed over length bins, raised by
-#'   `-log(survey_q_age[1])` when `survey_q_age` is given. The start of
-#'   log_init_Z is `log(M + 0.3)`, where M is the natural mortality rate per
-#'   time step (the median of M in the first time step when M is not one
-#'   number); when this start reaches the upper bound
-#'   of log_init_Z, that bound is raised to `log(2 * (M + 0.3))`. The default
-#'   start (60) and bounds (10 to 100) of Linf suit the yellowtail flounder
-#'   example. When the upper bound is below 1.2 times the largest length-bin
-#'   midpoint, or the start is outside 0.7 to 2 times that midpoint, the
-#'   start becomes 1.1 times the midpoint of the length bin at which the
-#'   survey index, summed over time steps and accumulated over length bins,
-#'   reaches 99 percent of its total; the lower bound becomes 0.5 times that
-#'   midpoint when this is below the default, and the upper bound 2 times
-#'   the largest midpoint
+#'   The default starting values of mean_log_R and log_init_Z, and in some
+#'   cases that of Linf, are taken from the data, not from
+#'   [create_parameters()]. The starting value of mean_log_R is the log of the
+#'   mean, over the time steps with a positive total, of the survey index
+#'   summed over length bins, raised by `-log(survey_q_age[1])` when
+#'   `survey_q_age` is given. The starting value of log_init_Z is
+#'   `log(M + 0.3)`, where M is the natural mortality rate per time step (the
+#'   median of M in the first time step when M is not one number); when this
+#'   value reaches the upper bound of log_init_Z, that bound is raised to
+#'   `log(2 * (M + 0.3))`. The default starting value (60) and bounds (10 to
+#'   100) of Linf suit the yellowtail flounder example. When the upper bound is
+#'   below 1.2 times the largest length-bin midpoint, or the starting value is
+#'   outside 0.7 to 2 times that midpoint, the starting value becomes 1.1 times
+#'   the midpoint of the length bin at which the survey index, summed over time
+#'   steps and accumulated over length bins, reaches 99 percent of its total;
+#'   the lower bound becomes 0.5 times that midpoint when this is below the
+#'   default, and the upper bound 2 times the largest midpoint
 #'   ([Set starting values and bounds](https://fanzhang-lab-shou.github.io/ALSCL/articles/fitting-controls.html#starts)).
-#'   A start or bound given in `parameters`, `parameters.L` or `parameters.U`
-#'   replaces the value taken from the data, so the complete lists of
-#'   [create_parameters()] replace all of them; give only the entries that
-#'   you change. Because these rules read the starts, a start given in
-#'   `parameters` can change the bounds: a start of Linf outside 0.7 to 2
-#'   times the largest midpoint sets the bounds of Linf from the data, and a
-#'   start of log_init_Z keeps the default upper bound. [self_test()],
-#'   [profile_model()] and [retro_model()] give their refits the bounds of
-#'   the source fit (for [retro_model()], the fit to all time steps), and
-#'   new starts given to [refit_model()] do not change the bounds.
+#'   A starting value or bound given in `parameters`, `parameters.L` or
+#'   `parameters.U` replaces the value taken from the data, so the complete
+#'   lists of [create_parameters()] replace all of them; give only the entries
+#'   that you change. Because these rules read the starting values, one given
+#'   in `parameters` can change the bounds: a starting value of Linf outside
+#'   0.7 to 2 times the largest midpoint sets the bounds of Linf from the data,
+#'   and a starting value of log_init_Z keeps the default upper bound.
+#'   [self_test()], [profile_model()] and [retro_model()] give their refits the
+#'   bounds of the original fit (for [retro_model()], the full model, the fit
+#'   to all time steps), and new starting values given to [refit_model()] do
+#'   not change the bounds.
 #'
-#'   With `polish = TRUE` the selected fit takes up to five Newton steps. A
-#'   step is kept only when the Hessian is positive definite, the parameters
-#'   stay within their bounds, the maximum absolute gradient decreases and the
-#'   objective rises by at most 1 x 10^-8 (roundoff). A Newton step that fails
-#'   one of the last three conditions is halved, up to 15 times, until it
-#'   meets them; when none of the halved steps meets them, the step cannot be
-#'   accepted. The steps stop at a step that cannot be accepted, when the
-#'   Hessian is not positive definite, when a parameter lies within 1 x 10^-7
-#'   of a bound, or when the maximum absolute gradient falls below 1 x 10^-6,
-#'   the gradient tolerance of the refinement. When this first pass ends at a
-#'   step that cannot be accepted or after five steps, and the maximum
-#'   absolute gradient is still 0.001 or more, a second pass of up to five
-#'   steps keeps the other conditions and allows the objective to rise by at
-#'   most its working precision, `sqrt(.Machine$double.eps)` times the larger
-#'   of 1 and the absolute objective. The steps can change estimates at
-#'   numerical precision and leave the raw optimizer codes as they were;
-#'   `optimizer_history` and `refinement` record them, and
+#'   With `polish = TRUE` the selected fit takes up to five additional Newton
+#'   steps after `nlminb()`. A step is kept only when the Hessian is positive
+#'   definite, the parameters stay within their bounds, the maximum absolute
+#'   gradient decreases and the objective rises by at most 1 x 10^-8
+#'   (roundoff). A Newton step that fails one of the last three conditions is
+#'   halved, up to 15 times, until it meets them; when none of the halved steps
+#'   meets them, the step cannot be accepted. The steps stop at a step that
+#'   cannot be accepted, when the Hessian is not positive definite, when a
+#'   parameter lies within 1 x 10^-7 of a bound, or when the maximum absolute
+#'   gradient falls below 1 x 10^-6, the gradient tolerance of these steps.
+#'   When this first pass ends at a step that cannot be accepted or after five
+#'   steps, and the maximum absolute gradient is still 0.001 or more, a second
+#'   pass of up to five steps keeps the other conditions and allows the
+#'   objective to rise by at most its working precision,
+#'   `sqrt(.Machine$double.eps)` times the larger of 1 and the absolute
+#'   objective. The steps can change estimates at numerical precision and leave
+#'   the raw optimizer codes as they were; `optimizer_history` and `refinement`
+#'   record them, and
 #'   [Speed settings](https://fanzhang-lab-shou.github.io/ALSCL/articles/speed.html)
 #'   says how their Hessian is computed.
 #'
-#'   ## Numerical checks
+#'   ## Convergence diagnostics
 #'
-#'   The numerical checks use the gradient, the Hessian, the covariance
+#'   The convergence diagnostics use the gradient, the Hessian, the covariance
 #'   matrix and the bounds, not the raw optimizer code, which is reported
 #'   separately (`convergence_code`). Their verdict,
 #'   `diagnostics$numerical_ok`, requires a maximum absolute gradient below
 #'   0.001, positive-definite Hessian and covariance matrices, no parameter
 #'   at an optimizer bound or at a natural-scale boundary and no parameter
-#'   at its limit in practice, so a fit whose refinement reaches a small
-#'   gradient passes with a nonzero code. `diagnostics$notes` then gives the
-#'   code and the message of `nlminb()`; for a fit that fails the checks
-#'   they are the first entry of `diagnostics$issues`. A parameter at its
-#'   limit in practice is the logarithm of a standard deviation or of a
-#'   coefficient of variation (cv_len, and cv_grow of ALSCL) below -9 (a
-#'   variance of zero) or a logit correlation with an absolute value above
-#'   15.
+#'   at its limit in practice, so a fit whose additional Newton steps reach a
+#'   small gradient passes with a nonzero code. `diagnostics$notes` then gives
+#'   the code and the message of `nlminb()`; for a fit that fails the checks
+#'   they are the first entry of `diagnostics$issues`. A parameter at its limit
+#'   in practice is the logarithm of a standard deviation or of a coefficient
+#'   of variation (cv_len, and cv_grow of ALSCL) below -9 (a variance of zero)
+#'   or a logit correlation with an absolute value above 15.
 #'   `diagnostics$limit_parameters` lists such parameters and
 #'   `diagnostics$advice` says what to do. `diagnostics$plausibility` holds
 #'   notes that do not change the verdict, with the thresholds in
@@ -307,7 +314,7 @@
 #'   `correlation_range` (`"positive"` or `"symmetric"`) and
 #'   `initial_deviations` (`"cumulative"` or `"independent"`). For ACL, the
 #'   set `"von_bertalanffy"` is `initial_plus_group = "equilibrium"`. A
-#'   correlation rho is `qlogis(rho)` on the optimizer scale under
+#'   correlation rho is `qlogis(rho)` on the working scale under
 #'   `correlation_range = "positive"` and `qlogis((rho + 1) / 2)` under
 #'   `"symmetric"`. Under `initial_deviations = "independent"`, `dev_log_N0`
 #'   has `nage` entries in place of `nage - 1`, and the recruitment of the
@@ -321,10 +328,10 @@
 #'
 #'   With M by age and time step, total mortality at age is F plus the M of
 #'   that age and time step, in survival and in the catch equation, and the
-#'   default start of init_Z uses the median of M in the first time step. A
-#'   constant given as a matrix, `survey_q` equal to the logistic curve, a
-#'   `survey_q` matrix with equal columns or `survey_q_age` of ones gives the
-#'   fit of the default inputs up to rounding error.
+#'   default starting value of init_Z uses the median of M in the first time
+#'   step. A constant given as a matrix, `survey_q` equal to the logistic
+#'   curve, a `survey_q` matrix with equal columns or `survey_q_age` of ones
+#'   gives the fit of the default inputs up to rounding error.
 #'
 #'   M, `survey_q` and `survey_q_age` are assumptions that the survey index
 #'   cannot check, because it informs total mortality but not its split into
@@ -335,23 +342,23 @@
 #'   fitted quantities), est_std (estimates and standard errors), opt (the
 #'   optimizer result), obj (the TMB object), vcov, pdHess, gradient,
 #'   max_abs_gradient (also final_outer_mgc), convergence_code, bound_hit,
-#'   diagnostics (the numerical checks), year, age, the length-bin metadata,
-#'   growth_step and elapsed. start_diagnostics holds for each start the
-#'   process ID, the Unix start and end times, the elapsed and CPU seconds,
-#'   the objective and the convergence code; workers and nstarts hold the
-#'   numbers of workers and starts. The start with the lowest finite
-#'   objective is selected. nan_evaluations is the number of points, over
-#'   all starts, at which the objective function was NA or NaN; at each of
-#'   them `nlminb()` warns "NA/NaN function evaluation", treats the objective
-#'   as infinite and tries a shorter step. These warnings are not shown; the
-#'   message of a fit that fails the numerical checks, and the error when
-#'   every start fails, give their number. sd_info records how the standard
-#'   errors were computed (the method, the cores, the elapsed seconds and a
-#'   note; see
-#'   [alscl_speed()]), and recipe the inputs and software settings that
-#'   [refit_model()] uses. obj can be evaluated in the same session and
-#'   describes the fitted state; refit a result read from a file before you
-#'   use obj.
+#'   diagnostics (the convergence diagnostics), year, age, the length-bin
+#'   metadata, growth_step and elapsed. start_diagnostics holds for the run
+#'   from each set of starting values the process ID, the Unix start and end
+#'   times, the elapsed and CPU seconds, the objective and the convergence
+#'   code; workers holds the number of workers and nstarts the number of sets
+#'   of starting values. The run with the lowest finite objective is selected.
+#'   nan_evaluations is the number of points, over all runs, at which the
+#'   objective function was NA or NaN; at each of them `nlminb()` warns "NA/NaN
+#'   function evaluation", treats the objective as infinite and tries a shorter
+#'   step. These warnings are not shown; the message of a fit that fails the
+#'   convergence diagnostics, and the error when the optimization fails from
+#'   every set of starting values, give their number. sd_info records how the
+#'   standard errors were computed (the method, the cores, the elapsed seconds
+#'   and a note; see [alscl_speed()]), and recipe the inputs and software
+#'   settings that [refit_model()] uses. obj can be evaluated in the same
+#'   session and describes the fitted state; refit a result read from a file
+#'   before you use obj.
 #' @seealso [summary.alscl_fit()], [diagnose_model()], [extract_parameters()],
 #'   [extract_estimates()], [save_assessment()] and [refit_model()] inspect,
 #'   save and refit the result.
@@ -361,7 +368,7 @@
 #' fit <- run_acl(x, silent = TRUE)
 #' fit
 #'
-#' # Two independent starts; compare their objectives
+#' # Two sets of starting values; compare their objectives
 #' fit <- run_acl(x, nstarts = 2, silent = TRUE)
 #' fit$start_diagnostics[, c("start_id", "objective", "convergence")]
 #' }

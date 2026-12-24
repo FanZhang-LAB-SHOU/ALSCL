@@ -1,4 +1,4 @@
-test_that("simulation starts are validated before compilation or result writes", {
+test_that("the number of sets of starting values is validated before compilation or result writes", {
   path <- tempfile("simulation-start-validation-")
   on.exit(unlink(path, recursive = TRUE), add = TRUE)
   invalid <- list(0, -1, 1.5, NA_real_, Inf, c(1, 2), "2", TRUE, NULL, 2^31)

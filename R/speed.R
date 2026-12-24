@@ -7,42 +7,39 @@
 #' settings mean on this computer.
 #'
 #' @param sd_cores \code{"auto"} or a positive integer, the number of cores
-#'   used within one fit to compute standard errors. It also limits the
-#'   Hessian workers of the optimizer refinement when forked processes are
-#'   selected and the TMB version is checked. The refinement uses at most one
-#'   worker per estimated scalar parameter and stays sequential with one such
-#'   parameter or in socket sessions. The results are identical to those of
-#'   the sequential calculation. Where forked processes
-#'   are safe (macOS and Linux outside GUI front-ends), the Hessian of the
-#'   fixed effects (one column per task) and the delta-method variance of
-#'   each ADREPORT quantity are computed in forked processes. Where forking
-#'   is unavailable or discouraged (see \code{\link[parallel]{mclapply}}), on
-#'   Windows, in GUI or embedded front-ends (R.app, RGui, RStudio, Positron)
-#'   and with Apple's Accelerate BLAS, the delta method runs on socket workers
-#'   when it would take more than about 3 seconds, and the Hessian is computed
-#'   in the main process, because each new R process would first have to
-#'   rebuild TMB's derivative tapes. Forking is also avoided with a BLAS
-#'   library that may use OpenMP threads (OpenBLAS built with OpenMP, BLIS,
-#'   FlexiBLAS, Intel MKL) unless the thread settings for that library
-#'   indicate one thread. Set thread limits before starting R. Only the
-#'   full, per-quantity delta method uses socket workers. The optional
-#'   blocked delta method runs in the main process in socket sessions.
-#'   \code{"auto"} uses up to four cores and keeps one free. It counts
-#'   physical cores where R can tell them from logical cores (macOS and
-#'   Windows). It does not exceed the number of cores given to the job by
-#'   Slurm (\code{SLURM_CPUS_PER_TASK}) or by \code{options(mc.cores = )}.
-#'   This setting is separate from the
+#'   used within one fit to compute standard errors. It also limits the Hessian
+#'   workers of the additional Newton steps after `nlminb()` when forked
+#'   processes are selected and the TMB version is checked. These steps use at
+#'   most one worker per estimated fixed-effect parameter and stay sequential
+#'   with one such parameter or in socket sessions. The results are identical
+#'   to those of the sequential calculation. Where forked processes are safe
+#'   (macOS and Linux outside GUI front-ends), the Hessian of the fixed effects
+#'   (one column per task) and the delta-method variance of each ADREPORT
+#'   quantity are computed in forked processes. Where forking is unavailable or
+#'   discouraged (see \code{\link[parallel]{mclapply}}), on Windows, in GUI or
+#'   embedded front-ends (R.app, RGui, RStudio, Positron) and with Apple's
+#'   Accelerate BLAS, the delta method runs on socket workers when it would
+#'   take more than about 3 seconds, and the Hessian is computed in the main
+#'   process, because each new R process would first have to rebuild TMB's
+#'   derivative tapes. Forking is also avoided with a BLAS library that may use
+#'   OpenMP threads (OpenBLAS built with OpenMP, BLIS, FlexiBLAS, Intel MKL)
+#'   unless the thread settings for that library indicate one thread. Set
+#'   thread limits before starting R. Only the full, per-quantity delta method
+#'   uses socket workers. The optional blocked delta method runs in the main
+#'   process in socket sessions. \code{"auto"} uses up to four cores and keeps
+#'   one free. It counts physical cores where R can tell them from logical
+#'   cores (macOS and Windows). It does not exceed the number of cores given to
+#'   the job by Slurm (\code{SLURM_CPUS_PER_TASK}) or by
+#'   \code{options(mc.cores = )}. This setting is separate from the
 #'   \code{ncores} argument of \code{run_acl()} and \code{run_alscl()}, which
-#'   sets the number of workers for multiple starts. Fits that run on
-#'   parallel socket workers (for example \code{retro_model()},
-#'   \code{sim_acl()} or \code{fit_scenarios()} with \code{ncores} greater
-#'   than 1) use one core each. The same functions with \code{ncores = 1} fit
-#'   in the main process and use this setting. Set \code{sd_cores = 1} when
-#'   you run fits in your own parallel loop.
-#'   Parallel standard errors are enabled for checked TMB versions 1.9.21,
-#'   1.9.25 and 1.9.27; other versions use sequential standard errors until
-#'   validated.
-#'   Letter case does not matter.
+#'   sets the number of workers for several sets of starting values. Fits that
+#'   run on parallel socket workers (for example \code{retro_model()},
+#'   \code{sim_acl()} or \code{fit_scenarios()} with \code{ncores} greater than
+#'   1) use one core each. The same functions with \code{ncores = 1} fit in the
+#'   main process and use this setting. Set \code{sd_cores = 1} when you run
+#'   fits in your own parallel loop. Parallel standard errors are enabled for
+#'   checked TMB versions 1.9.21, 1.9.25 and 1.9.27; other versions use
+#'   sequential standard errors until validated. Letter case does not matter.
 #' @param framework Automatic-differentiation library that TMB compiles the
 #'   model with. \code{"CppAD"} (default) is the default library of TMB, and
 #'   with it parallel standard errors match the sequential calculation at the
@@ -50,13 +47,12 @@
 #'   its gradient several times faster, but the results are not identical. In
 #'   the tests in
 #'   \url{https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md},
-#'   with 5 or 10 scalar parameters estimated and the default optimizer
-#'   refinement, parameter estimates differed by less than 1 x 10^-13 and
-#'   standard errors by less than 1 x 10^-11 (relative). Without the refinement
-#'   (\code{polish = FALSE}) estimates differed by up to 3 x 10^-8.
-#'   A change takes effect at the next fit, which compiles the model once for
-#'   each library.
-#'   Letter case does not matter.
+#'   with 5 or 10 fixed-effect parameters estimated and the default additional
+#'   Newton steps, parameter estimates differed by less than 1 x 10^-13 and
+#'   standard errors by less than 1 x 10^-11 (relative). Without these steps
+#'   (\code{polish = FALSE}) estimates differed by up to 3 x 10^-8. A change
+#'   takes effect at the next fit, which compiles the model once for each
+#'   library. Letter case does not matter.
 #' @return The previous settings, invisibly, so that \code{options(old)}
 #'   restores them.
 #' @seealso \code{\link{alscl_speed_info}}; the user guide
@@ -82,7 +78,8 @@ alscl_speed <- function(sd_cores = getOption("ALSCL.sd_cores", "auto"),
 #' it to check that a session gets the expected speed-up, and to record the
 #' settings together with results. After a fit, \code{fit$sd_info} records
 #' what was actually done for standard errors;
-#' \code{fit$refinement$hessian_calculations} records each refinement Hessian.
+#' \code{fit$refinement$hessian_calculations} records each Hessian of the
+#' additional Newton steps.
 #'
 #' @return A data frame with columns \code{item} and \code{value}, of class
 #'   \code{"alscl_speed_info"}, which prints as a list of settings.
@@ -125,9 +122,9 @@ alscl_speed_info <- function() {
     else "sequential"
   info <- data.frame(stringsAsFactors = FALSE,
     item = c("sd_cores setting", "cores for standard errors", "standard errors computed by",
-             "refinement Hessian", "reason", "framework", "cross-version numerical identity", "TMB version"),
+             "Hessian, additional Newton steps", "reason", "framework", "cross-version numerical identity", "TMB version"),
     value = c(format(setting), sd_cores, method, refinement, reason, framework,
-              "not guaranteed across package versions (the optimizer refinement can change estimates at numerical precision)",
+              "not guaranteed across package versions (the additional Newton steps can change estimates at numerical precision)",
               paste0(utils::packageVersion("TMB"),
                      if (checked) " (checked)" else " (not checked: parallel standard errors disabled)")))
   class(info) <- c("alscl_speed_info", class(info))
@@ -190,7 +187,7 @@ print.alscl_speed_info <- function(x, ...) {
 }
 
 # Validate every speed option once, with the message of the option at fault.
-# A fit calls this before optimizer refinement, whose Hessian step would
+# A fit calls this before the additional Newton steps, whose Hessian step would
 # otherwise report a malformed option as an unusable Hessian.
 .acl_check_speed_options <- function() {
   .acl_framework()

@@ -117,7 +117,7 @@ test_that("summary() prints the optimizer note of a fit that passes the checks b
   note <- fit$diagnostics$notes
   expect_length(note, 1L)
   expect_match(note, paste0("^nlminb\\(\\) stopped with code 1 \\(iteration limit reached without convergence\\)\\. ",
-                            ".*the fit passes the numerical checks, which do not use the optimizer code\\.$"))
+                            ".*the fit passes the convergence diagnostics, which do not use the optimizer code\\.$"))
   s <- summary(fit)
   expect_identical(s$notes, note)
   printed <- utils::capture.output(print(s))
@@ -159,12 +159,12 @@ test_that("the help of summary() and diagnose_model() describes the optimizer no
   rd <- r3_rd("summary.alscl_fit.Rd")
   expect_match(rd, paste("For a fit without stored diagnostics it is computed from the stored estimates, gradient,",
                          "Hessian status, covariance matrix and boundary status. The verdict does not use the",
-                         "optimizer code: for a fit that passes the numerical checks with a nonzero code, notes",
+                         "optimizer code: for a fit that passes the convergence diagnostics with a nonzero code, notes",
                          "gives the code and the message of"), fixed = TRUE)
-  expect_match(rd, "print shows the notes below the table of the numerical checks.", fixed = TRUE)
+  expect_match(rd, "print shows the notes below the table of the convergence diagnostics.", fixed = TRUE)
   expect_false(grepl("computed from the stored optimizer code", rd, fixed = TRUE))
   expect_match(r3_rd("diagnose_model.Rd"), paste(
-    "For a fit that passes the numerical checks with a nonzero optimizer code, it then prints the note of"),
+    "For a fit that passes the convergence diagnostics with a nonzero optimizer code, it then prints the note of"),
     fixed = TRUE)
 })
 
@@ -270,7 +270,7 @@ test_that("the help of polish gives the three conditions of a Newton step (item 
                               "objective to rise by at most its working precision"), fixed = TRUE)
 })
 
-test_that("the refinement halves a Newton step that raises the objective (item 5)", {
+test_that("the additional Newton steps halve a step that raises the objective (item 5)", {
   # f(x) = sqrt(1 + x^2) from x = 2: the Newton step x (1 + x^2) = 10 and
   # its half overshoot to -8 and -3, where the objective is higher; a
   # quarter of it reaches -0.5, where the objective and the gradient are

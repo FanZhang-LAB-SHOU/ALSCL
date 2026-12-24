@@ -4,15 +4,15 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/06-Fitting) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/08-Population-Plots)
 
-**ALSCL 2.5.8 · 简体中文 / English**
+**ALSCL 2.5.9 · 简体中文 / English**
 
-请准备[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)中的输入列表 `x`、ACL 拟合 `a` 和 ALSCL 拟合 `b`。先检查数值结果，再检查残差、比较拟合并改变固定输入。第 5 节介绍如何检查结果随时间的稳定性。单个模型的检查以 `b` 为例，换成 `a` 即可检查 ACL。
+请准备[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)中的输入列表 `x`、ACL 拟合 `a` 和 ALSCL 拟合 `b`。先看收敛诊断，它检查梯度、Hessian 矩阵和协方差矩阵，以及参数是否触及边界或极限；再检查残差、比较拟合并改变固定输入。第 5 节介绍如何检查结果随时间的稳定性。单个模型的检查以 `b` 为例，换成 `a` 即可检查 ACL。
 
-Use the input bundle `x`, ACL fit `a` and ALSCL fit `b` from [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin). Start with the numerical checks, then examine residuals, compare fits and vary the fixed inputs. Section 5 covers stability over time. The examples use `b` for individual checks. You can repeat them with `a`.
+Use the input list `x`, ACL fit `a` and ALSCL fit `b` from [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin). Start with the convergence diagnostics, which check the gradient, the Hessian and covariance matrices, and whether a parameter is at a bound or limit. Then examine residuals, compare fits and vary the fixed inputs. Section 5 covers stability over time. The examples use `b` for individual checks. You can repeat them with `a`.
 
 <a id="diagnostics-numerical"></a>
 
-### 1. 数值检查 / Numerical checks
+### 1. 收敛诊断 / Convergence diagnostics
 
 ```r
 diagnose_model(x$data.CatL, b)
@@ -23,33 +23,33 @@ b$refinement$status
 b$start_diagnostics
 ```
 
-**先看 `b$diagnostics$numerical_ok`。** 要通过数值检查，最大绝对梯度必须有限且小于 0.001，Hessian 矩阵和协方差矩阵都必须正定。参数触及边界或实际上已接近极限，也会使检查不通过。
+**先看 `b$diagnostics$numerical_ok`。** 它为 `TRUE` 表示拟合通过了收敛诊断：最大绝对梯度有限且小于 0.001，Hessian 矩阵和协方差矩阵都正定，模型输出中没有非有限值，也没有参数触及边界或实际上已接近极限。
 
-**Read `b$diagnostics$numerical_ok` first.** To pass, the maximum absolute gradient must be finite and below 0.001, and the Hessian and covariance matrices must be positive definite. A parameter at a bound or effectively at its limit also causes the fit to fail.
+**Read `b$diagnostics$numerical_ok` first.** It is `TRUE` when the fit passes the convergence diagnostics: the maximum absolute gradient is finite and below 0.001, the Hessian and covariance matrices are positive definite, the model output contains no nonfinite values, and no parameter is at a bound or effectively at its limit.
 
-`diagnose_model()` 打印这些检查结果和 `nlminb()` 的原始收敛码。仅凭收敛码无法判断检查是否通过。例如，`nlminb()` 达到迭代上限后停止，后续的 Newton 步仍可能把梯度降到容差之内。
+`diagnose_model()` 打印这些检查结果和 `nlminb()` 的原始收敛码。仅凭收敛码无法判断检查是否通过。例如，`nlminb()` 达到迭代上限后停止，优化结束后再做的牛顿（Newton）迭代仍可能把梯度降到容差之内。`self_test()` 和 `summarize_simulations()` 返回的 `converged` 列检查的内容较少：拟合没有报错，目标函数值有限，最大绝对梯度小于 0.001。
 
-`diagnose_model()` prints these checks and the original `nlminb()` code. The code alone does not determine the outcome. For example, `nlminb()` may stop at its iteration limit and subsequent Newton steps may bring the gradient below tolerance.
+`diagnose_model()` prints these checks and the original `nlminb()` code. The code alone does not determine the outcome. For example, `nlminb()` may stop at its iteration limit and the additional Newton steps that follow may bring the gradient below tolerance. The `converged` columns returned by `self_test()` and `summarize_simulations()` are a smaller check: the fit returned no error, its objective is finite and its maximum absolute gradient is below 0.001.
 
 | 查看位置 / Where to look | 需要核对的内容 / What to check |
 |---|---|
 | `b$diagnostics$issues` | 逐条查看诊断提示。若检查未通过且优化器收敛码非零，首条会给出收敛码和消息。 / Review every flag. If a fit fails with a nonzero optimizer code, the code and message come first. |
 | `b$diagnostics$notes` | 若检查通过但收敛码非零，可在这里或 `summary(b)` 中查看原因。 / If the fit passes with a nonzero code, read the explanation here or in `summary(b)`. |
 | `b$diagnostics$high_correlations` | 查看估计相关系数绝对值至少为 0.95 的参数对。仅有强相关不会导致检查不通过。 / Check parameter pairs with an absolute estimated correlation of at least 0.95. Strong correlations alone do not cause failure. |
-| `b$refinement$status` | `"gradient_tolerance"` 表示收尾优化达到了更严格的梯度容差 1 × 10⁻⁶。 / `"gradient_tolerance"` means the refinement reached its stricter gradient target of 1 × 10⁻⁶. |
-| `b$start_diagnostics` | 比较不同初值下的目标函数值。 / Compare the objective values across starts. |
+| `b$refinement$status` | `"gradient_tolerance"` 表示 `nlminb()` 之后的这些牛顿迭代达到了更严格的梯度容差 1 × 10⁻⁶。 / `"gradient_tolerance"` means the additional Newton steps after `nlminb()` reached their stricter gradient target of 1 × 10⁻⁶. |
+| `b$start_diagnostics` | 比较不同初值下的目标函数值。 / Compare the objective values across the sets of starting values. |
 
-本例中，`b` 的 `issues` 和 `notes` 都为空，`high_correlations` 没有记录，收尾状态为 `"gradient_tolerance"`。示例仅用了一组初值，所以 `start_diagnostics` 只有一行。
+本例中，`b` 的 `issues` 和 `notes` 都为空，`high_correlations` 没有记录，牛顿迭代的状态为 `"gradient_tolerance"`。示例仅用了一组初值，所以 `start_diagnostics` 只有一行。
 
-For `b`, `issues` and `notes` are empty, `high_correlations` has no rows and the refinement status is `"gradient_tolerance"`. There is only one row in `start_diagnostics` because the example used one start.
+For `b`, `issues` and `notes` are empty, `high_correlations` has no rows and the status of the additional Newton steps is `"gradient_tolerance"`. There is only one row in `start_diagnostics` because the example used one set of starting values.
 
-**若检查未通过**，每次只改一项设置。可以增加初值组数（`nstarts = 4`），检查参数尺度和边界，用似然剖面考察难以确定的参数。有依据时再固定某个参数，或让各组在同一时间步共用 F（`F_structure = "year"`）。具体做法见[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting)，然后按第 3 步比较拟合结果。
+**若检查未通过**，每次只改一项设置。可以增加初值组数（`nstarts = 4`），检查参数尺度和边界，用剖面似然（profile likelihood）考察难以确定的参数。有依据时再固定某个参数，或让各组在同一时间步共用 F（`F_structure = "year"`）。具体做法见[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting)，然后按第 3 步比较拟合结果。
 
-**If a check fails**, change one setting at a time. Try more starts (`nstarts = 4`), check scales and bounds, and use likelihood profiles for poorly determined parameters. With supporting evidence, fix a parameter or share F across groups within each time step (`F_structure = "year"`). See [Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting) and compare the fits in step 3.
+**If a check fails**, change one setting at a time. Try more sets of starting values (`nstarts = 4`), check scales and bounds, and use likelihood profiles for poorly determined parameters. With supporting evidence, fix a parameter or share F across groups within each time step (`F_structure = "year"`). See [Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting) and compare the fits in step 3.
 
 **即使检查通过**，也可能只找到了局部最优解，或仍有参数难以辨识。报告结果前，请使用多组初值、加大 `start_spread`，再查看 `b$start_summary`（[优化器设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-optimizer)）。[Carvalho 等（2021）第 2.1 节](https://repository.library.noaa.gov/view/noaa/32687/noaa_32687_DS1.pdf)解释了为何需要结合多项诊断。
 
-**If a fit passes**, it can still be a local optimum or have poorly identified parameters. Before reporting results, use several starts with a wider `start_spread` and read `b$start_summary` ([optimizer settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-optimizer)). [Carvalho et al. (2021), section 2.1](https://repository.library.noaa.gov/view/noaa/32687/noaa_32687_DS1.pdf) explain why several diagnostics are needed.
+**If a fit passes**, it can still be a local optimum or have poorly identified parameters. Before reporting results, use several sets of starting values with a wider `start_spread` and read `b$start_summary` ([optimizer settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-optimizer)). [Carvalho et al. (2021), section 2.1](https://repository.library.noaa.gov/view/noaa/32687/noaa_32687_DS1.pdf) explain why several diagnostics are needed.
 
 <a id="diagnostics-limits"></a>
 
@@ -63,7 +63,7 @@ a_limit <- run_acl(x, map = cfg$map, silent = TRUE)
 a_limit$diagnostics$numerical_ok
 a_limit$diagnostics$limit_parameters[, c("parameter", "estimate", "natural")]
 a_limit$diagnostics$advice
-# 通过检查但带有提示的拟合：M 设得高于初始总死亡率 / A fit that passes with a note: M is set above the initial total mortality rate
+# 通过检查但带有提示的拟合：M 设得高于初始总死亡系数 / A fit that passes with a note: M is set above the initial total mortality rate
 a_note <- run_acl(x, M = 0.5, silent = TRUE)
 a_note$diagnostics$numerical_ok
 a_note$diagnostics$plausibility[, c("check", "parameter", "value", "threshold")]
@@ -75,19 +75,19 @@ a_note$diagnostics$check_thresholds
 
 **A parameter near its limit.** In `a_limit` the estimated correlation of F across ages is 19.1 on the logit scale, which corresponds to a correlation very close to 1. The covariance matrix also fails the positive-definiteness check. Here `numerical_ok` is `FALSE`.
 
-使用估计值前先查看 `fit$diagnostics$report_ok`。模型输出、估计值或要求计算的标准误含非有限值时，拟合未通过数值检查。按所选输出级别省略的标准误不参加此项检查。
+使用估计值前先查看 `fit$diagnostics$report_ok`。模型输出、估计值或要求计算的标准误含非有限值时，拟合未通过收敛诊断。按所选输出级别省略的标准误不参加此项检查。
 
-Check `fit$diagnostics$report_ok` before using estimates. Nonfinite values in model output, estimates or requested standard errors cause the numerical checks to fail. A standard error deliberately omitted by the selected reporting level is excluded from this check.
+Check `fit$diagnostics$report_ok` before using estimates. Nonfinite values in model output, estimates or requested standard errors cause the fit to fail the convergence diagnostics. A standard error deliberately omitted by the selected reporting level is excluded from this check.
 
-若相关系数估计值与任一端点的距离不超过 0.0001，或 logit 尺度的 95% Wald 区间同时覆盖 −15 和 15，拟合未通过数值检查。`extract_parameters()` 和 `summary()` 保留该估计值，将其标准误和区间标为 `NA`。原始协方差矩阵保留在 `fit$vcov` 中。若有理由考虑负相关，可另用 `structure = list(correlation_range = "symmetric")` 拟合并比较。这个设置会改变所有 AR(1) 相关系数的取值范围，需要用户明确指定。
+若相关系数估计值与任一端点的距离不超过 0.0001，或 logit 尺度的 95% Wald 区间同时覆盖 −15 和 15，拟合未通过收敛诊断。`extract_parameters()` 和 `summary()` 保留该估计值，将其标准误和区间标为 `NA`。原始协方差矩阵保留在 `fit$vcov` 中。若有理由考虑负相关，可另用 `structure = list(correlation_range = "symmetric")` 拟合并比较。这个设置会改变所有 AR(1) 相关系数的取值范围，需要用户明确指定。
 
-If an estimated correlation is within 0.0001 of either endpoint, or its 95% Wald interval on the logit scale covers both −15 and 15, the fit fails the numerical checks. `extract_parameters()` and `summary()` retain that estimate but show `NA` for its standard error and interval. The raw covariance remains in `fit$vcov`. If negative correlations are plausible, compare a separate fit with `structure = list(correlation_range = "symmetric")`. This changes the range of all AR(1) correlations and is never selected automatically.
+If an estimated correlation is within 0.0001 of either endpoint, or its 95% Wald interval on the logit scale covers both −15 and 15, the fit fails the convergence diagnostics. `extract_parameters()` and `summary()` retain that estimate but show `NA` for its standard error and interval. The raw covariance remains in `fit$vcov`. If negative correlations are plausible, compare a separate fit with `structure = list(correlation_range = "symmetric")`. This changes the range of all AR(1) correlations and is never selected automatically.
 
-即使参数没有触及优化器边界，换算到自然尺度后也可能已接近极限。`diagnostics$limit_parameters` 列出两种尺度上的值。除了自然尺度上的边界检查，软件包还检查下列变换后的值。
+即使参数没有触及优化器边界，换算到自然尺度后也可能已接近极限。`diagnostics$limit_parameters` 列出参数在自然尺度和优化时使用的变换尺度（对数或 logit 尺度）上的值。除了自然尺度上的边界检查，软件包还检查下列变换后的值。
 
-A parameter can approach a limit on its natural scale before reaching an optimizer bound. `diagnostics$limit_parameters` reports both scales. The package checks the following transformed values as well as natural-scale boundaries.
+A parameter can approach a limit on its natural scale before reaching an optimizer bound. `diagnostics$limit_parameters` reports the value on both the natural scale and the working scale (log or logit). The package checks the following transformed values as well as natural-scale boundaries.
 
-| 优化器尺度上的参数 / Parameter on the optimizer scale | 阈值的含义 / What the threshold means |
+| 参数（优化时使用的变换尺度） / Parameter on the working scale | 阈值的含义 / What the threshold means |
 |---|---|
 | ALSCL 的 `log_t0` 低于 -10 / `log_t0` below -10 in ALSCL | `t0` 高出 `t0_lower` 不到 0.00005 年。 / `t0` is less than 0.00005 years above `t0_lower`. |
 | 标准差或变异系数的对数低于 -9 / Log standard deviation or log coefficient of variation below -9 | 标准差或变异系数小于 0.00013。 / The standard deviation or coefficient of variation is below 0.00013. |
@@ -111,9 +111,9 @@ The natural-scale check also flags correlations within 0.0001 of either endpoint
 - If `t0` is close to `t0_lower`, consider lowering that limit. If it reaches the upper bound, check the implied mean length of recruits.
 - ACL has five default upper bounds below those of ALSCL. If a fit stops at one of them, review the [bounds](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-starts) and consider `bounds = "wide"`.
 
-**通过检查但带有合理性提示。** 在 `a_note` 中，`M = 0.5` 高于估计的初始总死亡率（每个时间步 0.49）。这次拟合通过了数值检查，但仍需核对输入。
+**通过检查但带有合理性提示。** 在 `a_note` 中，`M = 0.5` 高于估计的初始总死亡系数（每个时间步 0.49）。这次拟合通过了收敛诊断，但仍需核对输入。
 
-**A fit with a plausibility note.** In `a_note`, `M = 0.5` exceeds the estimated initial total mortality rate of 0.49 per time step. The fit passes the numerical checks but warrants a review of the inputs.
+**A fit with a plausibility note.** In `a_note`, `M = 0.5` exceeds the estimated initial total mortality rate of 0.49 per time step. The fit passes the convergence diagnostics but warrants a review of the inputs.
 
 下表中的四类提示均不改变 `numerical_ok`。除补充个体的平均体长外，这些检查只针对由模型估计的参数。
 
@@ -121,18 +121,18 @@ The four notes below leave `numerical_ok` unchanged. Except for the mean length 
 
 | 检查 / Check | 何时给出提示 / A note is given when | 应核查什么 / What to examine |
 |---|---|---|
-| `recruit_length` | 由 `Linf`、`k`、`t0` 和 `rec.age` 算出的补充个体平均体长，比第二个体长组的下界低两个体长组宽度以上 / The mean length of recruits, calculated from `Linf`, `k`, `t0` and `rec.age`, lies more than two length-bin widths below the lower border of the second length bin | `rec.age` 是否为调查指数中最小个体的年龄，以及生长参数 / Whether `rec.age` is the age of the smallest fish in the survey index, and the growth parameters |
-| `observation_sd` | 对数尺度上观测误差标准差的估计值大于 0.9 / The estimated standard deviation of the observation error on the log scale is above 0.9 | 残差，以及生长和调查可捕性的设置 / The residuals, and the settings for growth and survey catchability |
-| `growth_cv` | 年龄别体长的变异系数（`cv_len`）或生长增量的变异系数（ALSCL 的 `cv_grow`）估计值大于 0.3 / The estimated coefficient of variation of length at age (`cv_len`) or growth increment (`cv_grow` in ALSCL) exceeds 0.3 | 用[独立的年龄鉴定资料](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md#assessment-workflows-outputs)核对拟合的年龄别体长。有资料支持时再固定该参数。 / Compare fitted length at age with [independent age data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md#assessment-workflows-outputs). Fix the parameter only if those data support a value. |
-| `initial_Z` | 估计的初始总死亡率低于最小的自然死亡率 / The estimated initial total mortality rate is below the smallest natural mortality rate | `M`、调查可捕性，以及第一个时间步之前补充量是否在下降 / `M`, the survey catchability, and whether recruitment decreased before the first time step |
+| `recruit_length` | 由 `Linf`、`k`、`t0` 和 `rec.age` 算出的补充个体平均体长，比第二个体长组的下界低两个体长组宽度以上 / The mean length of recruits, calculated from `Linf`, `k`, `t0` and `rec.age`, lies more than two length-bin widths below the lower border of the second length bin | `rec.age` 是否为调查丰度指数中最小个体的年龄，以及生长参数 / Whether `rec.age` is the age of the smallest fish in the survey index, and the growth parameters |
+| `observation_sd` | 对数尺度上观测误差标准差的估计值大于 0.9 / The estimated standard deviation of the observation error on the log scale is above 0.9 | 残差，以及生长和调查可捕系数的设置 / The residuals, and the settings for growth and survey catchability |
+| `growth_cv` | 各年龄组体长的变异系数（`cv_len`）或生长增量的变异系数（ALSCL 的 `cv_grow`）估计值大于 0.3 / The estimated coefficient of variation of length at age (`cv_len`) or growth increment (`cv_grow` in ALSCL) exceeds 0.3 | 用[独立的年龄鉴定资料](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md#assessment-workflows-outputs)核对拟合的各年龄组体长。有资料支持时再固定该参数。 / Compare fitted length at age with [independent age data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md#assessment-workflows-outputs). Fix the parameter only if those data support a value. |
+| `initial_Z` | 估计的初始总死亡系数低于最小的自然死亡系数 / The estimated initial total mortality rate is below the smallest natural mortality rate | `M`、调查可捕系数，以及第一个时间步之前补充量是否在下降 / `M`, the survey catchability, and whether recruitment decreased before the first time step |
 
-`cv_len` 提示中提到的 0.10 到 0.25，来自 [Stock Synthesis 3.30.26 手册第 8.5.10 节](https://nmfs-ost.github.io/ss3-doc/SS330_User_Manual_release.html#read-biology-parameters)示例中低龄鱼和高龄鱼的参数上下界。该范围仅适用于这个示例。请用本种群的年龄鉴定资料判断拟合的年龄别体长变异是否合理。
+`cv_len` 提示中提到的 0.10 到 0.25，来自 [Stock Synthesis 3.30.26 手册第 8.5.10 节](https://nmfs-ost.github.io/ss3-doc/SS330_User_Manual_release.html#read-biology-parameters)示例中低龄鱼和高龄鱼的参数上下界。该范围仅适用于这个示例。请用本种群的年龄鉴定资料判断拟合的各年龄组体长变异是否合理。
 
 The 0.10 to 0.25 range mentioned in the `cv_len` note comes from the example parameter bounds for young and old fish in the [Stock Synthesis 3.30.26 manual, section 8.5.10](https://nmfs-ost.github.io/ss3-doc/SS330_User_Manual_release.html#read-biology-parameters). These bounds apply to that example. Use age data for your stock to assess whether its fitted variation in length is plausible.
 
-阈值保存在 `diagnostics$check_thresholds` 中。它们是本软件包选定的筛查值，并非取自文献。`diagnose_model()` 报告已到极限的参数个数和提示条数，`summarize_simulations()` 把参数到达极限计入失败原因。旧版检查通过的拟合如果有相关系数的 Wald 区间同时覆盖两个实际界限，按当前标准会判为未通过。原来未通过的拟合仍判为未通过。
+阈值保存在 `diagnostics$check_thresholds` 中。它们是本软件包选定的筛查值，并非取自文献。`diagnose_model()` 报告已到极限的参数个数和提示条数，`summarize_simulations()` 把参数到达极限计入失败原因。用 `save_assessment()` 保存的拟合即使通过了旧版的收敛诊断，若某个相关系数的 Wald 区间同时覆盖两个实际界限，按当前标准也会判为未通过。原来未通过的拟合仍判为未通过。
 
-The thresholds are stored in `diagnostics$check_thresholds`. They are screening values chosen for this package and are not taken from the literature. `diagnose_model()` reports the number of parameters at their limit and the number of notes, and `summarize_simulations()` counts a parameter at its limit among the reasons for failure. A saved fit that passed an earlier version of the numerical checks can fail the current check if the Wald interval for an estimated correlation spans both practical limits. A recorded failure stays a failure.
+The thresholds are stored in `diagnostics$check_thresholds`. They are screening values chosen for this package and are not taken from the literature. `diagnose_model()` reports the number of parameters at their limit and the number of notes, and `summarize_simulations()` counts a parameter at its limit among the reasons for failure. A fit saved with `save_assessment()` that passed an earlier version of the convergence diagnostics can fail the current ones if the Wald interval for an estimated correlation spans both practical limits. A recorded failure stays a failure.
 
 <a id="diagnostics-recruitment-ci"></a>
 
@@ -142,9 +142,9 @@ The thresholds are stored in `diagnostics$check_thresholds`. They are screening 
 
 For short surveys, compare the default Wald interval with `mean_log_R_ci = "t"`. This changes only the interval for mean log recruitment. On the natural scale the endpoints describe median recruitment, `exp(mean_log_R)`. Annual recruitment intervals and the reported standard errors stay the same.
 
-使用此近似方法时，拟合必须通过数值检查，同时估计 `mean_log_R` 和补充量过程标准差，固定补充量的 AR(1) 相关系数（`logit_log_R`），并让每个时间步有单独的补充量偏差。每个时间步至少要有一个正的调查观测值。只有独立资料支持该相关系数的取值时才将其固定。
+使用此近似方法时，拟合必须通过收敛诊断，同时估计 `mean_log_R` 和补充量过程标准差，固定补充量的 AR(1) 相关系数（`logit_log_R`），并让每个时间步有单独的补充量偏差。每个时间步至少要有一个正的调查观测值。只有独立资料支持该相关系数的取值时才将其固定。
 
-Use this approximation only when the fit passes the numerical checks, estimates both `mean_log_R` and the recruitment process standard deviation, fixes the recruitment AR(1) coefficient (`logit_log_R`) and allows a separate recruitment deviation at each time step. Each step needs at least one positive survey observation. Fix the correlation only when independent information supports the value.
+Use this approximation only when the fit passes the convergence diagnostics, estimates both `mean_log_R` and the recruitment process standard deviation, fixes the recruitment AR(1) coefficient (`logit_log_R`) and allows a separate recruitment deviation at each time step. Each step needs at least one positive survey observation. Fix the correlation only when independent information supports the value.
 
 ```r
 wald <- extract_parameters(b, scale = "internal")
@@ -165,9 +165,9 @@ To check coverage of mean log recruitment, set `process = "resample"` so each si
 
 #### 同时估计补充量的相关系数 / When the recruitment correlation is also estimated
 
-如果模型同时估计 `mean_log_R` 和 `logit_log_R`，短时间序列往往低估相关系数。`mean_log_R` 的 Wald 标准误因此偏小，Wald 区间覆盖真实均值的比例低于名义水平。剖面区间让相关系数和过程标准差随均值一起变化。
+如果模型同时估计 `mean_log_R` 和 `logit_log_R`，短时间序列往往低估相关系数。`mean_log_R` 的 Wald 标准误因此偏小，Wald 区间覆盖真实均值的比例低于名义水平。剖面似然区间让相关系数和过程标准差随均值一起变化。
 
-If the model estimates both `mean_log_R` and `logit_log_R`, a short series tends to underestimate the correlation. The Wald standard error of `mean_log_R` is then too small, and the Wald interval covers the true mean less often than the nominal level. The profile interval lets the correlation and the process standard deviation change with the mean.
+If the model estimates both `mean_log_R` and `logit_log_R`, a short series tends to underestimate the correlation. The Wald standard error of `mean_log_R` is then too small, and the Wald interval covers the true mean less often than the nominal level. The profile likelihood interval lets the correlation and the process standard deviation change with the mean.
 
 下面用 `x` 中的同一份模拟调查数据重新拟合 ACL。在 `map` 中解除对 `logit_log_R` 的固定，并允许相关系数取正值或负值。在这个尺度上，初值 0 对应相关系数 0。原来的拟合 `a` 保持不变。
 
@@ -189,27 +189,27 @@ attr(p, "profile_info")
 attr(p, "profile")
 ```
 
-`attr(p, "profile_info")$full_values` 列出计算完整标准误的重拟合点（对数尺度），默认包括所有搜索点。如果存档中的拟合设置未经核实，或模型实现已经改变，程序会先检查在原估计值处重新拟合能否重现原目标函数值。无论偏高还是偏低，差异超过 0.000001 都会停止计算。参见[剖面搜索的计算方法](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md)。
+`attr(p, "profile_info")$full_values` 列出计算完整标准误的重拟合点（对数尺度），默认包括所有搜索点。如果保存的拟合所附的设置未经核实，或模型实现已经改变，程序会先检查在原估计值处重新拟合能否重现原目标函数值。无论偏高还是偏低，差异超过 0.000001 都会停止计算。参见[剖面似然搜索的计算方法](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md)。
 
-`attr(p, "profile_info")$full_values` lists refits on the log scale with full standard errors. By default this is every search point. For saved fits with an unverified recipe or a changed implementation, first check that refitting at the estimate reproduces the objective. A discrepancy above 0.000001 in either direction stops the profile. See [how the profile search works](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md).
+`attr(p, "profile_info")$full_values` lists refits on the log scale with full standard errors. By default this is every search point. For a saved fit with an unverified recipe or a changed implementation, the function first checks that refitting at the estimate reproduces the objective. A discrepancy above 0.000001 in either direction stops the profile. See [how the profile search works](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md).
 
 使用 `mean_log_R_ci = "profile"` 时，每次重新拟合固定 `mean_log_R`，估计其余自由参数，包括未固定的补充量相关系数。`attr(p, "profile")` 中的 r 为负对数似然相对原最优点增量两倍的带符号平方根。区间包含 |r| 不超过 `c = sqrt(n * log(1 + q^2 / (n - 1)))` 的取值，其中 `q = qt((1 + conf_level) / 2, n - 1)`。对 n 个独立、方差未知的正态观测，这个临界值给出均值的 t 区间。用于这里的资源评估模型时，这是近似区间。
 
 With `mean_log_R_ci = "profile"`, a refit holds `mean_log_R` fixed and estimates the remaining free parameters, including the recruitment correlation if it is free. In `attr(p, "profile")`, r is the signed square root of twice the increase in negative log likelihood from the original optimum. The interval includes values where |r| does not exceed `c = sqrt(n * log(1 + q^2 / (n - 1)))`, with `q = qt((1 + conf_level) / 2, n - 1)`. For n independent normal observations with unknown variance this gives the t interval for the mean. For these stock assessment models it is an approximation.
 
-`profile_n` 从首个模型时间步数到最后一个调查指数为正的时间步。调查期间的缺测仍计入时间跨度，后续纯预测期不计入。先向两侧搜索到 10 个标准误，未达到临界值的一侧逐次将搜索距离加倍，直至碰到参数边界或达到 320 个标准误。重新拟合次数取决于剖面形状。默认使用单核。设为 `ncores = 2` 时，同一区间内的各批并行拟合共用两个工作进程。
+`profile_n` 从首个模型时间步数到最后一个调查指数为正的时间步。调查期间的缺测仍计入时间跨度，后续纯预测期不计入。先向两侧搜索到 10 个标准误，未达到临界值的一侧逐次将搜索距离加倍，直至碰到参数边界或达到 320 个标准误。重新拟合次数取决于剖面似然的形状。默认使用单核。设为 `ncores = 2` 时，同一区间内的各批并行拟合共用两个工作进程。
 
-`profile_n` counts model time steps from the start through the last step with a positive survey observation. It retains gaps between observations and excludes later prediction periods. Each side starts with a search out to 10 standard errors and doubles the distance if necessary, up to a parameter bound or 320 standard errors. The number of refits depends on the profile. The default is one core. With `ncores = 2` the parallel batches share two socket workers until the interval is complete.
+`profile_n` counts model time steps from the first one through the last one with a positive survey observation. It retains gaps between observations and excludes later prediction periods. Each side starts with a search out to 10 standard errors and doubles the distance if necessary, up to a parameter bound or 320 standard errors. The number of refits depends on the profile. The default is one core. With `ncores = 2` the parallel batches share two socket workers until the interval is complete.
 
 逐行查看 `attr(p, "profile_endpoints")`，端点按对数尺度给出。`verified` 表示重新拟合通过检查，且 `cutoff_error`（|r| 与 c 之差的绝对值）不超过 0.001。`nuisance_bound` 表示其他参数达到边界，请查看 `at_bound` 并检查区间对该边界的敏感性。`parameter_bound` 和 `search_limit` 分别表示搜索到达参数边界或距离上限仍未找到交点。此时输出开放端点，无法据此认定区间无界。`refit_failed` 或 `unverified` 时，相应端点返回 `NA`。请检查诊断结果，并用 `profile_model()` 在附近加密取值后再解释区间。
 
 Read each row of `attr(p, "profile_endpoints")` on the log scale. `verified` means the refit passed and `cutoff_error`, the absolute difference between |r| and c, is at most 0.001. With `nuisance_bound`, another parameter reached a bound. Check `at_bound` and assess sensitivity to that bound. With `parameter_bound` or `search_limit`, the search stopped without a crossing. An open end records this limit of the search and does not prove that the interval is unbounded. `refit_failed` or `unverified` gives `NA` for the affected endpoint. Review the diagnostics and use `profile_model()` on a finer grid before interpreting the interval.
 
-在默认的正相关范围下，短时间序列常把相关系数估计在范围下端 0，拟合因此未通过数值检查。如果负相关是合理的，可用 `structure = list(correlation_range = "symmetric")` 重新拟合。估计值通常会落在范围以内。
+在默认的正相关范围下，短时间序列常把相关系数估计在范围下端 0，拟合因此未通过收敛诊断。如果负相关是合理的，可用 `structure = list(correlation_range = "symmetric")` 重新拟合。估计值通常会落在范围以内。
 
-Under the default positive range, a short series often puts the correlation estimate at 0, the lower end of the range, and the fit fails the numerical checks. If negative correlations are plausible, refit with `structure = list(correlation_range = "symmetric")`. The estimate is then usually inside the range.
+Under the default positive range, a short series often puts the correlation estimate at 0, the lower end of the range, and the fit fails the convergence diagnostics. If negative correlations are plausible, refit with `structure = list(correlation_range = "symmetric")`. The estimate is then usually inside the range.
 
-**模拟检验了什么？** 每种情景模拟 300 份 ALSCL 调查数据，拟合时设 `correlation_range = "symmetric"`。在真实均值处计算似然比，并与名义 95% 区间的临界值比较。下表最后一列只统计原拟合和真值处重新拟合都通过数值检查的样本。重新拟合失败的次数单列。这项计算无需先求出两个端点。
+**模拟检验了什么？** 每种情景模拟 300 份 ALSCL 调查数据，拟合时设 `correlation_range = "symmetric"`。在真实均值处计算似然比，并与名义 95% 区间的临界值比较。下表最后一列只统计原拟合和真值处重新拟合都通过收敛诊断的样本。重新拟合失败的次数单列。这项计算无需先求出两个端点。
 
 **What did the simulations measure?** In each scenario, 300 simulated ALSCL surveys were fitted with `correlation_range = "symmetric"`. The likelihood-ratio test at the true mean used the nominal 95% cutoff. The table counts only simulations in which both the original fit and the refit at the true mean passed. A refit failure is reported separately. This calculation does not require two verified endpoints.
 
@@ -221,17 +221,17 @@ Under the default positive range, a short series often puts the correlation esti
 | 12 | 0.80 | 284/300 | 6 | 248/278（89.2%） / 248/278 (89.2%) |
 | 20 | 0.60 | 300/300 | 0 | 270/300（90.0%） / 270/300 (90.0%) |
 
-早期统计计入所有有限的似然比，包括真值处重新拟合未通过数值检查的结果。相关系数为 0.80 时，原统计为 249/284（87.7%）。两种统计方法都显示覆盖率偏低。另选 19 组 ACL 和 ALSCL 调查数据检查端点，其中包含特意选出的困难案例。6 组至少有一端未能确认，不能据此估计一般失败率。实际评估时请逐一检查两端。
+早期统计计入所有有限的似然比，包括真值处重新拟合未通过收敛诊断的结果。相关系数为 0.80 时，原统计为 249/284（87.7%）。两种统计方法都显示覆盖率偏低。另选 19 组 ACL 和 ALSCL 调查数据检查端点，其中包含特意选出的困难案例。6 组至少有一端未能确认，不能据此估计一般失败率。实际评估时请逐一检查两端。
 
-The earlier calculation included all finite likelihood ratios, even when a refit failed the numerical checks. At a correlation of 0.80 it counted 249/284 (87.7%). Both calculations indicate undercoverage. In a separate check of 19 selected ACL and ALSCL surveys, including difficult cases, six intervals had at least one unresolved endpoint. Those 19 surveys cannot estimate a failure rate. Inspect both endpoints for each assessment.
+The earlier calculation included all finite likelihood ratios, even when a refit failed the convergence diagnostics. At a correlation of 0.80 it counted 249/284 (87.7%). Both calculations indicate undercoverage. In a separate check of 19 selected ACL and ALSCL surveys, including difficult cases, six intervals had at least one unresolved endpoint. Those 19 surveys cannot estimate a failure rate. Inspect both endpoints for each assessment.
 
-学生化参数自助法则从模拟调查中取临界值。在 `self_test()` 中设置 `process = "resample"`，沿用原始初值和缺失观测位置。每次拟合都重新估计相关系数。比较区间前，先根据独立资料选择合理的模拟相关系数。省略 `recruitment_rho` 时，模拟采用拟合得到的相关系数。短时间序列中这个估计值可能很不准确。
+另一种区间（`mean_log_R_ci = "bootstrap"`，英文称 bootstrap t interval）用参数自助法（parametric bootstrap）确定临界值：从拟合模型模拟多份调查数据并重新拟合，由这些重拟合得到临界值。参数 `calibration` 用来传入这些重拟合。生成它们时，在 `self_test()` 中设置 `process = "resample"`，沿用原始初值和缺失观测位置。每次拟合都重新估计相关系数。比较区间前，先根据独立资料选择合理的模拟相关系数。省略 `recruitment_rho` 时，模拟采用拟合得到的相关系数。短时间序列中这个估计值可能很不准确。
 
-A studentized parametric bootstrap takes the critical value from simulated surveys instead. Use `self_test()` with `process = "resample"`, the original starts and the same missing observations. Each refit estimates the correlation again. Choose plausible generating correlations from independent information before examining the intervals. A single run without `recruitment_rho` uses the fitted correlation, which can be poorly estimated in a short series.
+A bootstrap t interval (`mean_log_R_ci = "bootstrap"`) takes its critical value from a parametric bootstrap instead, that is, from refits to surveys simulated from the fitted model. The argument `calibration` supplies these refits. Produce them with `self_test()` with `process = "resample"`, the original starting values and the same missing observations. Each refit estimates the correlation again. Choose plausible correlations for the simulations from independent information before examining the intervals. A single run without `recruitment_rho` uses the fitted correlation, which can be poorly estimated in a short series.
 
-校准时要核对调查的时间步和体长组、观测位置、模型设置、实际采用的固定参数值和优化边界。例如，两次拟合都用相同的 `map` 固定 `log_Linf`，但根据数据确定的固定值可能不同。若这些条件不一致或旧版校准缺少记录，请用目标拟合重新运行 `self_test()`。
+用来确定临界值的重拟合必须与目标拟合一致，包括调查的时间步和体长组、缺失观测的位置、模型设置、实际采用的固定参数值和优化边界。例如，两次拟合都用相同的 `map` 固定 `log_Linf`，但根据数据确定的固定值可能不同。若这些条件不一致，或较早的重拟合缺少记录，请用目标拟合重新运行 `self_test()`。
 
-Calibration must match the survey grid, observation mask, model settings, effective fixed values and optimizer bounds. For example, two fits can fix `log_Linf` with the same map but use different values derived from the data. Run `self_test()` again for the target fit when these differ or an older calibration lacks the records.
+The refits used for the bootstrap t interval must match the target fit in the time steps and length bins of the survey, the positions of missing observations, the model settings, the effective fixed values and the optimizer bounds. For example, two fits can fix `log_Linf` with the same map but use different values derived from the data. Run `self_test()` again for the target fit when these differ or when older refits lack the records.
 
 ```r
 compare_recruitment_ci <- function(fit, rho, nsim = 500L, seed = 123L) {
@@ -248,17 +248,17 @@ compare_recruitment_ci <- function(fit, rho, nsim = 500L, seed = 123L) {
 }
 ```
 
-前面的示例拟合 `b` 固定了相关系数。若自己的拟合通过数值检查且这两个参数均为自由参数，可在两个相关系数符合种群实际情况时调用 `compare_recruitment_ci(fit, c(0.20, 0.65))`。示例中每个情境重新拟合 500 次。在模拟的 12 年 ALSCL 调查中，对相关系数 0.20 和 0.65 各重新拟合 200 次，真实相关系数为 0.25 时，这种区间在全部 39 次通过检查的拟合中覆盖真实均值；为 0.8 时在 36 次中覆盖 32 次。
+前面的示例拟合 `b` 固定了相关系数。若自己的拟合通过收敛诊断且这两个参数均为自由参数，可在两个相关系数符合种群实际情况时调用 `compare_recruitment_ci(fit, c(0.20, 0.65))`。示例中每个情景重新拟合 500 次。在模拟的 12 年 ALSCL 调查中，对相关系数 0.20 和 0.65 各重新拟合 200 次，真实相关系数为 0.25 时，这种区间在全部 39 次通过检查的拟合中覆盖真实均值；为 0.8 时在 36 次中覆盖 32 次。
 
 The example fit `b` fixes the correlation. For your own passing fit with both parameters free, use `compare_recruitment_ci(fit, c(0.20, 0.65))` if those two correlations are appropriate for the stock. This example runs 500 refits per scenario. In simulated 12-year ALSCL surveys with 200 refits for each of the correlations 0.20 and 0.65, this interval covered the true mean in all 39 passing fits for a true correlation of 0.25 and in 32 of 36 for 0.8.
 
-每次重新拟合通过检查后，将平均对数补充量的绝对估计误差除以该次拟合在对数尺度上的标准误。将 m 个有效比值从小到大排序，取第 `ceiling((m + 1) * conf_level)` 个作为临界值。若序号超过 m，需要更多通过检查的拟合。计算区间时取各情境临界值和正态分位数中的最大值。只有 `mean_log_R` 的区间端点改变，相关系数本身仍采用 Wald 区间。
+每次重新拟合通过检查后，将平均对数补充量的绝对估计误差除以该次拟合在对数尺度上的标准误。将 m 个有效比值从小到大排序，取第 `ceiling((m + 1) * conf_level)` 个作为临界值。若序号超过 m，需要更多通过检查的拟合。计算区间时取各情景临界值和正态分位数中的最大值。只有 `mean_log_R` 的区间端点改变，相关系数本身仍采用 Wald 区间。
 
 For each passing refit, divide the absolute error in mean log recruitment by its log-scale standard error. Among m usable refits, the critical value is the ordered ratio at rank `ceiling((m + 1) * conf_level)`. If that rank exceeds m, more passing refits are needed. The interval uses the largest of the scenario critical values and the normal quantile. Only the endpoints for `mean_log_R` change. The interval for the correlation itself remains a Wald interval.
 
-每个情境可先模拟数百次，再换种子检查结果是否稳定。请核对各情境中通过检查的次数。覆盖率只针对通过数值检查的拟合，并取决于模拟假设。为强相关情境计算的区间在弱相关时可能偏宽；若各情境的相关系数都低于真实值，区间可能偏窄。请用独立模拟的调查数据验证覆盖率，校准所用的数据不计入验证。
+每个情景可先模拟数百次，再换种子检查结果是否稳定。请核对各情景中通过检查的次数。覆盖率只针对通过收敛诊断的拟合，并取决于模拟假设。临界值来自强相关情景的区间，在弱相关时可能偏宽；若各情景的相关系数都低于真实值，区间可能偏窄。请用独立模拟的调查数据验证覆盖率，用来确定临界值的模拟数据不计入验证。
 
-Start with several hundred simulations per scenario and check stability with other seeds. Inspect the number of passing refits in each scenario. Coverage is conditional on passing the numerical checks and depends on the generating assumptions. An interval calibrated for strong correlation may be too wide when the correlation is weak, and one calibrated only for correlations weaker than the true one can be too narrow. Use independent surveys to evaluate coverage. Do not count the calibration simulations as validation.
+Start with several hundred simulations per scenario and check stability with other seeds. Inspect the number of passing refits in each scenario. Coverage is conditional on passing the convergence diagnostics and depends on the generating assumptions. An interval whose critical value comes from simulations with a strong correlation may be too wide when the correlation is weak, and one based only on correlations weaker than the true one can be too narrow. Use independent surveys to evaluate coverage. Do not count the simulations that supplied the critical value as validation.
 
 <a id="diagnostics-residuals"></a>
 
@@ -284,17 +284,17 @@ The residual is the observed log survey index minus the fitted log index. Use `f
 | `lag` | 滞后 1 到 `max_lag` 个时间步的相关系数 / Correlations at lags of one to `max_lag` time steps |
 | `qq` | 相对于标准正态分布的偏离，尤其是不对称或单侧厚尾 / Departures from the standard normal reference, especially asymmetry or a single heavy tail |
 
-**解读分位数图时要注意。** 对角线表示两个分位数相等。即使按拟合模型生成数据，标准化条件残差的标准差也可能小于 1，因为拟合的过程偏差吸收了部分观测误差。此时两端的点都可能略向直线内侧偏移。
+**解读分位数图时要注意。** 对角线表示两个分位数相等。即使按拟合模型生成数据，标准化条件残差的标准差也可能小于 1，因为拟合的随机效应吸收了部分观测误差。此时两端的点都可能略向直线内侧偏移。
 
-**Read the quantile-quantile plot with care.** The diagonal is the line of equality. Standardized conditional residuals can have a standard deviation below 1 even under the fitted model because the fitted process deviations absorb some observation error. Both tails may then lie slightly inside the line.
+**Read the quantile-quantile plot with care.** The diagonal is the line of equality. Standardized conditional residuals can have a standard deviation below 1 even under the fitted model because the fitted random effects absorb some observation error. Both tails may then lie slightly inside the line.
 
-根据 ACL 和 ALSCL 对 `YTF_example` 的拟合结果模拟数据，再拟合 48 次，其中 47 次通过数值检查。这 47 次的残差标准差介于 0.94 和 0.98 之间。详见[重新拟合脚本](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/residual_sd_refits.R)和[逐次拟合结果](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/residual-sd-refits.csv)。
+根据 ACL 和 ALSCL 对 `YTF_example` 的拟合结果模拟数据，再拟合 48 次，其中 47 次通过收敛诊断。这 47 次的残差标准差介于 0.94 和 0.98 之间。详见[重新拟合脚本](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/residual_sd_refits.R)和[逐次拟合结果](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/residual-sd-refits.csv)。
 
-Of 48 refits to data simulated from ACL and ALSCL fits to `YTF_example`, 47 passed the numerical checks. Their residual standard deviations ranged from 0.94 to 0.98. See the [refitting script](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/residual_sd_refits.R) and [results for individual refits](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/residual-sd-refits.csv).
+Of 48 refits to data simulated from ACL and ALSCL fits to `YTF_example`, 47 passed the convergence diagnostics. Their residual standard deviations ranged from 0.94 to 0.98. See the [refitting script](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/residual_sd_refits.R) and [results for individual refits](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/residual-sd-refits.csv).
 
-根据这些规律选择需要检验的假设。最小体长组中的规律可提示检查调查可捕性（`sel_L50`、`sel_L95`）的敏感性；斜向规律可提示检查生长与世代动态。这两种规律都不能唯一确定原因，短滞后相关本身也不能证明缺少年份效应。残差以拟合的过程偏差为条件，这些图没有校准的显著性阈值。解释生物学原因前，应比较不同假设。
+根据这些规律选择需要检验的假设。最小体长组中的规律可提示检查调查可捕系数（`sel_L50`、`sel_L95`）的敏感性；斜向规律可提示检查生长与世代动态。这两种规律都不能唯一确定原因，短滞后相关本身也不能证明缺少年份效应。残差以拟合的随机效应为条件，这些图没有校准的显著性阈值。解释生物学原因前，应比较不同假设。
 
-Use these patterns to choose hypotheses to examine. A pattern in the smallest bins may motivate a sensitivity analysis of survey catchability (`sel_L50`, `sel_L95`); a diagonal pattern may motivate checks of growth and cohort dynamics. Neither pattern identifies a unique cause, and short-lag correlation alone does not identify a missing year effect. The residuals condition on fitted process deviations, so these plots have no calibrated significance threshold. Compare alternative assumptions before assigning a biological explanation.
+Use these patterns to choose hypotheses to examine. A pattern in the smallest bins may motivate a sensitivity analysis of survey catchability (`sel_L50`, `sel_L95`); a diagonal pattern may motivate checks of growth and cohort dynamics. Neither pattern identifies a unique cause, and short-lag correlation alone does not identify a missing year effect. The residuals condition on fitted random effects, so these plots have no calibrated significance threshold. Compare alternative assumptions before assigning a biological explanation.
 
 <a id="diagnostics-compare"></a>
 
@@ -318,15 +318,15 @@ Use `compare_models()` to compare ACL and ALSCL or two configurations of the sam
 | 字段 / Field | 如何解读 / How to interpret it |
 |---|---|
 | `data_verified` | 是否已确认两个拟合使用相同的调查观测。 / Both fits used the same survey observations. |
-| `eligible` | 两个拟合是否都通过数值检查，且软件包能确认它们的假设可比。 / Both fits passed the numerical checks and the package could verify that their assumptions are comparable. |
+| `eligible` | 两个拟合是否都通过收敛诊断，且软件包能确认它们的假设可比。 / Both fits passed the convergence diagnostics and the package could verify that their assumptions are comparable. |
 | `delta_aic` | 第二个拟合的 AIC 减去第一个拟合的 AIC。差为正时，第一个拟合的 AIC 较低。 / AIC of the second fit minus AIC of the first. A positive difference means the first fit has a lower AIC. |
 | `preferred` | 两个拟合都符合比较条件且 AIC 相差至少 2 时，给出 AIC 较低的拟合。 / The fit with the lower AIC when both fits are eligible and their AIC values differ by at least 2. |
 
-请确保 `dev_log_R`、`dev_log_F` 和 `dev_log_N0` 的 `map` 设置相同。两次拟合还应使用相同的 M、体长别调查可捕性（`survey_q` 或 `sel_L50` 和 `sel_L95`）及 `survey_q_age`。若要考察 M 或调查可捕性假设的影响，请做[敏感性分析](#diagnostics-sensitivity)。
+请确保 `dev_log_R`、`dev_log_F` 和 `dev_log_N0` 的 `map` 设置相同。两次拟合还应使用相同的 M、各体长组的调查可捕系数（`survey_q` 或 `sel_L50` 和 `sel_L95`）及 `survey_q_age`。若要考察 M 或调查可捕系数假设的影响，请做[敏感性分析](#diagnostics-sensitivity)。
 
 Compare fits with matching maps for `dev_log_R`, `dev_log_F` and `dev_log_N0`. Keep M, survey catchability at length (`survey_q` or `sel_L50` and `sel_L95`) and `survey_q_age` the same. Use [sensitivity analysis](#diagnostics-sensitivity) to assess different assumptions about M or survey catchability.
 
-若 map 固定了某些过程偏差，或让多个偏差取相同值，两次拟合还须对该过程使用相同的标准差和实际参与计算的相关系数。否则，即使两次拟合预测的调查指数相同，该过程的概率密度也可能使 AIC 不同。若某个过程的偏差均未受限，Laplace 近似会将这些偏差积分掉，因此可以用 AIC 比较固定和估计该过程标准差或相关系数的拟合。
+若 map 固定了某些偏差，或让多个偏差取相同值，两次拟合还须对该过程使用相同的标准差和实际参与计算的相关系数。否则，即使两次拟合预测的调查指数相同，该过程的概率密度也可能使 AIC 不同。若某个过程的偏差均未受限，Laplace 近似会将这些偏差积分掉，因此可以用 AIC 比较固定和估计该过程标准差或相关系数的拟合。
 
 If a map fixes deviations or ties them to a common value, both fits must use the same standard deviation and the same active correlations for that process. Otherwise its density can change AIC even when both fits predict the same survey index. When all deviations of a process are free, AIC can compare its fixed and estimated standard deviations or correlations because the Laplace approximation integrates out those deviations.
 
@@ -340,13 +340,13 @@ Read `comparison$summary` for the AIC difference and `comparison$fit_metrics` fo
 
 | 表格 / Table | 比较什么 / What to compare |
 |---|---|
-| `comparison$length_at_age` | 各年龄的平均体长，按时间步取平均。两次拟合均有调查可捕性信息时，`Basis` 为 `"survey"`，否则为 `"population"`。 / Mean length at each age averaged across time steps. `Basis` is `"survey"` when catchability is available for both fits and `"population"` otherwise. |
+| `comparison$length_at_age` | 各年龄的平均体长，按时间步取平均。两次拟合均有调查可捕系数信息时，`Basis` 为 `"survey"`，否则为 `"population"`。 / Mean length at each age averaged across time steps. `Basis` is `"survey"` when catchability is available for both fits and `"population"` otherwise. |
 | `comparison$growth` | 各模型的 `Linf`、`k`、`t0`、`cv_len`、`cv_grow`（仅 ALSCL）和观测误差标准差。 / Each model's `Linf`, `k`, `t0`, `cv_len`, `cv_grow` (ALSCL only) and observation error standard deviation. |
 | `comparison$correlation` | 比较两次拟合的产卵生物量（SSB）、补充量、生物量和丰度序列的相关性。`Ratio_Mean` 是第二次拟合的均值除以第一次拟合的均值。 / Correlations between the two series for spawning stock biomass (SSB), recruitment, biomass and abundance. `Ratio_Mean` divides the second fit's mean by the first fit's mean. |
 
-比较生长时请看年龄别体长。在 ACL 中，`Linf`、`k` 和 `t0` 决定年龄别平均体长的 von Bertalanffy 生长曲线。在 ALSCL 中，这些参数决定各体长的生长增量和补充个体的平均体长（[模型原理](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-difference-increment)）。
+比较生长时请看各年龄组的体长。在 ACL 中，`Linf`、`k` 和 `t0` 决定描述各年龄组平均体长的 von Bertalanffy 生长曲线。在 ALSCL 中，这些参数决定各体长组的生长增量和补充个体的平均体长（[模型原理](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-difference-increment)）。
 
-Use length at age to compare growth. In ACL, `Linf`, `k` and `t0` define a von Bertalanffy curve for mean length at age. In ALSCL, they determine growth increments at length and mean length at recruitment ([Model principles](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-difference-increment)).
+Use length at age to compare growth. In ACL, `Linf`, `k` and `t0` define a von Bertalanffy curve for mean length at age. In ALSCL, they determine growth increments at length and mean size at recruitment ([Model principles](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-difference-increment)).
 
 渔获尾数和渔获重量对应的 `CN (relative)` 与 `CB (relative)` 两行仅报告相关系数。仅凭相对调查指数无法确定渔获量的绝对水平。
 
@@ -365,7 +365,7 @@ scenarios <- fit_scenarios(x, list(reference = list(), low_M = list(M = 0.15), h
                            model = "acl", ncores = 2)
 scenarios$status
 subset(scenarios$estimates, quantity == "SSB" & year == max(year))
-# 输入的其他形式：按年龄组的 M 和穹顶形调查可捕性 / Other forms of the inputs: M by age class and a dome-shaped survey catchability
+# 输入的其他形式：各年龄组不同的 M 和钟形的调查可捕系数曲线 / Other forms of the inputs: M by age class and a dome-shaped survey catchability
 q_dome <- survey_catchability(x$fit_args$len_mid, "dome", L50 = 15, L95 = 20,
                               L50_desc = 42, L95_desc = 34, minimum = 0.2)
 inputs <- fit_scenarios(x, list(
@@ -381,9 +381,9 @@ tapply(ssb$estimate, ssb$scenario, mean)
 tapply(ssb$estimate, ssb$scenario, function(v) v[length(v)] / mean(v))
 ```
 
-`fit_scenarios()` 按各情景给定的输入重新拟合同一批观测。比较估计值前先查看 `status`。未通过数值检查的情景仍保留在表中，并带有标记。第一个例子比较三种 `M` 取值下最后一年的 SSB。似然剖面和预测见[评估工作流](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md)。
+`fit_scenarios()` 按各情景给定的输入重新拟合同一批观测。比较估计值前先查看 `status`。未通过收敛诊断的情景仍保留在表中，并带有标记。第一个例子比较三种 `M` 取值下最后一年的 SSB。剖面似然和投影见[评估工作流](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md)。
 
-`fit_scenarios()` refits the same observations under each set of fixed inputs. Read `status` before comparing estimates. A scenario that fails the numerical checks remains in the table with a flag. The first example compares SSB in the last year under three values of `M`. [Assessment workflows](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md) covers likelihood profiles and projections.
+`fit_scenarios()` refits the same observations under each set of fixed inputs. Read `status` before comparing estimates. A scenario that fails the convergence diagnostics remains in the table with a flag. The first example compares SSB in the last year under three values of `M`. [Assessment workflows](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md) covers likelihood profiles and projections.
 
 **选择 M 的变化范围。** 示例以 0.20 为参考值，另选 0.15 和 0.25 演示敏感性分析。根据最大年龄估计 M 时，[Hamel 和 Cope（2022）](https://doi.org/10.1016/j.fishres.2022.106477)建议为年 M 设定对数正态先验分布，中位数为 5.40 除以最大年龄（年）。他们假设一半残差方差来自原始 M 的估计误差，据此得到 M 的自然对数的先验标准差为 0.31。
 
@@ -393,21 +393,21 @@ tapply(ssb$estimate, ssb$scenario, function(v) v[length(v)] / mean(v))
 
 Under this prior, one log standard deviation below and above the median corresponds to multiplying it by 0.73 and 1.36. With a median of 0.20 this gives about 0.147 and 0.273. The models use the M supplied in each scenario. They do not apply this prior automatically.
 
-**比较调查可捕性曲线。** 第二个例子在穹顶形曲线情景中用 `survey_q` 代替 logistic 曲线。请将 `sel_L50` 和 `sel_L95` 设为 `NULL`，清除输入列表中保存的这两个值，再与使用 logistic 曲线的参考拟合比较。估计值变化的方向和幅度取决于数据与假设。
+**比较调查可捕系数曲线。** 第二个例子在钟形（dome-shaped）曲线情景中用 `survey_q` 代替 logistic 曲线。请将 `sel_L50` 和 `sel_L95` 设为 `NULL`，清除输入列表中保存的这两个值，再与基准模型（使用 logistic 曲线的 `reference` 情景）比较。估计值变化的方向和幅度取决于数据与假设。
 
-**Compare survey catchability curves.** The second example replaces the logistic curve with `survey_q` in the dome scenario. Set `sel_L50` and `sel_L95` to `NULL` to remove the values stored in the bundle. Compare the result with the logistic reference fit. The direction and size of the change depend on the data and assumptions.
+**Compare survey catchability curves.** The second example replaces the logistic curve with `survey_q` in the dome scenario. Set `sel_L50` and `sel_L95` to `NULL` to remove the values stored in the input list. Compare the result with the base model, the `reference` scenario with the logistic curve. The direction and size of the change depend on the data and assumptions.
 
-在这个 ACL 例子中，各年龄和年份的平均 F 以及平均 SSB 都随可捕性曲线的假设而变。最后一列将最后一年的 SSB 与同一情景的多年平均值比较。
+在这个 ACL 例子中，各年龄和年份的平均 F 以及平均 SSB 都随可捕系数曲线的假设而变。最后一列将最后一年的 SSB 与同一情景的多年平均值比较。
 
 In this ACL example, mean F across ages and years and mean SSB both depend on the assumed curve. The final column compares SSB in the last year with the mean for the same scenario.
 
 | 情景 / Scenario | 平均 F / Mean F | 平均 SSB / Mean SSB | 末年 SSB / 平均 SSB / Last SSB / mean SSB |
 |---|---|---|---|
-| 参考拟合 / Reference | 0.32 | 57 | 1.33 |
+| 基准模型 / Base model | 0.32 | 57 | 1.33 |
 | 提高最年轻两个年龄组的 M / Higher M for the two youngest ages | 0.28 | 57 | 1.34 |
-| 穹顶形调查可捕性 / Dome-shaped survey catchability | 0.12 | 141 | 1.19 |
+| 钟形调查可捕系数 / Dome-shaped survey catchability | 0.12 | 141 | 1.19 |
 
-仅凭调查指数，难以区分 F 和 M 对总死亡率的贡献，也难以确定可捕性的整体水平（[模型原理](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-survey)）。报告 F 时，请同时说明采用的假设，并列出各情景下的趋势和总死亡率。
+仅凭调查指数，难以区分 F 和 M 对总死亡系数的贡献，也难以确定可捕系数的整体水平（[模型原理](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-survey)）。报告 F 时，请同时说明采用的假设，并列出各情景下的趋势和总死亡系数。
 
 A survey index gives limited information about the split between F and M or the overall level of catchability ([Model principles](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#model-theory-survey)). Report the assumptions behind each F estimate and show how trends and total mortality vary across scenarios.
 
@@ -415,9 +415,9 @@ A survey index gives limited information about the split between F and M or the 
 
 ### 5. 随时间的稳定性 / Stability over time
 
-另外两项检查针对时间维度。回溯分析依次去掉最后 1、2、3 个时间步后重新拟合，报告末端估计值的变化幅度（Mohn's rho），见[运行回溯分析](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#retrospective)。预测检验用较早的时间步拟合，再用留出的观测给之后时间步的预测评分；[模型能重现观测并预测留出时间步吗？](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/MODEL_VALIDATION.md)完整演示这项检验。
+另外两项检查针对时间维度。回溯性分析依次去掉最后 1、2、3 个时间步后重新拟合，报告末端估计值的变化幅度（Mohn's rho），见[运行回溯性分析](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#retrospective)。后向预报检验（hindcast cross-validation）用较早的时间步拟合模型，再用留出的观测给之后时间步的预测评分；[模型能重现观测并预测留出时间步吗？](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/MODEL_VALIDATION.md)完整演示这项检验。
 
-Two further checks look at the time dimension. A retrospective analysis refits the model after removing the last one, two and three time steps and reports how much the terminal estimates change (Mohn's rho); see [Run a retrospective analysis](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#retrospective). Hindcast validation fits on the earlier time steps and scores the predictions of later ones against the withheld observations; [Can the fitted model reproduce observations and predict withheld time steps?](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/MODEL_VALIDATION.md) works through this check.
+Two further checks look at the time dimension. A retrospective analysis refits the model after removing the last one, two and three time steps and reports how much the terminal estimates change (Mohn's rho); see [Run a retrospective analysis](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#retrospective). Hindcast cross-validation fits the model to the earlier time steps and scores its predictions of the later ones against the withheld observations; [Can the fitted model reproduce observations and predict withheld time steps?](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/MODEL_VALIDATION.md) works through this check.
 
 <a id="diagnostics-next"></a>
 
@@ -426,8 +426,8 @@ Two further checks look at the time dimension. A retrospective analysis refits t
 | 想做什么 / What you want to do | 阅读 / Read |
 |---|---|
 | 修改检查指出的设置 / Change a setting that a check pointed to | [选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting) / [Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting) |
-| 运行回溯分析 / Run retrospectives | [运行回溯分析](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#retrospective) / [Run a retrospective analysis](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#retrospective) |
-| 做参数剖面或向前投影 / Profile a parameter or project the stock forward | [评估工作流](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md) / [Assessment workflows](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md) |
+| 运行回溯性分析 / Run retrospectives | [运行回溯性分析](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#retrospective) / [Run a retrospective analysis](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#retrospective) |
+| 做剖面似然或向前投影 / Profile a parameter or project the stock forward | [评估工作流](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md) / [Assessment workflows](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ASSESSMENT_WORKFLOWS.md) |
 | 检验对未来时间步的预测 / Check predictions of future time steps | [模型能重现观测并预测留出时间步吗？](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/MODEL_VALIDATION.md) / [Can the fitted model reproduce observations and predict withheld time steps?](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/MODEL_VALIDATION.md) |
 | 绘制其他比较图 / Draw other comparison figures | [模型比较](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PLOT_GALLERY.md) / [Model comparisons](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PLOT_GALLERY.md) |
 

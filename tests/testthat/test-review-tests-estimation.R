@@ -11,7 +11,7 @@
 
 review_ytf_free <- c("log_init_Z", "mean_log_R", "log_std_log_R", "mean_log_F", "log_std_index")
 
-test_that("ACL recovers the YTF_example truth within stated tolerances (F36)", {
+test_that("ACL recovers the YTF_example true values within stated tolerances (F36)", {
   skip_on_cran()
   x <- YTF_example
   fit <- run_acl(x, silent = TRUE)
@@ -30,8 +30,8 @@ test_that("ACL recovers the YTF_example truth within stated tolerances (F36)", {
   within <- function(estimate, true, lower, upper, label) {
     ratio <- as.numeric(estimate) / as.numeric(true)
     expect_true(all(is.finite(ratio)), label = paste(label, "finite"))
-    expect_gt(min(ratio), lower, label = paste(label, "smallest estimate/truth ratio"))
-    expect_lt(max(ratio), upper, label = paste(label, "largest estimate/truth ratio"))
+    expect_gt(min(ratio), lower, label = paste(label, "smallest ratio of estimate to true value"))
+    expect_lt(max(ratio), upper, label = paste(label, "largest ratio of estimate to true value"))
   }
   within(fit$report$SSB, truth$SSB, .90, 1.15, "SSB")                 # 0.960 to 1.076
   within(fit$report$B, truth$TB, .90, 1.15, "total biomass")          # 0.955 to 1.070

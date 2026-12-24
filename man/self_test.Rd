@@ -33,9 +33,9 @@ self_test(
 \method{print}{alscl_self_test}(x, ...)
 }
 \arguments{
-\item{fit}{A fitted ACL or ALSCL result with its recipe, including a saved
-fit read with \code{\link[=read_assessment]{read_assessment()}}. It must pass the numerical checks
-(\code{fit$diagnostics$numerical_ok}).}
+\item{fit}{A fitted ACL or ALSCL result with its recipe, including a fit
+saved with \code{\link[=save_assessment]{save_assessment()}} and read with \code{\link[=read_assessment]{read_assessment()}}. It must
+pass the convergence diagnostics (\code{fit$diagnostics$numerical_ok}).}
 
 \item{nsim}{Positive integer. Number of simulated data sets (default 20).}
 
@@ -46,18 +46,18 @@ self-test repeatable.}
 \item{process}{\code{"conditional"} (default) or \code{"resample"}; see Details.
 Letter case does not matter.}
 
-\item{start}{\code{"original"} (default) starts each refit from the starting
-values of the source fit, with the same number of starts. \code{"estimates"}
-starts it from the estimates of the source fit, the values used to
-simulate. See Details.
-Letter case does not matter.}
+\item{start}{\code{"original"} (default) runs each refit from the starting values
+of the original fit, with the same number of sets. \code{"estimates"} runs it
+from the estimates of the original fit, the values used to simulate. See
+Details. Letter case does not matter.}
 
-\item{nstarts}{NULL (default) uses the number of starts of the source fit.
-A positive integer sets the number of starts of every refit.}
+\item{nstarts}{Number of sets of starting values of every refit. NULL
+(default) uses the number of the original fit; otherwise a positive
+integer.}
 
 \item{ncores}{Integer. Maximum number of socket workers. Each worker fits
-one simulated data set at a time, and the starts of a refit run one
-after another.}
+one simulated data set at a time, and the optimization runs of a refit
+follow one another.}
 
 \item{quantities}{Time series to compare, from \code{"SSB"} (spawning stock
 biomass), \code{"Rec"} (recruitment), \code{"F"} (fishing mortality rate), \code{"B"}
@@ -66,8 +66,8 @@ Letter case does not matter, so \code{"rec"} gives the same as \code{"Rec"}.}
 
 \item{F_summary}{Summary of F over ages (ACL) or length bins (ALSCL) at each
 time step: \code{"mean"} (default), the unweighted mean, or \code{"apical"}, the
-maximum, as in \code{\link[=fit_scenarios]{fit_scenarios()}}.
-Letter case does not matter.}
+maximum (for ACL the apical F, the maximum F over ages), as in
+\code{\link[=fit_scenarios]{fit_scenarios()}}. Letter case does not matter.}
 
 \item{conf_level}{Nominal confidence level of the intervals whose coverage
 is reported, strictly between zero and one. Default 0.95.}
@@ -97,8 +97,8 @@ Failed refits have no t interval. Annual recruitment is unchanged.}
 
 \item{recruitment_rho}{Optional natural-scale recruitment correlation for
 generating data with \code{process = "resample"} as in \code{\link[=simulate_fit]{simulate_fit()}}.
-The refits still estimate the correlation. Use the original starts
-to avoid initializing refits at the generating correlation.}
+The refits still estimate the correlation. Use \code{start = "original"}, so
+that the refits do not start at the generating correlation.}
 
 \item{object, x}{An \code{alscl_self_test} object, or its summary for \code{print()}.}
 
@@ -110,32 +110,32 @@ to avoid initializing refits at the generating correlation.}
 An object of class \code{alscl_self_test}, a list with:
 \describe{
 \item{replicates}{One row per simulated data set: \code{replicate},
-\code{elapsed} (seconds), \code{error}, the numerical checks of the refit
+\code{elapsed} (seconds), \code{error}, the convergence diagnostics of the refit
 (\code{convergence_code}, \code{max_abs_gradient}, \code{pdHess}, \code{bound_hit},
 \code{natural_boundary}, \code{numerical_ok}, \code{issues}), \code{converged},
 \code{failure_reasons} and \code{warnings}, as in \code{\link[=summarize_simulations]{summarize_simulations()}}.}
-\item{series}{One row per replicate, quantity and time step: \code{truth},
-\code{estimate}, \code{std_error}, \code{conf_low}, \code{conf_high}, \code{error} (estimate
-minus truth), \code{relative_error} (error divided by the absolute value
-of the truth, so that a positive value is an overestimate also for a
-negative truth), \code{covered}
-and \code{numerical_ok}.}
-\item{parameters}{One row per replicate and estimated scalar parameter,
-on the natural scale of \code{\link[=extract_parameters]{extract_parameters()}}, with the same
-columns.}
+\item{series}{One row per replicate, quantity and time step: \code{truth}
+(the true value), \code{estimate}, \code{std_error}, \code{conf_low}, \code{conf_high},
+\code{error} (estimate minus true value), \code{relative_error} (error divided
+by the absolute value of the true value, so that a positive value is
+an overestimate also when the true value is negative), \code{covered} and
+\code{numerical_ok}.}
+\item{parameters}{One row per replicate and estimated fixed-effect
+parameter, on the natural scale of \code{\link[=extract_parameters]{extract_parameters()}}, with the
+same columns.}
 \item{by_year}{Summaries of \code{series} over the replicates that pass the
-numerical checks, by quantity and time step: \code{n_values},
+convergence diagnostics, by quantity and time step: \code{n_values},
 \code{median_relative_error}, \code{q10_relative_error}, \code{q90_relative_error}
 (10th and 90th percentiles), \code{median_absolute_relative_error},
 \code{n_intervals} and \code{coverage}.}
 \item{series_summary, parameter_summary}{The same summaries pooled over
-the time steps of each quantity, and for each scalar parameter (with
-its \code{truth}).}
+the time steps of each quantity, and for each fixed-effect parameter
+(with its \code{truth}).}
 \item{screen}{\code{n_replicates}, \code{n_errors} (refits that stopped with an
 error), \code{n_converged}, \code{n_passed} and \code{pass_rate}, the share of
-replicates that pass the numerical checks.}
-\item{failures}{Reasons of the replicates that fail the numerical
-checks, as in \code{\link[=summarize_simulations]{summarize_simulations()}}.}
+replicates that pass the convergence diagnostics.}
+\item{failures}{Reasons of the replicates that fail the convergence
+diagnostics, as in \code{\link[=summarize_simulations]{summarize_simulations()}}.}
 \item{settings}{The arguments used, the model, the number of workers
 and the elapsed time in seconds.}
 \item{simulation}{The \code{metadata} of \code{\link[=simulate_fit]{simulate_fit()}}.}
@@ -157,36 +157,36 @@ population from data like the observed ones when its assumptions hold.
 
 With \code{process = "conditional"} every data set keeps the fitted
 population (the estimated recruitment, fishing mortality and initial
-deviations) and only the observation error is drawn again, so the truth,
-the estimates of the source fit, is the same population in every
-replicate. This tests the observation model and the
-numerical behaviour of the estimation for that one population. With
-\code{process = "resample"} new recruitment, F and initial deviations are drawn
-from their estimated distribution (variances and correlations) before the
-observations are drawn, so each replicate has its own population, computed
-by the model, and the truth of a time series differs between replicates.
-This also tests whether the variances of the process deviations can be
-estimated. Fixed parameters, the natural mortality rate, survey
-catchability, growth and maturity stay as in the source fit in both
-modes. Relative errors are computed against the truth of each replicate.
+deviations) and only the observation error is drawn again, so the true
+values are the estimates of the original fit, the same population in every
+replicate. This tests the observation model and the numerical behaviour of
+the estimation for that one population. With \code{process = "resample"} new
+recruitment, F and initial deviations are drawn from their estimated
+distribution (variances and correlations) before the observations are
+drawn, so each replicate has its own population, computed by the model,
+and the true values of a time series differ between replicates. This also
+tests whether the variances of the random effects can be estimated. Fixed
+parameters, the natural mortality rate, survey catchability, growth and
+maturity stay as in the original fit in both modes. Relative errors are
+computed against the true values of each replicate.
 }
 
-\subsection{Truth of the scalar parameters}{
+\subsection{True values of the fixed-effect parameters}{
 
 Except when \code{recruitment_rho} specifies the generating correlation,
-the truth of a scalar parameter is
-its estimate in the source fit, in both modes. In conditional mode the
-deviations are the fitted values, not a draw from their distribution,
-and their arithmetic mean need not be zero. The truth of mean_log_F (log
-fishing mortality rate) and mean_log_R (log recruitment) is still the
-source estimate, because at the estimate the mean parameter of an AR(1)
-process is close to the weighted mean of the fitted process that the AR(1) density
+the true value of a fixed-effect parameter is its estimate in the original
+fit, in both modes. In conditional mode the deviations are the fitted
+values, not a draw from their distribution, and their arithmetic mean need
+not be zero. The true values of mean_log_F (log fishing mortality rate)
+and mean_log_R (log recruitment) are still the estimates of the original
+fit, because at the estimate the mean parameter of an AR(1) process is
+close to the weighted mean of the fitted process that the AR(1) density
 implies, in which the first and last time steps (and groups) weigh more,
 not its arithmetic mean, and a refit that recovers the process recovers
-this weighted mean. The level of F and recruitment is measured by the
-time series, whose truth is the realized process. Parameters that can
-trade off with the deviations, for example init_Z with the mean of the
-initial deviations, are also better judged by the time series.
+this weighted mean. The level of F and recruitment is measured by the time
+series, whose true values are those of the realized process. Parameters
+that can trade off with the deviations, for example init_Z with the mean
+of the initial deviations, are also better judged by the time series.
 }
 
 \subsection{Refits}{
@@ -197,48 +197,47 @@ effective fixed values and optimizer bounds. \code{\link[=extract_parameters]{ex
 checks this record before using the refits for a bootstrap interval.
 
 Each refit uses the model, structure, map, fixed values and fixed
-inputs of the source fit, from its recipe, and the optimizer bounds of
-the source fit (\code{fit$par_low_up}) for every estimated parameter, also
-the bounds that the source fit derived from M or the data, such as the
+inputs of the original fit, from its recipe, and the optimizer bounds of
+the original fit (\code{fit$par_low_up}) for every estimated parameter, also
+the bounds that the original fit derived from M or the data, such as the
 upper bound of log_init_Z for a large M (see \code{\link[=run_acl]{run_acl()}}). Both choices
-of \code{start} therefore use the same bounds. With
-\code{start = "original"} it also uses the starting values and the number of
-starts of the source fit, so that the refits search for the optimum as
-the source fit did; a refit that stops at a local optimum then counts as
-an error of the estimates, as it would with real data. With
-\code{start = "estimates"} each refit starts at the values used to simulate.
-This is the usual setting of a self-test and is faster, but it can hide
-local optima and parameters that the data do not determine, because the
-optimizer starts near the answer. Comparing the two shows whether the
-starting values matter.
+of \code{start} therefore use the same bounds. With \code{start = "original"} it
+also uses the starting values of the original fit, with the same number of
+sets, so that the refits search for the optimum as the original fit did; a
+refit that stops at a local optimum then counts as an error of the
+estimates, as it would with real data. With \code{start = "estimates"} each
+refit starts at the values used to simulate. This is the usual setting of
+a self-test and is faster, but it can hide local optima and parameters
+that the data do not determine, because the optimizer starts near the
+answer. Comparing the two shows whether the starting values matter.
 }
 
 \subsection{Summaries}{
 
 Bias is measured by the median relative error over the replicates
-that pass the numerical checks, as in Stock and Miller (2021), and the
-median absolute relative error measures the size of the errors. This
+that pass the convergence diagnostics, as in Stock and Miller (2021), and
+the median absolute relative error measures the size of the errors. This
 differs from the column bias of \code{\link[=summarize_simulations]{summarize_simulations()}}, which is the
-mean of estimate minus truth in the units of the quantity. Refits that
-fail the checks stay in \code{replicates}, \code{series} and \code{parameters} but not in
-the summaries; read \code{screen} and \code{failures} with them. Coverage is the
-share of the intervals that contain the truth, for the series with
-standard errors (SSB, recruitment, total biomass and abundance; not the
-summary of F) and for the scalar parameters, whose interval is that of
-\code{\link[=extract_parameters]{extract_parameters()}}. A relative error is not defined when the truth is
-zero and is large when the truth is near zero, as for t0 or a correlation
-near zero; \code{error} gives the absolute error.
+mean of estimate minus true value in the units of the quantity. Refits
+that fail the checks stay in \code{replicates}, \code{series} and \code{parameters} but
+not in the summaries; read \code{screen} and \code{failures} with them. Coverage is
+the share of the intervals that contain the true value, for the series
+with standard errors (SSB, recruitment, total biomass and abundance; not
+the summary of F) and for the fixed-effect parameters, whose interval is
+that of \code{\link[=extract_parameters]{extract_parameters()}}. A relative error is not defined when the
+true value is zero and is large when the true value is near zero, as for
+t0 or a correlation near zero; \code{error} gives the absolute error.
 }
 
 \subsection{Interpretation}{
 
-A self-test in which the estimates recover the truth
-shows that the model can estimate its parameters from data like these
-when its assumptions hold (Deroba et al. 2015). It says nothing about the
-bias from a wrong natural mortality rate, survey catchability or growth
-form, which for fits to a survey index alone are the main sources of
-error; testing those needs simulations from an operating model with
-different assumptions (\code{\link[=sim_model]{sim_model()}}).
+A self-test in which the estimates recover the true values shows that the
+model can estimate its parameters from data like these when its
+assumptions hold (Deroba et al. 2015). It says nothing about the bias from
+a wrong natural mortality rate, survey catchability or growth form, which
+for fits to a survey index alone are the main sources of error; testing
+those needs simulations from an operating model with different assumptions
+(\code{\link[=sim_model]{sim_model()}}).
 
 Replicates run on socket workers when \code{ncores} is greater than 1, as in
 \code{\link[=fit_scenarios]{fit_scenarios()}}; the results are the same for any number of workers.

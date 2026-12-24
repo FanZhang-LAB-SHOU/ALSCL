@@ -14,14 +14,14 @@
 
 ALSCL 是一个 R 软件包，利用渔业独立调查的体长数据做资源评估。它拟合两个用 [TMB](https://github.com/kaskr/adcomp) 编写的种群模型：年龄结构 catch-at-length 模型 **ACL**，以及 [Zhang 和 Cadigan (2022)](https://doi.org/10.1111/faf.12673) 提出的年龄与体长联合结构统计 catch-at-length 模型 **ALSCL**。两个模型都可以在没有个体年龄记录的情况下拟合体长数据。如果用年龄资料设定生物学参数，请记录哪些值固定、哪些值用作初值。
 
-**软件包版本 2.5.8** · [更新记录](NEWS.md) · [中文网站](https://fanzhang-lab-shou.github.io/ALSCL/zh/) · [Wiki](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [函数参考](docs/FUNCTION_REFERENCE.md) · [图谱](docs/PLOT_GALLERY.md)
+**软件包版本 2.5.9** · [更新记录](NEWS.md) · [中文网站](https://fanzhang-lab-shou.github.io/ALSCL/zh/) · [Wiki](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [函数参考](docs/FUNCTION_REFERENCE.md) · [图谱](docs/PLOT_GALLERY.md)
 
 ## 能做什么
 
 - 用 `read_survey_excel()` 或 `read_survey_csv()` 读入调查表，用 `prepare_alscl_data()` 组成输入列表，用 `check_alscl_data()` 检查它，并用 `inspect_parameters()` 列出将被估计的参数。
-- 用 `run_acl()` 拟合 ACL，用 `run_alscl()` 拟合 ALSCL，需要时可以从多个初值出发，在多个工作进程上并行拟合（`nstarts`、`ncores`）。
+- 用 `run_acl()` 拟合 ACL，用 `run_alscl()` 拟合 ALSCL，需要时可以从多组初值出发，在多个工作进程上并行拟合（`nstarts`、`ncores`）。
 - 用 `diagnose_model()`、`check_fit()` 和 `compare_models()` 判断并比较拟合。
-- 用带 Mohn's rho 的回溯分析（`retro_model()`）、敏感性情景（`fit_scenarios()`）、似然剖面（`profile_model()`）、投影（`project_model()`）、从拟合模型模拟调查数据（`simulate_fit()`）、自检（`self_test()`）和预测检验（`hindcast_model()`）检验评估结果。
+- 用带 Mohn's rho 的回溯性分析（`retro_model()`）、敏感性情景（`fit_scenarios()`）、剖面似然（profile likelihood，`profile_model()`）、投影（`project_model()`）、从拟合模型模拟调查数据（`simulate_fit()`）、用拟合模型模拟数据再重新拟合（`self_test()`）和后向预报（hindcasting）检验（`hindcast_model()`）检验评估结果。
 - 把拟合连同设置一起保存，日后读回并重新拟合（`save_assessment()`、`read_assessment()`、`refit_model()`），并提取带标准误的估计值（`extract_estimates()`）。
 - 用 27 个绘图函数画出结果，它们共用参数名和一个主题（`acl_theme_set()`）。[图谱](docs/PLOT_GALLERY.md)展示全部 48 张示例图及其代码。
 
@@ -29,12 +29,12 @@ ALSCL 是一个 R 软件包，利用渔业独立调查的体长数据做资源�
 
 | | ACL | ALSCL |
 |---|---|---|
-| 种群状态 | 每个时间步的年龄别尾数 | 每个时间步的体长和年龄别尾数 |
-| 体长与生长 | 年龄-体长概率矩阵 | 补充和初始状态用概率矩阵，存活个体按生长转移矩阵推进 |
-| 捕捞死亡率 | 按年龄估计 | 按体长估计，年龄别 F 由模型推导 |
+| 种群状态 | 每个时间步各年龄组的尾数 | 每个时间步按体长和年龄划分的尾数 |
+| 体长与生长 | 年龄-体长转换矩阵 | 补充和初始状态用年龄-体长转换矩阵，存活个体按生长转移矩阵（growth transition matrix）推进 |
+| 捕捞死亡系数 | 按年龄估计 | 按体长估计，各年龄组的 F 由模型推导 |
 | 拟合函数 | `run_acl()` | `run_alscl()` |
 
-两个模型读取格式相同的三张表：调查指数表 `data.CatL`（体长别调查尾数，或由它算出的指数，例如每网次尾数）、体重表 `data.wgt`（体长别平均体重）和成熟比例表 `data.mat`（体长别成熟比例）。行是体长组，每个时间步一列（时间步可以是年，也可以是季度或月等更短的时间步），如内置示例调查指数表的前几行（`YTF_example$data.CatL[1:3, 1:4]`）：
+两个模型读取格式相同的三张表：调查指数表 `data.CatL`（各体长组的调查尾数，或由它算出的指数，例如每网次尾数）、体重表 `data.wgt`（各体长组的平均体重）和成熟比例表 `data.mat`（各体长组的性成熟比例）。行是体长组，每个时间步一列（时间步可以是年，也可以是季度或月等更短的时间步），如内置示例调查指数表的前几行（`YTF_example$data.CatL[1:3, 1:4]`）：
 
 ```text
   LengthBin       2000       2001       2002
@@ -43,9 +43,9 @@ ALSCL 是一个 R 软件包，利用渔业独立调查的体长数据做资源�
 3        10 4.35942573 3.44653552 4.68790196
 ```
 
-`prepare_alscl_data()` 把以列表 `fit_args` 给出的种群和调查设置加到三张表上，返回两个拟合函数都读取的输入列表。需要在 `fit_args` 中给出的设置是最小年龄组的年龄 `rec.age`、年龄组数 `nage`、自然死亡率 `M`、体长别调查可捕性（`sel_L50` 和 `sel_L95`，即可捕性达到最大值 50% 和 95% 时的体长；或在 `survey_q` 中按体长组给出的值），以及时间步不是一年时以年为单位的步长 `growth_step`。[Excel 填表示例](docs/data/ALSCL_Data_Entry_Example.xlsx)展示了表格格式。
+`prepare_alscl_data()` 把以列表 `fit_args` 给出的种群和调查设置加到三张表上，返回两个拟合函数都读取的输入列表。需要在 `fit_args` 中给出的设置是最小年龄组的年龄 `rec.age`、年龄组数 `nage`、自然死亡系数 `M`、各体长组的调查可捕系数（`sel_L50` 和 `sel_L95`，即可捕系数达到最大值 50% 和 95% 时的体长；或在 `survey_q` 中按体长组给出的值），以及时间步不是一年时以年为单位的步长 `growth_step`。[Excel 填表示例](docs/data/ALSCL_Data_Entry_Example.xlsx)展示了表格格式。
 
-下面的代码从文件夹 `my_survey` 读入三个 CSV 文件，组成输入列表并检查它。`fit_args` 中的值取自 `YTF_example`，请换成你的种群的值。每个时间步都要保留一个字段。例如体长组 10 的三次调查指数依次为 1、缺失、3 时，请写成 `10,1,NA,3`。
+下面的代码从文件夹 `my_survey` 读入三个 CSV 文件，组成输入列表并检查它。`fit_args` 中的值取自 `YTF_example`，请换成你的种群的值。每个时间步都要保留一个字段。例如体长组 10 的三次调查丰度指数依次为 1、缺失、3 时，请写成 `10,1,NA,3`。
 
 ```r
 library(ALSCL)
@@ -58,9 +58,9 @@ check_alscl_data(x, "alscl")   # 按 run_alscl() 检查
 
 ## 假设与模型选择
 
-两个模型只用调查指数，既不需要年龄鉴定资料，也不需要渔获数据。自然死亡率和调查可捕性是固定输入。默认的 logistic 可捕性曲线最大值为 1，因此丰度、生物量和补充量的尺度就是调查指数的尺度，只有当指数是绝对丰度估计时，它们才是绝对量。捕捞死亡率的水平只在给定的自然死亡率和调查可捕性下成立。
+两个模型只用调查指数，既不需要年龄鉴定资料，也不需要渔获数据。自然死亡系数和调查可捕系数是固定输入。默认的 logistic 可捕系数曲线最大值为 1，因此丰度、生物量和补充量的尺度就是调查指数的尺度，只有当指数是绝对丰度估计时，它们才是绝对量。捕捞死亡系数的水平只在给定的自然死亡系数和调查可捕系数下成立。
 
-ACL 让同一年龄的所有个体死亡率相同。ALSCL 让同一年龄内的死亡率随体长变化，并用生长转移矩阵把存活个体在体长组之间推进。两个模型都拟合，再用 `compare_models()` 比较（见下文的快速开始）。仅在 `cmp$comparison$eligible` 为 `TRUE` 时解释 AIC 差值。模型结构是否适合该种群，还要结合生物学知识判断（[ACL 与 ALSCL 的评估结果有什么不同？](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/case-compare-assessments.html)）。
+ACL 让同一年龄的所有个体死亡系数相同。ALSCL 让同一年龄内的死亡系数随体长变化，并用生长转移矩阵把存活个体在体长组之间推进。两个模型都拟合，再用 `compare_models()` 比较（见下文的快速开始）。仅在 `cmp$comparison$eligible` 为 `TRUE` 时解释 AIC 差值。模型结构是否适合该种群，还要结合生物学知识判断（[ACL 与 ALSCL 的评估结果有什么不同？](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/case-compare-assessments.html)）。
 
 ## 安装
 
@@ -68,7 +68,7 @@ ACL 让同一年龄的所有个体死亡率相同。ALSCL 让同一年龄内的�
 install.packages("remotes")
 remotes::install_github("FanZhang-LAB-SHOU/ALSCL")  # main 分支
 # 如果需要固定使用本版，可改用下一行命令
-# remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.8")
+# remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.9")
 ```
 
 如果已安装依赖包并持有源码包，可运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `.tar.gz` 文件。重启 R 后用 `packageVersion("ALSCL")` 核对版本。
@@ -83,7 +83,7 @@ data("YTF_example")                # 模拟示例：三张表加设置
 x <- YTF_example                   # 输入列表
 a <- run_acl(x, silent = TRUE)     # 年龄结构模型 ACL
 b <- run_alscl(x, silent = TRUE)   # 年龄与体长联合结构模型 ALSCL
-diagnose_model(x$data.CatL, a)     # 应打印 Numerical checks: TRUE
+diagnose_model(x$data.CatL, a)     # 应打印 Convergence diagnostics: TRUE
 cmp <- compare_models(a, b, x$data.CatL)  # 两次拟合的 AIC、拟合统计量和一致程度
 cmp$comparison
 head(extract_estimates(a))         # 前几行估计值及其标准误
@@ -99,21 +99,21 @@ save_assessment(a, file.path(tempdir(), "ytf_acl.rds"), overwrite = TRUE)
 
 按 AIC 选择模型前，先看 `cmp$comparison$eligible`。如果为 `FALSE`，请查看 `cmp$comparison$issues`。例如，用 map 把补充量偏差固定为零后，即使预测的调查指数不变，改变这些偏差的标准差也能改变 AIC。
 
-`diagnose_model()` 首先打印数值检查：
+`diagnose_model()` 首先打印收敛诊断：
 
 ```text
 Optimizer convergence code: 0
 Maximum absolute gradient: 5.606 x 10^-9
 Positive-definite Hessian: TRUE
 Parameter boundary hit: FALSE
-Numerical checks: TRUE
+Convergence diagnostics: TRUE
 Natural-scale boundary: FALSE
-Refinement: gradient_tolerance
+Additional Newton steps: gradient_tolerance
 Parameters at their limit in practice: 0
 Plausibility notes: 0
 ```
 
-`Numerical checks: TRUE` 表示梯度、Hessian、协方差和边界准则通过，并且没有实际上已到极限的参数。先读这一行，再看估计值。随后的表格给出观测与拟合调查指数之间的误差以及 AIC 和 BIC，用于比较同一数据的不同拟合；两个拟合不能这样比较时，`compare_models()` 会指出。`extract_estimates()` 默认返回每个时间步的产卵生物量 `SSB`、补充量 `Rec`、总生物量 `B`、丰度 `N` 和渔获尾数 `CN`，以及每个时间步、每个年龄组（ACL）或体长组（ALSCL）的捕捞死亡率 `F`，每个估计值都带标准误和 95% 区间。`head(extract_estimates(a))` 的第一行给出 2000 年的产卵生物量 62.4，标准误 2.15，区间为 58.3 到 66.7。这些区间以示例固定的值为条件，其中包括生长参数。[理解第一次拟合](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/first-model.html)逐行解释输出，并说明检查未通过时怎么办。
+`Convergence diagnostics: TRUE` 表示梯度、Hessian、协方差和边界准则通过，并且没有实际上已到极限的参数。先读这一行，再看估计值。随后的表格给出观测与拟合调查指数之间的误差以及 AIC 和 BIC，用于比较同一数据的不同拟合；两个拟合不能这样比较时，`compare_models()` 会指出。`extract_estimates()` 默认返回每个时间步的产卵生物量 `SSB`、补充量 `Rec`、总生物量 `B`、丰度 `N` 和渔获尾数 `CN`，以及每个时间步、每个年龄组（ACL）或体长组（ALSCL）的捕捞死亡系数 `F`，每个估计值都带标准误和 95% 区间。`head(extract_estimates(a))` 的第一行给出 2000 年的产卵生物量 62.4，标准误 2.15，区间为 58.3 到 66.7。这些区间以示例固定的值为条件，其中包括生长参数。[理解第一次拟合](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/first-model.html)逐行解释输出，并说明检查未通过时怎么办。
 
 <p align="center">
   <a href="docs/PLOT_GALLERY.md"><img src="docs/figures/ytf/CatL_length_TRUE.png" width="32%" alt="调查指数的观测值与拟合值随时间的变化，每个体长组一个面板"></a>
@@ -125,7 +125,7 @@ Plausibility notes: 0
 
 ## 示例数据
 
-软件包带有四个数据集，各有帮助页面。上面用到的 `YTF_example` 是模拟的黄尾鲽调查数据，带有模拟真值，用于教学，不是论文中的实测数据。`whiting_example` 是北海牙鳕 1983 至 2026 年的实测体长别调查指数，来自北海国际底拖网调查（NS-IBTS）第一季度。案例[真实调查数据的拟合结果，哪些可以用？](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/case-north-sea-whiting.html)用它拟合两个模型。`YTF` 保存用于模拟的黄尾鲽参数值，`example_data` 保存三张匿名调查表，用于练习检查数据。
+软件包带有四个数据集，各有帮助页面。上面用到的 `YTF_example` 是模拟的黄尾鲽调查数据，带有模拟所用的真值，用于演示，不是论文中的实测数据。`whiting_example` 是北海牙鳕 1983 至 2026 年各体长组的实测调查指数，来自北海国际底拖网调查（NS-IBTS）第一季度。案例[真实调查数据的拟合结果，哪些可以用？](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/case-north-sea-whiting.html)用它拟合两个模型。`YTF` 保存用于模拟的黄尾鲽参数值，`example_data` 保存三张匿名调查表，用于练习检查数据。
 
 ## 文档
 
@@ -135,10 +135,11 @@ Plausibility notes: 0
 |---|---|
 | **[中文网站](https://fanzhang-lab-shou.github.io/ALSCL/zh/)** · **[English website](https://fanzhang-lab-shou.github.io/ALSCL/)** | 安装、第一次拟合、数据准备、拟合设置、诊断、绘图、模拟、复现，七个应用案例，以及 81 个函数的参考 |
 | [Wiki](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [单页书稿](docs/BOOK.md) | 同一内容的中英对照版本，18 章 |
-| [使用指南](docs/USER_GUIDE.md) | 从安装到回溯分析的双语手册 |
-| [评估工作流](docs/ASSESSMENT_WORKFLOWS.md) · [模型验证](docs/MODEL_VALIDATION.md) · [应用案例](docs/CASES.md) | 结果提取与存档、敏感性、剖面、投影、模拟、预测检验 |
+| [使用指南](docs/USER_GUIDE.md) | 从安装到回溯性分析的双语手册 |
+| [评估工作流](docs/ASSESSMENT_WORKFLOWS.md) · [模型验证](docs/MODEL_VALIDATION.md) · [应用案例](docs/CASES.md) | 结果提取与存档、敏感性、剖面似然、投影、模拟、后向预报检验 |
 | [函数参考](docs/FUNCTION_REFERENCE.md) · [图谱](docs/PLOT_GALLERY.md) | 全部参数与默认值；48 张示例图及其代码 |
 | [加速指南](docs/SPEED_GUIDE.md) | 比较 `run_alscl()` 的默认算法和原算法，选择核数和 TMB 自动微分库 |
+| [术语与出处](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/glossary.html) | 专有名词在 ALSCL 中的意思，以及使用它的文献和位置 |
 
 ## 获取帮助
 
@@ -154,9 +155,9 @@ ALSCL 在本仓库开发。每个版本在以它命名的分支上准备，例�
 
 Zhang, F. and Cadigan, N. G. (2022). An age- and length-structured statistical catch-at-length model for hard-to-age fisheries stocks. *Fish and Fisheries*, 23(5), 1121-1135. [doi:10.1111/faf.12673](https://doi.org/10.1111/faf.12673)
 
-Lin, H., Zhang, F. and Dong, S. (2026). *ALSCL: Age- and Length-Structured Statistical Catch-at-Length Models*. R package version 2.5.8. [https://github.com/FanZhang-LAB-SHOU/ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL)
+Lin, H., Zhang, F. and Dong, S. (2026). *ALSCL: Age- and Length-Structured Statistical Catch-at-Length Models*. R package version 2.5.9. [https://github.com/FanZhang-LAB-SHOU/ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL)
 
-Dong 等（2025）假设南极磷虾的捕捞死亡率可以忽略，估计的是总死亡率（Z）。本包由用户给定自然死亡率（M），由模型估计捕捞死亡率（F）。解读结果时要区分这两个估计量。 [方法与数据来源](docs/ADVANCED_WORKFLOWS.md#sources)。
+Dong 等（2025）假设南极磷虾的捕捞死亡系数可以忽略，估计的是总死亡系数（Z）。本包由用户给定自然死亡系数（M），由模型估计捕捞死亡系数（F）。解读结果时要区分这两个估计量。 [方法与数据来源](docs/ADVANCED_WORKFLOWS.md#sources)。
 
 Dong, S., Zhang, F. and Zhu, G. (2025). Length-dependent growth and mortality within each cohort cannot be ignored in stock assessment: a case study of Antarctic krill *Euphausia superba*. *Marine Ecology Progress Series*, 769, 1-22. [doi:10.3354/meps14923](https://doi.org/10.3354/meps14923)
 
@@ -174,7 +175,7 @@ Dong, S., Zhang, F. and Zhu, G. (2025). Length-dependent growth and mortality wi
 @Manual{lin2026alscl,
   title={{ALSCL}: Age- and Length-Structured Statistical Catch-at-Length Models},
   author={Lin, Hongyu and Zhang, Fan and Dong, Sisong},
-  note={R package version 2.5.8}, year={2026},
+  note={R package version 2.5.9}, year={2026},
   url={https://github.com/FanZhang-LAB-SHOU/ALSCL}
 }
 

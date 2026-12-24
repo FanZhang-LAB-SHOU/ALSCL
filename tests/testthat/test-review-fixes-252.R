@@ -68,7 +68,7 @@ test_that("a transformed scale keeps the breaks of its transformation (A3)", {
 test_that("the advice on a TMB and Matrix ABI mismatch updates both packages first (A4)", {
   starts <- list(list(message = "NaN gradient"))
   advice <- ALSCL:::.acl_starts_failed_message(starts, list(ok = FALSE, built = "1", current = "2"))
-  expect_match(advice, paste0("This mismatch can make every start fail. Update both packages with ",
+  expect_match(advice, paste0("This mismatch can make every optimization run fail. Update both packages with ",
                               "install.packages(c(\"Matrix\", \"TMB\")) and restart R."), fixed = TRUE)
   expect_match(advice, paste0("If TMB still warns about the Matrix ABI version when it loads, reinstall TMB ",
                               "from source with install.packages(\"TMB\", type = \"source\"), restart R and ",
@@ -363,7 +363,7 @@ test_that("print(fit) is a short overview and summary(fit) the detailed view (C1
   overview <- capture.output(print(fit))
   expect_identical(overview[1:4], c("ACL fit", "Time steps 2000 to 2004 (annual), 5 time steps",
                                     "F structure: group_year (one F deviation per age class and time step)",
-                                    "Numerical checks: passed"))
+                                    "Convergence diagnostics: passed"))
   expect_match(overview[5L], "^Objective \\(negative log-likelihood\\): -?[0-9.]+$")
   expect_identical(overview[6:7], c("Estimated parameters: 1",
                                     "Details: summary(fit); time series: extract_estimates(fit)"))
@@ -372,7 +372,7 @@ test_that("print(fit) is a short overview and summary(fit) the detailed view (C1
   failed <- fit
   failed$diagnostics$numerical_ok <- FALSE
   failed$diagnostics$issues <- "Hessian not positive definite"
-  expect_true("Numerical checks: failed (Hessian not positive definite)" %in% capture.output(print(failed)))
+  expect_true("Convergence diagnostics: failed (Hessian not positive definite)" %in% capture.output(print(failed)))
   # The summary keeps the elements and columns of earlier versions.
   s <- summary(fit)
   expect_named(s$parameters, c("parameter", "scale", "status", "estimate", "std_error", "conf_low", "conf_high",
@@ -403,8 +403,8 @@ test_that("the table of diagnose_model() prints checks as TRUE or FALSE, with a 
   expect_named(d, c("Metric", "Value"))
   expect_type(d$Value, "double")
   expect_true(all(c("Maximum absolute gradient", "Optimizer converged", "Positive-definite Hessian",
-                    "Parameter boundary hit", "Numerical checks passed") %in% d$Metric))
-  expect_false(any(c("Final Outer mgc", "Numerical Screen Passed", "Model Converged") %in% d$Metric))
+                    "Parameter boundary hit", "Convergence diagnostics passed") %in% d$Metric))
+  expect_false(any(c("Final Outer mgc", "Numerical Screen Passed", "Numerical checks passed", "Model Converged") %in% d$Metric))
   expect_identical(sum(grepl("gradient", d$Metric)), 1L)
   shown <- capture.output(print(d))
   expect_match(shown, "^ Optimizer converged +TRUE$", all = FALSE)

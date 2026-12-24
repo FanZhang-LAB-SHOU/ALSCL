@@ -16,12 +16,12 @@ summarize_simulations(
 \item{fits}{Named list of fitted results or error records, such as the
 output of sim_model().}
 
-\item{truth}{Named list with exactly the same replicate names as fits. Each
-element supplies year and a finite vector for every requested quantity.
-The time coordinates must match the fitted time steps; values are never
-recycled.
-Time coordinates and quantity values must be numeric vectors, not matrices
-or arrays; grouped quantities must be aggregated explicitly before calling.}
+\item{truth}{Named list of the true values, with exactly the same replicate
+names as fits. Each element supplies year and a finite vector for every
+requested quantity. The time coordinates must match the fitted time steps;
+values are never recycled. Time coordinates and quantity values must be
+numeric vectors, not matrices or arrays; grouped quantities must be
+aggregated explicitly before calling.}
 
 \item{quantities}{Time-series quantities to assess, from SSB, Rec, B, N, CN, CB.
 Letter case does not matter, so \code{"rec"} gives the same as \code{"Rec"}.
@@ -30,7 +30,8 @@ an error.}
 
 \item{conf_level}{Nominal confidence level of the intervals based on
 reported standard errors, strictly between zero and one. The returned
-coverage is the observed fraction of usable intervals containing truth.}
+coverage is the observed fraction of usable intervals containing the true
+value.}
 
 \item{interval}{Form of the interval whose coverage is reported.
 \code{"lognormal"} (default) is \verb{exp(log(estimate) +/- z * SE / estimate)}, as
@@ -40,26 +41,28 @@ Letter case does not matter.}
 }
 \value{
 A list with summary (pooled over replicates and time by quantity),
-replicates (numerical status, elapsed seconds and errors), estimates
-(every replicate/time/truth/estimate pair, including failed or invalid fits),
-conf_level (the confidence level used), summary_converged and failures.
-Summary denominators distinguish attempted replicates, valid fits, valid
-estimate pairs and usable intervals. In summary, bias is the mean of
-estimate minus truth, in the units of the quantity; relative_bias is the
-mean of (estimate - truth) / truth; rmse is the square root of the mean
-of (estimate - truth)^2; coverage is the fraction of usable intervals
-that contain the truth. Each is pooled over the replicates and the time
-steps. Bias and RMSE use valid estimate pairs;
-coverage uses only valid fits with available finite standard errors.
-These are not the statistics of \code{\link[=self_test]{self_test()}}, which reports the median
-relative error, (estimate - truth) / |truth|, and its percentiles.
-summary_converged repeats the statistics of summary for all converged
-fits, whether or not they pass the numerical checks. failures counts
-the replicates that fail the checks, by reason; n_replicates is the
-number of replicates with that reason and n_sole the number for which it
-is the only reason. In replicates, converged marks converged fits and failure_reasons
-lists the reasons of each replicate. In estimates, converged and
-covered_converged give the same information for each estimate pair.
+replicates (whether the fit passes the convergence diagnostics, elapsed
+seconds and errors), estimates (one row per replicate, quantity and time
+step, with the true value in the column truth and the estimate, including
+failed or invalid fits), conf_level (the confidence level used),
+summary_converged and failures. Summary denominators distinguish attempted
+replicates, valid fits, valid estimate pairs and usable intervals. In
+summary, bias is the mean of estimate minus true value, in the units of
+the quantity; relative_bias is the mean of (estimate - true value) / true
+value; rmse is the square root of the mean of (estimate - true value)^2;
+coverage is the fraction of usable intervals that contain the true value.
+Each is pooled over the replicates and the time steps. Bias and RMSE use
+valid estimate pairs; coverage uses only valid fits with available finite
+standard errors. These are not the statistics of \code{\link[=self_test]{self_test()}}, which
+reports the median relative error, (estimate - true value) / |true value|,
+and its percentiles. summary_converged repeats the statistics of summary
+for all converged fits, whether or not they pass the convergence
+diagnostics. failures counts the replicates that fail the checks, by
+reason; n_replicates is the number of replicates with that reason and
+n_sole the number for which it is the only reason. In replicates,
+converged marks converged fits and failure_reasons lists the reasons of
+each replicate. In estimates, converged and covered_converged give the
+same information for each estimate pair.
 }
 \description{
 Compares the estimates of fits to simulated replicates with the true
@@ -69,12 +72,12 @@ quantity, together with the number and the reasons of the fits that
 failed. Use it to judge how well a model recovers a known population.
 }
 \details{
-Fits that fail the numerical checks stay in the output but do
+Fits that fail the convergence diagnostics stay in the output but do
 not enter bias, RMSE or coverage, so read the summary together with the
 failure rate. Missing uncertainty does not count as a failed interval.
 A converged fit returned no error and has a finite objective and a
 maximum absolute gradient below 0.001, the gradient threshold of the
-numerical checks. Such a fit can still fail the checks, for example
+convergence diagnostics. Such a fit can still fail the checks, for example
 because an estimated correlation or standard deviation lies at a
 natural-scale boundary or the Hessian is not positive definite. Compare
 summary with summary_converged to see whether the fits that fail the

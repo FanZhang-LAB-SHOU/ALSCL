@@ -168,7 +168,7 @@ test_that("an ALSCL fit with a part of the von_bertalanffy set gives one message
     "and does not select the other three.")), 1L)
   expect_identical(names_count(one, "See ?run_alscl."), 1L)
   # The note comes before the fit starts.
-  expect_lt(which(grepl(names_note, one, fixed = TRUE)), which(grepl("Fitting ALSCL with", one, fixed = TRUE)))
+  expect_lt(which(grepl(names_note, one, fixed = TRUE)), which(grepl("Fitting ALSCL from", one, fixed = TRUE)))
   three <- names_fit_messages(list(initial_plus_group = "equilibrium", initial_length = "growth", growth_transition = "bin"))
   expect_identical(names_count(three, names_note), 1L)
   expect_identical(names_count(three, paste0("The structure changes initial_plus_group, initial_length and ",
@@ -221,7 +221,7 @@ test_that("functions that run several fits give the message once per call", {
   args <- names_fit_args("ALSCL", structure = partial)
   scenarios <- list(base = list(), high_M = list(M = .25), low_M = list(M = .15))
   messages <- testthat::capture_messages(fit_scenarios(args, scenarios, model = "alscl"))
-  expect_identical(names_count(messages, "Fitting ALSCL with 1 start(s)"), 3L)
+  expect_identical(names_count(messages, "Fitting ALSCL from 1 set(s) of starting values"), 3L)
   expect_identical(names_count(messages, names_note), 1L)
   # The next call gives it again, and so does a single fit after a batch.
   expect_identical(names_count(testthat::capture_messages(fit_scenarios(args, scenarios[1:2], model = "alscl")),
@@ -242,7 +242,7 @@ test_that("functions that run several fits give the message once per call", {
                                                                          silent = TRUE)), names_note), 0L)
   # Hindcast folds: once when not silent, never when silent (the default).
   hind <- testthat::capture_messages(hindcast_model(args, model = "alscl", nfolds = 2, min_train = 3, silent = FALSE))
-  expect_identical(names_count(hind, "Fitting ALSCL with 1 start(s)"), 2L)
+  expect_identical(names_count(hind, "Fitting ALSCL from 1 set(s) of starting values"), 2L)
   expect_identical(names_count(hind, names_note), 1L)
   expect_identical(names_count(testthat::capture_messages(hindcast_model(args, model = "alscl", nfolds = 2,
                                                                           min_train = 3)), names_note), 0L)

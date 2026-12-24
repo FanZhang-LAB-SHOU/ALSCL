@@ -50,14 +50,14 @@ retro_acl(
 \arguments{
 \item{nyear}{Integer. Number of retrospective peels (default 5).}
 
-\item{data.CatL}{An input bundle such as \link{YTF_example}, or the survey
+\item{data.CatL}{An input list such as \link{YTF_example}, or the survey
 index table, as in \code{\link[=run_acl]{run_acl()}}.}
 
 \item{data.wgt, data.mat, rec.age, nage, M, sel_L50, sel_L95}{The weight and
 maturity tables and the settings of \code{\link[=run_acl]{run_acl()}}, needed only when
 \code{data.CatL} is a table.}
 
-\item{parameters, parameters.L, parameters.U, map, len_mid, len_border, train_times, ncores}{Settings of the full fit and the peels; see \code{\link[=retro_model]{retro_model()}}.}
+\item{parameters, parameters.L, parameters.U, map, len_mid, len_border, train_times, ncores}{Settings of the full model and the peels; see \code{\link[=retro_model]{retro_model()}}.}
 
 \item{plot, line_size, point_size, point_shape, facet_scales, facet_ncol, facet_nrow, title, xlab, ylab, font_family, title_size, axis_title_size, axis_text_size, strip_text_size, legend_text_size, x_breaks, base_theme, title_hjust, rho_digits, rho_position, rho_size}{The plot returned with \code{plot = TRUE}; see \code{\link[=plot_retro]{plot_retro()}}.}
 

@@ -41,11 +41,11 @@ test_that("project_model() and simulate_fit() reject an older fit whose stored f
   L <- length(fit$len_mid)
   args <- list(F = matrix(0.1, length(fit$age), 2), recruitment = c(100, 100),
                weight = matrix(1, L, 2), maturity = matrix(1, L, 2))
-  expect_error(do.call(project_model, c(list(old), args)), "failed the numerical checks")
+  expect_error(do.call(project_model, c(list(old), args)), "failed the convergence diagnostics")
   expect_warning(projection <- do.call(project_model, c(list(old, allow_failed_fit = TRUE), args)),
-                 "failed the numerical checks")
+                 "failed the convergence diagnostics")
   expect_identical(projection$assumptions$source_fit_status, "failed")
-  expect_error(simulate_fit(old), "failed the numerical checks")
+  expect_error(simulate_fit(old), "failed the convergence diagnostics")
 })
 
 test_that("whole-number times of a quarterly fit are first quarters", {
@@ -86,7 +86,7 @@ test_that("failure records give NA model statistics and one message", {
                "failed fit without estimates")
 })
 
-test_that("a default t0 start keeps its natural value under t0_lower", {
+test_that("a default starting value of t0 keeps its natural value under t0_lower", {
   x <- YTF_example
   x$fit_config$alscl$parameters$log_t0 <- NULL
   x$fit_config$alscl$map$log_t0 <- NULL
@@ -98,7 +98,7 @@ test_that("a default t0 start keeps its natural value under t0_lower", {
   expect_equal(plan$natural_start[plan$parameter == "log_t0"], 0.5)
 })
 
-test_that("supplied correlation starts under the symmetric range are named", {
+test_that("supplied starting values of a correlation under the symmetric range are named", {
   supplied <- ALSCL:::.acl_symmetric_supplied(list(correlation_range = "symmetric"),
                                               YTF_example$fit_config$acl$parameters, "ACL")
   expect_equal(names(supplied), "logit_log_R")
@@ -107,7 +107,7 @@ test_that("supplied correlation starts under the symmetric range are named", {
   expect_silent(ALSCL:::.acl_symmetric_start_note(supplied, TRUE))
 })
 
-test_that("a relative error is positive for an overestimate of a negative truth", {
+test_that("a relative error is positive for an overestimate of a negative true value", {
   expect_equal(ALSCL:::.acl_relative_error(c(0.1, -0.1, 0.1), c(-0.3, 2, 0)), c(1 / 3, -0.05, NA))
 })
 
@@ -133,17 +133,17 @@ test_that("sim_model() takes t0_lower for ALSCL only", {
                "ALSCL only")
 })
 
-test_that("the error of failed starts names a TMB and Matrix mismatch and its remedy", {
+test_that("the error of failed optimization runs names a TMB and Matrix mismatch and its remedy", {
   starts <- list(list(message = "NA/NaN function evaluation"),
                  list(message = "NA/NaN gradient evaluation"))
   mismatch <- ALSCL:::.acl_starts_failed_message(starts,
     abi = list(built = "1", current = "2", ok = FALSE))
-  expect_match(mismatch, "^All optimization starts failed: NA/NaN function evaluation; NA/NaN gradient evaluation")
+  expect_match(mismatch, "^The optimization failed from every set of starting values: NA/NaN function evaluation; NA/NaN gradient evaluation")
   expect_match(mismatch, "built with Matrix ABI version 1, but the installed Matrix package has ABI version 2", fixed = TRUE)
   expect_match(mismatch, 'install.packages("TMB", type = "source")', fixed = TRUE)
   for (abi in list(list(built = "2", current = "2", ok = TRUE), list(built = "2", current = "2", ok = NA), NULL))
     expect_identical(ALSCL:::.acl_starts_failed_message(starts, abi = abi),
-                     "All optimization starts failed: NA/NaN function evaluation; NA/NaN gradient evaluation")
+                     "The optimization failed from every set of starting values: NA/NaN function evaluation; NA/NaN gradient evaluation")
 
   abi <- ALSCL:::.acl_tmb_matrix_abi()
   skip_if(is.null(abi), "This TMB version has no Matrix ABI check")
@@ -160,7 +160,7 @@ test_that("DESCRIPTION requires a TMB version that the checks have used", {
   expect_true("1.9.21" %in% ALSCL:::.acl_tmb_checked)
 })
 
-test_that("a supplied or unconverted start of log_t0 under t0_lower is named", {
+test_that("a supplied or unconverted starting value of log_t0 under t0_lower is named", {
   start <- ALSCL:::.acl_t0_lower_start
   note <- ALSCL:::.acl_t0_lower_start_note
   stored <- YTF_example$fit_config$alscl$parameters
@@ -242,12 +242,12 @@ test_that("a parameters list in the call names the stored values that it drops",
   expect_silent(note(replaced, FALSE, stored$label))
 })
 
-test_that("the note on supplied correlation starts says where to set a value", {
+test_that("the note on supplied starting values of a correlation says where to set a value", {
   message <- testthat::capture_messages(
     ALSCL:::.acl_symmetric_start_note(c(logit_log_R = qlogis(0.1)), FALSE))
   expect_match(message, "correlation of -0.8")
   expect_match(message, "in the parameters list that the fit uses", fixed = TRUE)
-  expect_match(message, "replaces the stored list of a bundle", fixed = TRUE)
+  expect_match(message, "replaces the one in the input list", fixed = TRUE)
 })
 
 test_that("refit_model() names dropped stored values and a supplied log_t0 under t0_lower", {

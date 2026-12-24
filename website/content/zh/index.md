@@ -1,6 +1,6 @@
 <div class="home-intro">
 <h1>基于体长数据的<br>渔业资源评估</h1>
-<p>用 ALSCL 软件包在 R 中分析渔业独立调查的体长别指数，比较年龄结构模型（ACL）和年龄与体长结构模型（ALSCL）的估计结果。</p>
+<p>用 ALSCL 软件包在 R 中分析渔业独立调查中各体长组的丰度指数，比较年龄结构模型（ACL）和年龄与体长结构模型（ALSCL）的估计结果。</p>
 <div class="home-actions"><a href="articles/getting-started.html">开始使用</a><a href="articles/case-fit-survey.html">拟合自己的调查数据</a></div>
 </div>
 
@@ -26,7 +26,7 @@ library(ALSCL)
 
 拟合时会编译软件包内的 TMB 模型，因此需要与 R 匹配的 C++ 工具链。各操作系统的说明见[安装与编译](articles/getting-started.html)。
 
-网站对应 ALSCL 2.5.8；各版本变化见[更新记录](news/index.html)。
+网站对应 ALSCL 2.5.9；各版本变化见[更新日志](news/index.html)。
 
 <h2 id="models">两种模型结构</h2>
 
@@ -34,23 +34,23 @@ library(ALSCL)
 
 | | ACL | ALSCL |
 |---|---|---|
-| 种群状态 | 每个时间步的年龄别尾数 | 每个时间步的体长和年龄别尾数 |
-| 体长与生长 | 年龄-体长概率矩阵 | 补充和初始状态用概率矩阵，存活个体按生长转移矩阵推进 |
-| 捕捞死亡率 | 按年龄估计 | 按体长估计，年龄别 F 由模型推导 |
+| 种群状态 | 每个时间步各年龄组的尾数 | 每个时间步按体长组和年龄组计的尾数 |
+| 体长与生长 | 年龄-体长转换矩阵 | 补充个体和各年龄组的初始资源尾数用年龄-体长转换矩阵，存活个体用生长转移矩阵（growth transition matrix） |
+| 捕捞死亡系数 | 按年龄估计 | 按体长估计，各年龄组的 F 由模型推导 |
 | 拟合函数 | `run_acl()` | `run_alscl()` |
 
-两个模型读取相同的三张表：调查指数表（体长别调查尾数）、体重表（体长别平均体重）和成熟比例表（体长别成熟比例）。每张表每个体长组一行，每个时间步一列（年，或季度、月等更短的时间步）。自然死亡率和调查可捕性作为固定输入给出。这些假设影响估计值的尺度与解释，详见[模型原理](articles/model-theory.html)。
+两个模型读取相同的三张表：调查指数表（各体长组的调查尾数）、体重表（各体长组的平均体重）和成熟比例表（各体长组的性成熟比例）。每张表每个体长组一行，每个时间步一列（年，或季度、月等更短的时间步）。自然死亡系数和调查可捕系数作为固定输入给出。这些假设影响估计值的尺度与解释，详见[模型原理](articles/model-theory.html)。
 
 <h2 id="basic-use">基本使用</h2>
 
-内置教学数据集 `YTF_example` 包含以 `YTF` 的生物学参数模拟的调查数据，以及模拟设置和相应的种群真值。
+内置的 `YTF_example` 包含以 `YTF` 的生物学参数模拟的调查数据，以及模拟设置和相应的种群真值。
 
 ```r
 data("YTF_example")
 x <- YTF_example
 a <- run_acl(x, silent = TRUE)    # 年龄结构模型；第一次调用时编译
 b <- run_alscl(x, silent = TRUE)  # 年龄与体长联合结构模型；约需 25 秒
-diagnose_model(x$data.CatL, a)    # 先看数值检查，应为 Numerical checks: TRUE
+diagnose_model(x$data.CatL, a)    # 先看收敛诊断，应为 Convergence diagnostics: TRUE
 diagnose_model(x$data.CatL, b)
 plot_compare_ts(a, b, se = TRUE)
 ```
@@ -71,7 +71,7 @@ comparison$summary
 comparison$comparison
 ```
 
-先读收敛码和数值检查（梯度、Hessian、边界、已到极限的参数），再看残差规律，然后看对自然死亡率、调查可捕性等固定输入的敏感性。[判断拟合是否可用](articles/diagnostics.html)逐项说明这些检查，[模型比较](articles/model-comparison.html)展示比较图形。
+先读收敛码和收敛诊断（梯度、Hessian、边界、已到极限的参数），再看残差规律，然后看对自然死亡系数、调查可捕系数等固定输入的敏感性。[判断拟合是否可用](articles/diagnostics.html)逐项说明这些检查，[模型比较](articles/model-comparison.html)展示比较图形。
 
 解释 AIC 差值前，先看 `comparison$comparison$eligible`。若为 `FALSE`，可从 `comparison$comparison$issues` 查明哪些检查未通过，或哪些假设不一致。
 
@@ -95,4 +95,4 @@ Lin, H., Zhang, F. and Dong, S. (2026). *ALSCL: Age- and Length-Structured Stati
 
 Dong, S., Zhang, F. and Zhu, G. (2025). Length-dependent growth and mortality within each cohort cannot be ignored in stock assessment: a case study of Antarctic krill *Euphausia superba*. *Marine Ecology Progress Series*, 769, 1-22. [doi:10.3354/meps14923](https://doi.org/10.3354/meps14923)
 
-Dong 等（2025）假设南极磷虾的捕捞死亡率可以忽略，估计的是总死亡率（Z）。本包由用户给定自然死亡率（M），由模型估计捕捞死亡率（F）。解读结果时要区分这两个估计量。
+Dong 等（2025）假设南极磷虾的捕捞死亡系数可以忽略，估计的是总死亡系数（Z）。本包由用户给定自然死亡系数（M），由模型估计捕捞死亡系数（F）。解读结果时要区分这两个估计量。

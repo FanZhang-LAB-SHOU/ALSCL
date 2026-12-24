@@ -243,7 +243,7 @@
   if (!is.numeric(survey_q_age) || length(dim(survey_q_age)) > 1L || length(survey_q_age) != nage ||
       any(!is.finite(survey_q_age)) || any(survey_q_age <= 0))
     stop("survey_q_age must be a numeric vector with ", nage,
-         " finite positive values, one survey catchability multiplier per age class.", call. = FALSE)
+         " finite positive values, the survey selectivity at age of each age class.", call. = FALSE)
   if (!is.null(ages)) .acl_check_row_names(survey_q_age, "survey_q_age", ages = ages, step = step)
   as.numeric(survey_q_age)
 }
@@ -272,7 +272,7 @@
   q <- args$survey_q
   if (!is.null(q)) out <- c(out, paste0("survey catchability at length",
     if (length(dim(q)) == 2L && ncol(q) > 1L) " and time step" else "", " supplied as survey_q"))
-  if (!is.null(args$survey_q_age)) out <- c(out, "survey catchability multiplier by age (survey_q_age)")
+  if (!is.null(args$survey_q_age)) out <- c(out, "survey selectivity at age (survey_q_age)")
   out
 }
 

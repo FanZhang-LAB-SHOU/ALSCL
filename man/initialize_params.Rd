@@ -57,7 +57,8 @@ Fractional years are allowed for subannual observations.}
 \item{init_Z}{Numeric. Total mortality rate per time step that sets the
 initial age distribution (default 0.5).}
 
-\item{vbk}{Numeric. Von Bertalanffy k per year (default 0.2).}
+\item{vbk}{Numeric. Von Bertalanffy growth rate parameter k per year
+(default 0.2).}
 
 \item{Linf}{Numeric. Asymptotic length (default 60).}
 
@@ -89,7 +90,7 @@ finite number of at least 0; zero gives no spread. For the length-based
 model, sim_cal() rejects other values.}
 
 \item{std_logR}{Numeric. Innovation SD of AR(1) log-recruitment deviations
-(default 0.3); the stationary marginal SD is
+(default 0.3); the marginal SD is
 std_logR / sqrt(1 - R_ar^2).}
 
 \item{std_logN0}{Numeric. SD of the normal deviations of the initial log
@@ -114,13 +115,13 @@ must be greater than q_surv_L50.}
 
 \item{F_mean}{Numeric. Median fishing mortality rate per time step
 (default 0.3). The simulator multiplies this value by exponentiated
-zero-mean AR(1) log deviations and then by fishing selectivity, so it is
+zero-mean AR(1) log deviations and then by fishery selectivity, so it is
 the median of the F process before selectivity, not its arithmetic mean.}
 
 \item{F_ar}{Numeric. AR(1) coefficient for log-F deviations (default 0.75).}
 
 \item{F_sd}{Numeric. Innovation SD of AR(1) log-F deviations (default 0.2).
-Their stationary marginal SD is F_sd / sqrt(1 - F_ar^2).}
+Their marginal SD is F_sd / sqrt(1 - F_ar^2).}
 
 \item{R_ar}{Numeric. AR(1) coefficient of the recruitment deviations
 (default 0.1).}

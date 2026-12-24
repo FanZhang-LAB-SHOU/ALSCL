@@ -109,7 +109,7 @@ ar_profile_summary <- function(b) {
   endpoints <- b$profile_hit[!is.na(b$profile_hit)]
   lr <- b$lr_hit[b$lr_ok]
   # The historical analysis scored all finite likelihood ratios, including
-  # refits that failed numerical checks. Keep this comparison explicitly
+  # refits that failed the convergence diagnostics. Keep this comparison explicitly
   # labelled, alongside the estimate restricted to passing refits.
   finite <- b$lr_hit[!is.na(b$lr_hit)]
   both <- b$lr_ok & !is.na(b$profile_hit)

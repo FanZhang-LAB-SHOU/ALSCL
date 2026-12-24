@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot_relative_catch.R
 \name{plot_relative_catch}
 \alias{plot_relative_catch}
-\title{Plot catch relative to its mean by time step}
+\title{Plot catch divided by its mean by time step}
 \usage{
 plot_relative_catch(
   fit,
@@ -31,8 +31,8 @@ plot_relative_catch(
 )
 }
 \arguments{
-\item{fit}{A fitted ACL or ALSCL result, including a saved fit read with
-\code{\link[=read_assessment]{read_assessment()}}.}
+\item{fit}{A fitted ACL or ALSCL result, including a fit saved with
+\code{\link[=save_assessment]{save_assessment()}} and read with \code{\link[=read_assessment]{read_assessment()}}.}
 
 \item{observed}{NULL or a data frame of reported catch, drawn as points.
 Required columns: \code{year} (the time step, as in \code{fit$year}) and \code{catch}
@@ -118,10 +118,10 @@ Year, relative and extrapolated) and \code{observed} (the reported series:
 Year and relative, or NULL) when \code{return_data = TRUE}.
 }
 \description{
-Plots the model catch in numbers or in weight divided by its mean (the
-catch relative to its mean), from \code{\link[=relative_catch]{relative_catch()}}, and optionally a
-reported catch series divided by its mean over the same time steps. Use it
-to compare the trend of the model catch with reported catch.
+Plots the model catch in numbers or in weight divided by its mean, from
+\code{\link[=relative_catch]{relative_catch()}}, and optionally a reported catch series divided by its
+mean over the same time steps. Use it to compare the trend of the model
+catch with reported catch.
 }
 \details{
 ACL and ALSCL are fitted to a survey index alone. Such a fit has
@@ -130,9 +130,9 @@ rate, which depend on the assumed natural mortality rate and the assumed
 survey catchability (see \code{\link[=relative_catch]{relative_catch()}}). Only the trend of the model
 catch should be compared with reported catch. Both series are therefore
 divided by their mean over the same time steps, and the y-axis label
-states that the values are relative. The subtitle gives the time steps of
-the mean. A dotted horizontal line marks the value 1, the mean of each
-series over those time steps.
+states that the values are divided by the mean. The subtitle gives the
+time steps of the mean. A dotted horizontal line marks the value 1, the
+mean of each series over those time steps.
 
 No observation informs the fishing mortality rate in the last time
 step, so the model catch in that time step is a prediction, as it is in

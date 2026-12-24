@@ -221,7 +221,7 @@ test_that("plot_retro() labels quarters across a change of decade (item 6)", {
   p <- plot_retro(retro)
   colour <- ggplot2::ggplot_build(p)$plot$scales$get_scales("colour")
   expect_identical(colour$get_labels(), c("10 Q2", "10 Q1", "9 Q4", "9 Q3"))
-  expect_match(p$labels$subtitle, "The fit with terminal period 10 Q1 failed the numerical checks.", fixed = TRUE)
+  expect_match(p$labels$subtitle, "The fit with terminal period 10 Q1 failed the convergence diagnostics.", fixed = TRUE)
 })
 
 test_that("survey catchability of a fit without a recipe follows the TMB data (item 7)", {

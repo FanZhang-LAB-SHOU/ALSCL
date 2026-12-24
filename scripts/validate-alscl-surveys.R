@@ -86,5 +86,5 @@ if (a$meta$used == "length" && all(c(a$meta$ok,b$meta$ok))) {
   stopifnot(tab$max_abs[tab$item == "objective"] < 1e-8,
             all(tab$max_scaled < 1e-6))
 } else {
-  message("Review the numerical screen and the algorithm used. Exclude this pair from the agreement evidence.")
+  message("Review the convergence diagnostics and the algorithm used. Exclude this pair from the agreement evidence.")
 }

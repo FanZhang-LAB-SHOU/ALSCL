@@ -198,19 +198,19 @@ test_that("preflight reports missing periods, invalid bounds and maps before fit
   bad <- x; bad$nstarts <- Inf
   expect_match(check_alscl_data(bad, "acl")$errors, "nstarts must be an integer")
   bad <- x; bad$parameters <- list(log_std_log_F = Inf)
-  expect_match(check_alscl_data(bad, "acl")$errors, "starts must be finite")
+  expect_match(check_alscl_data(bad, "acl")$errors, "Starting values must be finite")
   # A correlation fixed at 0 needs the symmetric range: qlogis(0) is -Inf.
   bad <- x; bad$parameters <- list(logit_log_R = qlogis(0)); bad$map <- list(logit_log_R = factor(NA))
   expect_match(check_alscl_data(bad, "acl")$errors, "correlation_range = \"symmetric\"\\) with logit_log_R = 0")
   expect_error(run_acl(bad, silent = TRUE), "cannot hold a correlation of 0")
-  expect_error(run_alscl(bad, silent = TRUE), "Parameter starts must be finite, including fixed parameters: logit_log_R")
+  expect_error(run_alscl(bad, silent = TRUE), "Starting values must be finite, including those of fixed parameters: logit_log_R")
   good <- bad; good$parameters$logit_log_R <- 0; good$structure <- list(correlation_range = "symmetric")
   expect_true(check_alscl_data(good, "acl")$valid)
   bad <- x; bad$control <- c(iter.max = 2)
   expect_match(check_alscl_data(bad, "acl")$errors, "control must be a list")
 })
 
-test_that("prepared bundles and inspected maps agree with actual fresh fits", {
+test_that("prepared input lists and inspected maps agree with actual fresh fits", {
   old <- options(ALSCL.sd_cores = 1, ALSCL.framework = "CppAD")
   on.exit(options(old), add = TRUE)
   for (model in c("ACL", "ALSCL")) {
@@ -253,13 +253,13 @@ test_that("preflight and fitting reject the same invalid logical controls", {
   }
 })
 
-test_that("a nonfinite free start cannot be hidden by a finite optimizer bound", {
+test_that("a nonfinite starting value of a free parameter cannot be hidden by a finite optimizer bound", {
   for (model in c("acl", "alscl")) for (v in c(-Inf, Inf)) {
     x <- fixture_frames()
     x$parameters <- list(mean_log_R = v)
     x$silent <- TRUE
-    expect_match(check_alscl_data(x, model)$errors, "starts must be finite.*mean_log_R")
+    expect_match(check_alscl_data(x, model)$errors, "Starting values must be finite.*mean_log_R")
     run <- if (model == "acl") run_acl else run_alscl
-    expect_error(run(x), "starts must be finite.*mean_log_R")
+    expect_error(run(x), "Starting values must be finite.*mean_log_R")
   }
 })

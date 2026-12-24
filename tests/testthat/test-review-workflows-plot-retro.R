@@ -39,7 +39,7 @@ test_that("a complete annual retrospective plot keeps its appearance", {
   expect_true(all(grepl("^Mohn's rho = 0.0100$", built$data[[3L]]$label)))
 })
 
-test_that("a peel that failed the numerical screen is dashed and named (GS4)", {
+test_that("a peel that failed the convergence diagnostics is dashed and named (GS4)", {
   r <- retro_plot_fixture()
   r$results$NumericalOK[r$results$Peel == 2L] <- FALSE
   r$rho_text$Rho <- NA_real_
@@ -50,9 +50,9 @@ test_that("a peel that failed the numerical screen is dashed and named (GS4)", {
   failed_group <- which(levels(r$results$RetrospectiveYear) == "2002")
   expect_identical(unique(lines$linetype[lines$group == failed_group]), "dashed")
   expect_identical(unique(lines$linetype[lines$group != failed_group]), "solid")
-  expect_identical(built$plot$scales$get_scales("linetype")$name, "Numerical checks")
-  expect_match(p$labels$subtitle, "numerical checks")
-  expect_match(p$labels$subtitle, "The fit with terminal year 2002 failed the numerical checks.", fixed = TRUE)
+  expect_identical(built$plot$scales$get_scales("linetype")$name, "Convergence diagnostics")
+  expect_match(p$labels$subtitle, "convergence diagnostics")
+  expect_match(p$labels$subtitle, "The fit with terminal year 2002 failed the convergence diagnostics.", fixed = TRUE)
   expect_true(all(built$data[[3L]]$label == "Mohn's rho not available"))
   expect_identical(p$labels$caption, "Mohn's rho is not available (2 of 3 peels valid); see the fit diagnostics.")
   expect_no_warning(review_grob(p))

@@ -7,8 +7,8 @@
 ssb_at_age(fit, maturity, weight = NULL)
 }
 \arguments{
-\item{fit}{A fitted ACL or ALSCL result, including a saved fit read with
-\code{\link[=read_assessment]{read_assessment()}}.}
+\item{fit}{A fitted ACL or ALSCL result, including a fit saved with
+\code{\link[=save_assessment]{save_assessment()}} and read with \code{\link[=read_assessment]{read_assessment()}}.}
 
 \item{maturity}{Proportion mature at age, between 0 and 1. A numeric vector
 with one value per age class of the fit, in the order of \code{fit$age} (the
@@ -23,8 +23,8 @@ biomass at age is then numbers at age multiplied by these weights.}
 \value{
 A data frame with one row per time step: year (as in \code{fit$year}),
 SSB (from maturity at age), SSB_model (the SSB of the model, from
-maturity at length) and numerical_ok (the verdict of the numerical
-checks of the fit).
+maturity at length) and numerical_ok (the verdict of the convergence
+diagnostics of the fit).
 }
 \description{
 Computes spawning stock biomass (SSB) by time step as the sum over age
@@ -37,7 +37,7 @@ used in an age-based assessment of the same stock.
 Biomass at age of an ALSCL fit is \code{fit$report$BA}. An ACL fit
 does not report biomass at age. It is calculated as numbers at age
 multiplied by mean weight at age, where mean weight at age is the weight
-at length supplied to the fit averaged over the age-length probability
+at length supplied to the fit averaged over the age-length transition
 matrix.
 
 The SSB of the model (\code{fit$report$SSB}) is the sum over length bins of

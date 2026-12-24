@@ -59,15 +59,15 @@ number, one value per future time step or a matrix replaces it with a
 rate by age. The last fitted time step uses its fitted rate.}
 
 \item{allow_failed_fit}{Logical; default FALSE. A fit that failed the
-numerical checks is rejected unless this is TRUE: a fit with
+convergence diagnostics is rejected unless this is TRUE: a fit with
 \code{diagnostics$numerical_ok = FALSE} or, for a fit without stored
 diagnostics, a maximum absolute gradient of 0.001 or more, a stored
 gradient with an infinite value or NaN, a Hessian that is not positive
 definite or a parameter at an optimizer bound or at a natural-scale
-boundary. A missing gradient, or NA in it, leaves the status of such a
-fit unknown. An explicit override gives a warning and is
-recorded in the result. Use it only to explore scenarios for a fit that
-failed the numerical checks.}
+boundary. A missing gradient, or NA in it, leaves the status of such a fit
+unknown. An explicit override gives a warning and is recorded in the
+result. Use it only to explore scenarios for a fit that failed the
+convergence diagnostics.}
 }
 \value{
 A list with \code{summary} (future time, N, B, SSB, Rec, CN, CB, F_mean,
@@ -96,22 +96,24 @@ of the last time step. A future F given for one time step therefore changes the
 catch but not the SSB at the start of that time step; project at least
 two time steps to see its effect on the population.
 
-ACL uses its fitted age-length probability matrix and age survival with a
+ACL uses its fitted age-length transition matrix and age survival with a
 plus group; ALSCL uses its fitted numbers at length and age and its
 growth matrix, with survival before growth. Growth and the age-length
 probabilities stay fixed. ACL catch at length, and with it catch in
 weight, is derived from catch at age through the fitted age-length
-probability matrix. F_mean is the unweighted mean over ages or lengths and
-F_apical the maximum; neither converts a rate per quarter to an annual
+transition matrix. F_mean is the unweighted mean of F over ages (ACL) or
+length bins (ALSCL) and F_apical the maximum over the same groups, which
+is the apical F (the maximum F over ages) for ACL and the maximum F over
+length bins for ALSCL; neither converts a rate per quarter to an annual
 rate.
 
 The projection needs only the saved report arrays and metadata, not the
 TMB object, and the result keeps every assumption and supplied input. A
-fit that does not record the verdict of the numerical checks is
+fit that does not record the verdict of the convergence diagnostics is
 accepted with the status "unknown" unless its gradient, Hessian or bound
 status shows a failure (see \code{allow_failed_fit}); check its diagnostics
-before using the projection. Passing the numerical checks does not show
-that the model is adequate or its parameters identifiable. The
+before using the projection. Passing the convergence diagnostics does not
+show that the model is adequate or its parameters identifiable. The
 assumptions record \code{source_fit_status} as "passed", "failed", or
 "unknown", along with \code{source_fit_numerical_ok} and whether a
 \code{failed_fit_override} was used.

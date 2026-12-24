@@ -169,7 +169,8 @@
   if (is.finite(lower[1L]) || is.finite(upper[n]))
     stop("Finite outer length bounds are not supported: the first and last bins absorb the distribution tails. ",
          "Use len_lower[1] = -Inf and len_upper[length(len_upper)] = Inf, ",
-         "or leave len_lower and len_upper as NULL for the default open-ended bins.", call. = FALSE)
+         "or leave len_lower and len_upper as NULL, which gives the first bin no lower bound and the last ",
+         "no upper bound.", call. = FALSE)
   list(mid = as.numeric(mid), border = as.numeric(edges), lower = c(-Inf, edges),
        upper = c(edges, Inf), labels = labels)
 }
@@ -244,7 +245,7 @@
     if (sel_L95 <= sel_L50) stop("sel_L95 must be greater than sel_L50.", call. = FALSE)
   } else if (!is.null(sel_L50) || !is.null(sel_L95)) {
     stop("survey_q replaces the logistic survey catchability curve, so it cannot be combined with sel_L50 or sel_L95. ",
-         "Supply either survey_q or both sel_L50 and sel_L95. When an input bundle or a stored fit already holds ",
+         "Supply either survey_q or both sel_L50 and sel_L95. When an input list or a stored fit already holds ",
          "sel_L50 and sel_L95, add sel_L50 = NULL and sel_L95 = NULL to the call.", call. = FALSE)
   }
   frames <- list(data.CatL = data.CatL, data.wgt = data.wgt, data.mat = data.mat)

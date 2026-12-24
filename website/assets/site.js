@@ -3,16 +3,16 @@
   const zh = document.body.dataset.language === 'zh';
   const home = document.body.dataset.page === 'home';
   const menu = document.querySelector('.menu-toggle');
-  const articles = document.querySelector('.articles-dropdown');
-  const closeArticles = () => { articles.open = false; };
+  const dropdowns = [...document.querySelectorAll('.articles-dropdown')];
+  const closeDropdowns = except => dropdowns.forEach(menu => { if (menu !== except) menu.open = false; });
   const navigation = document.getElementById('navigation');
   function setMenu(expanded) {
     menu.setAttribute('aria-expanded', String(expanded));
     navigation.classList.toggle('open', expanded);
-    if (!expanded) closeArticles();
+    if (!expanded) closeDropdowns();
   }
   document.addEventListener('click', event => {
-    if (!articles.contains(event.target)) closeArticles();
+    closeDropdowns(dropdowns.find(dropdown => dropdown.contains(event.target)));
     if (menu.getAttribute('aria-expanded') === 'true' && !navigation.contains(event.target) && !menu.contains(event.target)) {
       setMenu(false);
     }
@@ -23,15 +23,23 @@
       menu.focus();
     }
   });
-  articles.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && articles.open) {
-      event.preventDefault();
-      closeArticles();
-      articles.querySelector('summary').focus();
-    }
-  });
-  articles.addEventListener('focusout', event => {
-    if (!articles.contains(event.relatedTarget)) closeArticles();
+  for (const dropdown of dropdowns) {
+    dropdown.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && dropdown.open) {
+        event.preventDefault();
+        dropdown.open = false;
+        dropdown.querySelector('summary').focus();
+      }
+    });
+    dropdown.addEventListener('focusout', event => {
+      if (!dropdown.contains(event.relatedTarget)) dropdown.open = false;
+    });
+  }
+  // Keep the entry of this page in view in the list of all pages.
+  document.querySelectorAll('.site-nav a[aria-current]').forEach(link => {
+    const list = link.closest('.site-nav');
+    const offset = link.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    if (offset > list.clientHeight - 60) list.scrollTop = offset - list.clientHeight / 2;
   });
   navigation.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setMenu(false)));
   menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') !== 'true'));
@@ -71,6 +79,33 @@
     image.addEventListener('error', fallback, {once:true});
     if (image.complete && !image.naturalWidth) fallback();
   }
+  // Long results and signatures start folded. The label of the button is drawn by
+  // CSS, so that it is neither copied nor found as part of the code.
+  const folding = {limit: 18, shown: 12};
+  document.querySelectorAll('.r-output, #usage + .highlight pre').forEach((node, i) => {
+    const lines = node.textContent.trimEnd().split('\n').length;
+    if (lines <= folding.limit) return;
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'fold-toggle';
+    node.id ||= 'fold-' + (i + 1);
+    toggle.setAttribute('aria-controls', node.id);
+    node.style.setProperty('--fold', `calc(${folding.shown} * 1lh + 12px)`);
+    const fold = folded => {
+      node.classList.toggle('folded', folded);
+      toggle.setAttribute('aria-expanded', String(!folded));
+      toggle.dataset.label = folded ? (zh ? `显示全部 ${lines} 行` : `Show all ${lines} lines`)
+                                    : (zh ? '收起' : 'Show fewer lines');
+      toggle.setAttribute('aria-label', toggle.dataset.label);
+    };
+    toggle.addEventListener('click', () => {
+      const folded = !node.classList.contains('folded');
+      fold(folded);
+      if (folded && node.getBoundingClientRect().top < 0) node.scrollIntoView({block: 'center'});
+    });
+    fold(true);
+    node.after(toggle);
+  });
   const copyStatus = document.getElementById('copy-status');
   document.querySelectorAll('.copy').forEach(button => {
     const code = button.nextElementSibling;
@@ -263,7 +298,7 @@
       ['articles/getting-started.html', zh ? '安装并拟合第一个模型' : 'Install ALSCL and fit your first model'],
       ['articles/case-fit-survey.html', zh ? '拟合自己的调查数据' : 'Fit your own survey data'],
       ['reference/index.html', zh ? '按任务查找函数' : 'Find a function by task'],
-      ['articles/case-model-validation.html', zh ? '模拟和预测检验' : 'Simulation and prediction checks']
+      ['articles/case-model-validation.html', zh ? '模拟和后向预报检验' : 'Simulation and prediction checks']
     ];
     for (const [path, title] of links) {
       const a = document.createElement('a');
@@ -340,7 +375,7 @@
       });
     } catch {
       if (request === searchId) {
-        status.textContent = zh ? '搜索暂时无法载入，请使用函数参考或文章目录。' : 'Search could not load. Browse Reference or Articles instead.';
+        status.textContent = zh ? '搜索暂时无法载入，请使用函数参考或教程菜单。' : 'Search could not load. Browse Reference or Guides instead.';
       }
     }
   }

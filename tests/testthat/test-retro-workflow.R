@@ -20,7 +20,7 @@ retro_test_mock <- function(model, handler = retro_test_fit) {
   original
 }
 
-test_that("retrospective bundles retain model settings and explicit NULL overrides", {
+test_that("retrospective input lists retain model settings and explicit NULL overrides", {
   f <- fixture_frames()
   x <- list(data.CatL = f$data.CatL, data.wgt = f$data.wgt, data.mat = f$data.mat,
             fit_args = c(f[-(1:3)], list(ncores = 7, nstarts = 2,
@@ -58,7 +58,7 @@ test_that("retrospective bundles retain model settings and explicit NULL overrid
   expect_equal(out$nstarts, 2)
 })
 
-test_that("flat bundles and legacy positional retrospective calls agree", {
+test_that("flat input lists and legacy positional retrospective calls agree", {
   f <- fixture_frames()
   local_mocked_bindings(run_acl = retro_test_mock("acl"),
                         run_alscl = retro_test_mock("alscl"), .package = "ALSCL")
@@ -111,13 +111,13 @@ test_that("one invalid peel suppresses aggregate rho without discarding raw esti
   plot <- plot_retro(out)
   built <- ggplot2::ggplot_build(plot)
   expect_true(all(grepl("not available", built$data[[3]]$label)))
-  expect_match(plot$labels$subtitle, "numerical checks")
+  expect_match(plot$labels$subtitle, "convergence diagnostics")
 })
 
-test_that("full-fit failure retains every peel diagnostic and records errors", {
+test_that("full-model failure retains every peel diagnostic and records errors", {
   f <- fixture_frames()
   handler <- function(args) {
-    if (ncol(args$data.CatL) == 6L) stop("deliberate full-fit failure")
+    if (ncol(args$data.CatL) == 6L) stop("deliberate full-model failure")
     retro_test_fit(args)
   }
   local_mocked_bindings(run_acl = retro_test_mock("acl", handler), .package = "ALSCL")
@@ -125,7 +125,7 @@ test_that("full-fit failure retains every peel diagnostic and records errors", {
   expect_equal(out$fit_diagnostics$Peel, 0:2)
   expect_equal(out$fit_diagnostics$numerical_ok, c(FALSE, TRUE, TRUE))
   expect_equal(out$errors$Peel, 0L)
-  expect_match(out$errors$error, "deliberate full-fit failure")
+  expect_match(out$errors$error, "deliberate full-model failure")
   expect_true(all(is.na(out$rho_text$Rho)))
   expect_true(all(is.na(out$raw_rho_text$Rho)))
   expect_equal(sort(unique(out$results$Peel)), 1:2)
@@ -138,13 +138,13 @@ test_that("a retrospective whose every fit fails stops with the reason", {
                         run_alscl = retro_test_mock("alscl", handler), .package = "ALSCL")
   for (fun in list(retro_acl, retro_alscl))
     expect_error(fun(f, nyear = 2, plot = TRUE, silent = TRUE),
-                 "The full fit and every retrospective peel failed. Each fit stopped with: deliberate fit failure",
+                 "The full model and every retrospective peel failed. Each fit stopped with: deliberate fit failure",
                  fixed = TRUE)
   # Different messages: the full fit's message is given.
   local_mocked_bindings(run_acl = retro_test_mock("acl", function(args)
     stop("failure with ", ncol(args$data.CatL) - 1L, " time steps.")), .package = "ALSCL")
   expect_error(retro_acl(f, nyear = 2, silent = TRUE),
-               "The full fit stopped with: failure with 5 time steps. Some peels stopped with other messages.",
+               "The full model stopped with: failure with 5 time steps. Some peels stopped with other messages.",
                fixed = TRUE)
 })
 
@@ -231,7 +231,7 @@ test_that("missing diagnostics and nonfinite terminal values cannot pass the scr
   expect_true(all(is.na(out$rho_text$Rho)))
 })
 
-test_that("nonzero raw optimizer codes remain usable after successful refinement", {
+test_that("nonzero raw optimizer codes remain usable after successful additional Newton steps", {
   f <- fixture_frames()
   local_mocked_bindings(run_acl = retro_test_mock("acl", function(args) {
     fit <- retro_test_fit(args)
@@ -243,7 +243,7 @@ test_that("nonzero raw optimizer codes remain usable after successful refinement
   expect_equal(out$rho_text$Rho, rep(.3, 4))
 })
 
-test_that("retrospectives preserve optimizer messages, passes and refinement evidence", {
+test_that("retrospectives preserve optimizer messages, passes and the record of the additional Newton steps", {
   f <- fixture_frames()
   handler <- function(args) {
     fit <- retro_test_fit(args)

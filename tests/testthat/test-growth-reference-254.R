@@ -63,7 +63,7 @@ test_that("readings about a curve with t0 near 0 give a reference curve", {
     expect_gt(nrow(curve), 1L)
     expect_equal(curve$Length, 60 * (1 - exp(-0.2 * (curve$Age - t0))), tolerance = 1e-6)
     expect_match(growth_reference_panel(plot)$labels$subtitle,
-                 "with asymptotic length (Linf) 60.0 and growth rate (k) 0.200 per year", fixed = TRUE)
+                 "with asymptotic length (Linf) 60.0 and growth rate parameter (k) 0.200 per year", fixed = TRUE)
   }
 })
 
@@ -92,13 +92,13 @@ test_that("the readings of the article and of the help example give the same ref
                               ref_data = growth_reference_article_readings(), ref_name = "Simulated age readings",
                               nls_start = list(Linf = 60, k = 0.2, t0 = 1/60))
   expect_match(growth_reference_panel(plot)$labels$subtitle,
-               "Simulated age readings with asymptotic length (Linf) 61.4 and growth rate (k) 0.181 per year",
+               "Simulated age readings with asymptotic length (Linf) 61.4 and growth rate parameter (k) 0.181 per year",
                fixed = TRUE)
   # The age-length pairs of the help example, with the default starting values.
   obs <- data.frame(Age = c(1, 1, 2, 2, 3, 3, 4, 5, 6, 7), Length = c(20, 22, 30, 28, 38, 35, 42, 48, 50, 52))
   plot <- plot_compare_growth(fits[[1L]], fits[[2L]], ref_data = obs)
   expect_match(growth_reference_panel(plot)$labels$subtitle,
-               "Von Bertalanffy curve from age readings with asymptotic length (Linf) 63.1 and growth rate (k) 0.234 per year",
+               "Von Bertalanffy curve from age readings with asymptotic length (Linf) 63.1 and growth rate parameter (k) 0.234 per year",
                fixed = TRUE)
 })
 

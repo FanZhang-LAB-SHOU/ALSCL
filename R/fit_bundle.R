@@ -90,7 +90,7 @@
   required <- allowed[vapply(formals(fun), function(v) identical(v, quote(expr = )), logical(1))]
   absent <- required[!required %in% names(args)]
   if (length(absent))
-    stop("Missing required bundle arguments: ", paste(absent, collapse = ", "), call. = FALSE)
+    stop("Missing required arguments of the input list: ", paste(absent, collapse = ", "), call. = FALSE)
   if (!is.data.frame(args$data.CatL) && !is.matrix(args$data.CatL))
     stop("x$data.CatL must be a data frame or matrix.", call. = FALSE)
   args

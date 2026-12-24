@@ -2,7 +2,7 @@
 % Please edit documentation in R/profile_model.R
 \name{profile_model}
 \alias{profile_model}
-\title{Profile one free scalar model parameter}
+\title{Profile one estimated fixed-effect parameter}
 \usage{
 profile_model(
   fit,
@@ -28,55 +28,55 @@ plogis for \verb{logit_*} parameters and identity for t0. For a fit with
 parameter is a correlation between -1 and 1 (2 * plogis - 1). For an
 ALSCL fit, the natural value of log_t0 is t0 = t0_lower + exp(log_t0),
 which must exceed \code{t0_lower}. Parameter names always remain the internal
-names. "internal" uses optimizer coordinates directly.
-Letter case does not matter.}
+names. "internal" uses the working scale (log or logit) directly. Letter
+case does not matter.}
 
 \item{ncores}{Integer. Maximum number of socket workers for the grid.
 A single point or a single worker runs in the current session and keeps
 its \code{sd_cores} setting (see \code{\link[=alscl_speed]{alscl_speed()}}). When grid points run in
 parallel, each worker computes standard errors on one core. Every fit
-keeps the number of starts of the original fit.}
+keeps the number of sets of starting values (nstarts) of the original fit.}
 }
 \value{
 A list with parameter, scale, grid (including objective, delta_nll,
-numerical diagnostics, warnings and errors), the named fits without
-their TMB objects,
-settings, reference_objective (the objective of the original fit),
-reference_numerical_ok (the numerical checks of the original fit),
-elapsed (seconds), model and workers.
-delta_nll is relative to the original fit; negative values are not clipped.
-\code{workers} is 1 for sequential fitting. For a parallel grid it gives
-the number of socket workers.
+convergence diagnostics (gradient, Hessian and bounds), warnings and
+errors), the named fits without their TMB objects, settings,
+reference_objective (the objective of the original fit),
+reference_numerical_ok (the convergence diagnostics of the original fit),
+elapsed (seconds), model and workers. delta_nll is relative to the
+original fit; negative values are not clipped. \code{workers} is 1 for
+sequential fitting. For a parallel grid it gives the number of socket
+workers.
 }
 \description{
-Computes a likelihood profile. One estimated scalar parameter is fixed at
-each value of a grid, and the other estimated parameters and the random
+Computes a likelihood profile. One estimated fixed-effect parameter is fixed
+at each value of a grid, and the other estimated parameters and the random
 effects are refitted; the change of the objective shows how well the data
 determine that parameter. Inputs such as M or survey catchability are not
 parameters; study them with \code{\link[=fit_scenarios]{fit_scenarios()}}.
 }
 \details{
-At least one other scalar parameter must be estimated. Grid
+At least one other fixed-effect parameter must be estimated. Grid
 values must lie within the optimizer bounds of the original fit. A
 natural value obtained by transforming a bound uses that exact bound
-on the internal scale, avoiding roundoff in the inverse transform. The
+on the working scale, avoiding roundoff in the inverse transform. The
 other estimated parameters start from the fitted optimum, and fixed
 parameters and named NULL releases of the map are kept. Every grid fit
 uses the optimizer bounds of the original fit (\code{fit$par_low_up}) for the
-estimated parameters, also the bounds that the original fit derived from
-M or the data, such as the upper bound of log_init_Z for a large M (see
-\code{\link[=run_acl]{run_acl()}}); \code{settings} holds them in parameters.L and parameters.U.
-If the original implementation is unknown or differs from the current
-one, an additional refit fixes the parameter at its original estimate.
-It must reproduce the original objective to within 1 x 10^-6 in absolute
-value. If the original fit passed the numerical checks, this refit must
-pass them too. If this check fails, check the inputs and refit the model
-before profiling.
-A delta_nll below -1 x 10^-6 gives a warning to check the original fit; very small
-negative differences can come from roundoff. Check the numerical checks
-of each grid fit as well. The profile is conditional on the model and on
-the fixed parameters. It gives no confidence interval or chi-square
-cutoff, and grid fits that fail the numerical checks stay in grid.
+estimated parameters, also the bounds that the original fit derived from M
+or the data, such as the upper bound of log_init_Z for a large M (see
+\code{\link[=run_acl]{run_acl()}}); \code{settings} holds them in parameters.L and parameters.U. If
+the original implementation is unknown or differs from the current one, an
+additional refit fixes the parameter at its original estimate. It must
+reproduce the original objective to within 1 x 10^-6 in absolute value. If
+the original fit passed the convergence diagnostics, this refit must pass
+them too. If this check fails, check the inputs and refit the model before
+profiling. A delta_nll below -1 x 10^-6 gives a warning to check the
+original fit; very small negative differences can come from roundoff.
+Check the convergence diagnostics of each grid fit as well. The profile is
+conditional on the model and on the fixed parameters. It gives no
+confidence interval or chi-square cutoff, and grid fits that fail the
+convergence diagnostics stay in grid.
 }
 \examples{
 \donttest{

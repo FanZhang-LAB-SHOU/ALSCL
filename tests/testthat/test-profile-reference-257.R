@@ -1,4 +1,4 @@
-test_that("a saved fit that failed the numerical checks can still be profiled", {
+test_that("a saved fit that failed the convergence diagnostics can still be profiled", {
   f <- fixture_frames()
   cfg <- create_parameters("acl")
   cfg$map["logit_log_R"] <- list(NULL)

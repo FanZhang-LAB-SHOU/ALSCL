@@ -1,7 +1,7 @@
 #' Calculate the biological and fishing variables of a simulation
 #'
 #' Computes from a parameter list of [initialize_params()] the arrays that
-#' [sim_data()] needs: length at age, weight at length, maturity, fishing
+#' [sim_data()] needs: length at age, weight at length, maturity, fishery
 #' selectivity, survey catchability, and the probability of length given
 #' age (pla), plus the growth transition matrix (Gij) for the length-based
 #' operating model.
@@ -9,16 +9,16 @@
 #' @param params A list of parameters from \code{initialize_params()}.
 #'   Must contain \code{model_type} ("age_based" or "length_based") to
 #'   determine the matrix orientation and whether to build growth transitions.
-#'   Each midpoint must lie inside its length bin. The two outer bins are
-#'   open. `t0` must be below the recruitment age `rec.age`. The coefficient
-#'   of variation of length at age `cv_L` and, for the length-based model, of
-#'   the growth increment `cv_inc` must each be one finite number of at least
-#'   0; zero gives length at age, or growth, without spread. These checks also
-#'   apply to a parameter list edited by hand, and [sim_data()] repeats them
-#'   before it writes any file.
-#'   Fishing selectivity is `params$sel_type = "flat"` or `"dome"`. For
-#'   a dome, set `sel_L50_asc < sel_L95_asc` for the ascending length curve
-#'   and `sel_L50_desc > sel_L95_desc` for the descending length curve.
+#'   Each midpoint must lie inside its length bin. The first length bin has no
+#'   lower bound and the last no upper bound. `t0` must be below the
+#'   recruitment age `rec.age`. The coefficient of variation of length at age
+#'   `cv_L` and, for the length-based model, of the growth increment `cv_inc`
+#'   must each be one finite number of at least 0; zero gives length at age, or
+#'   growth, without spread. These checks also apply to a parameter list edited
+#'   by hand, and [sim_data()] repeats them before it writes any file. Fishery
+#'   selectivity is `params$sel_type = "flat"` or `"dome"`. For a dome, set
+#'   `sel_L50_asc < sel_L95_asc` for the ascending length curve and
+#'   `sel_L50_desc > sel_L95_desc` for the descending length curve.
 #'
 #' @return A list containing:
 #'   \describe{
@@ -27,7 +27,7 @@
 #'     \item{W_at_len}{Weight at length.}
 #'     \item{mat}{Proportion mature at length.}
 #'     \item{q_surv}{Survey catchability at length.}
-#'     \item{sel}{Fishing selectivity at age for age_based or at length for
+#'     \item{sel}{Fishery selectivity at age for age_based or at length for
 #'       length_based. For an age-based dome, each age's value is the average
 #'       of the length-specific selectivities weighted by its probabilities
 #'       of length given age.}

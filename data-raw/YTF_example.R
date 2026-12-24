@@ -1,5 +1,5 @@
 # 从仓库根目录运行 / Run from the repository root after installing ALSCL.
-# YTF 是参数列表；此脚本创建可直接拟合的教学数据 / YTF is a parameter list.
+# YTF 是参数列表；此脚本创建可直接拟合的模拟数据 / YTF is a parameter list.
 #
 # 能重现什么 / What this script reproduces:
 # 这段代码用 ALSCL 2.0.0 模拟了 data/YTF_example.rda 的三张表（种子 4）/
@@ -76,7 +76,7 @@ build_ytf_example <- function() {
     names(ans) <- c("LengthBin", as.character(years))
     ans
   }
-  # 条件拟合固定已知生物参数；不用于证明可识别性 / Conditional teaching fits.
+  # 条件拟合固定已知生物参数；不用于证明可识别性 / Conditional example fits.
   # F_sd 是新息标准差；模型的 F 标准差是边际标准差 / F_sd is the innovation SD;
   # the models take the marginal SD of the AR(1) process.
   F_marginal_sd <- pa$F_sd / sqrt(1 - pa$F_ar^2)
@@ -105,7 +105,7 @@ build_ytf_example <- function() {
     fit_config = list(acl = list(parameters = p_acl, map = m_acl),
                      alscl = list(parameters = p_alscl, map = m_alscl)),
     provenance = list(
-      kind = "Synthetic teaching data; not observations from the paper",
+      kind = "Simulated example data; not observations from the paper",
       species = "Yellowtail flounder (Limanda ferruginea)",
       parameter_source = "ALSCL::YTF with flatfish operating-model defaults",
       # 保存的三张表由 2.0.0 模拟，运行本脚本时保留 / The stored tables were

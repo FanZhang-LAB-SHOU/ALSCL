@@ -180,11 +180,11 @@ test_that("the source screen of a fit without stored diagnostics does not use th
   # a message that is true for a fit without diagnostics.
   old$pdHess <- FALSE
   expect_false(ALSCL:::.acl_source_screen(old))
-  stop_message <- paste("The source fit failed the numerical checks. Review summary(fit); set",
+  stop_message <- paste("The original fit failed the convergence diagnostics. Review summary(fit); set",
                         "allow_failed_fit = TRUE only for an exploratory projection.")
   expect_error(project(old), stop_message, fixed = TRUE)
-  expect_error(simulate_fit(old, nsim = 1, seed = 1), "The source fit failed the numerical checks.", fixed = TRUE)
-  expect_warning(override <- project(old, allow_failed_fit = TRUE), "failed the numerical checks", fixed = TRUE)
+  expect_error(simulate_fit(old, nsim = 1, seed = 1), "The original fit failed the convergence diagnostics.", fixed = TRUE)
+  expect_warning(override <- project(old, allow_failed_fit = TRUE), "failed the convergence diagnostics", fixed = TRUE)
   expect_identical(override$assumptions$source_fit_status, "failed")
   # A fit whose stored verdict is FALSE gets the same message.
   failed <- fits$code0
@@ -194,7 +194,7 @@ test_that("the source screen of a fit without stored diagnostics does not use th
 
 test_that("the help of allow_failed_fit names the failures that stop project_model() (codeF-2)", {
   rd <- r5f_rd("project_model.Rd")
-  expect_match(rd, paste("A fit that failed the numerical checks is rejected unless this is TRUE: a fit with",
+  expect_match(rd, paste("A fit that failed the convergence diagnostics is rejected unless this is TRUE: a fit with",
                          "\\code{diagnostics$numerical_ok = FALSE} or, for a fit without stored diagnostics, a",
                          "maximum absolute gradient of 0.001 or more, a stored gradient with an infinite value or NaN,",
                          "a Hessian that is not positive definite or",
@@ -332,7 +332,7 @@ test_that("the maximum absolute gradient is printed in one form (codeF-6)", {
 
 test_that("the help of diagnose_model() says that the table holds whether the code is 0 (helpref-1)", {
   rd <- r5f_rd("diagnose_model.Rd")
-  expect_match(rd, paste("followed by the numerical checks: Parameter boundary hit, Optimizer converged (TRUE",
+  expect_match(rd, paste("followed by the convergence diagnostics: Parameter boundary hit, Optimizer converged (TRUE",
                          "when the code of \\code{nlminb()} is 0), Maximum absolute gradient and",
                          "Positive-definite Hessian"), fixed = TRUE)
   expect_match(rd, paste("The table also reports whether the optimizer code is 0 (\"Optimizer converged\"; the",
@@ -360,8 +360,8 @@ test_that("help and messages call NLA the numbers at length and age (helpref-2)"
                fixed = TRUE)
 })
 
-test_that("the help of create_parameters() names the defaults among the other starts (helpref-3)", {
+test_that("the help of create_parameters() names the defaults among the other starting values (helpref-3)", {
   expect_match(r5f_rd("create_parameters.Rd"),
-               "the other starts keep the values stored in the bundle, the defaults or the values taken from the data.",
+               "the other parameters keep the starting values stored in the input list, the defaults or the values taken from the data.",
                fixed = TRUE)
 })

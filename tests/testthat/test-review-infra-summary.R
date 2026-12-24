@@ -54,7 +54,7 @@ test_that("simulation summaries also report all converged fits and failure reaso
   counts <- stats::setNames(z$failures$n_replicates, z$failures$reason)
   sole <- stats::setNames(z$failures$n_sole, z$failures$reason)
   expect_identical(unname(counts[c("fit error", "large or nonfinite gradient",
-    "Hessian unavailable or not positive definite", "optimizer-scale boundary",
+    "Hessian unavailable or not positive definite", "working-scale boundary",
     "natural-scale boundary", "other")]), c(1L, 1L, 1L, 0L, 1L, 0L))
   expect_identical(unname(sole[c("fit error", "large or nonfinite gradient",
     "natural-scale boundary")]), c(1L, 0L, 1L))

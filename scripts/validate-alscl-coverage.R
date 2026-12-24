@@ -5,7 +5,7 @@
 # "growth" estimates seven parameters with annual F and uses independent seeds.
 # One independent survey per replicate, identical for both algorithms.
 # Population intervals use extract_estimates() defaults. Parameter intervals
-# use the optimizer scale. Coverage uncertainty is across surveys, never
+# use the working scale. Coverage uncertainty is across surveys, never
 # calculated by treating length bins or years as independent replicates.
 source("scripts/checkout_guard.R")
 use_checkout_alscl(installed = TRUE)

@@ -13,7 +13,7 @@ ar_reference <- function(i) {
     if (isTRUE(fit$diagnostics$numerical_ok))
       return(list(fit = fit, seed = seed, attempt = attempt))
   }
-  stop("No passing source fit.")
+  stop("No original fit passes the convergence diagnostics.")
 }
 
 ar_calibrate <- function(out, i, workers = 1L) {

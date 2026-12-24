@@ -4,14 +4,14 @@
 # residuals() and check_fit() and the tutorials on diagnostics, model
 # comparison and assessment workflows give.
 #
-# Four source fits to YTF_example, with the settings of the package examples:
+# Four original fits to YTF_example, with the settings of the package examples:
 # ACL and ALSCL on all 20 time steps (2000-2019), ACL on the last ten time
 # steps (2010-2019), and ALSCL with one fishing mortality rate per time step,
 # shared by all length bins (F_structure = "year"), on the same ten time
-# steps. self_test() simulates six data sets from each source fit with each
+# steps. self_test() simulates six data sets from each original fit with each
 # simulation process ("conditional" and "resample", seed 21) and refits the
-# model to each data set, starting at the estimates of the source fit: 48
-# refits in all. For each refit that passes the numerical checks, the script
+# model to each data set, starting at the estimates of the original fit: 48
+# refits in all. For each refit that passes the convergence diagnostics, the script
 # computes the standard deviation of the standardized conditional residuals
 # (residuals(fit, "standardized")) and the slope of the quantile-quantile plot
 # of check_fit() (the sorted residuals against standard normal quantiles),
@@ -22,8 +22,8 @@
 # Writes one row per refit to docs/results/residual-sd-refits.csv, or to
 # output_file: setting, process, replicate, numerical_ok, sd and qq_slope,
 # with sd and qq_slope rounded to four decimals and NA for refits that fail
-# the numerical checks. Prints, for each setting, the number of refits, how
-# many pass the numerical checks, the range of the standard deviation over
+# the convergence diagnostics. Prints, for each setting, the number of refits, how
+# many pass the convergence diagnostics, the range of the standard deviation over
 # these and whether all are below 1.
 # The refits run on ALSCL_RESIDUAL_SD_CORES socket workers (default 2); the
 # results are the same for any number of workers. About 12 minutes with two
@@ -37,10 +37,10 @@ source("scripts/checkout_guard.R")
 use_checkout_alscl()
 source("scripts/plot_helpers.R")  # write_decimal_csv()
 
-# The four source fits, by name. The ten-year input bundle keeps the last ten
+# The four original fits, by name. The ten-year input list keeps the last ten
 # time steps of the three tables, as the examples of compare_models() and
 # plot_compare_ts() do. fit_args and fit_config of YTF_example hold no
-# setting by time step, so they apply to both input bundles.
+# setting by time step, so they apply to both input lists.
 residual_sd_settings <- function() {
   x <- YTF_example
   tables <- c("data.CatL", "data.wgt", "data.mat")
@@ -68,12 +68,12 @@ residual_sd_statistics <- function(fit) {
   c(sd = stats::sd(r), qq_slope = sum(z * q) / sum(z^2))
 }
 
-# Self-tests of one source fit with both simulation processes: one row per
+# Self-tests of one original fit with both simulation processes: one row per
 # refit, with the statistics of residual_sd_statistics() for the refits that
-# pass the numerical checks and NA for the others.
+# pass the convergence diagnostics and NA for the others.
 residual_sd_refits <- function(fit, setting, ncores = 1L, nsim = 6L, seed = 21L) {
   if (!isTRUE(fit$diagnostics$numerical_ok))
-    stop("The source fit \"", setting, "\" fails the numerical checks.", call. = FALSE)
+    stop("The original fit \"", setting, "\" fails the convergence diagnostics.", call. = FALSE)
   rows <- lapply(c("conditional", "resample"), function(process) {
     message(setting, ": ", nsim, " refits to data simulated with process = \"", process, "\"")
     st <- self_test(fit, nsim = nsim, seed = seed, process = process, start = "estimates",
@@ -94,7 +94,7 @@ residual_sd_refits <- function(fit, setting, ncores = 1L, nsim = 6L, seed = 21L)
 }
 
 # For each setting and for all settings together: the number of refits, how
-# many pass the numerical checks, the range of the standard deviation and of
+# many pass the convergence diagnostics, the range of the standard deviation and of
 # the slope over these refits, and whether every standard deviation is below 1.
 residual_sd_summary <- function(record) {
   groups <- split(record, factor(record$setting, levels = unique(record$setting)))
@@ -125,7 +125,7 @@ if (sys.nframe() == 0L) {
   started <- proc.time()[["elapsed"]]
   settings <- residual_sd_settings()
   record <- do.call(rbind, lapply(names(settings), function(setting) {
-    message(setting, ": source fit")
+    message(setting, ": original fit")
     residual_sd_refits(settings[[setting]](), setting, ncores)
   }))
   record$sd <- round(record$sd, 4)
@@ -134,11 +134,11 @@ if (sys.nframe() == 0L) {
   write_decimal_csv(record[c("setting", "process", "replicate", "numerical_ok", "sd", "qq_slope")],
                     out, row.names = FALSE)
   cat("\nStandard deviation (sd) of the standardized conditional residuals and slope of the\n",
-      "quantile-quantile plot (qq_slope) over the refits that pass the numerical checks:\n", sep = "")
+      "quantile-quantile plot (qq_slope) over the refits that pass the convergence diagnostics:\n", sep = "")
   print(residual_sd_summary(record), row.names = FALSE)
   failed <- record[!record$numerical_ok, c("setting", "process", "replicate", "failure_reasons")]
   if (nrow(failed)) {
-    cat("\nRefits that fail the numerical checks:\n")
+    cat("\nRefits that fail the convergence diagnostics:\n")
     print(failed, row.names = FALSE)
   }
   cat(sprintf("\nWrote %s: %d refits in %.1f minutes with %d %s\n", out, nrow(record),

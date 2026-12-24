@@ -72,7 +72,7 @@ def explorer(lang, data, fallback, dimensions):
     legend = ''.join(
         f'<button type="button" data-series="{key}" aria-pressed="true" title="{t("Show or hide", "显示或隐藏")} {name}">'
         f'<i aria-hidden="true"></i>{name}<b></b></button>'
-        for key, name in [('ACL', 'ACL'), ('ALSCL', 'ALSCL'), ('truth', t('Simulated', '模拟真值'))])
+        for key, name in [('ACL', 'ACL'), ('ALSCL', 'ALSCL'), ('truth', t('Simulated', '真值'))])
     payload = html.escape(json.dumps(data, separators=(',', ':')), quote=True)
     return f'''<section class="explorer" aria-label="{label}" data-ytf="{payload}" hidden>
 <div class="chart-head">

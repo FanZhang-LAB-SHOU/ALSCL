@@ -39,8 +39,8 @@ run_acl(
 \arguments{
 \item{data.CatL}{The survey index table, a data frame or matrix with the
 length-bin labels in its first column, followed by at least two time
-columns with numeric labels. Alternatively, an input bundle such as
-\link{YTF_example}, which supplies the other arguments; see "Input bundles"
+columns with numeric labels. Alternatively, an input list such as
+\link{YTF_example}, which supplies the other arguments; see "Input lists"
 in Details.}
 
 \item{data.wgt}{The weight table, weight at length with the same labels,
@@ -81,13 +81,14 @@ and survey catchability" in Details.}
 which define a logistic survey catchability curve with a maximum of 1.
 Leave both as NULL when \code{survey_q} is supplied.}
 
-\item{parameters}{Named list of starting values of the scalar parameters,
-on the optimizer scale, for example \code{list(log_Linf = log(65))}.
-Parameters left out, and all of them with NULL, take the default
-starting values; see "Starts, bounds and refinement" in Details.}
+\item{parameters}{Named list of starting values of the fixed-effect
+parameters, on the working scale (log or logit), for example
+\code{list(log_Linf = log(65))}. Parameters left out, and all of them with
+NULL, take the default starting values; see "Starting values, bounds and
+additional Newton steps" in Details.}
 
 \item{parameters.L, parameters.U}{Named lists of lower and upper bounds on
-the optimizer scale. They apply to the parameters that \code{map} leaves
+the working scale. They apply to the parameters that \code{map} leaves
 free; NULL uses the default bounds.}
 
 \item{map}{Named list of TMB map factors. \code{factor(NA)} fixes a parameter
@@ -108,11 +109,11 @@ single numbers.}
 folder output/ of the working directory.}
 
 \item{train_times}{Positive integer. Number of optimizer passes from each
-start.}
+set of starting values.}
 
 \item{ncores}{Positive integer. Maximum number of socket workers that fit
-the starts at the same time; at most \code{nstarts} are used. One start runs
-in one worker.}
+from different sets of starting values at the same time; at most \code{nstarts}
+are used. One set runs in one worker.}
 
 \item{silent}{Logical. TRUE suppresses the progress messages of the fit.
 It does not suppress the output of the C++ compiler, which appears the
@@ -142,11 +143,12 @@ infinite values are an error. Letter case does not matter.}
 entry, for example \code{list(eval.max = NULL)}, restores the \code{nlminb()}
 default of that setting.}
 
-\item{nstarts}{Positive integer. Number of independent starts; the default
-is \code{ncores}, so set it when you compare worker counts at equal work.
-Start 1 uses the supplied values, and later starts add deterministic
-perturbations (see \code{start_spread}) to the estimated parameters only, the
-same in sequential and parallel fits.}
+\item{nstarts}{Positive integer. Number of sets of starting values, with one
+optimization run from each; the default is \code{ncores}, so set it when you
+compare worker counts at equal work. The first set holds the supplied
+values, and the later sets add deterministic perturbations (see
+\code{start_spread}) to the estimated parameters only, the same in sequential
+and parallel fits.}
 
 \item{F_structure}{Structure of fishing mortality (F). \code{"group_year"}
 (default) has F by age (ACL) or length bin (ALSCL) and time step, with
@@ -156,15 +158,15 @@ correlation across ages or lengths is fixed and left out of the reports,
 and the other default fixes still apply. With quarterly time steps the
 shared F is one value per quarter. Letter case does not matter.}
 
-\item{polish}{Logical. TRUE (default) finishes the selected fit with up to
-five Newton steps, and up to five more when the maximum absolute
-gradient is still 0.001 or more because a step could not be accepted or
-the five were used. A step is kept only when the Hessian is positive
-definite, the parameters stay within their bounds, the maximum absolute
-gradient decreases and the objective does not rise by more than
+\item{polish}{Logical. TRUE (default) takes up to five additional Newton
+steps after \code{nlminb()} in the selected fit, and up to five more when the
+maximum absolute gradient is still 0.001 or more because a step could not
+be accepted or the five were used. A step is kept only when the Hessian is
+positive definite, the parameters stay within their bounds, the maximum
+absolute gradient decreases and the objective does not rise by more than
 1 x 10^-8, or, in the further five steps, by more than its working
-precision. FALSE skips them. The Details of
-\code{\link[=run_acl]{run_acl()}} list all conditions under "Starts, bounds and refinement".}
+precision. FALSE skips them. The Details of \code{\link[=run_acl]{run_acl()}} list all
+conditions under "Starting values, bounds and additional Newton steps".}
 
 \item{structure}{Optional model structures, the name of a set or a named
 list of settings. The default (an empty list) and \code{"original"} are the
@@ -177,9 +179,10 @@ names of sets and the values of settings. See "Model structures" in
 Details.}
 
 \item{start_spread}{Positive number. Standard deviation of the normal
-deviates added to the starting values of the second and later starts, on
-the optimizer scale (mostly logarithms); default 0.15. See "Starts,
-bounds and refinement" in Details for when to use a larger value.}
+deviates added to the starting values of the second and later sets, on the
+working scale (mostly logarithms); default 0.15. See "Starting values,
+bounds and additional Newton steps" in Details for when to use a larger
+value.}
 
 \item{survey_q}{Optional survey catchability at length, a fixed input
 used in place of the logistic curve of \code{sel_L50} and \code{sel_L95}. A
@@ -194,56 +197,58 @@ a vector, that are numbers or length labels must be the length labels
 of \code{data.CatL} or the bin midpoints, in their order.
 \code{\link[=survey_catchability]{survey_catchability()}} computes logistic and dome-shaped curves.
 Supplying \code{survey_q} together with \code{sel_L50} or \code{sel_L95} is an error;
-when an input bundle or a stored fit holds these two, add
+when an input list or a stored fit holds these two, add
 \verb{sel_L50 = NULL, sel_L95 = NULL} to the call.}
 
-\item{survey_q_age}{Optional survey catchability multiplier by age, a
-fixed input with one positive value per age class; NULL (default) is 1
-for every age. It multiplies the numbers at each age before they are
-summed over ages into the expected survey index at length
+\item{survey_q_age}{Optional survey selectivity at age, a fixed input with
+one value per age class; NULL (default) is 1 for every age. The values
+multiply survey catchability at length, may be any positive number and are
+not rescaled to a maximum of one. Each value multiplies the numbers at its
+age before they are summed over ages into the expected survey index at
+length
 (\href{https://fanzhang-lab-shou.github.io/ALSCL/articles/model-theory.html#survey}{Survey observations}).
-When \code{parameters} holds no start for mean_log_R, the default start of
-mean_log_R is raised by \code{-log(survey_q_age[1])}, because the survey
-then sees only that fraction of the recruits; the fit gives a message
-with this change unless \code{silent = TRUE}. Names that are numbers must be
-the ages of the model in their order.}
+When \code{parameters} holds no starting value of mean_log_R, the default
+starting value of mean_log_R is raised by \code{-log(survey_q_age[1])}, because
+the survey then sees only that fraction of the recruits; the fit gives a
+message with this change unless \code{silent = TRUE}. Names that are numbers
+must be the ages of the model in their order.}
 
 \item{bounds}{\code{"default"} or \code{"wide"}. \code{"default"} uses the default
 bounds of \code{\link[=create_parameters]{create_parameters()}}. \code{"wide"} gives ACL the wider bounds
 that ALSCL has for five parameters, which \code{\link[=create_parameters]{create_parameters()}} lists.
-Entries of \code{parameters.L} and \code{parameters.U} replace these bounds. When an ACL fit stops at one of the default upper
-bounds, \code{diagnostics$advice} and the message of the fit name this
-argument. Letter case does not matter.}
+Entries of \code{parameters.L} and \code{parameters.U} replace these bounds. When an
+ACL fit stops at one of the default upper bounds, \code{diagnostics$advice} and
+the message of the fit name this argument. Letter case does not matter.}
 }
 \value{
 A list of class alscl_fit. Its main elements are report (the
 fitted quantities), est_std (estimates and standard errors), opt (the
 optimizer result), obj (the TMB object), vcov, pdHess, gradient,
 max_abs_gradient (also final_outer_mgc), convergence_code, bound_hit,
-diagnostics (the numerical checks), year, age, the length-bin metadata,
-growth_step and elapsed. start_diagnostics holds for each start the
-process ID, the Unix start and end times, the elapsed and CPU seconds,
-the objective and the convergence code; workers and nstarts hold the
-numbers of workers and starts. The start with the lowest finite
-objective is selected. nan_evaluations is the number of points, over
-all starts, at which the objective function was NA or NaN; at each of
-them \code{nlminb()} warns "NA/NaN function evaluation", treats the objective
-as infinite and tries a shorter step. These warnings are not shown; the
-message of a fit that fails the numerical checks, and the error when
-every start fails, give their number. sd_info records how the standard
-errors were computed (the method, the cores, the elapsed seconds and a
-note; see
-\code{\link[=alscl_speed]{alscl_speed()}}), and recipe the inputs and software settings that
-\code{\link[=refit_model]{refit_model()}} uses. obj can be evaluated in the same session and
-describes the fitted state; refit a result read from a file before you
-use obj.
+diagnostics (the convergence diagnostics), year, age, the length-bin
+metadata, growth_step and elapsed. start_diagnostics holds for the run
+from each set of starting values the process ID, the Unix start and end
+times, the elapsed and CPU seconds, the objective and the convergence
+code; workers holds the number of workers and nstarts the number of sets
+of starting values. The run with the lowest finite objective is selected.
+nan_evaluations is the number of points, over all runs, at which the
+objective function was NA or NaN; at each of them \code{nlminb()} warns "NA/NaN
+function evaluation", treats the objective as infinite and tries a shorter
+step. These warnings are not shown; the message of a fit that fails the
+convergence diagnostics, and the error when the optimization fails from
+every set of starting values, give their number. sd_info records how the
+standard errors were computed (the method, the cores, the elapsed seconds
+and a note; see \code{\link[=alscl_speed]{alscl_speed()}}), and recipe the inputs and software
+settings that \code{\link[=refit_model]{refit_model()}} uses. obj can be evaluated in the same
+session and describes the fitted state; refit a result read from a file
+before you use obj.
 }
 \description{
 Fits the age-structured catch-at-length (ACL) model to a survey index at
 length. ACL follows the numbers at age and converts them to numbers at
 length with the probability of length given age. The fit holds the
-estimates, their standard errors and the numerical checks, and the other
-functions of the package take it as input.
+estimates, their standard errors and the convergence diagnostics, and the
+other functions of the package take it as input.
 }
 \details{
 M and F are rates per time step, and vbk is a rate per year. The
@@ -252,34 +257,35 @@ distribution. The model template is compiled into a writable cache of
 the session.
 \href{https://fanzhang-lab-shou.github.io/ALSCL/articles/fitting-controls.html}{Choose the fitting settings}
 explains the settings.
-\subsection{Input bundles}{
+\subsection{Input lists}{
 
-\code{run_acl(x)} also takes an input bundle, either a named list of fitting
-arguments or a structured bundle such as \link{YTF_example} with data.CatL,
+\code{run_acl(x)} also takes an input list, either a named list of fitting
+arguments or a structured input list such as \link{YTF_example} with data.CatL,
 data.wgt and data.mat, the shared settings in fit_args and optional ACL
 settings in fit_config$acl. Each source replaces the one before in this
 order: the tables, fit_args, fit_config$acl, the arguments of the call.
 A \code{parameters}, \code{map} or \code{control} given in the call replaces the whole
 stored list, also when it is NULL, and the fit names the stored
 starting values that such a \code{parameters} list leaves out (unless
-\code{silent = TRUE}). Other elements of a structured bundle, such as
+\code{silent = TRUE}). Other elements of a structured input list, such as
 simulation parameters and true values, are not fitting settings.
 }
 
 \subsection{Estimated and fixed parameters}{
 
-Every scalar parameter is estimated unless \code{map} fixes it. By default
+Every fixed-effect parameter is estimated unless \code{map} fixes it. By default
 ACL fixes log_std_log_F, logit_log_F_y, logit_log_F_a and t0, which
-leaves 10 scalar parameters to estimate. To release one, pass
+leaves 10 fixed-effect parameters to estimate. To release one, pass
 \code{map = list(log_std_log_F = NULL)}. In a stored map, write the release
 as \code{map["name"] <- list(NULL)}, because \code{map$name <- NULL} deletes the
 entry and the default fix then applies again. A map given in the call
-replaces the stored map as a whole, so for an input bundle that stores
+replaces the stored map as a whole, so for an input list that stores
 a map, release the parameter in a copy of that map:
 \verb{cfg <- x$fit_config$acl; cfg$map["log_std_log_F"] <- list(NULL); run_acl(x, map = cfg$map)}.
 M, survey catchability,
 weights, maturity and the age and length-bin settings are inputs. The
-process deviations are random effects and are not in \code{opt$par}.
+recruitment deviations, the fishing mortality deviations and the initial
+log-number-at-age deviations are random effects and are not in \code{opt$par}.
 
 A map that fixes or ties entries of dev_log_R, dev_log_F or dev_log_N0
 is accepted only when the standard deviation and the correlations of
@@ -292,86 +298,87 @@ AIC) with fits that use another map for these deviations, and
 per time step, use \code{F_structure = "year"}.
 }
 
-\subsection{Starts, bounds and refinement}{
+\subsection{Starting values, bounds and additional Newton steps}{
 
-A single start can stop at a local optimum that passes every numerical
-check, so a fit with one start (the default) gives a message unless
-\code{silent = TRUE}. For results that will be reported, use at least three
-starts with a wider spread, for example
-\verb{nstarts = 3, start_spread = 0.5}, and compare the starts in
-\code{start_diagnostics} and \code{start_summary}
+An optimization from one set of starting values can stop at a local
+optimum that passes every convergence diagnostic, so a fit from one set
+(the default) gives a message unless \code{silent = TRUE}. For results that
+will be reported, use at least three sets of starting values with a wider
+spread, for example \verb{nstarts = 3, start_spread = 0.5}, and compare the
+runs in \code{start_diagnostics} and \code{start_summary}
 (\href{https://fanzhang-lab-shou.github.io/ALSCL/articles/fitting-controls.html#optimizer}{Control the optimizer}).
 
 Starting values outside their bounds are moved to the nearest bound,
-with a warning when the start was supplied and a message for a default
-start; \code{clamped_starts} lists them.
+with a warning for a supplied starting value and a message for a default
+one; \code{clamped_starts} lists them.
 
-The default starts of mean_log_R and log_init_Z, and in some cases that
-of Linf, are taken from the data, not from \code{\link[=create_parameters]{create_parameters()}}. The
-start of mean_log_R is the log of the mean, over the time steps with a
-positive total, of the survey index summed over length bins, raised by
-\code{-log(survey_q_age[1])} when \code{survey_q_age} is given. The start of
-log_init_Z is \code{log(M + 0.3)}, where M is the natural mortality rate per
-time step (the median of M in the first time step when M is not one
-number); when this start reaches the upper bound
-of log_init_Z, that bound is raised to \code{log(2 * (M + 0.3))}. The default
-start (60) and bounds (10 to 100) of Linf suit the yellowtail flounder
-example. When the upper bound is below 1.2 times the largest length-bin
-midpoint, or the start is outside 0.7 to 2 times that midpoint, the
-start becomes 1.1 times the midpoint of the length bin at which the
-survey index, summed over time steps and accumulated over length bins,
-reaches 99 percent of its total; the lower bound becomes 0.5 times that
-midpoint when this is below the default, and the upper bound 2 times
-the largest midpoint
+The default starting values of mean_log_R and log_init_Z, and in some
+cases that of Linf, are taken from the data, not from
+\code{\link[=create_parameters]{create_parameters()}}. The starting value of mean_log_R is the log of the
+mean, over the time steps with a positive total, of the survey index
+summed over length bins, raised by \code{-log(survey_q_age[1])} when
+\code{survey_q_age} is given. The starting value of log_init_Z is
+\code{log(M + 0.3)}, where M is the natural mortality rate per time step (the
+median of M in the first time step when M is not one number); when this
+value reaches the upper bound of log_init_Z, that bound is raised to
+\code{log(2 * (M + 0.3))}. The default starting value (60) and bounds (10 to
+100) of Linf suit the yellowtail flounder example. When the upper bound is
+below 1.2 times the largest length-bin midpoint, or the starting value is
+outside 0.7 to 2 times that midpoint, the starting value becomes 1.1 times
+the midpoint of the length bin at which the survey index, summed over time
+steps and accumulated over length bins, reaches 99 percent of its total;
+the lower bound becomes 0.5 times that midpoint when this is below the
+default, and the upper bound 2 times the largest midpoint
 (\href{https://fanzhang-lab-shou.github.io/ALSCL/articles/fitting-controls.html#starts}{Set starting values and bounds}).
-A start or bound given in \code{parameters}, \code{parameters.L} or \code{parameters.U}
-replaces the value taken from the data, so the complete lists of
-\code{\link[=create_parameters]{create_parameters()}} replace all of them; give only the entries that
-you change. Because these rules read the starts, a start given in
-\code{parameters} can change the bounds: a start of Linf outside 0.7 to 2
-times the largest midpoint sets the bounds of Linf from the data, and a
-start of log_init_Z keeps the default upper bound. \code{\link[=self_test]{self_test()}},
-\code{\link[=profile_model]{profile_model()}} and \code{\link[=retro_model]{retro_model()}} give their refits the bounds of
-the source fit (for \code{\link[=retro_model]{retro_model()}}, the fit to all time steps), and
-new starts given to \code{\link[=refit_model]{refit_model()}} do not change the bounds.
+A starting value or bound given in \code{parameters}, \code{parameters.L} or
+\code{parameters.U} replaces the value taken from the data, so the complete
+lists of \code{\link[=create_parameters]{create_parameters()}} replace all of them; give only the entries
+that you change. Because these rules read the starting values, one given
+in \code{parameters} can change the bounds: a starting value of Linf outside
+0.7 to 2 times the largest midpoint sets the bounds of Linf from the data,
+and a starting value of log_init_Z keeps the default upper bound.
+\code{\link[=self_test]{self_test()}}, \code{\link[=profile_model]{profile_model()}} and \code{\link[=retro_model]{retro_model()}} give their refits the
+bounds of the original fit (for \code{\link[=retro_model]{retro_model()}}, the full model, the fit
+to all time steps), and new starting values given to \code{\link[=refit_model]{refit_model()}} do
+not change the bounds.
 
-With \code{polish = TRUE} the selected fit takes up to five Newton steps. A
-step is kept only when the Hessian is positive definite, the parameters
-stay within their bounds, the maximum absolute gradient decreases and the
-objective rises by at most 1 x 10^-8 (roundoff). A Newton step that fails
-one of the last three conditions is halved, up to 15 times, until it
-meets them; when none of the halved steps meets them, the step cannot be
-accepted. The steps stop at a step that cannot be accepted, when the
-Hessian is not positive definite, when a parameter lies within 1 x 10^-7
-of a bound, or when the maximum absolute gradient falls below 1 x 10^-6,
-the gradient tolerance of the refinement. When this first pass ends at a
-step that cannot be accepted or after five steps, and the maximum
-absolute gradient is still 0.001 or more, a second pass of up to five
-steps keeps the other conditions and allows the objective to rise by at
-most its working precision, \code{sqrt(.Machine$double.eps)} times the larger
-of 1 and the absolute objective. The steps can change estimates at
-numerical precision and leave the raw optimizer codes as they were;
-\code{optimizer_history} and \code{refinement} record them, and
+With \code{polish = TRUE} the selected fit takes up to five additional Newton
+steps after \code{nlminb()}. A step is kept only when the Hessian is positive
+definite, the parameters stay within their bounds, the maximum absolute
+gradient decreases and the objective rises by at most 1 x 10^-8
+(roundoff). A Newton step that fails one of the last three conditions is
+halved, up to 15 times, until it meets them; when none of the halved steps
+meets them, the step cannot be accepted. The steps stop at a step that
+cannot be accepted, when the Hessian is not positive definite, when a
+parameter lies within 1 x 10^-7 of a bound, or when the maximum absolute
+gradient falls below 1 x 10^-6, the gradient tolerance of these steps.
+When this first pass ends at a step that cannot be accepted or after five
+steps, and the maximum absolute gradient is still 0.001 or more, a second
+pass of up to five steps keeps the other conditions and allows the
+objective to rise by at most its working precision,
+\code{sqrt(.Machine$double.eps)} times the larger of 1 and the absolute
+objective. The steps can change estimates at numerical precision and leave
+the raw optimizer codes as they were; \code{optimizer_history} and \code{refinement}
+record them, and
 \href{https://fanzhang-lab-shou.github.io/ALSCL/articles/speed.html}{Speed settings}
 says how their Hessian is computed.
 }
 
-\subsection{Numerical checks}{
+\subsection{Convergence diagnostics}{
 
-The numerical checks use the gradient, the Hessian, the covariance
+The convergence diagnostics use the gradient, the Hessian, the covariance
 matrix and the bounds, not the raw optimizer code, which is reported
 separately (\code{convergence_code}). Their verdict,
 \code{diagnostics$numerical_ok}, requires a maximum absolute gradient below
 0.001, positive-definite Hessian and covariance matrices, no parameter
 at an optimizer bound or at a natural-scale boundary and no parameter
-at its limit in practice, so a fit whose refinement reaches a small
-gradient passes with a nonzero code. \code{diagnostics$notes} then gives the
-code and the message of \code{nlminb()}; for a fit that fails the checks
-they are the first entry of \code{diagnostics$issues}. A parameter at its
-limit in practice is the logarithm of a standard deviation or of a
-coefficient of variation (cv_len, and cv_grow of ALSCL) below -9 (a
-variance of zero) or a logit correlation with an absolute value above
-15.
+at its limit in practice, so a fit whose additional Newton steps reach a
+small gradient passes with a nonzero code. \code{diagnostics$notes} then gives
+the code and the message of \code{nlminb()}; for a fit that fails the checks
+they are the first entry of \code{diagnostics$issues}. A parameter at its limit
+in practice is the logarithm of a standard deviation or of a coefficient
+of variation (cv_len, and cv_grow of ALSCL) below -9 (a variance of zero)
+or a logit correlation with an absolute value above 15.
 \code{diagnostics$limit_parameters} lists such parameters and
 \code{diagnostics$advice} says what to do. \code{diagnostics$plausibility} holds
 notes that do not change the verdict, with the thresholds in
@@ -399,7 +406,7 @@ The original structure implements the model of Zhang and Cadigan
 \code{correlation_range} (\code{"positive"} or \code{"symmetric"}) and
 \code{initial_deviations} (\code{"cumulative"} or \code{"independent"}). For ACL, the
 set \code{"von_bertalanffy"} is \code{initial_plus_group = "equilibrium"}. A
-correlation rho is \code{qlogis(rho)} on the optimizer scale under
+correlation rho is \code{qlogis(rho)} on the working scale under
 \code{correlation_range = "positive"} and \code{qlogis((rho + 1) / 2)} under
 \code{"symmetric"}. Under \code{initial_deviations = "independent"}, \code{dev_log_N0}
 has \code{nage} entries in place of \code{nage - 1}, and the recruitment of the
@@ -414,10 +421,10 @@ describes each setting.
 
 With M by age and time step, total mortality at age is F plus the M of
 that age and time step, in survival and in the catch equation, and the
-default start of init_Z uses the median of M in the first time step. A
-constant given as a matrix, \code{survey_q} equal to the logistic curve, a
-\code{survey_q} matrix with equal columns or \code{survey_q_age} of ones gives the
-fit of the default inputs up to rounding error.
+default starting value of init_Z uses the median of M in the first time
+step. A constant given as a matrix, \code{survey_q} equal to the logistic
+curve, a \code{survey_q} matrix with equal columns or \code{survey_q_age} of ones
+gives the fit of the default inputs up to rounding error.
 
 M, \code{survey_q} and \code{survey_q_age} are assumptions that the survey index
 cannot check, because it informs total mortality but not its split into
@@ -432,7 +439,7 @@ x <- YTF_example
 fit <- run_acl(x, silent = TRUE)
 fit
 
-# Two independent starts; compare their objectives
+# Two sets of starting values; compare their objectives
 fit <- run_acl(x, nstarts = 2, silent = TRUE)
 fit$start_diagnostics[, c("start_id", "objective", "convergence")]
 }

@@ -84,8 +84,8 @@ test_that("a stored verdict predating the wide-correlation check cannot bypass i
   expect_false(summary(f)$diagnostics$numerical_ok)
   expect_match(summary(f)$diagnostics$issues, "both practical correlation limits")
   expect_false(any(extract_parameters(f)$numerical_ok))
-  expect_error(extract_parameters(f, mean_log_R_ci = "profile"), "numerical checks")
-  expect_error(extract_parameters(f, mean_log_R_ci = "bootstrap"), "numerical checks")
+  expect_error(extract_parameters(f, mean_log_R_ci = "profile"), "convergence diagnostics")
+  expect_error(extract_parameters(f, mean_log_R_ci = "bootstrap"), "convergence diagnostics")
   f$vcov[2L, 2L] <- .25
   expect_true(ALSCL:::.acl_source_screen(f))
   f$diagnostics$numerical_ok <- FALSE

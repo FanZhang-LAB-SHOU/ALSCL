@@ -14,7 +14,7 @@ fit_scenarios(
 )
 }
 \arguments{
-\item{x}{An input bundle accepted by run_acl() or run_alscl().}
+\item{x}{An input list accepted by run_acl() or run_alscl().}
 
 \item{scenarios}{Nonempty named list of named argument lists. Each list
 replaces the common settings it names, including whole parameters and
@@ -29,10 +29,11 @@ Letter case does not matter.}
 scenario.}
 
 \item{F_summary}{Summary of F over ages (ACL) or lengths (ALSCL) in each
-time step: "mean" is the unweighted mean and "apical" the maximum. Neither
-is weighted by abundance, and F stays a rate per time step, also for
-quarterly data.
-Letter case does not matter.}
+time step: "mean" is the unweighted mean and "apical" the maximum, which
+for ACL is the apical F, the maximum F over ages, and for ALSCL the
+maximum F over length bins. Neither is weighted by abundance, and F stays
+a rate per time step, also for quarterly data. Letter case does not
+matter.}
 
 \item{...}{Common overrides of the fitting arguments, applied before
 scenarios. output = TRUE is not used; see Details.}
@@ -43,32 +44,31 @@ error records of class "alscl_fit_error"), the resolved settings,
 status, the elapsed time of the batch, estimates, model, F_summary (the
 group summary of F used in estimates) and workers (the number of
 workers used). The estimates table keeps the scenarios that failed the
-numerical checks, with their status.
+convergence diagnostics, with their status.
 }
 \description{
-Fits one model several times to the same input bundle, each time with
-the changes that a named scenario lists, for example another M or another
-fixed value, and collects the estimates of all scenarios in one table.
-Use it to show how the results depend on assumptions; it ranks no
-scenario and computes no likelihood profile (\code{\link[=profile_model]{profile_model()}}).
+Fits one model several times to the same input list, each time with the
+changes that a named scenario lists, for example another M or another fixed
+value, and collects the estimates of all scenarios in one table. Use it to
+show how the results depend on assumptions; it ranks no scenario and
+computes no likelihood profile (\code{\link[=profile_model]{profile_model()}}).
 }
 \details{
 Each scenario is fitted by one worker, with the fitting
-arguments ncores = 1, so that the starts of the scenario run one after
-the other, and output = FALSE, so that no tables or plots are saved. An
-ncores or output setting of a scenario, or an output setting of the
-common overrides, that differs from these values is not used and gives
-a warning; to save the output of one scenario, fit it with run_acl() or
-run_alscl() and output = TRUE. When scenarios run on parallel workers
-(the argument ncores of fit_scenarios() greater than 1), each worker
-computes standard errors on one core. With ncores = 1 the standard
-errors use the session setting of alscl_speed(); the results are
-identical. Each
-scenario runs the nstarts of the bundle or of the call; when neither sets
-it, one start is used, the rule of hindcast_model() and retro_model().
-Warnings of the fits are recorded in status.
-The fits do not keep the TMB object of the session, also when they run
-one after the other; use refit_model() when the TMB object is needed.
+arguments ncores = 1, so that the optimization runs of the scenario follow
+one another, and output = FALSE, so that no tables or plots are saved. An
+ncores or output setting of a scenario, or an output setting of the common
+overrides, that differs from these values is not used and gives a warning;
+to save the output of one scenario, fit it with run_acl() or run_alscl()
+and output = TRUE. When scenarios run on parallel workers (the argument
+ncores of fit_scenarios() greater than 1), each worker computes standard
+errors on one core. With ncores = 1 the standard errors use the session
+setting of alscl_speed(); the results are identical. Each scenario uses
+the nstarts (the number of sets of starting values) of the input list or
+of the call; when neither sets it, one set is used, the rule of
+hindcast_model() and retro_model(). Warnings of the fits are recorded in
+status. The fits do not keep the TMB object of the session, also when they
+run one after the other; use refit_model() when the TMB object is needed.
 }
 \examples{
 \donttest{

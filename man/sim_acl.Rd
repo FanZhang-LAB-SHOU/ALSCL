@@ -61,7 +61,7 @@ replicate at a time; 1 (default) fits them one after the other.
 \code{parallel::detectCores()} gives the number of cores.}
 
 \item{train_times}{Positive integer. Number of optimizer passes from each
-start.}
+set of starting values.}
 
 \item{control}{A named list of \code{nlminb()} control settings, as in
 \code{\link[=run_acl]{run_acl()}}: the package changes two defaults of \code{nlminb()},
@@ -77,20 +77,20 @@ correlation across ages or lengths is fixed and left out of the reports,
 and the other default fixes still apply. With quarterly time steps the
 shared F is one value per quarter. Letter case does not matter.}
 
-\item{polish}{Logical. TRUE (default) finishes the selected fit with up to
-five Newton steps, and up to five more when the maximum absolute
-gradient is still 0.001 or more because a step could not be accepted or
-the five were used. A step is kept only when the Hessian is positive
-definite, the parameters stay within their bounds, the maximum absolute
-gradient decreases and the objective does not rise by more than
+\item{polish}{Logical. TRUE (default) takes up to five additional Newton
+steps after \code{nlminb()} in the selected fit, and up to five more when the
+maximum absolute gradient is still 0.001 or more because a step could not
+be accepted or the five were used. A step is kept only when the Hessian is
+positive definite, the parameters stay within their bounds, the maximum
+absolute gradient decreases and the objective does not rise by more than
 1 x 10^-8, or, in the further five steps, by more than its working
-precision. FALSE skips them. The Details of
-\code{\link[=run_acl]{run_acl()}} list all conditions under "Starts, bounds and refinement".}
+precision. FALSE skips them. The Details of \code{\link[=run_acl]{run_acl()}} list all
+conditions under "Starting values, bounds and additional Newton steps".}
 
-\item{nstarts}{Positive integer. Number of independent starts for each
-replicate (default 1, whatever ncores is). The starts of a replicate run
-one after the other; ncores sets how many replicates run at the same
-time.}
+\item{nstarts}{Positive integer. Number of sets of starting values for each
+replicate (default 1, whatever ncores is). The optimization runs of a
+replicate follow one another; ncores sets how many replicates run at the
+same time.}
 
 \item{allow_M_mismatch}{Logical. FALSE (default) stops when a supplied M
 differs from the natural mortality rate recorded in a replicate file.

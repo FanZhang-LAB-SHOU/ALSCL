@@ -7,8 +7,8 @@
 length_at_age(fit, basis = c("survey", "population"))
 }
 \arguments{
-\item{fit}{A fitted ACL or ALSCL result, including a saved fit read with
-\code{\link[=read_assessment]{read_assessment()}}.}
+\item{fit}{A fitted ACL or ALSCL result, including a fit saved with
+\code{\link[=save_assessment]{save_assessment()}} and read with \code{\link[=read_assessment]{read_assessment()}}.}
 
 \item{basis}{One or both of \code{"survey"} (numbers at length multiplied by
 survey catchability at length) and \code{"population"} (numbers at length in
@@ -20,7 +20,7 @@ A data frame with one row per basis, time step and age class:
 basis, year (the time step, as in \code{fit$year}), age (the age class, as in
 \code{fit$age}; the oldest age class is a plus group), mean_length and
 sd_length (in the length unit of the length bins) and numerical_ok (the
-verdict of the numerical checks of the fit, the same that summary()
+verdict of the convergence diagnostics of the fit, the same that summary()
 reports).
 }
 \description{
@@ -33,18 +33,18 @@ fits or with mean length at age from age readings.
 \details{
 For an ALSCL fit the quantities are calculated from the estimated
 numbers at length and age in each time step (\code{fit$report$NLA}). For an
-ACL fit they are calculated from the age-length probability matrix
+ACL fit they are calculated from the age-length transition matrix
 (\code{fit$report$pla}, the probability of each length bin given age). ACL
 uses the same matrix in every time step, so its values with
 \code{basis = "population"} do not change with time; with \code{basis = "survey"}
 they change with time only when survey_q is given as a matrix by length
-and time step. Each length bin is
-represented by its midpoint, including the two open-ended outer bins.
-The standard deviation is that of the bin midpoints weighted by numbers
-and does not include the spread of lengths within a bin. Where a large
-share of an age class lies in the first or the last length bin, the mean
-is drawn toward the midpoint of that bin and the standard deviation is
-too small.
+and time step. Each length bin is represented by its midpoint, including
+the first bin, which has no lower bound, and the last, which has no upper
+bound. The standard deviation is that of the bin midpoints weighted by
+numbers and does not include the spread of lengths within a bin. Where a
+large share of an age class lies in the first or the last length bin, the
+mean is drawn toward the midpoint of that bin and the standard deviation
+is too small.
 
 With \code{basis = "survey"}, the numbers in each length bin are multiplied by
 the survey catchability at length before the mean and standard deviation

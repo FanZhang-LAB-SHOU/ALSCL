@@ -42,9 +42,9 @@ run_alscl(
 \arguments{
 \item{data.CatL}{The survey index table, a data frame or matrix with the
 length-bin labels in its first column, followed by at least two time
-columns with numeric labels. Alternatively, an input bundle such as
+columns with numeric labels. Alternatively, an input list such as
 \link{YTF_example}, which supplies the other arguments, as for \code{\link[=run_acl]{run_acl()}};
-the ALSCL settings of a structured bundle are in fit_config$alscl.}
+the ALSCL settings of a structured input list are in fit_config$alscl.}
 
 \item{data.wgt}{The weight table, weight at length with the same labels,
 columns and dimensions as \code{data.CatL}.}
@@ -98,13 +98,14 @@ decimals, for example 2000.083; the fit stores the grid values in
 \code{year}. Keep time steps without survey data as columns of NA in
 \code{data.CatL}, with weights and maturity given for every time step.}
 
-\item{parameters}{Named list of starting values of the scalar parameters,
-on the optimizer scale, for example \code{list(log_Linf = log(65))}.
-Parameters left out, and all of them with NULL, take the default
-starting values; see "Starts, bounds and refinement" in Details.}
+\item{parameters}{Named list of starting values of the fixed-effect
+parameters, on the working scale (log or logit), for example
+\code{list(log_Linf = log(65))}. Parameters left out, and all of them with
+NULL, take the default starting values; see "Starting values, bounds and
+additional Newton steps" in Details.}
 
 \item{parameters.L, parameters.U}{Named lists of lower and upper bounds on
-the optimizer scale. They apply to the parameters that \code{map} leaves
+the working scale. They apply to the parameters that \code{map} leaves
 free; NULL uses the default bounds.}
 
 \item{map}{Named list of TMB map factors. \code{factor(NA)} fixes a parameter
@@ -121,21 +122,21 @@ bins, one fewer than the number of bins. NULL reads them from interval
 labels such as "20-25", or puts them halfway between labels that are
 single numbers.}
 
-\item{len_lower, len_upper}{Deprecated, and will be removed. The first and
-last length bins are always open-ended and the other bounds equal
-len_border, so these arguments cannot change a fit; leave both NULL. A
-value that is given must agree with len_border, with -Inf as the first
+\item{len_lower, len_upper}{Deprecated, and will be removed. The first length
+bin has no lower bound, the last has no upper bound and the other bounds
+equal len_border, so these arguments cannot change a fit; leave both NULL.
+A value that is given must agree with len_border, with -Inf as the first
 lower bound and Inf as the last upper bound.}
 
 \item{output}{Logical. TRUE saves diagnostic tables and plots in the
 folder output/ of the working directory.}
 
 \item{train_times}{Positive integer. Number of optimizer passes from each
-start.}
+set of starting values.}
 
 \item{ncores}{Positive integer. Maximum number of socket workers that fit
-the starts at the same time; at most \code{nstarts} are used. One start runs
-in one worker.}
+from different sets of starting values at the same time; at most \code{nstarts}
+are used. One set runs in one worker.}
 
 \item{silent}{Logical. TRUE suppresses the progress messages of the fit.
 It does not suppress the output of the C++ compiler, which appears the
@@ -155,11 +156,12 @@ infinite values are an error. Letter case does not matter.}
 entry, for example \code{list(eval.max = NULL)}, restores the \code{nlminb()}
 default of that setting.}
 
-\item{nstarts}{Positive integer. Number of independent starts; the default
-is \code{ncores}, so set it when you compare worker counts at equal work.
-Start 1 uses the supplied values, and later starts add deterministic
-perturbations (see \code{start_spread}) to the estimated parameters only, the
-same in sequential and parallel fits.}
+\item{nstarts}{Positive integer. Number of sets of starting values, with one
+optimization run from each; the default is \code{ncores}, so set it when you
+compare worker counts at equal work. The first set holds the supplied
+values, and the later sets add deterministic perturbations (see
+\code{start_spread}) to the estimated parameters only, the same in sequential
+and parallel fits.}
 
 \item{F_structure}{Structure of fishing mortality (F). \code{"group_year"}
 (default) has F by age (ACL) or length bin (ALSCL) and time step, with
@@ -169,15 +171,15 @@ correlation across ages or lengths is fixed and left out of the reports,
 and the other default fixes still apply. With quarterly time steps the
 shared F is one value per quarter. Letter case does not matter.}
 
-\item{polish}{Logical. TRUE (default) finishes the selected fit with up to
-five Newton steps, and up to five more when the maximum absolute
-gradient is still 0.001 or more because a step could not be accepted or
-the five were used. A step is kept only when the Hessian is positive
-definite, the parameters stay within their bounds, the maximum absolute
-gradient decreases and the objective does not rise by more than
+\item{polish}{Logical. TRUE (default) takes up to five additional Newton
+steps after \code{nlminb()} in the selected fit, and up to five more when the
+maximum absolute gradient is still 0.001 or more because a step could not
+be accepted or the five were used. A step is kept only when the Hessian is
+positive definite, the parameters stay within their bounds, the maximum
+absolute gradient decreases and the objective does not rise by more than
 1 x 10^-8, or, in the further five steps, by more than its working
-precision. FALSE skips them. The Details of
-\code{\link[=run_acl]{run_acl()}} list all conditions under "Starts, bounds and refinement".}
+precision. FALSE skips them. The Details of \code{\link[=run_acl]{run_acl()}} list all
+conditions under "Starting values, bounds and additional Newton steps".}
 
 \item{structure}{Optional model structures, the name of a set or a named
 list of settings. The default (an empty list) and \code{"original"} are the
@@ -190,9 +192,10 @@ names of sets and the values of settings. See "Model structures" in
 Details.}
 
 \item{start_spread}{Positive number. Standard deviation of the normal
-deviates added to the starting values of the second and later starts, on
-the optimizer scale (mostly logarithms); default 0.15. See "Starts,
-bounds and refinement" in Details for when to use a larger value.}
+deviates added to the starting values of the second and later sets, on the
+working scale (mostly logarithms); default 0.15. See "Starting values,
+bounds and additional Newton steps" in Details for when to use a larger
+value.}
 
 \item{t0_lower}{Lower limit of the von Bertalanffy parameter t0, in years.
 The default 0 is the original parameterization, in which t0 is
@@ -212,19 +215,21 @@ a vector, that are numbers or length labels must be the length labels
 of \code{data.CatL} or the bin midpoints, in their order.
 \code{\link[=survey_catchability]{survey_catchability()}} computes logistic and dome-shaped curves.
 Supplying \code{survey_q} together with \code{sel_L50} or \code{sel_L95} is an error;
-when an input bundle or a stored fit holds these two, add
+when an input list or a stored fit holds these two, add
 \verb{sel_L50 = NULL, sel_L95 = NULL} to the call.}
 
-\item{survey_q_age}{Optional survey catchability multiplier by age, a
-fixed input with one positive value per age class; NULL (default) is 1
-for every age. It multiplies the numbers at each age before they are
-summed over ages into the expected survey index at length
+\item{survey_q_age}{Optional survey selectivity at age, a fixed input with
+one value per age class; NULL (default) is 1 for every age. The values
+multiply survey catchability at length, may be any positive number and are
+not rescaled to a maximum of one. Each value multiplies the numbers at its
+age before they are summed over ages into the expected survey index at
+length
 (\href{https://fanzhang-lab-shou.github.io/ALSCL/articles/model-theory.html#survey}{Survey observations}).
-When \code{parameters} holds no start for mean_log_R, the default start of
-mean_log_R is raised by \code{-log(survey_q_age[1])}, because the survey
-then sees only that fraction of the recruits; the fit gives a message
-with this change unless \code{silent = TRUE}. Names that are numbers must be
-the ages of the model in their order.}
+When \code{parameters} holds no starting value of mean_log_R, the default
+starting value of mean_log_R is raised by \code{-log(survey_q_age[1])}, because
+the survey then sees only that fraction of the recruits; the fit gives a
+message with this change unless \code{silent = TRUE}. Names that are numbers
+must be the ages of the model in their order.}
 
 \item{algorithm}{How to calculate the survey likelihood. With \code{"auto"},
 ALSCL sums numbers over ages before applying growth when M is the
@@ -249,61 +254,62 @@ model of Zhang and Cadigan (2022) to a survey index at length. ALSCL
 follows the numbers at length and age in each time step. Mortality at
 length determines survival, and a growth transition matrix moves the
 survivors between length bins. The fit holds the estimates, their
-standard errors and the numerical checks, and the other functions of the
-package take it as input. \code{\link[=run_acl]{run_acl()}} fits the age-structured model; its
+standard errors and the convergence diagnostics, and the other functions of
+the package take it as input. \code{\link[=run_acl]{run_acl()}} fits the age-structured model; its
 help describes the settings that both functions share.
 }
 \details{
 M and F are rates per time step, and vbk is a rate per year. ALSCL
 estimates F at length; F at age (FA) summarizes the survival of a
-cohort over a time step. Input bundles, the rules for \code{map}, the starts,
-the bounds of starting values and the refinement work as described in
+cohort over a time step. Input lists, the rules for \code{map}, the starting
+values, their bounds and the additional Newton steps work as described in
 the Details of \code{\link[=run_acl]{run_acl()}}; the sections below give what differs.
 \subsection{Estimated and fixed parameters}{
 
 By default ALSCL fixes log_sigma_log_F and log_t0, which leaves 13
-scalar parameters to estimate; release one with
+fixed-effect parameters to estimate; release one with
 \code{map = list(log_sigma_log_F = NULL)}. A map given in the call replaces
-the stored map as a whole, so for an input bundle that stores a map,
+the stored map as a whole, so for an input list that stores a map,
 release the parameter in a copy of that map:
 \verb{cfg <- x$fit_config$alscl; cfg$map["log_sigma_log_F"] <- list(NULL); run_alscl(x, map = cfg$map)}.
 }
 
-\subsection{Starts, bounds and refinement}{
+\subsection{Starting values, bounds and additional Newton steps}{
 
-Unless supplied, the start of Linf is 1.1 times the largest length-bin
-midpoint and its bounds are 0.7 and 2 times that midpoint. Supply
-\code{parameters.L$log_Linf} when the bins extend well beyond the largest
-fish, because a Linf below 0.7 times the largest midpoint is otherwise
-excluded. The default starts of mean_log_R and log_init_Z, and the upper
-bound of log_init_Z for a large M, are also taken from the data, as the
-Details of \code{\link[=run_acl]{run_acl()}} describe, and not from \code{\link[=create_parameters]{create_parameters()}}. A
-start or bound given in \code{parameters}, \code{parameters.L} or \code{parameters.U}
-replaces the value taken from the data; a start of log_init_Z given in
-\code{parameters} keeps the default upper bound. \code{\link[=self_test]{self_test()}},
-\code{\link[=profile_model]{profile_model()}} and \code{\link[=retro_model]{retro_model()}} give their refits the bounds of
-the source fit, and new starts given to \code{\link[=refit_model]{refit_model()}} do not change
-the bounds. The other rules are those of \code{\link[=run_acl]{run_acl()}}.
+Unless supplied, the starting value of Linf is 1.1 times the largest
+length-bin midpoint and its bounds are 0.7 and 2 times that midpoint.
+Supply \code{parameters.L$log_Linf} when the bins extend well beyond the
+largest fish, because a Linf below 0.7 times the largest midpoint is
+otherwise excluded. The default starting values of mean_log_R and
+log_init_Z, and the upper bound of log_init_Z for a large M, are also
+taken from the data, as the Details of \code{\link[=run_acl]{run_acl()}} describe, and not from
+\code{\link[=create_parameters]{create_parameters()}}. A starting value or bound given in \code{parameters},
+\code{parameters.L} or \code{parameters.U} replaces the value taken from the data; a
+starting value of log_init_Z given in \code{parameters} keeps the default upper
+bound. \code{\link[=self_test]{self_test()}}, \code{\link[=profile_model]{profile_model()}} and \code{\link[=retro_model]{retro_model()}} give their
+refits the bounds of the original fit, and new starting values given to
+\code{\link[=refit_model]{refit_model()}} do not change the bounds. The other rules are those of
+\code{\link[=run_acl]{run_acl()}}.
 }
 
-\subsection{Numerical checks}{
+\subsection{Convergence diagnostics}{
 
 The two algorithms use the same model, parameter map, random effects
 and standard error calculation. Both retain the full numbers at age
 and length for reporting. Changing the order of addition can affect
 rounding and the optimizer's path. With \code{algorithm = "auto"}, an
-error during the faster fit, a failed numerical check or nonfinite
-estimates or standard errors in a full fit trigger one refit with
-the original algorithm, from the same starts. A fit that fails the
-checks only because a parameter is at an optimizer bound or at a
-limit of its natural range, or because a correlation interval spans
-both limits, is not refitted when no objective evaluation returned
-NaN: both algorithms have the same likelihood and stop at the same
-limit. The returned diagnostics describe the final fit. If it fails,
-investigate the cause before interpreting the intervals. A refit never
-changes the correlation range.
+error during the faster fit, a failed convergence diagnostic or nonfinite
+estimates or standard errors in a fit that computes standard errors
+trigger one refit with the original algorithm, from the same starting
+values. A fit that fails the checks only because a parameter is at an
+optimizer bound or at a limit of its natural range, or because a
+correlation interval spans both limits, is not refitted when no objective
+evaluation returned NaN: both algorithms have the same likelihood and stop
+at the same limit. The returned diagnostics describe the final fit. If it
+fails, investigate the cause before interpreting the intervals. A refit
+never changes the correlation range.
 
-The numerical checks are those of \code{\link[=run_acl]{run_acl()}}, with two additions. A
+The convergence diagnostics are those of \code{\link[=run_acl]{run_acl()}}, with two additions. A
 \code{log_t0} below -10 is a parameter at its limit in practice (t0 then
 equals \code{t0_lower}), and an estimated coefficient of variation of the
 growth increment (cv_grow) above 0.3 gives a plausibility note, as
@@ -342,7 +348,7 @@ first time step holds one cohort. \code{"equilibrium"}: it holds the sum of
 all older cohorts at total mortality init_Z.}
 \item{\code{correlation_range}}{\code{"positive"}: the AR(1) correlations of
 recruitment and of F lie between 0 and 1, and a correlation rho is
-\code{qlogis(rho)} on the optimizer scale. \code{"symmetric"}: they lie between
+\code{qlogis(rho)} on the working scale. \code{"symmetric"}: they lie between
 -1 and 1, and rho is \code{qlogis((rho + 1) / 2)}.}
 \item{\code{initial_deviations}}{\code{"cumulative"}: the deviations of the log
 numbers at age in the first time step accumulate over ages, and
@@ -385,15 +391,15 @@ of parameters, so their objectives can be compared directly.
 The model uses t0 = t0_lower + exp(log_t0), and t0 lies below rec.age.
 With a negative \code{t0_lower}, supply a known t0 as
 \code{parameters = list(log_t0 = log(t0 - t0_lower))}. When log_t0 is not
-supplied, its default start is converted so that t0 keeps its default
-value (1/60 year, fixed by default); a supplied log_t0 is read with the
-new limit. When \code{t0_lower} and log_t0 come from different places, one
-from the call and the other from the bundle or a saved recipe (for
-example \code{run_alscl(YTF_example, t0_lower = -1)}, whose bundle stores a
+supplied, its default starting value is converted so that t0 keeps its
+default value (1/60 year, fixed by default); a supplied log_t0 is read
+with the new limit. When \code{t0_lower} and log_t0 come from different places,
+one from the call and the other from the input list or a saved recipe (for
+example \code{run_alscl(YTF_example, t0_lower = -1)}, whose input list stores a
 log_t0 chosen for \code{t0_lower = 0}), the fit gives a message with the t0
 that it means (unless \code{silent = TRUE}). There is no message when both are
-stored in the bundle, as in \link{whiting_example}, or both are given in the
-same call. Reported t0 values are on the natural scale.
+stored in the input list, as in \link{whiting_example}, or both are given in
+the same call. Reported t0 values are on the natural scale.
 }
 
 \subsection{Natural mortality}{
@@ -408,8 +414,8 @@ plus the mean of M over ages, weighted by the numbers at age of that
 length, a summary that no single age experiences
 (\href{https://fanzhang-lab-shou.github.io/ALSCL/articles/model-theory.html#growth}{Growth transition matrix}).
 The report holds the rates used as \code{M_LAY} (length by age by time
-step). The default start of init_Z uses the median of M in the first
-time step, and a constant given in another form gives the fit of a
+step). The default starting value of init_Z uses the median of M in the
+first time step, and a constant given in another form gives the fit of a
 single M up to rounding error. M, \code{survey_q} and \code{survey_q_age} are
 assumptions; the Details of \code{\link[=run_acl]{run_acl()}} say why the fit cannot choose
 them.

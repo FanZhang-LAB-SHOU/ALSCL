@@ -1,6 +1,6 @@
-#' Reproducible simulated yellowtail flounder teaching data
+#' Reproducible simulated yellowtail flounder data
 #'
-#' An input bundle with one fixed simulation based on the biological
+#' An input list with one fixed simulation based on the biological
 #' parameters in \code{YTF} and the flatfish operating model, used in the
 #' examples and articles of the package. It holds the survey index, weight
 #' and maturity tables, the true values of the simulation, and the settings
@@ -18,7 +18,7 @@
 #'   \item{fit_args}{Shared biological and time-step arguments for run_acl and
 #'     run_alscl; len_border contains interior boundaries only.}
 #'   \item{fit_config}{Two named lists, acl and alscl, containing initial values
-#'     and maps for conditional teaching fits with known biology held fixed.}
+#'     and maps for conditional example fits with known biology held fixed.}
 #'   \item{provenance}{Source, seed, RNG, time-label and observation-error metadata.}
 #' }
 #' @details \code{YTF} is a parameter list with 26 elements.

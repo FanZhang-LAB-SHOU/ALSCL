@@ -4,7 +4,7 @@ Fit ALSCL and ACL to the North Sea whiting (*Merlangius merlangus*) survey index
 
 Use age readings and the assessment by the International Council for the Exploration of the Sea (ICES) to check where the fits agree or differ. Both comparisons draw on the same first-quarter survey as the fits. They help assess consistency but cannot establish accuracy independently.
 
-First [install ALSCL](getting-started.html) and review the numerical checks in [Understand your first fit](first-model.html). One start on the full series took about 3 minutes on an Apple M2 Pro, so step 1 uses a shorter series.
+First [install ALSCL](getting-started.html) and review the convergence diagnostics (gradient, Hessian and covariance matrices, and parameters at a bound or limit) in [Understand your first fit](first-model.html). One optimization run on the full series took about 3 minutes on an Apple M2 Pro, so step 1 uses a shorter series.
 
 The scripts [whiting_case.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case.R) and [whiting_case_report.R](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/whiting_case_report.R) reproduce the analysis. See [numbers.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/whiting-case/numbers.csv) for the recorded results.
 
@@ -21,11 +21,11 @@ quick$start_diagnostics[, c("start_id", "objective", "convergence")]
 quick$diagnostics$numerical_ok
 ```
 
-`whiting_example` is an input bundle. It holds the survey index table `data.CatL`, the weight table `data.wgt` and the maturity table `data.mat` for 18 length bins and 44 years, the settings in `fit_args` and `fit_config`, and the tables that steps 5 and 6 use for checks. `short` keeps the `LengthBin` column and the first 20 years, 1983-2002, with the same settings. It is a subset for speed. With it you can run the code of this page in a few minutes before you start the complete series.
+`whiting_example` is an input list. It holds the survey index table `data.CatL`, the weight table `data.wgt` and the maturity table `data.mat` for 18 length bins and 44 years, the settings in `fit_args` and `fit_config`, and the tables that steps 5 and 6 use for checks. `short` keeps the `LengthBin` column and the first 20 years, 1983-2002, with the same settings. It is a subset for speed. With it you can run the code of this page in a few minutes before you start the complete series.
 
-`check_alscl_data()` should show 18 length bins, 20 time steps, 360 positive observations and 13 free scalar parameters. In the recorded run the three starts ended at the same objective (the negative log-likelihood), 245.56, and `numerical_ok` was `TRUE`. The fit took 51 seconds with three starts on three cores. With fewer cores, lower `ncores`; the starts then run one after another. The results in the following steps are those of the complete series `x` and differ from those of `short`.
+`check_alscl_data()` should show 18 length bins, 20 time steps, 360 positive observations and 13 free fixed-effect parameters. In the recorded run the optimizations from the three sets of starting values ended at the same objective (the negative log-likelihood), 245.56, and `numerical_ok` was `TRUE`. The fit took 51 seconds with three sets of starting values on three cores. With fewer cores, lower `ncores`; the optimization runs then follow one another. The results in the following steps are those of the complete series `x` and differ from those of `short`.
 
-For an optional check, fit ACL to the same 20 years. If your computer cannot start parallel workers, set `ncores = 1` in both calls and keep all three starts.
+For an optional check, fit ACL to the same 20 years. If your computer cannot start parallel workers, set `ncores = 1` in both calls and keep all three sets of starting values.
 
 ```r
 a_short <- run_acl(short, nstarts = 3, ncores = 1, start_spread = 0.5, silent = TRUE)
@@ -35,7 +35,7 @@ pair <- compare_models(a_short, quick, short$data.CatL)
 pair$comparison[c("eligible", "issues", "preferred")]
 ```
 
-In a single-core run, all three ACL starts returned code 0, yet `numerical_ok` was `FALSE`. The standard deviation of the initial deviations and the recruitment correlation were both close to zero. If you see this warning, inspect `issues` and `advice` before interpreting the estimates. The comparison reports AIC but leaves `preferred` empty (`NULL`) because the ACL fit failed the numerical checks. Check the complete series separately.
+In a single-core run, all three ACL optimization runs returned code 0, yet `numerical_ok` was `FALSE`. The standard deviation of the initial log-number-at-age deviations and the recruitment correlation were both close to zero. If you see this warning, inspect `issues` and `advice` before interpreting the estimates. The comparison reports AIC but leaves `preferred` empty (`NULL`) because the ACL fit failed the convergence diagnostics. Check the complete series separately.
 
 <h2 id="data">2. Read where the data and the fixed inputs come from</h2>
 
@@ -64,13 +64,13 @@ Both models fit the survey index at length. Its scale depends on both abundance 
 | `M` | 0.50 per year | We used 4.899 × `tmax^(-0.916)` ([Then et al. 2015](https://doi.org/10.1093/icesjms/fsu136)). For this example we chose tmax = 12 years, the oldest age with at least three readings |
 | `sel_L50`, `sel_L95` | 10 cm, 14 cm | We assume first-quarter relative catchability rises to 50% and 95% at these lengths. Step 7 keeps this assumption |
 | `cv_len`, coefficient of variation of length at age | Fixed at 0.15 | The mean of the coefficients for ages 1 to 3 was 0.148 in the age readings |
-| Growth parameters Linf (asymptotic length), k (growth rate coefficient) and t0 (age at zero length) | estimated | Starting values from the age readings; `t0_lower = -2` lets the t0 of ALSCL be negative |
+| Growth parameters Linf (asymptotic length), k (growth rate parameter) and t0 (theoretical age at zero length) | estimated | Starting values from the age readings; `t0_lower = -2` lets the t0 of ALSCL be negative |
 
 ![Survey index of North Sea whiting by year and length bin](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/whiting-case/index.png?raw=true)
 
 The heat map shows the log10 survey index by year and length bin. The index summed over length ranges from 339 fish per hour in 2007 to 2,360 in 1989, and the number of hauls per year from 192 to 491.
 
-<h2 id="fit">3. Fit the complete series with several starts</h2>
+<h2 id="fit">3. Fit the complete series from several sets of starting values</h2>
 
 ```r
 b <- run_alscl(x, nstarts = 5, ncores = 5, start_spread = 0.5)
@@ -81,19 +81,19 @@ b$diagnostics$plausibility
 plot_residuals(b, facet_by = "length", facet_ncol = 6)
 ```
 
-`nstarts = 5` runs five starts from different starting values, and `ncores = 5` runs them in parallel. `start_spread = 0.5` is the standard deviation of the normal deviates that are added to the starting values of the second and later starts, on the scale of the optimizer; the default is 0.15. The fit keeps the start with the lowest objective.
+`nstarts = 5` runs the optimization from five sets of starting values, and `ncores = 5` does the five runs in parallel. `start_spread = 0.5` is the standard deviation of the normal deviates that are added to the second and later sets of starting values on the working scale (log or logit); the default is 0.15. The fit keeps the run with the lowest objective.
 
-Four starts reached 722.59. The other stopped at 755.72 with the coefficient of variation of the growth increment, cv_grow, at its lower bound of 0.01. This last solution would have failed the numerical checks. The five starts took 4.2 minutes on five cores.
+Four runs reached 722.59. The other stopped at 755.72 with the coefficient of variation of the growth increment, cv_grow, at its lower bound of 0.01. This last solution would have failed the convergence diagnostics. The five runs took 4.2 minutes on five cores.
 
-The message “starts converged to different optima” in `b$diagnostics$issues` refers to the differences among starts. The retained solution passed the checks (`numerical_ok` was `TRUE`). Both `advice` and `plausibility` were empty.
+The message “runs from different starting values reached different optima” in `b$diagnostics$issues` refers to the differences among these runs. The retained solution passed the checks (`numerical_ok` was `TRUE`). Both `advice` and `plausibility` were empty.
 
-Check `b$start_summary$agree_with_best`. If only one start reached the lowest objective, try more starts. Agreement makes the solution more reproducible but cannot establish a global minimum. Read any entries in `advice` before refitting, as in step 4.
+Check `b$start_summary$agree_with_best`. If only one run reached the lowest objective, try more sets of starting values. Agreement makes the solution more reproducible but cannot establish a global minimum. Read any entries in `advice` before refitting, as in step 4.
 
 ![Residuals of the log survey index by length bin, ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/whiting-case/residuals.png?raw=true)
 
 Several length bins show runs of residuals with the same sign. Mean residuals were 0.53 at 9 cm, 0.27 for 23 to 29 cm and -0.40 for 13 to 17 cm.
 
-In the same year, residuals in neighbouring bins had a mean correlation of 0.54. The model assumes independent observation errors. The numerical checks do not assess these patterns, and the reported standard errors may understate uncertainty.
+In the same year, residuals in neighbouring bins had a mean correlation of 0.54. The model assumes independent observation errors. The convergence diagnostics do not assess these patterns, and the reported standard errors may understate uncertainty.
 
 <h2 id="acl">4. Fit ACL and follow its advice</h2>
 
@@ -108,13 +108,13 @@ a2 <- run_acl(x,
 a2$diagnostics[c("numerical_ok", "issues")]
 ```
 
-All five starts of ACL ended at the same objective, 736.88, with a positive definite Hessian, and the fit still failed the numerical checks. The standard deviation of the deviations of the initial numbers at age was estimated at 0.00002, which is zero in practice. Such a parameter has not reached a bound of the optimizer, but the data do not determine it. `a$diagnostics$advice` says to fix `log_std_log_N0` with `map` at a chosen value and to refit.
+All five ACL optimization runs ended at the same objective, 736.88, with a positive definite Hessian, and the fit still failed the convergence diagnostics. The standard deviation of the initial log-number-at-age deviations was estimated at 0.00002, which is zero in practice. Such a parameter has not reached a bound of the optimizer, but the data do not determine it. `a$diagnostics$advice` says to fix `log_std_log_N0` with `map` at a chosen value and to refit.
 
-The second call follows the advice with a standard deviation of exp(-3) = 0.05. An explicit `map` or `parameters` argument replaces the one stored in the bundle, so the second call repeats the stored entries in both arguments. The objective changed by 0.08, the estimates of Linf, k and t0 changed by less than 0.001, and `numerical_ok` was `TRUE`. Three entries remained in `issues` that do not fail the checks: a correlation of 0.96 between the estimates of k and t0, a refinement of the optimizer that stopped at a largest gradient of 0.00001, above its tolerance, and one start that stopped at an objective of 1308.
+The second call follows the advice with a standard deviation of exp(-3) = 0.05. An explicit `map` or `parameters` argument replaces the one stored in the input list, so the second call repeats the stored entries in both arguments. The objective changed by 0.08, the estimates of Linf, k and t0 changed by less than 0.001, and `numerical_ok` was `TRUE`. Three entries remained in `issues` that do not fail the checks: a correlation of 0.96 between the estimates of k and t0, additional Newton steps after the optimization that stopped at a maximum gradient of 0.00001, above their tolerance, and one run that stopped at an objective of 1308.
 
 One plausibility note stayed in both ACL fits. The initial total mortality rate was estimated at 0.34 per year, below the assumed M of 0.5. The numbers at age of 1983 then decline with age more slowly than natural mortality alone would give, which can come from the assumed M, from the assumed survey catchability, or from recruitment that decreased in the years before 1983. The note does not change the verdict of the checks; report it with the fit. ALSCL estimated 0.88 per year.
 
-The ALSCL objective was 722.59 with 13 estimated scalar parameters. The refitted ACL objective was 736.96 with 9. The lower objective alone cannot establish which model describes the stock better. Steps 5 and 6 compare the fits with survey age readings and the ICES assessment.
+The ALSCL objective was 722.59 with 13 estimated fixed-effect parameters. The refitted ACL objective was 736.96 with 9. The lower objective alone cannot establish which model describes the stock better. Steps 5 and 6 compare the fits with survey age readings and the ICES assessment.
 
 <h2 id="growth">5. Compare mean length at age with age readings</h2>
 
@@ -213,36 +213,36 @@ b_q <- run_alscl(x, survey_q = q_dome, sel_L50 = NULL, sel_L95 = NULL,
 c(M_ices = b_M$diagnostics$numerical_ok, q_dome = b_q$diagnostics$numerical_ok)
 ```
 
-**Vary natural mortality.** Replace constant M with the multispecies estimates in `x$ices$M` ([ICES 2026, Table 22.15](https://doi.org/10.17895/ices.pub.32676345.v2)). The matrix has one row per age class and one column per year. Use the 6+ values for ages 6 to 10. Over 1983 to 2022, mean M was 1.18 per year at age 1, 0.66 at age 2 and 0.40 at ages 6 and older.
+**Vary natural mortality.** The base model is the ALSCL fit `b` of step 3, whose results this page reports. Replace its constant M with the multispecies estimates in `x$ices$M` ([ICES 2026, Table 22.15](https://doi.org/10.17895/ices.pub.32676345.v2)). The matrix has one row per age class and one column per year. Use the 6+ values for ages 6 to 10. Over 1983 to 2022, mean M was 1.18 per year at age 1, 0.66 at age 2 and 0.40 at ages 6 and older.
 
 For this sensitivity fit we repeated the 2022 values in 2023 to 2026. ICES projects M in the stock assessment model (SAM) using a Gaussian Markov random field (section 22.5.5).
 
 **Reduce catchability for large fish.** The appendix of [Fraser et al. (2007)](https://doi.org/10.1093/icesjms/fsm145) gives a piecewise curve for whiting caught by the GOV trawl in **quarter 3**. Catchability is constant up to 21 cm, declines linearly from 22 to 37 cm and levels off from 38 cm at about 0.224 of the initial value.
 
-For **quarter 1** we use a smooth double-logistic curve as a sensitivity scenario. The rising limb retains the assumed 10 and 14 cm settings. For the declining limb we chose `L95_desc = 22`, `L50_desc = 29.5` and `minimum = 0.22` to approximate the shape for larger fish. These are scenario settings. `survey_catchability()` normalizes the curve to a peak of 1. When supplying `survey_q`, set `sel_L50` and `sel_L95` to `NULL`.
+For **quarter 1** we use a smooth double-logistic curve as a sensitivity scenario. The ascending limb retains the assumed 10 and 14 cm settings. For the descending limb we chose `L95_desc = 22`, `L50_desc = 29.5` and `minimum = 0.22` to approximate the shape for larger fish. These are scenario settings. `survey_catchability()` normalizes the curve to a peak of 1. When supplying `survey_q`, set `sel_L50` and `sel_L95` to `NULL`.
 
-![Survey catchability at length and natural mortality rate at age in the main fit and in the two sensitivity fits](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/whiting-case/sensitivity_inputs.png?raw=true)
+![Survey catchability at length and natural mortality rate at age in the base model and in the two sensitivity fits](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/whiting-case/sensitivity_inputs.png?raw=true)
 
-| Result | Main fit | Natural mortality rate by age and year | Catchability declining with length |
+| Result | Base model | Natural mortality rate by age and year | Catchability declining with length |
 |---|---|---|---|
 | Objective | 722.59 | 857.41 | 752.76 |
-| Starts at the lowest objective | 4 of 5 | 3 of 3 | 2 of 3 |
+| Runs that reached the lowest objective | 4 of 5 | 3 of 3 | 2 of 3 |
 | Mean F at ages 2 to 5 (per year), 1983-1999 | 0.62 | 0.54 | 0.37 |
 | Mean F at ages 2 to 5 (per year), 2000-2012 | 0.44 | 0.33 | 0.21 |
 | Mean F at ages 2 to 5 (per year), 2013-2025 | 0.36 | 0.28 | 0.08 |
-| Correlation of log SSB with the main fit | | 0.99 | 0.97 |
-| Correlation of log recruitment with the main fit | | 0.99 | 1.00 |
-| Mean SSB divided by that of the main fit | 1 | 0.92 | 1.66 |
-| Mean recruitment divided by that of the main fit | 1 | 1.48 | 1.13 |
+| Correlation of log SSB with the base model | | 0.99 | 0.97 |
+| Correlation of log recruitment with the base model | | 0.99 | 1.00 |
+| Mean SSB divided by that of the base model | 1 | 0.92 | 1.66 |
+| Mean recruitment divided by that of the base model | 1 | 1.48 | 1.13 |
 | Mean length at age 7 (cm); age readings 33.8 | 38.5 | 38.3 | 38.6 |
 
-![Spawning stock biomass, recruitment and mean fishing mortality rate in the main fit and in the two sensitivity fits](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/whiting-case/sensitivity_results.png?raw=true)
+![Spawning stock biomass, recruitment and mean fishing mortality rate in the base model and in the two sensitivity fits](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/whiting-case/sensitivity_results.png?raw=true)
 
-Neither sensitivity fit passed the numerical checks. In both, the 95% Wald interval of the recruitment correlation (`logit_log_R`) covers nearly the whole range from 0 to 1, so the survey does not determine this parameter. The other checks were met. In the main fit the interval passes the check, yet it still runs from 0.00005 to 0.98.
+Neither sensitivity fit passed the convergence diagnostics. In both, the 95% Wald interval of the recruitment correlation (`logit_log_R`) covers nearly the whole range from 0 to 1, so the survey does not determine this parameter. The other checks were met. In the base model the interval passes the check, yet it still runs from 0.00005 to 0.98.
 
 Use these two fits only to see how the estimates respond to the inputs. Before reporting such a fit, check the likelihood with `profile_model()`, or fix the correlation and refit.
 
-The log series for SSB and recruitment each have correlations of at least 0.97 with the main fit. Their means changed substantially. With M varying by age and year, mean recruitment was 1.48 times the main estimate. With lower catchability of large fish, mean SSB was 1.66 times the main estimate.
+The log series for SSB and recruitment each have correlations of at least 0.97 with the base model. Their means changed substantially. With M varying by age and year, mean recruitment was 1.48 times that of the base model. With lower catchability of large fish, mean SSB was 1.66 times that of the base model.
 
 For 2013 to 2025, mean F at ages 2 to 5 was 0.36, 0.28 and 0.08 per year in the three fits, compared with 0.18 in the ICES assessment. Mean length at age 7 remained 4 to 5 cm above the age readings in all three fits.
 
@@ -262,16 +262,16 @@ save_assessment(b, "whiting_alscl.rds")
 
 `extract_estimates()` returns SSB and recruitment with intervals. `relative_catch()` divides catch by its mean. The last year's catch has `extrapolated = TRUE` because there is no subsequent survey observation. `save_assessment()` saves the fit for later use.
 
-The table summarizes the main ALSCL fit. Repeat the checks before interpreting results for another survey.
+The table summarizes the results of the ALSCL base model. Repeat the checks before interpreting results for another survey.
 
 | Output | Use | Basis on this page |
 |---|---|---|
-| Recruitment by year | Trend | The fitted and age-key estimates of the log survey index at age 1 correlate at 0.77. Log recruitment correlates at 0.67 with ICES and at least 0.99 among the three fits in step 7 |
+| Recruitment by year | Trend | The log survey index at age 1 from the fit and that from the age-length key correlate at 0.77. Log recruitment correlates at 0.67 with ICES and at least 0.99 among the three fits in step 7 |
 | SSB | Trend, as a relative series | Correlation of 0.74 with the assessment and of 0.97 or higher among the three fits |
 | Mean length at ages 1 to 4 | As the survey sees it | Within 1.3 cm of the age readings |
 | Apparent total mortality rate from the survey, ages 2 to 5 | As a rate of decline of the index, not as the total mortality rate of the stock | Within 0.17 per year of the age readings in each period |
 | Level of F and of catch | Do not use | F is total mortality minus the assumed M; 0.08 to 0.36 per year in 2013-2025 among the three fits |
-| Absolute SSB and recruitment | Report as relative series | The survey supplies a relative scale. In step 7 mean SSB reached 1.66 times the main estimate and mean recruitment 1.48 times |
+| Absolute SSB and recruitment | Report as relative series | The survey supplies a relative scale. In step 7 mean SSB reached 1.66 times and mean recruitment 1.48 times that of the base model |
 | Linf and mean length from age 5 | Interpret growth cautiously | At ages 5 to 9 the fitted means exceed the age-reading means by 1.5 to 7.7 cm |
 | Standard errors and intervals | Conditional on the fixed inputs and error model | They exclude uncertainty in the fixed inputs. Correlated residuals in neighbouring bins (0.54) may also affect precision |
 
@@ -280,8 +280,8 @@ The table summarizes the main ALSCL fit. Repeat the checks before interpreting r
 | What you want to do | Read |
 |---|---|
 | Lay out your own tables and settings | [How do I fit my own survey data?](case-fit-survey.html) |
-| Read the numerical checks, the advice and the plausibility notes | [Judge whether a fit can be used](diagnostics.html) |
-| Choose starts, bounds and the parameters to fix | [Choose the fitting settings](fitting-controls.html) |
-| Compare ACL and ALSCL on data with known truth | [Do ACL and ALSCL give different answers?](case-compare-assessments.html) |
+| Read the convergence diagnostics, the advice and the plausibility notes | [Judge whether a fit can be used](diagnostics.html) |
+| Choose starting values, bounds and the parameters to fix | [Choose the fitting settings](fitting-controls.html) |
+| Compare ACL and ALSCL on data with known true values | [Do ACL and ALSCL give different answers?](case-compare-assessments.html) |
 | Run fits with other values of M as scenarios | [How sensitive is an assessment, and what happens under future F scenarios?](case-sensitivity-projection.html) |
 | Refit after removing the last years | [Run a retrospective analysis](retrospectives.html) |

@@ -7,7 +7,7 @@
 refit_model(fit, ...)
 }
 \arguments{
-\item{fit}{A fit with a complete recipe, including a saved fit read with
+\item{fit}{A fit with a complete recipe, including one read with
 \code{\link[=read_assessment]{read_assessment()}}.}
 
 \item{...}{Named run_acl or run_alscl argument overrides. Lists replace the
@@ -20,27 +20,27 @@ A fresh fitted result with a live TMB object and an updated recipe.
 \description{
 Fits the model again from the recipe stored in a fit, with the same
 inputs and settings unless arguments of the call replace them. Use it to
-rebuild the TMB object of a saved fit or to change one setting, such as
-M, and keep all others.
+rebuild the TMB object of a fit saved with \code{\link[=save_assessment]{save_assessment()}} or to change
+one setting, such as M, and keep all others.
 }
 \details{
 The recorded framework and standard-error settings are applied
 during the fit and restored afterwards. The refit starts from the
 recorded original starting values, and a refit with other software can
 give other results. When \code{parameters} replaces the starting values, the
-bounds that a fit derives from its starts (the upper bound of log_init_Z
-for a large M and, in ACL, the bounds of Linf; see \code{\link[=run_acl]{run_acl()}}) are
-derived with the recorded starting values and the inputs of the refit
+bounds that a fit derives from its starting values (the upper bound of
+log_init_Z for a large M and, in ACL, the bounds of Linf; see \code{\link[=run_acl]{run_acl()}})
+are derived with the recorded starting values and the inputs of the refit
 and written into parameters.L and parameters.U of the refit, so new
-starts alone do not change the bounds. Bounds given in parameters.L or
-parameters.U are used as given. When the recipe records them, a change
-in the hashes of the model or R sources, in the source revision or in the version of
-ALSCL, TMB, Matrix or RcppEigen gives a warning before fitting; a recipe
-without these records is accepted. Platform and build information is
-kept for inspection and does not show that results agree across
-platforms. A stored map can hold a named NULL entry for a parameter that
-the model does not have; such an entry is dropped before refitting
-unless map is given in the call.
+starting values alone do not change the bounds. Bounds given in
+parameters.L or parameters.U are used as given. When the recipe records
+them, a change in the hashes of the model or R sources, in the source
+revision or in the version of ALSCL, TMB, Matrix or RcppEigen gives a
+warning before fitting; a recipe without these records is accepted.
+Platform and build information is kept for inspection and does not show
+that results agree across platforms. A stored map can hold a named NULL
+entry for a parameter that the model does not have; such an entry is
+dropped before refitting unless map is given in the call.
 }
 \examples{
 \donttest{

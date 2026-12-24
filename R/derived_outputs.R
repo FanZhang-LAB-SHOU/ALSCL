@@ -80,7 +80,7 @@
     key <- r$pla; at_age <- r[["NA"]]
     if (!is.matrix(key) || !is.numeric(key) || !is.matrix(at_age) || !is.numeric(at_age) ||
         ncol(key) != nrow(at_age))
-      stop("The ACL report must contain the age-length probability matrix (pla) and numbers at age (NA).",
+      stop("The ACL report must contain the age-length transition matrix (pla) and numbers at age (NA).",
            call. = FALSE)
     numbers <- array(vapply(seq_len(ncol(at_age)), function(y)
       sweep(key, 2L, at_age[, y], "*"), key), c(nrow(key), ncol(key), ncol(at_age)))
@@ -141,8 +141,8 @@
 #' catchability at length used in the fit. Use it to compare growth between
 #' fits or with mean length at age from age readings.
 #'
-#' @param fit A fitted ACL or ALSCL result, including a saved fit read with
-#'   [read_assessment()].
+#' @param fit A fitted ACL or ALSCL result, including a fit saved with
+#'   [save_assessment()] and read with [read_assessment()].
 #' @param basis One or both of `"survey"` (numbers at length multiplied by
 #'   survey catchability at length) and `"population"` (numbers at length in
 #'   the population). The default returns both.
@@ -151,22 +151,22 @@
 #'   basis, year (the time step, as in `fit$year`), age (the age class, as in
 #'   `fit$age`; the oldest age class is a plus group), mean_length and
 #'   sd_length (in the length unit of the length bins) and numerical_ok (the
-#'   verdict of the numerical checks of the fit, the same that summary()
+#'   verdict of the convergence diagnostics of the fit, the same that summary()
 #'   reports).
 #' @details For an ALSCL fit the quantities are calculated from the estimated
 #'   numbers at length and age in each time step (`fit$report$NLA`). For an
-#'   ACL fit they are calculated from the age-length probability matrix
+#'   ACL fit they are calculated from the age-length transition matrix
 #'   (`fit$report$pla`, the probability of each length bin given age). ACL
 #'   uses the same matrix in every time step, so its values with
 #'   `basis = "population"` do not change with time; with `basis = "survey"`
 #'   they change with time only when survey_q is given as a matrix by length
-#'   and time step. Each length bin is
-#'   represented by its midpoint, including the two open-ended outer bins.
-#'   The standard deviation is that of the bin midpoints weighted by numbers
-#'   and does not include the spread of lengths within a bin. Where a large
-#'   share of an age class lies in the first or the last length bin, the mean
-#'   is drawn toward the midpoint of that bin and the standard deviation is
-#'   too small.
+#'   and time step. Each length bin is represented by its midpoint, including
+#'   the first bin, which has no lower bound, and the last, which has no upper
+#'   bound. The standard deviation is that of the bin midpoints weighted by
+#'   numbers and does not include the spread of lengths within a bin. Where a
+#'   large share of an age class lies in the first or the last length bin, the
+#'   mean is drawn toward the midpoint of that bin and the standard deviation
+#'   is too small.
 #'
 #'   With `basis = "survey"`, the numbers in each length bin are multiplied by
 #'   the survey catchability at length before the mean and standard deviation
@@ -291,7 +291,7 @@ length_at_age <- function(fit, basis = c("survey", "population")) {
   mean_weight <- .acl_weight_at_age(fit)
   if (!usable(at_age) || !usable(mean_weight))
     stop("Biomass at age of this ACL fit is unavailable: it needs numbers at age, the age-length ",
-         "probability matrix and the weight at length used in the fit (a live TMB object or a stored ",
+         "transition matrix and the weight at length used in the fit (a live TMB object or a stored ",
          "recipe). Supply weight at age in weight.", call. = FALSE)
   at_age * mean_weight
 }
@@ -304,8 +304,8 @@ length_at_age <- function(fit, basis = c("survey", "population")) {
 #' gives the SSB that corresponds to a maturity ogive by age, such as the one
 #' used in an age-based assessment of the same stock.
 #'
-#' @param fit A fitted ACL or ALSCL result, including a saved fit read with
-#'   [read_assessment()].
+#' @param fit A fitted ACL or ALSCL result, including a fit saved with
+#'   [save_assessment()] and read with [read_assessment()].
 #' @param maturity Proportion mature at age, between 0 and 1. A numeric vector
 #'   with one value per age class of the fit, in the order of `fit$age` (the
 #'   last value applies to the plus group), or a matrix with one row per age
@@ -316,12 +316,12 @@ length_at_age <- function(fit, basis = c("survey", "population")) {
 #'   biomass at age is then numbers at age multiplied by these weights.
 #' @return A data frame with one row per time step: year (as in `fit$year`),
 #'   SSB (from maturity at age), SSB_model (the SSB of the model, from
-#'   maturity at length) and numerical_ok (the verdict of the numerical
-#'   checks of the fit).
+#'   maturity at length) and numerical_ok (the verdict of the convergence
+#'   diagnostics of the fit).
 #' @details Biomass at age of an ALSCL fit is `fit$report$BA`. An ACL fit
 #'   does not report biomass at age. It is calculated as numbers at age
 #'   multiplied by mean weight at age, where mean weight at age is the weight
-#'   at length supplied to the fit averaged over the age-length probability
+#'   at length supplied to the fit averaged over the age-length transition
 #'   matrix.
 #'
 #'   The SSB of the model (`fit$report$SSB`) is the sum over length bins of
@@ -383,14 +383,14 @@ ssb_at_age <- function(fit, maturity, weight = NULL) {
        weight = if (is.null(weight)) NULL else as.numeric(weight))
 }
 
-#' Catch relative to its mean by time step
+#' Catch divided by its mean by time step
 #'
 #' Computes the model catch in numbers and in weight for each time step,
-#' each divided by its mean over the time steps. Use this catch relative to
-#' its mean to compare the trend of the model catch with reported catch.
+#' each divided by its mean over the time steps. Use these values to compare
+#' the trend of the model catch with reported catch.
 #'
-#' @param fit A fitted ACL or ALSCL result, including a saved fit read with
-#'   [read_assessment()].
+#' @param fit A fitted ACL or ALSCL result, including a fit saved with
+#'   [save_assessment()] and read with [read_assessment()].
 #' @param years Time steps over which the mean is calculated, as values of
 #'   `fit$year`. NULL (default) uses all time steps. Give the time steps with
 #'   reported catch, and divide the reported catch by its mean over the same
@@ -401,7 +401,7 @@ ssb_at_age <- function(fit, maturity, weight = NULL) {
 #'   catch_number and catch_weight (catch divided by its mean over `years`;
 #'   no unit), extrapolated (TRUE for time steps whose catch depends on an F
 #'   that no later survey observation informs, see Details) and numerical_ok
-#'   (the verdict of the numerical checks of the fit).
+#'   (the verdict of the convergence diagnostics of the fit).
 #' @details ACL and ALSCL are fitted to a survey index alone. Such a fit has
 #'   no information on the absolute level of catch or of the fishing mortality
 #'   rate (F). The model catch follows from the Baranov catch equation with
@@ -410,8 +410,8 @@ ssb_at_age <- function(fit, maturity, weight = NULL) {
 #'   Total mortality is estimated from the decline of cohorts in the survey, F
 #'   is total mortality minus the assumed M, and abundance is the survey index
 #'   divided by the assumed catchability. Only the trend of the model catch
-#'   should be compared with reported catch, and the function therefore
-#'   returns relative values only.
+#'   should be compared with reported catch, and the function therefore returns
+#'   only catch divided by its mean.
 #'
 #'   No later survey observation informs F in the last time step, so catch
 #'   in that time step has extrapolated = TRUE. With the default map this F
@@ -424,7 +424,7 @@ ssb_at_age <- function(fit, maturity, weight = NULL) {
 #'   ALSCL reports catch in weight. For ACL it is calculated as catch in
 #'   numbers at age multiplied by mean weight at age, where mean weight at age
 #'   is the weight at length supplied to the fit averaged over the age-length
-#'   probability matrix. For an ACL result with neither a live TMB object nor
+#'   transition matrix. For an ACL result with neither a live TMB object nor
 #'   a stored recipe, the weights are unavailable and catch_weight is NA.
 #' @seealso [length_at_age()], [ssb_at_age()], [plot_catch()].
 #' @examples

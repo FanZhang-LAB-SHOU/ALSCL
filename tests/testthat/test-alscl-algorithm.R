@@ -173,7 +173,7 @@ test_that("a parameter limit does not mask independent failures of the fast fit"
     bad <- fit
     if (field == "pdHess") bad$pdHess <- FALSE else bad$diagnostics[[field]] <- FALSE
     for (level in c("full", "hessian"))
-      expect_match(.acl_retry_reason(bad, level), "numerical checks failed")
+      expect_match(.acl_retry_reason(bad, level), "convergence diagnostics failed")
   }
   fit$est_std[1, 2] <- NaN
   expect_match(.acl_retry_reason(fit, "full"), "invalid estimates or standard errors")
@@ -183,5 +183,5 @@ test_that("a parameter limit does not mask independent failures of the fast fit"
   fit$diagnostics$natural_boundary <- fit$diagnostics$at_limit <- FALSE
   expect_null(.acl_retry_reason(fit, "none"))
   fit$diagnostics$stationary <- FALSE
-  expect_match(.acl_retry_reason(fit, "none"), "numerical checks failed")
+  expect_match(.acl_retry_reason(fit, "none"), "convergence diagnostics failed")
 })

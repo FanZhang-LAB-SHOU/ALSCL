@@ -15,13 +15,13 @@
 \item{...}{Reserved for future methods.}
 }
 \value{
-coef returns the estimated scalar parameters on the optimizer
+coef returns the estimated fixed-effect parameters on the working
 scale, and vcov their covariance matrix, or NULL when it is unavailable.
 Parameters fixed by the map and random effects are excluded; use
 extract_parameters for natural-scale estimates.
 }
 \description{
-Returns the estimated scalar parameters of a fit on the optimizer scale
+Returns the estimated fixed-effect parameters of a fit on the working scale
 and their covariance matrix, as coef() and vcov() do for other model fits
 in R. Use \code{\link[=extract_parameters]{extract_parameters()}} for estimates on the natural scale.
 }
@@ -36,7 +36,7 @@ as object$vcov for inspection.
 fit <- run_acl(YTF_example, silent = TRUE)
 coef(fit)
 
-# Standard errors on the optimizer scale
+# Standard errors on the working scale
 sqrt(diag(vcov(fit)))
 }
 }

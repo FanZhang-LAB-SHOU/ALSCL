@@ -2,12 +2,12 @@
 % Please edit documentation in R/input_workflow.R
 \name{inspect_parameters}
 \alias{inspect_parameters}
-\title{Inspect effective parameter starts, bounds and map restrictions}
+\title{Inspect the starting values, bounds and map restrictions of a fit}
 \usage{
 inspect_parameters(x, model = c("acl", "alscl"))
 }
 \arguments{
-\item{x}{Named input bundle accepted by run_acl() or run_alscl().}
+\item{x}{Named input list accepted by run_acl() or run_alscl().}
 
 \item{model}{Model to inspect: "acl" or "alscl".
 Letter case does not matter.}
@@ -15,28 +15,30 @@ Letter case does not matter.}
 \value{
 A data frame with one row per parameter or random-effect block.
 Columns include parameter, kind, start, natural_start, lower, upper,
-transform, status, map_source, size, dimensions, n_free, n_fixed and n_tied.
-Bounds and starts are on the optimizer scale. Natural starts apply exp,
-plogis (2 * plogis - 1 with correlation_range = "symmetric"), identity
-(ACL t0) or t0_lower + exp (ALSCL log_t0 with t0_lower other than 0); the
-transform column names the one used, which for log_t0 with the default
-t0_lower = 0 is exp.
-exp(mean_log_R) and exp(mean_log_F) are the medians of the recruitment
-and F processes, not arithmetic means. The starts of the random effects
-are all zero, and their natural_start is the multiplicative factor 1.
-n_free counts the values that are estimated, and n_tied the further
+transform, status, map_source, size, dimensions, n_free, n_fixed and
+n_tied. Bounds and starting values (start) are on the working scale (log
+or logit). natural_start applies exp, plogis (2 * plogis - 1 with
+correlation_range = "symmetric"), identity (ACL t0) or t0_lower + exp
+(ALSCL log_t0 with t0_lower other than 0); the transform column names the
+one used, which for log_t0 with the default t0_lower = 0 is exp.
+exp(mean_log_R) and exp(mean_log_F) are the medians of the recruitment and
+F processes, not arithmetic means. The starting values of the random
+effects are all zero, and their natural_start is the multiplicative factor
+\enumerate{
+\item n_free counts the values that are estimated, and n_tied the further
 entries that share one of these values. kind = "fixed_effect" marks a
-scalar parameter, whatever its status. An inactive correlation is fixed
-because a shared F does not use it.
+fixed-effect parameter, whatever its status. An inactive correlation is
+fixed because a shared F does not use it.
+}
 }
 \description{
-Lists the scalar parameters and process-deviation blocks that a fit of an
-input bundle would use, with their starting values, bounds and status
+Lists the fixed-effect parameters and random-effect blocks that a fit of an
+input list would use, with their starting values, bounds and status
 (estimated, fixed or tied), without compiling or fitting. The table is
-built by the same preparation as a fit, so it shows starts set from the
-data, starts moved into their bounds, bounds set from the recruitment age
-and the parameters fixed by a shared F, which a table made only from
-create_parameters() cannot show. Run it after every change of map,
+built by the same preparation as a fit, so it shows starting values set from
+the data, starting values moved into their bounds, bounds set from the
+recruitment age and the parameters fixed by a shared F, which a table made
+only from create_parameters() cannot show. Run it after every change of map,
 starting values or bounds.
 }
 \examples{

@@ -6,8 +6,8 @@
 #' does for other model fits in R. [check_fit()] and [plot_residuals()] look
 #' for patterns in them.
 #'
-#' @param object A fitted ACL or ALSCL result, including a saved fit read
-#'   with [read_assessment()].
+#' @param object A fitted ACL or ALSCL result, including a fit saved with
+#'   [save_assessment()] and read with [read_assessment()].
 #' @param type `"log"` returns observed minus fitted log index; `"standardized"`
 #'   divides this difference by the fitted observation standard deviation.
 #'   Letter case does not matter.
@@ -26,25 +26,24 @@
 #'   when the model is correct. The fitted random effects absorb part of the
 #'   observation error, so the residuals are smaller than the observation
 #'   errors. In 48 refits to data simulated from fits of ACL and ALSCL to
-#'   `YTF_example`, 47 passed the numerical checks, and in each of these 47
-#'   the standard deviation of the standardized conditional residuals was
-#'   below one (0.94 to 0.98). A standard deviation close to one is
-#'   therefore not evidence of a good fit, and a value below one is not
-#'   evidence of overestimated observation error.
-#'   [self_test()] simulated six data sets with each of the two simulation
-#'   processes of [simulate_fit()] from each of four fits to the yellowtail
-#'   flounder example ([YTF_example]), with the settings of the examples of
-#'   the package, and refitted the model to each data set, starting at the
-#'   estimates of the source fit. The four source fits were ACL and ALSCL
-#'   fitted to all 20 time steps, ACL fitted to the last 10 time steps, and
-#'   ALSCL with one fishing mortality rate per time step, shared by all
-#'   length bins (`F_structure = "year"`), fitted to the same 10 time steps.
-#'   The script
+#'   `YTF_example`, 47 passed the convergence diagnostics, and in each of these
+#'   47 the standard deviation of the standardized conditional residuals was
+#'   below one (0.94 to 0.98). A standard deviation close to one is therefore
+#'   not evidence of a good fit, and a value below one is not evidence of
+#'   overestimated observation error. [self_test()] simulated six data sets
+#'   with each of the two simulation processes of [simulate_fit()] from each of
+#'   four fits to the yellowtail flounder example ([YTF_example]), with the
+#'   settings of the examples of the package, and refitted the model to each
+#'   data set, starting at the estimates of the original fit. The four original
+#'   fits were ACL and ALSCL fitted to all 20 time steps, ACL fitted to the
+#'   last 10 time steps, and ALSCL with one fishing mortality rate per time
+#'   step, shared by all length bins (`F_structure = "year"`), fitted to the
+#'   same 10 time steps. The script
 #'   \url{https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/residual_sd_refits.R}
 #'   runs these refits, and
 #'   \url{https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/residual-sd-refits.csv}
-#'   records, for each refit, whether it passed the numerical checks and the
-#'   standard deviation of its standardized residuals.
+#'   records, for each refit, whether it passed the convergence diagnostics and
+#'   the standard deviation of its standardized residuals.
 #' @examples
 #' \donttest{
 #' fit <- run_acl(YTF_example, silent = TRUE)
@@ -143,7 +142,7 @@ residuals.alscl_fit <- function(object, type = c("log", "standardized"), ...) {
 #'   observation error, so the points of a correctly specified model have a
 #'   slope a little below one, close to the standard deviation of the
 #'   residuals (0.94 to 0.98 in the 47 refits described in
-#'   [residuals.alscl_fit()] that passed the numerical checks), and lie
+#'   [residuals.alscl_fit()] that passed the convergence diagnostics), and lie
 #'   inside the line at both tails. Read curvature and asymmetry of the
 #'   points, not their distance from the line, as signs of skewness or heavy
 #'   tails. No simulation envelope is drawn.

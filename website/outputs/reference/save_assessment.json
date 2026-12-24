@@ -1,7 +1,7 @@
 {
  "page": "reference/save_assessment",
  "environment": {
-  "ALSCL": "2.5.8",
+  "ALSCL": "2.5.9",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -32,7 +32,7 @@
       "ALSCL fit",
       "Time steps 2000 to 2019 (annual), 20 time steps",
       "F structure: group_year (one F deviation per length bin and time step)",
-      "Numerical checks: passed",
+      "Convergence diagnostics: passed",
       " Check                                  Value",
       " Optimizer convergence code             0",
       " Maximum absolute gradient              0.000000000008029",
@@ -63,7 +63,7 @@
       "   time steps",
       " Correlation of log fishing mortality rate between        0.75  logit_log_F_l",
       "   length bins",
-      " Growth rate (k, per year)                                 0.2  log_vbk",
+      " Growth rate parameter (k, per year)                       0.2  log_vbk",
       " Asymptotic length (Linf)                                   60  log_Linf",
       " Age at length zero (t0)                               0.01667  log_t0",
       " Coefficient of variation of length at age                 0.2  log_cv_len",

@@ -4,19 +4,19 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/16-Assessment-Workflows) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/18-Worked-Cases)
 
-**ALSCL 2.5.8 · 简体中文 / English**
+**ALSCL 2.5.9 · 简体中文 / English**
 
 [使用指南 / User guide](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md) · [首页 / Home](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/README.md)
 
 ## 模型能重现观测并预测留出时间步吗？ / Can the fitted model reproduce observations and predict withheld time steps?
 
-本页从两个方面检验一个拟合好的模型。先从已拟合的模型模拟调查数据，再用这些数据重新拟合，比较估计值与生成数据时的已知值；预测检验用较早的时间步拟合，再把留出的后续时间步的预测与观测对照打分。你需要已安装的软件包（[安装 ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)）；代码使用模拟的 `YTF_example`。第 3、4 步要多次重新拟合模型，请为优化计算预留时间；实际耗时取决于电脑和拟合设置。只做预测检验时，运行第 1 步后直接到第 4 步。结束时你会有带真值的模拟数据集、偏差、RMSE 和区间覆盖率表、两个模型相对于朴素预测的预测评分，以及保存的拟合结果。
+本页从两个方面检验一个拟合好的模型。一是从已拟合的模型模拟调查数据，再用这些数据重新拟合，看估计值能否恢复生成数据时的已知值。二是后向预报检验（hindcast cross-validation，也称 hindcasting），用较早的时间步拟合模型，再把模型对留出的后续时间步的预测与观测对照打分。你需要已安装的软件包（[安装 ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)）；代码使用模拟的 `YTF_example`。第 3、4 步要多次重新拟合模型，请为优化计算预留时间；实际耗时取决于电脑和拟合设置。只做后向预报检验时，运行第 1 步后直接到第 4 步。结束时你会有带真值的模拟数据集、偏差、RMSE 和区间覆盖率表、两个模型相对于朴素预测的预测评分，以及用 `save_assessment()` 保存的拟合。
 
-On this page you check a fitted model from two sides. Fitted-model simulation draws new survey data from the fit and refits them, to see whether the estimates recover the known values; hindcast validation fits on the earlier time steps and scores the predictions of the withheld later ones against the observations. You need the package installed ([Install ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)); the code uses the synthetic `YTF_example`. Steps 3 and 4 refit the models several times, so allow time for the optimizations; runtime depends on your computer and the fitting settings. For hindcast validation alone, run step 1 and go to step 4. At the end you have simulated datasets with their truth, a table of bias, RMSE and interval coverage, the prediction scores of both models against a persistence baseline, and a saved fit.
+On this page you check a fitted model from two sides. First, you simulate new survey data from the fitted model and refit the model to them, to see whether the estimates recover the known values. Second, in a hindcast cross-validation (hindcasting) you fit the model to the earlier time steps and score its predictions of the withheld later ones against the observations. You need the package installed ([Install ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)); the code uses the synthetic `YTF_example`. Steps 3 and 4 refit the models several times, so allow time for the optimizations; runtime depends on your computer and the fitting settings. For hindcast cross-validation alone, run step 1 and go to step 4. At the end you have simulated datasets with their true values, a table of bias, RMSE and interval coverage, the prediction scores of both models against a naive forecast, and a fit saved with `save_assessment()`.
 
 <a id="case-model-validation-section-1"></a>
 
-### 1. 读取输入列表 / Load the input bundle
+### 1. 读取输入列表 / Load the input list
 
 ```r
 library(ALSCL)
@@ -25,9 +25,9 @@ x <- YTF_example
 names(x)
 ```
 
-`x` 包含三张调查表和模型设置。只做预测检验时，直接到[第 4 步](#case-model-validation-section-4)，它从 `x` 拟合各个训练窗口，不需要全数据拟合。需要模拟时，继续第 2 步。
+`x` 包含三张调查表和模型设置。只做后向预报检验时，直接到[第 4 步](#case-model-validation-section-4)，它从 `x` 拟合各个训练窗口，不需要用全部时间步做的拟合。需要模拟时，继续第 2 步。
 
-`x` contains the three survey tables and the model settings. For hindcast validation alone, continue directly to [step 4](#case-model-validation-section-4), which fits the training windows from `x` and requires no full-data fit. For simulation, continue to step 2.
+`x` contains the three survey tables and the model settings. For hindcast cross-validation alone, continue directly to [step 4](#case-model-validation-section-4), which fits the training windows from `x` and requires no fit to all time steps. For simulation, continue to step 2.
 
 <a id="case-model-validation-section-2"></a>
 
@@ -35,7 +35,7 @@ names(x)
 
 <a id="case-model-validation-source-fit"></a>
 
-#### 拟合用于模拟的源模型 / Fit the source model for simulation
+#### 拟合用于模拟的模型 / Fit the model used for simulation
 
 ```r
 b <- run_alscl(x, silent = TRUE)
@@ -43,9 +43,9 @@ b$diagnostics
 stopifnot(b$diagnostics$numerical_ok)
 ```
 
-`b` 是作为模拟起点的 ALSCL 拟合。它的 `numerical_ok` 必须为 `TRUE`，因为除非 `allow_failed_fit = TRUE`，`simulate_fit()` 会拒绝未通过数值检查的拟合；若为 `FALSE`，先按[判断拟合是否可用](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics)处理再模拟。教学示例通过 `map` 固定了生长和若干过程参数；用自己的输入列表时，选择有依据的生物学设置（[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting)）。每份模拟 `x` 都保留源拟合实际采用的固定标量值，包括由原始数据推得的 `mean_log_R`。要自行选择某个固定值，在拟合源模型时将它写入 `parameters`。
+`b` 是用来模拟数据的那次 ALSCL 拟合，下文称为原拟合。它的 `numerical_ok` 必须为 `TRUE`，因为除非 `allow_failed_fit = TRUE`，`simulate_fit()` 会拒绝未通过收敛诊断（梯度、Hessian 矩阵和协方差矩阵，以及参数是否触及边界或极限）的拟合；若为 `FALSE`，先按[判断拟合是否可用](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics)处理再模拟。示例通过 `map` 固定了生长和若干过程参数；用自己的输入列表时，选择有依据的生物学设置（[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting)）。每份模拟 `x` 都保留原拟合中各固定参数实际采用的值，包括由原始数据推得的 `mean_log_R`。要自行选择某个固定值，在拟合 `b` 时将它写入 `parameters`。
 
-`b` is the ALSCL fit that the simulations start from. Its `numerical_ok` must be `TRUE`, because `simulate_fit()` rejects a fit that failed the numerical checks unless `allow_failed_fit = TRUE`; if it is `FALSE`, follow [Judge whether a fit can be used](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics) before simulating. The teaching example fixes growth and several process parameters through `map`; with your own bundle choose supported biological settings ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting)). Each simulated `x` preserves the source fit's effective fixed scalar values, including `mean_log_R` when its value was derived from the original data. To choose a particular fixed value yourself, provide it in `parameters` when fitting the source model.
+`b` is the ALSCL fit from which the data are simulated, called the original fit below. Its `numerical_ok` must be `TRUE`, because `simulate_fit()` rejects a fit that failed the convergence diagnostics (gradient, Hessian and covariance matrices, and parameters at a bound or limit) unless `allow_failed_fit = TRUE`; if it is `FALSE`, follow [Judge whether a fit can be used](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics) before simulating. The example fixes growth and several process parameters through `map`; with your own input list choose supported biological settings ([Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting)). Each simulated `x` keeps the values at which the original fit held its fixed parameters, including `mean_log_R` when its value was derived from the original data. To choose a particular fixed value yourself, provide it in `parameters` when you fit `b`.
 
 <a id="case-model-validation-conditional-draws"></a>
 
@@ -58,9 +58,9 @@ conditional$metadata
 conditional$simulations[[1]]$observations[1:3, 1:3]
 ```
 
-`process = "conditional"` 保持拟合的种群不变，只重新抽取观测误差，是查看同一状态下重复调查的最短路径。`metadata` 记录模型、过程、种子、原始观测掩码、源拟合的状态和假设 `parameter_uncertainty = "none"`。
+`process = "conditional"` 保持拟合的种群不变，只重新抽取观测误差，是查看同一状态下重复调查的最短路径。`metadata` 记录模型、过程、种子、原始调查中哪些单元有正观测、原拟合的状态和假设 `parameter_uncertainty = "none"`。
 
-`process = "conditional"` keeps the fitted population and redraws only the observation error, the shortest way to see repeated surveys of the same states. `metadata` records the model, the process, the seed, the original observation mask, the status of the source fit and the assumption `parameter_uncertainty = "none"`.
+`process = "conditional"` keeps the fitted population and redraws only the observation error, the shortest way to see repeated surveys of the same states. `metadata` records the model, the process, the seed, which cells of the original survey had positive observations, the status of the original fit and the assumption `parameter_uncertainty = "none"`.
 
 <a id="case-model-validation-process-draws"></a>
 
@@ -73,11 +73,11 @@ resampled$simulations[[1]]$truth$SSB
 simulated_x <- resampled$simulations[[1]]$x
 ```
 
-`process = "resample"` 还在拟合的标量参数值下重新抽取补充量、捕捞死亡率和初始丰度的过程偏差。补充量和 F 遵循拟合的平稳 AR(1) 过程（`F_structure = "year"` 时各组共用一条 F 时间序列，每个时间步有一个 F 值），初始各龄尾数的偏差按拟合所用的写法抽取（默认逐龄累加；`structure = list(initial_deviations = "independent")` 时各龄独立）。C++ 种群模型根据抽得的偏差计算新的种群状态。条件抽样使用源拟合的 `Elog_index`，过程重抽样则从新的过程状态重新计算 `Elog_index`。两种模式均按拟合的观测标准差添加对数尺度的观测误差，因此对应状态的 `exp(Elog_index)` 是观测中位数；标量参数、生物学设置和调查可捕性保持固定，因此两种模式都没有参数不确定性。`$simulations` 的每个元素包含 `observations`（体长组 × 时间步）、`truth`（种群量、标量参数和所用的偏差）和 `x`，后者是可交给 `run_alscl()` 的输入列表，保留 `b` 的拟合配置，但 `output`、`ncores` 和 `silent` 除外，由你在拟合时指定。原始调查的缺失和零值单元保持原样，除非 `preserve_missing = FALSE`；种子让抽样可以重复，结束后恢复调用者的随机数状态。固定或共享过程偏差的 `map` 会使过程重抽样终止，条件抽样仍可使用。若要用有自己补充量假设的操作模型，见[模拟调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#simulation)。
+`process = "resample"` 还在拟合的固定效应参数值下重新抽取补充量偏差、捕捞死亡系数偏差和各年龄组初始资源尾数的偏差。补充量和 F 遵循拟合的平稳 AR(1) 过程（`F_structure = "year"` 时各组共用一条 F 时间序列，每个时间步有一个 F 值），各年龄组初始资源尾数的偏差按拟合所用的形式抽取（默认逐龄累加；`structure = list(initial_deviations = "independent")` 时各龄独立）。C++ 种群模型根据抽得的偏差计算新的种群状态。条件抽样使用原拟合的 `Elog_index`，过程重抽样则从新的过程状态重新计算 `Elog_index`。两种模式均按拟合的观测标准差添加对数尺度的观测误差，因此对应状态的 `exp(Elog_index)` 是观测中位数；固定效应参数、生物学设置和调查可捕系数保持固定，因此两种模式都没有参数不确定性。`$simulations` 的每个元素包含 `observations`（体长组 × 时间步）、`truth`（种群量、固定效应参数和所用的偏差）和 `x`，后者是可交给 `run_alscl()` 的输入列表，保留 `b` 的拟合配置，但 `output`、`ncores` 和 `silent` 除外，由你在拟合时指定。原始调查的缺失和零值单元保持原样，除非 `preserve_missing = FALSE`；种子让抽样可以重复，结束后恢复调用者的随机数状态。固定或共享随机效应的 `map` 会使过程重抽样终止，条件抽样仍可使用。若要用有自己补充量假设的操作模型，见[模拟调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#simulation)。
 
-`process = "resample"` also draws new process deviations of recruitment, fishing mortality and initial abundance at the fitted scalar parameter values. Recruitment and F follow the fitted stationary AR(1) processes (one shared F time series across groups, with one F value per time step, under `F_structure = "year"`), the deviations of the initial numbers at age are drawn in the form that the fit uses (accumulated over age classes by default, independent by age class with `structure = list(initial_deviations = "independent")`), and the C++ population model turns the draws into a new population. Conditional draws use the source fit's `Elog_index`; resampled draws use `Elog_index` recomputed from the new process states. Each mode adds observation noise on the log scale using the fitted observation SD, so `exp(Elog_index)` for that state is the observation median; scalar parameters, biology and survey catchability stay fixed, so neither mode carries parameter uncertainty. Each element of `$simulations` holds `observations` (length bins by time steps), `truth` (population quantities, scalar parameters and the deviations used) and `x`, an input bundle for `run_alscl()` that keeps the fitting configuration of `b` except `output`, `ncores` and `silent`, which you choose when fitting it. Missing and zero cells of the original survey stay as they are unless `preserve_missing = FALSE`; the seed makes the draws repeatable, and the caller's random-number state is restored afterwards. A `map` that fixes or ties the process deviations stops the resample mode, while conditional draws still work. For an operating model with its own recruitment assumptions, use [Simulate survey data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#simulation).
+`process = "resample"` also draws new deviations of recruitment, fishing mortality and the initial log numbers at age at the fitted fixed-effect parameter values. Recruitment and F follow the fitted stationary AR(1) processes (one shared F time series across groups, with one F value per time step, under `F_structure = "year"`), the initial log-number-at-age deviations are drawn in the form that the fit uses (accumulated over age classes by default, independent by age class with `structure = list(initial_deviations = "independent")`), and the C++ population model turns the draws into a new population. Conditional draws use the original fit's `Elog_index`; resampled draws use `Elog_index` recomputed from the new process states. Each mode adds observation noise on the log scale using the fitted observation SD, so `exp(Elog_index)` for that state is the observation median; fixed-effect parameters, biology and survey catchability stay fixed, so neither mode carries parameter uncertainty. Each element of `$simulations` holds `observations` (length bins by time steps), `truth` (population quantities, fixed-effect parameters and the deviations used) and `x`, an input list for `run_alscl()` that keeps the fitting configuration of `b` except `output`, `ncores` and `silent`, which you choose when fitting it. Missing and zero cells of the original survey stay as they are unless `preserve_missing = FALSE`; the seed makes the draws repeatable, and the caller's random-number state is restored afterwards. A `map` that fixes or ties the random effects stops the resample mode, while conditional draws still work. For an operating model with its own recruitment assumptions, use [Simulate survey data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#simulation).
 
-![给定状态或重新抽取过程后生成的 ALSCL 调查观测 / ALSCL observations simulated conditionally or with resampled processes](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/workflows/fitted-simulation.png?raw=true&v=ba401af23a4b)
+![给定状态或重新抽取过程后生成的 ALSCL 调查观测 / ALSCL observations simulated conditionally or with resampled processes](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/workflows/fitted-simulation.png?raw=true&v=26e6d66cb21b)
 
 图中为两种模式各三次抽样，左列为条件抽样，右列为过程重抽样，6、28 和 50 cm 三个体长组各占一行；黑色虚线是拟合的对数中位数。条件抽样围绕相同的拟合状态散布，过程重抽样还会移动轨迹。每条曲线是一次抽样，是生成分布的一个例子。
 
@@ -85,7 +85,7 @@ The figure shows three draws per mode, conditional on the left and resampled on 
 
 <a id="case-model-validation-section-3"></a>
 
-### 3. 重新拟合重复数据并与真值比较 / Refit the replicates and compare with the truth
+### 3. 重新拟合重复数据并与真值比较 / Refit the replicates and compare with the true values
 
 ```r
 replicate_fits <- lapply(resampled$simulations, function(s) {
@@ -99,9 +99,9 @@ performance$replicates
 performance$summary
 ```
 
-每次重新拟合都是对模拟输入列表的普通拟合，这里用 `run_alscl(s$x)`，来自 ACL 拟合的抽样用 `run_acl(s$x)`，各用两个初值；`tryCatch()` 保留失败重复的报错信息，使它留在汇总中。`summarize_simulations()` 按重复名和年份把拟合与真值对齐，返回 `replicates`（每次拟合的数值检查、耗时和报错）和 `summary`（每个量的失败率、偏差、相对偏差、RMSE 和区间覆盖率及其分母）；偏差和 RMSE 使用通过检查的拟合，覆盖率只使用标准误有限的区间（[模拟调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#simulation-fit)解释了这些分母）。在记录运行中三次重新拟合都通过检查；在 60 对估计值与真值上，默认对数正态区间的覆盖率为产卵生物量 0.98、补充量 0.95（`interval = "wald"` 时为 1.0 和 0.95；[simulation-performance.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/model-validation/simulation-performance.csv)）。`performance$replicates` 的 `elapsed` 列记录每次重新拟合的秒数。三个重复只演示流程；研究偏差或覆盖率需要足够多的重复，失败率才有意义，参数自助法还需要写明重新拟合的规程和区间构造方法，`simulate_fit()` 只提供生成数据这一步。磁盘上已有的重复数据可用 `sim_model()` 批量拟合（[模拟调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#simulation-fit)）。
+每次重新拟合都是对模拟输入列表的普通拟合，这里用 `run_alscl(s$x)`，来自 ACL 拟合的抽样用 `run_acl(s$x)`，每次都从两组初值开始优化；`tryCatch()` 保留失败重复的报错信息，使它留在汇总中。`summarize_simulations()` 按重复名和年份把拟合与真值对齐，返回 `replicates`（每次拟合的收敛诊断、耗时和报错）和 `summary`（每个量的失败率、偏差、相对偏差、RMSE 和区间覆盖率及其分母）；偏差和 RMSE 使用通过检查的拟合，覆盖率只使用标准误有限的区间（[模拟调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#simulation-fit)解释了这些分母）。在记录运行中三次重新拟合都通过检查；在 60 对估计值与真值上，默认对数正态区间的覆盖率为产卵生物量 0.98、补充量 0.95（`interval = "wald"` 时为 1.0 和 0.95；[simulation-performance.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/model-validation/simulation-performance.csv)）。`performance$replicates` 的 `elapsed` 列记录每次重新拟合的秒数。三个重复只演示流程；研究偏差或覆盖率需要足够多的重复，失败率才有意义，参数自助法还需要写明重新拟合的规程和区间构造方法，`simulate_fit()` 只提供生成数据这一步。磁盘上已有的重复数据可用 `sim_model()` 批量拟合（[模拟调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#simulation-fit)）。
 
-Each refit is an ordinary fit of the simulated bundle, `run_alscl(s$x)` here and `run_acl(s$x)` for draws from an ACL fit, with two starts each; `tryCatch()` keeps the error message of a failed replicate so that it stays in the summary. `summarize_simulations()` matches the fits with the truth by replicate name and year and returns `replicates` (numerical checks, time and error of each fit) and `summary` (per quantity: failure rate, bias, relative bias, RMSE and interval coverage with their denominators); bias and RMSE use the fits that passed the checks, and coverage uses only intervals with a finite standard error ([Simulate survey data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#simulation-fit) explains the denominators). In the recorded run all three refits passed, with coverage of the default lognormal intervals 0.98 for spawning stock biomass (SSB) and 0.95 for recruitment over 60 pairs (1.0 and 0.95 with `interval = "wald"`) ([simulation-performance.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/model-validation/simulation-performance.csv)). The `elapsed` column of `performance$replicates` records seconds per refit. Three replicates show the mechanics; a study of bias or coverage needs enough replicates for the failure rate to mean something, and a parametric bootstrap also needs a stated refitting protocol and interval construction, for which `simulate_fit()` supplies only the generating step. For replicates already on disk, `sim_model()` fits them in batch ([Simulate survey data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#simulation-fit)).
+Each refit is an ordinary fit of the simulated input list, `run_alscl(s$x)` here and `run_acl(s$x)` for draws from an ACL fit, each from two sets of starting values; `tryCatch()` keeps the error message of a failed replicate so that it stays in the summary. `summarize_simulations()` matches the fits with the true values by replicate name and year and returns `replicates` (convergence diagnostics, time and error of each fit) and `summary` (per quantity: failure rate, bias, relative bias, RMSE and interval coverage with their denominators); bias and RMSE use the fits that passed the checks, and coverage uses only intervals with a finite standard error ([Simulate survey data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#simulation-fit) explains the denominators). In the recorded run all three refits passed, with coverage of the default lognormal intervals 0.98 for spawning stock biomass (SSB) and 0.95 for recruitment over 60 pairs (1.0 and 0.95 with `interval = "wald"`) ([simulation-performance.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/model-validation/simulation-performance.csv)). The `elapsed` column of `performance$replicates` records seconds per refit. Three replicates show the mechanics; a study of bias or coverage needs enough replicates for the failure rate to mean something, and a parametric bootstrap also needs a stated refitting protocol and interval construction, for which `simulate_fit()` supplies only the generating step. For replicates already on disk, `sim_model()` fits them in batch ([Simulate survey data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#simulation-fit)).
 
 <a id="case-model-validation-self-test"></a>
 
@@ -115,23 +115,23 @@ head(st$by_year)
 plot_self_test(st)
 ```
 
-`self_test()` 一次完成第 2、3 步。它用 `simulate_fit()` 模拟 `nsim` 套数据，用拟合中保存的设置对每套数据重新拟合同一个模型，再把估计值与生成数据时所用的值比较。示例用 ACL 拟合 `a`，因为一次 ACL 拟合只需几秒；对 ALSCL 用 `self_test(b)`，用法相同。`process` 的含义与第 2 步相同。取 `"conditional"` 时种群保持源拟合的种群，所以每个重复的真值相同；取 `"resample"` 时按估计的分布重新抽取补充量、F 和初始偏差，所以每个重复有自己的真值，检验也包括估计的过程方差。默认每次重新拟合从源拟合的初值出发，初值个数也与源拟合相同，这样停在局部最优的重新拟合会算作误差，与实际数据的情形一样。`start = "estimates"` 让每次重新拟合从生成数据所用的值出发；这样更快，但可能掩盖局部最优和数据不能确定的参数。`ncores` 让多套数据并行拟合。
+`self_test()` 一次完成第 2、3 步。它用 `simulate_fit()` 模拟 `nsim` 套数据，用拟合中保存的设置对每套数据重新拟合同一个模型，再把估计值与生成数据时所用的值比较。示例用 ACL 拟合 `a`，因为一次 ACL 拟合只需几秒；对 ALSCL 用 `self_test(b)`，用法相同。`process` 的含义与第 2 步相同。取 `"conditional"` 时种群保持原拟合的种群，所以每个重复的真值相同；取 `"resample"` 时按估计的分布重新抽取补充量偏差、F 的偏差和各年龄组初始资源尾数的偏差，所以每个重复有自己的真值，检验也包括估计的过程方差。默认每次重新拟合从原拟合的初值出发，初值组数也与原拟合相同，这样停在局部最优的重新拟合会算作误差，与实际数据的情形一样。`start = "estimates"` 让每次重新拟合从生成数据所用的值出发；这样更快，但可能掩盖局部最优和数据不能确定的参数。`ncores` 让多套数据并行拟合。
 
-`self_test()` does steps 2 and 3 in one call. It simulates `nsim` data sets with `simulate_fit()`, refits the same model to each with the settings stored in the fit, and compares the estimates with the values used to simulate them. The example uses an ACL fit, `a`, because one ACL fit takes a few seconds; `self_test(b)` works in the same way for ALSCL. `process` has the meaning of step 2. With `"conditional"` the population stays that of the source fit, so the truth is the same in every replicate; with `"resample"` new recruitment, F and initial deviations are drawn from their estimated distribution, so each replicate has its own truth and the test also covers the estimated process variances. By default each refit starts from the starting values of the source fit, with its number of starts, so that a refit that stops at a local optimum counts as an error, as it would with real data. `start = "estimates"` starts each refit at the values used to simulate; this is faster but can hide local optima and parameters that the data do not determine. `ncores` fits several data sets in parallel.
+`self_test()` does steps 2 and 3 in one call. It simulates `nsim` data sets with `simulate_fit()`, refits the same model to each with the settings stored in the fit, and compares the estimates with the values used to simulate them. The example uses an ACL fit, `a`, because one ACL fit takes a few seconds; `self_test(b)` works in the same way for ALSCL. `process` has the meaning of step 2. With `"conditional"` the population stays that of the original fit, so the true values are the same in every replicate; with `"resample"` new deviations of recruitment, F and the initial log numbers at age are drawn from their estimated distribution, so each replicate has its own true values and the test also covers the estimated process variances. By default each refit uses the starting values of the original fit and the same number of sets of starting values, so that a refit that stops at a local optimum counts as an error, as it would with real data. `start = "estimates"` starts each refit at the values used to simulate; this is faster but can hide local optima and parameters that the data do not determine. `ncores` fits several data sets in parallel.
 
-取 `"conditional"` 时，源拟合的偏差保持拟合值不变，其算术平均不一定为零。所有标量参数的真值（包括 `mean_log_F` 和 `mean_log_R`）仍是源拟合的估计值。在估计值处，AR(1) 过程的均值参数接近拟合过程的加权平均，其中第一个和最后一个时间步的权重较大；重新拟合若找回了这个过程，也就找回了这个加权平均。F 和补充量的水平由时间序列衡量，其真值是实现的过程。可能与偏差相互替代的参数（如 `init_Z` 与初始偏差）也更适合用时间序列判断。
+取 `"conditional"` 时，原拟合的偏差保持拟合值不变，其算术平均不一定为零。所有固定效应参数的真值（包括 `mean_log_F` 和 `mean_log_R`）仍是原拟合的估计值。在估计值处，AR(1) 过程的均值参数接近拟合过程的加权平均，其中第一个和最后一个时间步的权重较大；重新拟合若找回了这个过程，也就找回了这个加权平均。F 和补充量的水平由时间序列衡量，其真值是实现的过程。可能与偏差相互替代的参数（如 `init_Z` 与各年龄组初始资源尾数的偏差）也更适合用时间序列判断。
 
-With `"conditional"` the deviations of the source fit are kept as they were fitted, and their arithmetic mean need not be zero. The truth of every scalar parameter, `mean_log_F` and `mean_log_R` included, is still its estimate in the source fit. At the estimate, the mean parameter of an AR(1) process is close to a weighted mean of the fitted process in which the first and last time steps weigh more, and a refit that recovers the process recovers this weighted mean. The level of F and recruitment is measured by the time series, whose truth is the realized process. Parameters that can trade off with the deviations, such as `init_Z` with the initial deviations, are also better judged by the time series.
+With `"conditional"` the deviations of the original fit are kept as they were fitted, and their arithmetic mean need not be zero. The true value of every fixed-effect parameter, `mean_log_F` and `mean_log_R` included, is still its estimate in the original fit. At the estimate, the mean parameter of an AR(1) process is close to a weighted mean of the fitted process in which the first and last time steps weigh more, and a refit that recovers the process recovers this weighted mean. The level of F and recruitment is measured by the time series, whose true values are those of the realized process. Parameters that can trade off with the deviations, such as `init_Z` with the initial log-number-at-age deviations, are also better judged by the time series.
 
-打印 `st` 会显示有多少次重新拟合通过数值检查，以及每个时间序列和每个估计参数的相对误差中位数（即偏差）、它的第 10 和第 90 百分位数、绝对相对误差中位数和近似 95% 区间的覆盖率。相对误差为 (estimate - truth) / |truth|，所以这里的偏差不同于 `summarize_simulations()` 的 `bias` 列，后者是估计值减真值的均值，单位与该量相同。这里的 F 是各年龄的平均值，没有标准误，所以没有覆盖率。`st$by_year` 按年份给出同样的汇总，`st$replicates` 给出每次重新拟合的检查结果，`st$series` 和 `st$parameters` 列出每个估计值及其真值；未通过检查的重新拟合留在这些表中，但不进入汇总。在记录运行中五次重新拟合都通过检查。相对误差中位数为产卵生物量 -0.2%、补充量 -0.5%、平均 F 1.9%；产卵生物量和补充量的 100 个区间中分别有 99 个和 98 个包含真值（[self-test-summary.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/model-validation/self-test-summary.csv)）。五套数据只演示函数的用法；[Deroba et al. (2015)](https://doi.org/10.1093/icesjms/fst237) 的每个自检使用 100 套模拟数据。
+打印 `st` 会显示有多少次重新拟合通过收敛诊断，以及每个时间序列和每个估计参数的相对误差中位数（即偏差）、它的第 10 和第 90 百分位数、绝对相对误差中位数和近似 95% 区间的覆盖率。相对误差为（估计值 - 真值）/ |真值|，所以这里的偏差不同于 `summarize_simulations()` 的 `bias` 列，后者是估计值减真值的均值，单位与该量相同。这里的 F 是各年龄的平均值，没有标准误，所以没有覆盖率。`st$by_year` 按年份给出同样的汇总，`st$replicates` 给出每次重新拟合的检查结果，`st$series` 和 `st$parameters` 列出每个估计值及其真值；未通过检查的重新拟合留在这些表中，但不进入汇总。在记录运行中五次重新拟合都通过检查。相对误差中位数为产卵生物量 -0.2%、补充量 -0.5%、平均 F 1.9%；产卵生物量和补充量的 100 个区间中分别有 99 个和 98 个包含真值（[self-test-summary.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/model-validation/self-test-summary.csv)）。五套数据只演示函数的用法；[Deroba et al. (2015)](https://doi.org/10.1093/icesjms/fst237) 的每个自检使用 100 套模拟数据。
 
-Printing `st` shows how many refits pass the numerical checks and, for each time series and estimated parameter, the median relative error (the bias), its 10th and 90th percentiles, the median absolute relative error and the coverage of the approximate 95% intervals. The relative error is (estimate - truth) / |truth|, so this bias is not the `bias` column of `summarize_simulations()`, which is the mean of estimate minus truth in the units of the quantity. F is the mean over ages here and has no standard error, so it has no coverage. `st$by_year` gives the same summaries by year, `st$replicates` the checks of each refit, and `st$series` and `st$parameters` every estimate with its truth; refits that fail the checks stay in these tables but not in the summaries. In the recorded run all five refits passed. The median relative error was -0.2% for SSB, -0.5% for recruitment and 1.9% for mean F, and 99 and 98 of the 100 intervals of SSB and recruitment contained the truth ([self-test-summary.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/model-validation/self-test-summary.csv)). Five data sets show how the function works; [Deroba et al. (2015)](https://doi.org/10.1093/icesjms/fst237) used 100 simulated data sets for each self-test.
+Printing `st` shows how many refits pass the convergence diagnostics and, for each time series and estimated parameter, the median relative error (the bias), its 10th and 90th percentiles, the median absolute relative error and the coverage of the approximate 95% intervals. The relative error is (estimate - true value) / |true value|, so this bias is not the `bias` column of `summarize_simulations()`, which is the mean of estimate minus true value in the units of the quantity. F is the mean over ages here and has no standard error, so it has no coverage. `st$by_year` gives the same summaries by year, `st$replicates` the checks of each refit, and `st$series` and `st$parameters` every estimate with its true value; refits that fail the checks stay in these tables but not in the summaries. In the recorded run all five refits passed. The median relative error was -0.2% for SSB, -0.5% for recruitment and 1.9% for mean F, and 99 and 98 of the 100 intervals of SSB and recruitment contained the true value ([self-test-summary.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/model-validation/self-test-summary.csv)). Five data sets show how the function works; [Deroba et al. (2015)](https://doi.org/10.1093/icesjms/fst237) used 100 simulated data sets for each self-test.
 
-![五套模拟数据的自检中 ACL 估计值的相对误差 / Relative error of the ACL estimates in a self-test with five simulated data sets](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/workflows/self-test.png?raw=true&v=749a0f47cd24)
+![五套模拟数据的自检中 ACL 估计值的相对误差 / Relative error of the ACL estimates in a self-test with five simulated data sets](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/workflows/self-test.png?raw=true&v=ebf0f7106eff)
 
-上方各面板给出各年份相对误差的中位数（线）及其在各次重新拟合间的第 10 至第 90 百分位数（带），虚线表示误差为零。下方面板对估计参数给出相对误差的中位数（点）及第 10 至第 90 百分位数（线），参数取自然尺度，名称用文字写出，例如 `mean_log_R` 写作“Median recruitment”。这里各年份的中位数都在真值的 8% 以内；只有五套数据时，它们逐年的变化大多是随机波动。估计值能恢复真值的自检说明，在模型假设成立时，模型能从与此类似的数据估计其参数。它不能说明自然死亡率、调查可捕性或生长形式设错带来的偏差。在[北海牙鳕案例](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-north-sea-whiting-sensitivity)中，换一个 M 或换一种调查可捕性形状后，F、产卵生物量或补充量的水平发生了变化，而它们的趋势几乎不变；检验这类错误需要用假设不同的操作模型做模拟（[模拟调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#simulation)）。
+上方各面板给出各年份相对误差的中位数（线）及其在各次重新拟合间的第 10 至第 90 百分位数（带），虚线表示误差为零。下方面板对估计参数给出相对误差的中位数（点）及第 10 至第 90 百分位数（线），参数取自然尺度，名称用文字写出，例如 `mean_log_R` 写作“Median recruitment”。这里各年份的中位数都在真值的 8% 以内；只有五套数据时，它们逐年的变化大多是随机波动。估计值能恢复真值时，这种检验说明，在模型假设成立时，模型能从与此类似的数据估计其参数。它不能说明自然死亡系数、调查可捕系数或生长形式设错带来的偏差。在[北海牙鳕案例](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-north-sea-whiting-sensitivity)中，换一个 M 或换一种调查可捕系数形状后，F、产卵生物量或补充量的水平发生了变化，而它们的趋势几乎不变；检验这类错误需要用假设不同的操作模型做模拟（[模拟调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#simulation)）。
 
-The upper panels show the median relative error by year (line) and its 10th to 90th percentiles across the refits (band); the dashed line marks no error. The lower panel shows the median (point) and the 10th to 90th percentiles (line) for the estimated parameters, on the natural scale and named in words, for example "Median recruitment" for `mean_log_R`. Here the medians stay within 8% of the truth in every year; with five data sets most of their change from year to year is noise. A self-test in which the estimates recover the truth shows that the model can estimate its parameters from data like these when its assumptions hold. It says nothing about the bias from a wrong natural mortality rate, survey catchability or growth form. In the [North Sea whiting case](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-north-sea-whiting-sensitivity), another M or another shape of survey catchability changed the level of F, SSB or recruitment while their trends hardly changed; testing such errors needs simulations from an operating model with different assumptions ([Simulate survey data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#simulation)).
+The upper panels show the median relative error by year (line) and its 10th to 90th percentiles across the refits (band); the dashed line marks no error. The lower panel shows the median (point) and the 10th to 90th percentiles (line) for the estimated parameters, on the natural scale and named in words, for example "Median recruitment" for `mean_log_R`. Here the medians stay within 8% of the true values in every year; with five data sets most of their change from year to year is noise. A self-test in which the estimates recover the true values shows that the model can estimate its parameters from data like these when its assumptions hold. It says nothing about the bias from a wrong natural mortality rate, survey catchability or growth form. In the [North Sea whiting case](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-north-sea-whiting-sensitivity), another M or another shape of survey catchability changed the level of F, SSB or recruitment while their trends hardly changed; testing such errors needs simulations from an operating model with different assumptions ([Simulate survey data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#simulation)).
 
 <a id="case-model-validation-section-4"></a>
 
@@ -149,7 +149,7 @@ alscl_validation$scores
 head(alscl_validation$predictions)
 ```
 
-`hindcast_model()` 在每个预测起点重新拟合模型；预测起点是该次训练数据的最后一个时间步，模型用截至该期的数据拟合，再预测随后 `horizon` 步的调查指数。函数使用最后 `nfolds` 个合格起点，每次都从 `x` 和保存的配置重新拟合。本例中，每个模型先用截至 2017 年的数据预测 2018 年，再用截至 2018 年的数据预测 2019 年。
+`hindcast_model()` 在每个预测起点重新拟合模型；预测起点是该次训练数据的最后一个时间步，模型用截至该期的数据拟合，再预测随后 `horizon` 步的调查丰度指数。函数使用最后 `nfolds` 个合格起点，每次都从 `x` 和保存的配置重新拟合。本例中，每个模型先用截至 2017 年的数据预测 2018 年，再用截至 2018 年的数据预测 2019 年。
 
 `hindcast_model()` fits each model using data through a forecast origin, the last time step in that training dataset, then predicts the next `horizon` survey-index steps. It uses the last `nfolds` eligible origins, starting each fit afresh from `x` with the stored configuration. Here each model uses data through 2017 to predict 2018, and through 2018 to predict 2019.
 
@@ -158,23 +158,23 @@ head(alscl_validation$predictions)
 | `horizon = 1` | 向前预测一个时间步 / Predict one time step ahead |
 | `nfolds = 2` | 使用最后两个合格的预测起点 / Use the last two eligible forecast origins |
 | `min_train = 8` | 要求至少八个训练时间步 / Require at least eight training time steps |
-| `ncores = 2` | 最多并行运行两个训练折；一折内的初值依次运行 / Run at most two training folds in parallel; the starts inside a fold run one after another |
+| `ncores = 2` | 最多并行运行两个训练折；一折内从不同初值开始的优化依次运行 / Run at most two training folds in parallel; within a fold, the optimization runs from different sets of starting values follow one another |
 
-`horizon` 和 `min_train` 都按时间步计（季度数据就是季度）；每一折截短三张表和随时间变化的 map，在时间方向上固定或共享过程偏差的 `map` 会使调用终止。先读 `$diagnostics`。它每折一行，含 `origin`、数值检查、`prediction_ok`、警告和报错；失败的折留在表中，但不产生预测和评分。`$predictions` 列出每个留出单元的观测、预测和朴素预测的对数指数，以及是否纳入的标志。
+`horizon` 和 `min_train` 都按时间步计（季度数据就是季度）；每一折截短三张表和随时间变化的 map，在时间方向上固定或共享随机效应的 `map` 会使调用终止。先读 `$diagnostics`。它每折一行，含 `origin`、收敛诊断、`prediction_ok`、警告和报错；失败的折留在表中，但不产生预测和评分。`$predictions` 列出每个留出单元的观测、预测和朴素预测的对数指数，以及是否纳入的标志。
 
-`horizon` and `min_train` count time steps (quarters for quarterly data); each fold truncates the three tables and the time-varying maps, and a `map` that fixes or ties the process deviations over time stops the call. Read `$diagnostics` first. It has one row per fold with `origin`, the numerical checks, `prediction_ok`, warnings and errors; a fold that failed stays in the table and contributes no predictions or scores. `$predictions` lists every withheld cell with the observed, predicted and persistence log index and an inclusion flag.
+`horizon` and `min_train` count time steps (quarters for quarterly data); each fold truncates the three tables and the time-varying maps, and a `map` that fixes or ties the random effects over time stops the call. Read `$diagnostics` first. It has one row per fold with `origin`, the convergence diagnostics, `prediction_ok`, warnings and errors; a fold that failed stays in the table and contributes no predictions or scores. `$predictions` lists every withheld cell with the observed log index, the log index predicted by the model and by the naive forecast, and an inclusion flag.
 
-![留出的调查指数与模型预测及朴素预测 / Withheld survey indices and model and persistence predictions](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/workflows/hindcast-predictions.png?raw=true&v=697563a60502)
+![留出的调查指数与模型预测及朴素预测 / Withheld survey indices, model predictions and naive forecasts](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/workflows/hindcast-predictions.png?raw=true&v=2294592879b7)
 
 图中 6、28 和 50 cm 三个体长组各占一行，两个模型各占一列，比较 2018 和 2019 年留出的对数调查指数（“Observed”）和两种预测。
 
 The figure has one row for each of the length bins 6, 28 and 50 cm and one column for each model, and compares the withheld log survey index ("Observed") of 2018 and 2019 with two predictions.
 
-朴素预测（[朴素方法](https://otexts.com/fppcn/toolbox.html)），即图中的“Last observed value”，对每个体长组沿用训练期内最近一次大于零的调查观测值。
+朴素预测（[朴素方法](https://otexts.com/fppcn/toolbox.html)），即图中的“Naive forecast”，对每个体长组沿用训练期内最近一次大于零的调查观测值。
 
-The naive forecast ([naive method](https://otexts.com/fpp3/toolbox.html)), "Last observed value" in the figure, repeats the latest positive training observation in that bin.
+The naive forecast ([naive method](https://otexts.com/fpp3/toolbox.html)), "Naive forecast" in the figure, repeats the latest positive training observation in that bin.
 
-模型预测（图中的“Model prediction”）先将补充量和 F 的末期对数偏差分别乘以各自 AR(1) 相关系数的预测步数次方，再按种群方程推进数量。各体长组的预测尾数乘以预先指定的调查可捕性，得到这条种群轨迹下原尺度调查指数的条件中位数。计算生物量时沿用训练末期的体重和成熟比例。
+模型预测（图中的“Model prediction”）先将补充量和 F 的末期对数偏差分别乘以各自 AR(1) 相关系数的预测步数次方，再按种群方程推进数量。各体长组的预测尾数乘以预先指定的调查可捕系数，得到这条种群轨迹下原尺度调查指数的条件中位数。计算生物量时沿用训练末期的体重和成熟比例。
 
 For the "Model prediction", the model advances the population using the fitted AR(1) paths for log recruitment and log F deviations (the last deviation times phi raised to the forecast horizon). On this path, predicted numbers at each length multiplied by the specified survey catchability give the median survey index on the original scale. The last training weights and maturity are reused for biomass.
 
@@ -192,32 +192,32 @@ These point predictions hold parameters fixed and omit future process innovation
 
 | 输出 / Output | 读法 / How to read it |
 |---|---|
-| `n_positive`、`n_prediction`、`n` / `n_positive`, `n_prediction`, `n` | 正的留出观测数、其中有模型预测的数量，以及模型和朴素预测共同评分的单元数 / Positive withheld observations, those with a model prediction, and cells scored for both model and persistence |
+| `n_positive`、`n_prediction`、`n` / `n_positive`, `n_prediction`, `n` | 正的留出观测数、其中有模型预测的数量，以及模型和朴素预测共同评分的单元数 / Positive withheld observations, those with a model prediction, and cells scored for both the model and the naive forecast |
 | `log_RMSE`、`log_MAE` / `log_RMSE`, `log_MAE` | 对数指数尺度上的预测误差；在这些单元上越小越好 / Prediction error on the log-index scale; smaller is better on those cells |
-| `naive_log_RMSE`、`naive_log_MAE` / `naive_log_RMSE`, `naive_log_MAE` | 同一批单元上朴素预测的误差 / The persistence errors on the same cells |
+| `naive_log_RMSE`、`naive_log_MAE` / `naive_log_RMSE`, `naive_log_MAE` | 同一批单元上朴素预测的误差 / The errors of the naive forecast on the same cells |
 | `log_MASE`、`naive_log_MASE`、`n_scaled` / `log_MASE`, `naive_log_MASE`, `n_scaled` | 缩放后的绝对误差，以及训练期尺度可用的单元数 / Scaled absolute errors and the number of cells with a usable training scale |
 
-评分使用自然对数调查指数；留出观测中的零值和缺失值被排除，模型和朴素预测的误差使用相同的单元。因此，留出时间步没有正观测的折对评分没有贡献。这样的折仍留在 `$diagnostics` 和 `$predictions` 中，`hindcast_model()` 会给出警告，写明它的预测起点。MASE 把每个绝对对数误差除以该体长组训练期内相邻时间步的平均绝对对数指数变化，只使用两端观测均为正值的配对。保留原时间网格，不跨越零值或缺失时段配对。没有有效配对或缩放分母为零的体长组不计算缩放评分；解读前先查看 `n_scaled`。在记录运行中，两个模型对 2018-2019 年相同的 46 个正观测评分，四个训练拟合都通过检查（[hindcast-scores.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/model-validation/hindcast-scores.csv)）：
+评分使用自然对数调查指数；留出观测中的零值和缺失值被排除，模型和朴素预测的误差使用相同的单元。因此，留出时间步没有正观测的折对评分没有贡献。这样的折仍留在 `$diagnostics` 和 `$predictions` 中，`hindcast_model()` 会给出警告，写明它的预测起点。MASE 把每个绝对对数误差除以该体长组训练期内相邻时间步的平均绝对对数指数变化，只使用两端观测均为正值的配对。保留原时间网格，不跨越零值或缺失时段配对。也就是说，本软件包的分母是训练期内前后相邻两次观测之间变化量绝对值的平均数，而 [Carvalho 等（2021，式 3）](https://doi.org/10.1016/j.fishres.2021.105959)用的是评估期内的观测值，因此两种算法得到的数值可能不同。没有有效配对或缩放分母为零的体长组不计算缩放评分；解读前先查看 `n_scaled`。在记录运行中，两个模型对 2018-2019 年相同的 46 个正观测评分，四个训练拟合都通过检查（[hindcast-scores.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/model-validation/hindcast-scores.csv)）：
 
-Scores use natural-log survey indices; zero and missing withheld observations are excluded, and model and persistence errors use the same cells. A fold whose withheld time steps have no positive observation therefore adds nothing to the scores. It stays in `$diagnostics` and `$predictions`, and `hindcast_model()` gives a warning that names its forecast origin. For MASE, divide each absolute log error by the mean absolute log-index change between adjacent training time steps in that length bin, using pairs whose two observations are positive. The time grid is kept, so two observations separated by a missing or zero observation do not form a pair. Bins without a usable pair, or with a zero scaling denominator, receive no scaled score; check `n_scaled` before interpreting the result. In the recorded run both models scored the same 46 positive observations of 2018-2019 and all four training fits passed the checks ([hindcast-scores.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/model-validation/hindcast-scores.csv)):
+Scores use natural-log survey indices; zero and missing withheld observations are excluded, and the errors of the model and of the naive forecast use the same cells. A fold whose withheld time steps have no positive observation therefore adds nothing to the scores. It stays in `$diagnostics` and `$predictions`, and `hindcast_model()` gives a warning that names its forecast origin. For MASE, divide each absolute log error by the mean absolute log-index change between adjacent training time steps in that length bin, using pairs whose two observations are positive. The time grid is kept, so two observations separated by a missing or zero observation do not form a pair. The package thus divides by the mean absolute change between successive observations in the training time steps, whereas [Carvalho et al. (2021, Eq. 3)](https://doi.org/10.1016/j.fishres.2021.105959) use the observations of the evaluation period, so the two values can differ. Bins without a usable pair, or with a zero scaling denominator, receive no scaled score; check `n_scaled` before interpreting the result. In the recorded run both models scored the same 46 positive observations of 2018-2019 and all four training fits passed the checks ([hindcast-scores.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/model-validation/hindcast-scores.csv)):
 
 | 预测 / Prediction | 评分观测数 / Scored observations | 对数 RMSE / Log RMSE | 对数 MAE / Log MAE | 对数 MASE / Log MASE |
 |---|---:|---:|---:|---:|
 | ACL | 46 | 0.097 | 0.081 | 0.42 |
 | ALSCL | 46 | 0.22 | 0.18 | 0.95 |
-| 朴素预测 / Persistence | 46 | 0.17 | 0.15 | 0.74 |
+| 朴素预测 / Naive forecast | 46 | 0.17 | 0.15 | 0.74 |
 
 **怎样读对数 MASE？** 每个体长组分别计算训练期相邻两期对数指数之差的绝对值，再取平均作为分母。只有两期观测都为正的相邻数据对才参与计算。分母缺失或为零时，该组对应的观测不计入这项评分。小于 1 反映的是预测误差与训练期历史变化的比较。要判断模型是否优于朴素预测，应比较同一批留出观测上的两项得分。这里 ALSCL 为 0.95，朴素预测为 0.74，朴素预测的误差更小。
 
-**How to read log MASE.** For each length bin, the scale is the mean absolute change in the log index between adjacent training periods with two positive observations. Cells with a missing or zero scale are omitted from this score. A value below 1 compares the forecast error with past changes in the training data. To judge whether the model improves on persistence, compare the two scores on the same held-out observations. Here ALSCL scores 0.95 and persistence 0.74, so persistence has the smaller error.
+**How to read log MASE.** For each length bin, the scale is the mean absolute change in the log index between adjacent training periods with two positive observations. Cells with a missing or zero scale are omitted from this score. A value below 1 compares the forecast error with past changes in the training data. To judge whether the model improves on the naive forecast, compare the two scores on the same held-out observations. Here ALSCL scores 0.95 and the naive forecast 0.74, so the naive forecast has the smaller error.
 
-在这份模拟数据、教学 map 和两个起点下，ACL 的预测好于朴素预测，ALSCL 不如朴素预测。四个训练拟合都通过了数值检查，所以这一差异不是拟合失败造成的。这组数据来自年龄型操作模型，其生长结构就是 ACL 的生长结构（[ACL 与 ALSCL 的评估结果有什么不同？](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-compare-assessments-fit)），而且两个检验时间步给不出模型的一般排序。
+在这份模拟数据、示例的 map 和两个预测起点下，ACL 的预测好于朴素预测，ALSCL 不如朴素预测。四个训练拟合都通过了收敛诊断，所以这一差异不是拟合失败造成的。这组数据来自年龄结构操作模型，其生长结构就是 ACL 的生长结构（[ACL 与 ALSCL 的评估结果有什么不同？](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-compare-assessments-fit)），而且两个检验时间步给不出模型的一般排序。
 
-On this synthetic dataset, with the teaching maps and two origins, ACL predicts better than persistence and ALSCL worse. All four training fits passed the numerical checks, so the difference does not come from a failed fit. The data come from an age-based operating model whose growth structure is that of ACL ([Do ACL and ALSCL give different answers?](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-compare-assessments-fit)), and two validation time steps give no general ranking of the models.
+On this synthetic dataset, with the maps of the example and two forecast origins, ACL predicts better than the naive forecast and ALSCL worse. All four training fits passed the convergence diagnostics, so the difference does not come from a failed fit. The data come from an age-based operating model whose growth structure is that of ACL ([Do ACL and ALSCL give different answers?](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-compare-assessments-fit)), and two validation time steps give no general ranking of the models.
 
 <a id="case-model-validation-save-record"></a>
 
-#### 保存预测检验结果 / Save the validation results
+#### 保存后向预报检验结果 / Save the validation results
 
 ```r
 validation_file <- tempfile(fileext = ".rds")
@@ -226,17 +226,17 @@ saveRDS(list(acl = acl_validation, alscl = alscl_validation),
 file.exists(validation_file)
 ```
 
-预测检验结果是普通列表，`saveRDS()` 将两个模型的结果保存在一起。将临时路径换成永久文件即可。只做预测检验的操作到此完成。
+后向预报检验结果是普通列表，`saveRDS()` 将两个模型的结果保存在一起。将临时路径换成永久文件即可。只做后向预报检验的操作到此完成。
 
 The validation results are plain lists, so `saveRDS()` keeps both models together. Replace the temporary path with a permanent file. This completes the hindcast-only route.
 
 <a id="case-model-validation-simulation-archive"></a>
 
-#### 模拟后保存源拟合 / Save the source fit after simulation
+#### 模拟后保存原拟合 / Save the original fit after simulation
 
-若在第 2 步拟合了 `b`，运行下面的代码。只做了预测检验时，继续到[下一步](#case-model-validation-next)。
+若在第 2 步拟合了 `b`，运行下面的代码。只做了后向预报检验时，继续到[下一步](#case-model-validation-next)。
 
-Run this block if you fitted `b` in step 2. If you only ran hindcast validation, continue to [What next](#case-model-validation-next).
+Run this block if you fitted `b` in step 2. If you only ran hindcast cross-validation, continue to [What next](#case-model-validation-next).
 
 ```r
 archive <- tempfile(fileext = ".rds")
@@ -249,7 +249,7 @@ again <- simulate_fit(saved, nsim = 1, seed = 20261101,
 
 `save_assessment()` 保存拟合结果时去掉只在当前会话有效的 TMB 对象，`simulate_fit()` 接受 `read_assessment()` 读回的结果，所以新会话无需重新拟合即可模拟；相同种子给出相同抽样。`saved$recipe$versions` 记录 ALSCL、TMB 和 R 的版本。`saved$recipe$implementation` 记录模型源文件的 MD5 值、已知时的源码 Git 修订号（从 Git 仓库的工作目录加载软件包或用 `remotes::install_github()` 安装时）、平台、BLAS 和 LAPACK 库，以及 Matrix 和 RcppEigen 的版本。`refit_model()` 在重新拟合前把 ALSCL、TMB、Matrix 和 RcppEigen 的版本、修订号和 MD5 值与当前安装比较，有差异就发出警告。把模拟对象和真值与这个拟合一起永久保存。
 
-`save_assessment()` writes the saved fit without the live TMB object, and `simulate_fit()` accepts what `read_assessment()` returns, so a new session can simulate without refitting; the same seed gives the same draws. `saved$recipe$versions` records the ALSCL, TMB and R versions. `saved$recipe$implementation` records the MD5 hashes of the model source files, the Git revision of the source when it is known (for a package loaded from a Git checkout or installed with `remotes::install_github()`), the platform, the BLAS and LAPACK libraries and the Matrix and RcppEigen versions. Before refitting, `refit_model()` compares the ALSCL, TMB, Matrix and RcppEigen versions, the revision and the hashes with the current installation and warns on a difference. Keep the simulation objects and truth beside this fit in permanent files.
+`save_assessment()` writes the fit without the live TMB object, and `simulate_fit()` accepts what `read_assessment()` returns, so a new session can simulate without refitting; the same seed gives the same draws. `saved$recipe$versions` records the ALSCL, TMB and R versions. `saved$recipe$implementation` records the MD5 hashes of the model source files, the Git revision of the source when it is known (for a package loaded from a Git checkout or installed with `remotes::install_github()`), the platform, the BLAS and LAPACK libraries and the Matrix and RcppEigen versions. Before refitting, `refit_model()` compares the ALSCL, TMB, Matrix and RcppEigen versions, the revision and the hashes with the current installation and warns on a difference. Keep the simulation objects and the true values beside this fit in permanent files.
 
 <a id="case-model-validation-next"></a>
 
@@ -257,7 +257,7 @@ again <- simulate_fit(saved, nsim = 1, seed = 20261101,
 
 | 想做什么 / What you want to do | 阅读 / Read |
 |---|---|
-| 检查源拟合的残差规律 / Examine residual patterns of the source fit | [判断拟合是否可用](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics) / [Judge whether a fit can be used](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics) |
+| 检查原拟合的残差规律 / Examine residual patterns of the original fit | [判断拟合是否可用](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics) / [Judge whether a fit can be used](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#diagnostics) |
 | 看去掉近期时间步后估计如何变化 / See how the estimates change when recent time steps are removed | [移除近期数据后，估计结果会怎样变化？](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-retrospective-bias) / [Do estimates change when recent data are removed?](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-retrospective-bias) |
 | 检验对固定值的敏感性 / Test the sensitivity to the fixed values | [评估对假设有多敏感，未来 F 情景会怎样改变结果？](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-sensitivity-projection) / [How sensitive is an assessment, and what happens under future F scenarios?](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-sensitivity-projection) |
 | 批量拟合多次模拟重复 / Fit many simulated replicates in batch | [模拟调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#simulation-fit) / [Simulate survey data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#simulation-fit) |
