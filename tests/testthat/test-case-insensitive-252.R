@@ -305,7 +305,7 @@ test_that("fits, refits and studies store the values of the package for choices 
   grid <- function(p) p$grid[setdiff(names(p$grid), "elapsed")]
   expect_equal(grid(profile_model(two, "MEAN_LOG_R", values, scale = "Natural")),
                grid(profile_model(two, "mean_log_R", values, scale = "natural")))
-  expect_error(profile_model(two, "mean_log_Z", values), "parameter must name one free scalar")
+  expect_error(profile_model(two, "mean_log_Z", values), "parameter must name one estimated fixed-effect parameter")
   # Simulation studies: the model is resolved before the simulated data are read.
   expect_error(sim_model(model = "ACL", t0_lower = 0), "t0_lower applies to ALSCL only")
 })

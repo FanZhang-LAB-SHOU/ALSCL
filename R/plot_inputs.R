@@ -86,8 +86,8 @@ utils::globalVariables(c("Value", "AgeClass", "Curve", "Year", "Age", "Length"))
 #' follows the form of the input: a single value, a rate by age class (and
 #' time step), or, for ALSCL, a rate by length.
 #'
-#' @param fit A fitted ACL or ALSCL result, including a saved fit read with
-#'   [read_assessment()].
+#' @param fit A fitted ACL or ALSCL result, including a fit saved with
+#'   [save_assessment()] and read with [read_assessment()].
 #' @param line_size Numeric or NULL. NULL inherits the global line_size setting.
 #' @param line_color Character or NULL. NULL inherits the global line_color setting.
 #' @param line_type Character. Line type. Default is "solid".
@@ -209,15 +209,14 @@ plot_natural_mortality <- function(fit, line_size = NULL, line_color = NULL, lin
 #'
 #' Plots the survey catchability that a fitted ACL or ALSCL model used:
 #' catchability at length, by time step when it changes over time, or the
-#' catchability multiplier by age class when one was supplied. Survey
-#' catchability is an input and is not estimated.
+#' survey selectivity at age when it was supplied. Survey catchability is an
+#' input and is not estimated.
 #'
-#' @param fit A fitted ACL or ALSCL result, including a saved fit read with
-#'   [read_assessment()].
+#' @param fit A fitted ACL or ALSCL result, including a fit saved with
+#'   [save_assessment()] and read with [read_assessment()].
 #' @param type `"length"` (default): survey catchability at length, against
-#'   the midpoints of the length bins. `"age"`: the survey catchability
-#'   multiplier by age class (`survey_q_age`), against age; an error for a
-#'   fit without this input.
+#'   the midpoints of the length bins. `"age"`: the survey selectivity at age
+#'   (`survey_q_age`), against age; an error for a fit without this input.
 #'   Letter case does not matter.
 #' @param line_size Numeric or NULL. NULL inherits the global line_size setting.
 #' @param line_color Character or NULL. NULL inherits the global line_color
@@ -245,12 +244,14 @@ plot_natural_mortality <- function(fit, line_size = NULL, line_color = NULL, lin
 #'   otherwise, and every value from zero up is drawn, including values
 #'   above one.
 #'
-#'   The survey index at length is survey catchability at length multiplied
-#'   by the sum over age classes of the multiplier by age and numbers at
-#'   length and age. Survey catchability at length is therefore one input for
-#'   all age classes. Its level and its descending part are assumptions,
-#'   because the survey index does not inform them, and the level of the estimated
-#'   abundance depends on them.
+#'   The survey index at length is survey catchability at length multiplied by
+#'   the sum over age classes of the products of survey selectivity at age and
+#'   numbers at length and age. The values of survey selectivity at age may be
+#'   any positive number and are not rescaled to a maximum of one. Survey
+#'   catchability at length is therefore one input for all age classes. Its
+#'   level and its descending part are assumptions, because the survey index
+#'   does not inform them, and the level of the estimated abundance depends on
+#'   them.
 #'
 #'   [plot_compare_selectivity()] draws survey catchability at length of two
 #'   fits in one panel. The titles use the theme keys `survey_q` and
@@ -284,10 +285,10 @@ plot_survey_catchability <- function(fit, type = c("length", "age"),
     multiplier <- fit$recipe$args$survey_q_age
     if (is.null(multiplier)) multiplier <- tryCatch(fit$obj$env$data$q_age, error = function(e) NULL)
     if (is.null(multiplier))
-      stop("fit has no survey catchability multiplier by age (survey_q_age). Use type = \"length\".",
+      stop("fit has no survey selectivity at age (survey_q_age). Use type = \"length\".",
            call. = FALSE)
     if (!is.numeric(multiplier) || length(multiplier) != length(info$ages) || any(!is.finite(multiplier)))
-      stop("The survey catchability multiplier by age of fit must have one finite value per age class.",
+      stop("The survey selectivity at age of fit must have one finite value per age class.",
            call. = FALSE)
     data <- data.frame(Age = info$ages, Value = as.numeric(multiplier))
     p <- ggplot2::ggplot(data, ggplot2::aes(x = Age, y = Value)) +

@@ -35,7 +35,7 @@ test_that("native F summaries are unchanged and state their groups", {
     expect_equal(p$data$Year, c(acl$year, alscl$year))
     expect_match(p$labels$caption, "^ACL takes the .* across 4 ages")
     expect_match(p$labels$caption, "ALSCL the .* across 3 length bins")
-    expect_match(p$labels$y, if (method == "apical") "^Apical fishing mortality rate \\(per year\\)$"
+    expect_match(p$labels$y, if (method == "apical") "^Maximum fishing mortality\\s+rate \\(per year\\)$"
                  else "^Mean fishing mortality rate \\(per year\\)$")
   }
   expect_identical(eval(formals(plot_compare_F_ts)$basis), c("native", "age"))
@@ -51,8 +51,14 @@ test_that("the age basis summarizes both fits over shared ages and time steps", 
     expect_equal(p$data$Year, rep(2000:2003, 2L))
     expect_equal(p$data$MeanF, c(summarize(acl$report$F[1:3, 1:4]), summarize(alscl$report$FA)))
     expect_identical(as.character(p$data$Model), rep(c("ACL", "ALSCL"), each = 4L))
+    if (method == "apical") expect_identical(p$labels$y, "Apical fishing mortality rate (per year)")
     expect_match(p$labels$caption, "Both fits take the .* across 3 ages \\(1 to 3\\) in the 4 time steps")
   }
+  # Apical F is the maximum over ages; a maximum over length bins is named so.
+  expect_identical(plot_compare_F_ts(acl, acl, model2_name = "Other", method = "apical")$labels$y,
+                   "Apical fishing mortality rate (per year)")
+  expect_identical(plot_compare_F_ts(alscl, alscl, model2_name = "Other", method = "apical")$labels$y,
+                   "Maximum fishing mortality rate\nover length bins (per year)")
   # Two ACL fits keep the plus group, which means the same fish in both.
   same <- plot_compare_F_ts(acl, acl, model2_name = "Other", method = "mean", basis = "age")
   expect_equal(same$data$MeanF, rep(colMeans(acl$report$F), 2L))
@@ -247,7 +253,7 @@ test_that("default labels spell out terms and state the time basis of rates", {
   expect_identical(plot_residuals(annual)$labels$y, "Log residual")
   expect_identical(plot_compare_ts(annual, quarterly, model2_name = "Quarterly")$labels$y, "Estimate")
   label <- ggplot2::ggplot_build(plot_VB(annual))$data[[2L]]$label
-  expect_identical(label, "  Asymptotic length (Linf) = 60\n  Growth rate (k) = 0.2 per year")
+  expect_identical(label, "  Asymptotic length (Linf) = 60\n  Growth rate parameter (k) = 0.2 per year")
   expect_equal(ggplot2::ggplot_build(plot_VB(annual))$data[[2L]]$hjust, 0)
 })
 

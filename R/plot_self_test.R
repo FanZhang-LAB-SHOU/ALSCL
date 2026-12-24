@@ -29,9 +29,10 @@ utils::globalVariables(c("median_re", "low_re", "high_re", "Quantity", "Paramete
 #' Plot the relative errors of a self-test
 #'
 #' Draws the relative errors of a [self_test()]: for each time series, the
-#' median over the refits that pass the numerical checks by time step, with a
-#' band between two percentiles, and for each estimated scalar parameter the
-#' median and the same percentiles. A line at zero marks no error.
+#' median over the refits that pass the convergence diagnostics by time step,
+#' with a band between two percentiles, and for each estimated fixed-effect
+#' parameter the median and the same percentiles. A line at zero marks no
+#' error.
 #'
 #' @param x An `alscl_self_test` object from [self_test()].
 #' @param what `"both"` (default) draws the time series above the
@@ -60,19 +61,21 @@ utils::globalVariables(c("median_re", "low_re", "high_re", "Quantity", "Paramete
 #' @return A ggplot object (a patchwork for `what = "both"`), or a list with
 #'   `plot`, `series` and `parameters` (the plotted medians and percentiles,
 #'   in percent) when `return_data = TRUE`.
-#' @details The relative error is (estimate - truth) / |truth|, shown in
-#'   percent, so a positive value is an overestimate whatever the sign of the
-#'   truth; the truth of each replicate is described in [self_test()].
-#'   Refits that fail the numerical checks are not drawn; the subtitle gives
-#'   the number of refits drawn. Parameters are on the natural scale of
-#'   [extract_parameters()]. The plot labels them in words, for example
-#'   "Median recruitment". With `return_data = TRUE` the column `parameter`
-#'   of `parameters` holds the name used in code, for example "mean_log_R",
-#'   and the column `Parameter` the label of the plot. A parameter whose
-#'   truth is zero has no relative error and is not drawn.
+#' @details The relative error is (estimate - true value) / |true value|, shown
+#'   in percent, so a positive value is an overestimate whatever the sign of
+#'   the true value; the true values of each replicate are described in
+#'   [self_test()]. Refits that fail the convergence diagnostics are not drawn;
+#'   the subtitle gives the number of refits drawn. Parameters are on the
+#'   natural scale of [extract_parameters()]. The plot labels them in words,
+#'   for example "Median recruitment". With `return_data = TRUE` the column
+#'   `parameter` of `parameters` holds the name used in code, for example
+#'   "mean_log_R", and the column `Parameter` the label of the plot. A
+#'   parameter whose true value is zero has no relative error and is not drawn.
 #'
-#'   The title uses the theme key `self_test`; the axis labels use
-#'   `xlab$year` and `ylab$relative_error`.
+#'   F is labelled "Apical fishing mortality rate" when it is the maximum over
+#'   ages and "Maximum fishing mortality rate over length bins" when it is the
+#'   maximum over length bins. The title uses the theme key `self_test`; the
+#'   axis labels use `xlab$year` and `ylab$relative_error`.
 #' @seealso [self_test()].
 #' @examples
 #' \donttest{
@@ -107,7 +110,7 @@ plot_self_test <- function(x, what = c("both", "series", "parameters"), probs = 
   s <- x$settings
   passed <- sum(x$replicates$numerical_ok)
   if (!passed)
-    stop("No refit passes the numerical checks, so there is nothing to plot. See x$replicates.",
+    stop("No refit passes the convergence diagnostics, so there is nothing to plot. See x$replicates.",
          call. = FALSE)
   y_label <- if (!is.null(ylab)) ylab else .acl_lab("y", "relative_error")
   theme_layers <- .acl_base_theme(font_family, title_size, axis_title_size, axis_text_size,
@@ -117,9 +120,10 @@ plot_self_test <- function(x, what = c("both", "series", "parameters"), probs = 
 
   series <- if (what == "parameters") NULL else
     .acl_self_test_band(x$series, c("quantity", "year"), probs)
-  F_label <- paste(if (s$F_summary == "mean") "Mean fishing mortality rate over" else
-                     "Apical fishing mortality rate over",
-                   if (s$F_group == "age") "ages" else "length bins")
+  groups <- if (s$F_group == "age") "ages" else "length bins"
+  F_label <- if (s$F_summary == "mean") paste("Mean fishing mortality rate over", groups) else
+    if (s$F_group == "age") "Apical fishing mortality rate" else
+      paste("Maximum fishing mortality rate over", groups)
   names_q <- c(SSB = .acl_quantity_name("SSB"), Rec = .acl_quantity_name("Rec"), F = F_label,
                B = .acl_quantity_name("B"), N = .acl_quantity_name("N"))
   p_series <- NULL
@@ -163,12 +167,12 @@ plot_self_test <- function(x, what = c("both", "series", "parameters"), probs = 
                  " percentiles (", if (what == "parameters") "range" else "band", ")")
   # The settings of the self-test in words.
   simulated <- if (identical(s$process, "resample"))
-    "data simulated from new process deviations drawn from their estimated distribution" else
+    "data simulated from new random effects drawn from their estimated distribution" else
     "data simulated from the fitted population with new observation errors"
   started <- if (identical(s$start, "estimates")) "the values used to simulate" else
     "the starting values of the fit"
   subtitle <- paste0(s$model, " refits to ", simulated, ", started from ", started, ". ",
-                     band, " of the ", passed, " of ", s$nsim, " refits that pass the numerical checks.")
+                     band, " of the ", passed, " of ", s$nsim, " refits that pass the convergence diagnostics.")
   main <- .acl_plot_title(title, "self_test")
   if (!is.null(p_series)) p_series <- .acl_tidy_axes(p_series)
   if (!is.null(p_parameters)) p_parameters <- .acl_tidy_axes(p_parameters)

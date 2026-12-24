@@ -13,8 +13,8 @@
 \method{logLik}{alscl_fit}(object, ...)
 }
 \arguments{
-\item{object}{A fitted alscl_fit object, including a saved fit read with
-\code{\link[=read_assessment]{read_assessment()}}.}
+\item{object}{A fitted alscl_fit object, including a fit saved with
+\code{\link[=save_assessment]{save_assessment()}} and read with \code{\link[=read_assessment]{read_assessment()}}.}
 
 \item{...}{Reserved for future methods; unused arguments are rejected.}
 }
@@ -23,8 +23,8 @@ fitted returns a data frame with year, length, length_label and
 fitted_log, the fitted natural-log survey index, with rows ordered by
 time and then length as in \code{\link[=residuals.alscl_fit]{residuals.alscl_fit()}}. logLik returns an
 object of class logLik: the negative of the minimized objective, with df
-equal to the number of estimated scalar parameters and nobs equal to the
-number of observations in the likelihood. nobs returns that number of
+equal to the number of estimated fixed-effect parameters and nobs equal to
+the number of observations in the likelihood. nobs returns that number of
 observations.
 }
 \description{
@@ -36,7 +36,7 @@ every observation.
 The objective is the Laplace approximation of the marginal
 negative log-likelihood, with random effects integrated out. AIC() and
 BIC() computed from logLik therefore equal the values reported by
-\code{\link[=diagnostic_metrics]{diagnostic_metrics()}} and \code{\link[=compare_models]{compare_models()}}. They count the scalar
+\code{\link[=diagnostic_metrics]{diagnostic_metrics()}} and \code{\link[=compare_models]{compare_models()}}. They count the fixed-effect
 parameters only and are valid for comparing fits to the same
 observations. Zero and
 missing observations are excluded from the likelihood and from nobs.

@@ -1,10 +1,10 @@
 # Methods and data sources
 
-Use this guide to trace a calculation to its source. The [model equations](model-theory.html) describe how the package implements each assumption. When reporting an assessment, identify the inputs and constraints you chose for your stock.
+Use this guide to trace a calculation to its source. The meaning and the source of each technical term are listed in [Terms and their sources](glossary.html). The [model equations](model-theory.html) describe how the package implements each assumption. When reporting an assessment, identify the inputs and constraints you chose for your stock.
 
 <h2 id="models">Population models and growth</h2>
 
-[Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673) describe ALSCL in section 2.1 and ACL in Appendix S1B. Compare equations 6-8 and 11 with the package settings for growth, process variation and initial numbers at age. The default initial deviations in the package accumulate across ages. The paper specifies separate deviations by age.
+[Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673) describe ALSCL in section 2.1 and ACL in Appendix S1B. Compare equations 6-8 and 11 with the package settings for growth, process variation and initial numbers at age. By default, the initial log-number-at-age deviations in the package accumulate across ages. The paper specifies separate deviations by age.
 
 [Dong et al. (2025)](https://doi.org/10.3354/meps14923) modelled total mortality (Z) in Antarctic krill, assuming negligible fishing mortality. See equation 5 and [supplementary Text S1](https://www.int-res.com/articles/suppl/m769p001_supp.pdf). In an ALSCL package fit, you supply natural mortality (M) and estimate fishing mortality (F).
 
@@ -20,13 +20,13 @@ Use this guide to trace a calculation to its source. The [model equations](model
 
 [Cook (2013)](https://doi.org/10.1016/j.fishres.2013.01.003) discusses how priors and constraints affect inference from survey indices. [Thompson (1994)](https://doi.org/10.1139/f94-265) shows how natural mortality and the shape of a particular age-based selectivity curve can be confounded. In a length-based analysis, compare plausible catchability curves in a sensitivity analysis.
 
-[Fraser et al. (2007)](https://doi.org/10.1093/icesjms/fsm145), figure 2 and the appendix, describe length-dependent catchability for the North Sea survey in **quarter 3**. In the [quarter 1 whiting case](case-north-sea-whiting.html), the two lengths on the rising limb, 10 and 14 cm, are assumptions.
+[Fraser et al. (2007)](https://doi.org/10.1093/icesjms/fsm145), figure 2 and the appendix, describe length-dependent catchability for the North Sea survey in **quarter 3**. In the [quarter 1 whiting case](case-north-sea-whiting.html), the two lengths on the ascending limb, 10 and 14 cm, are assumptions.
 
-[Williams and Shertzer (2015)](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11), equations 14a-15, define apical F across ages and give the Baranov catch equation. ALSCL plots take the maximum across length bins for length-specific F. Check the grouping before comparing peaks. See [FAO section 3.1.1](https://www.fao.org/4/x8923e/X8923E03.htm) for the distinction between catch, landings and discards.
+[Williams and Shertzer (2015)](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11), equations 14a-15, define apical F, the maximum F over ages, and give the Baranov catch equation. For F at length, ALSCL plots take the maximum F over length bins. Check the grouping before comparing peaks. See [FAO section 3.1.1](https://www.fao.org/4/x8923e/X8923E03.htm) for the distinction between catch, landings and discards.
 
 <h2 id="validation">Fitting and validation</h2>
 
-[Subbey (2018)](https://doi.org/10.1093/icesjms/fsy044) explains why several starts can reach the same local minimum. [Punt (2023)](https://doi.org/10.1016/j.fishres.2023.106642), section 2.3, discusses imprecise estimates of process variance. Inspect the gradient, curvature and bounds, then vary uncertain fixed inputs.
+[Subbey (2018)](https://doi.org/10.1093/icesjms/fsy044) explains why optimizations from several sets of starting values can reach the same local minimum. [Punt (2023)](https://doi.org/10.1016/j.fishres.2023.106642), section 2.3, discusses imprecise estimates of process variance. Inspect the gradient, curvature and bounds, then vary uncertain fixed inputs.
 
 [Deroba et al. (2015)](https://doi.org/10.1093/icesjms/fst237) and [Stock and Miller (2021)](https://doi.org/10.1016/j.fishres.2021.105967), section 2.3 of the latter, describe simulation tests. With `self_test()` the same model generates and fits the data. The test measures recovery under those assumptions. A separate test can examine a different generating model.
 

@@ -37,14 +37,14 @@ ARTICLE_GROUPS = json.loads((WEB / 'article-groups.json').read_text(encoding='ut
 ARTICLES_BY_SLUG = {article['slug']: article for article in ARTICLES}
 CASES = json.loads((WEB / 'cases.json').read_text(encoding='utf-8'))
 UI = {
-    'en': dict(reference='Reference', articles='Articles', start='Get started', news='Changelog',
+    'en': dict(reference='Reference', guides='Guides', articles='Case studies', start='Get started', news='Changelog',
                search='Search documentation', contents='On this page', source='View source',
                usage='Usage', arguments='Arguments', returns='Value', details='Details', examples='Examples',
                related='See also', argument='Argument', default='Default', description='Description',
                required='required', home='Home', copy='Copy', copied='Copied', previous='Previous', next='Next',
                skip='Skip to contents', menu='Menu', noresults='No results. Try a function name or topic.',
                close='Close', functions='Function reference', setup='Example setup'),
-    'zh': dict(reference='函数参考', articles='专题案例', start='开始使用', news='更新日志',
+    'zh': dict(reference='函数参考', guides='教程', articles='专题案例', start='开始使用', news='更新日志',
                search='搜索文档', contents='本页目录', source='查看源代码',
                usage='用法', arguments='参数', returns='返回值', details='使用说明', examples='示例',
                related='相关内容', argument='参数', default='默认值', description='说明',
@@ -56,12 +56,12 @@ GROUPS = [
     ('workflow', 'Prepare data and inspect parameters', '准备数据与检查参数', ['read_survey_csv', 'read_survey_excel', 'prepare_alscl_data', 'check_alscl_data', 'inspect_parameters']),
     ('fit', 'Fit models', '模型拟合', ['run_acl', 'run_alscl', 'alscl_speed', 'alscl_speed_info', 'create_parameters', 'create_parameters_alscl', 'generate_map', 'lorenzen_M', 'survey_catchability']),
     ('results', 'Extract, save and reload results', '提取、保存与读取结果', ['extract_parameters', 'extract_estimates', 'length_at_age', 'ssb_at_age', 'relative_catch', 'save_assessment', 'read_assessment', 'refit_model']),
-    ('diagnostics', 'Diagnostics and retrospectives', '诊断与回溯分析', ['check_fit', 'diagnose_model', 'diagnostic_metrics', 'compare_models', 'retro_model', 'retro_acl', 'retro_alscl', 'plot_retro']),
-    ('assumptions', 'Sensitivity, profiles and projections', '敏感性、参数剖面与情景投影', ['fit_scenarios', 'profile_model', 'project_model']),
-    ('validation', 'Simulation and prediction checks', '模拟与预测检验', ['simulate_fit', 'self_test', 'plot_self_test', 'hindcast_model', 'sim_model', 'sim_acl', 'sim_alscl', 'summarize_simulations']),
+    ('diagnostics', 'Diagnostics and retrospectives', '诊断与回溯性分析', ['check_fit', 'diagnose_model', 'diagnostic_metrics', 'compare_models', 'retro_model', 'retro_acl', 'retro_alscl', 'plot_retro']),
+    ('assumptions', 'Sensitivity, profiles and projections', '敏感性、剖面似然与情景投影', ['fit_scenarios', 'profile_model', 'project_model']),
+    ('validation', 'Simulation and prediction checks', '模拟与后向预报检验', ['simulate_fit', 'self_test', 'plot_self_test', 'hindcast_model', 'sim_model', 'sim_acl', 'sim_alscl', 'summarize_simulations']),
     ('biology', 'Biology and operating-model simulations', '生物参数与操作模型模拟', ['VB_func', 'mat_func', 'initialize_params', 'sim_cal', 'sim_data', 'simulation_to_tables', 'simulate_example_data']),
     ('population', 'Survey and population plots', '调查与种群绘图', ['plot_CatL', 'plot_abundance', 'plot_biomass', 'plot_SSB', 'plot_catch', 'plot_relative_catch', 'plot_recruitment', 'plot_SSB_Rec']),
-    ('process', 'Growth, mortality and residuals', '生长、死亡率与残差', ['plot_VB', 'plot_length_at_age', 'plot_pla', 'plot_fishing_mortality', 'plot_natural_mortality', 'plot_survey_catchability', 'plot_residuals', 'plot_deviance', 'plot_ridges']),
+    ('process', 'Growth, mortality and residuals', '生长、死亡与残差', ['plot_VB', 'plot_length_at_age', 'plot_pla', 'plot_fishing_mortality', 'plot_natural_mortality', 'plot_survey_catchability', 'plot_residuals', 'plot_deviance', 'plot_ridges']),
     ('comparison', 'Compare models visually', '模型比较绘图', ['plot_compare_ts', 'plot_compare_CatL', 'plot_compare_F', 'plot_compare_F_ts', 'plot_compare_growth', 'plot_compare_selectivity', 'plot_compare_residuals', 'plot_compare_metrics', 'plot_compare_annual_F']),
     ('theme', 'Plot appearance', '绘图样式', ['acl_theme', 'acl_theme_set', 'acl_theme_reset', 'theme_acl', 'acl_palette', 'acl_figure_size', 'acl_save_plot'])]
 
@@ -224,6 +224,66 @@ def rewrite_links(soup, route, lang):
             tag['loading'] = 'lazy'; tag['decoding'] = 'async'
     return soup
 
+def page_group(kind, route_base, lang):
+    """Title and address of the group that a page belongs to: a group of guides, cases or functions."""
+    slug = Path(route_base).stem
+    if kind == 'article':
+        for group in ARTICLE_GROUPS:
+            if slug in group['articles']: return group['title'][lang], 'index.html#guide-' + group['id']
+    if kind == 'case':
+        for case in CASES:
+            if case['slug'] == slug: return case['group_title'][lang], 'articles/index.html#' + case['group']
+    if kind == 'reference':
+        for key, en, zh, names in GROUPS:
+            if slug in names: return (en if lang == 'en' else zh), 'reference/index.html#' + key
+    return None
+
+def menu_lists(route, route_base, lang, kind):
+    """Links to every page of one kind ('guide', 'case' or 'reference'), as (group title, group key, <li> items)."""
+    def item(target, label):
+        current = {'aria_current': 'page'} if target == route_base else {}
+        return '<li>' + link(route, lang_route(lang, target), label, **current) + '</li>'
+    if kind == 'guide':
+        return [(group['title'][lang], group['id'],
+                 ''.join(item(f'articles/{slug}.html', html.escape(ARTICLES_BY_SLUG[slug]['title'][lang]))
+                         for slug in group['articles'])) for group in ARTICLE_GROUPS]
+    if kind == 'case':
+        return [(next(case['group_title'][lang] for case in CASES if case['group'] == key), key,
+                 ''.join(item(f'articles/{case["slug"]}.html', html.escape(case['title'][lang]))
+                         for case in CASES if case['group'] == key)) for key in case_groups()]
+    return [(en if lang == 'en' else zh, key,
+             ''.join(item(f'reference/{name}.html', f'<code>{name}()</code>') for name in names))
+            for key, en, zh, names in GROUPS]
+
+def site_nav(route, route_base, lang, kind):
+    """The list of all guides and cases, or of all functions, beside a page on wide screens."""
+    ui = UI[lang]
+    if kind == 'reference':
+        parts = ''
+        for title, key, items in menu_lists(route, route_base, lang, 'reference'):
+            is_open = ' open' if 'aria-current' in items else ''
+            parts += f'<details{is_open}><summary>{html.escape(title)}</summary><ul>{items}</ul></details>'
+        label = ui['functions']
+        body = f'<p class="site-nav-title">{link(route, lang_route(lang, "reference/index.html"), label)}</p>{parts}'
+    else:
+        label = ui['guides'] + (' and ' if lang == 'en' else '与') + (ui['articles'].lower() if lang == 'en' else ui['articles'])
+        body = ''
+        for part, index in (('guide', 'index.html#contents'), ('case', 'articles/index.html')):
+            body += f'<p class="site-nav-title">{link(route, lang_route(lang, index), ui["guides" if part == "guide" else "articles"])}</p>'
+            body += ''.join(f'<p class="site-nav-group">{html.escape(title)}</p><ul>{items}</ul>'
+                            for title, key, items in menu_lists(route, route_base, lang, part))
+    return f'<nav class="site-nav" aria-label="{label}">{body}</nav>'
+
+def pagination(entries, i, lang):
+    """Links to the previous and the next guide or case."""
+    body = '<nav class="article-pagination" aria-label="' + ('Article navigation' if lang == 'en' else '文章导航') + '">'
+    for step, key in ((-1, 'previous'), (1, 'next')):
+        if 0 <= i + step < len(entries):
+            entry = entries[i + step]
+            body += (f'<a class="{key}" href="{entry["slug"]}.html"><small>{UI[lang][key]}</small>'
+                     f'<span>{html.escape(entry["title"][lang])}</span></a>')
+    return body + '</nav>'
+
 def package_year(lang):
     """Year of the package reference in the Citation section of the homepage, which the sidebar cites."""
     match = re.search(r'^Lin, H\., Zhang, F\. and Dong, S\. \((\d{4})\)\.',
@@ -244,6 +304,8 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
     toc = []
     for i, heading in enumerate(headings):
         if not heading.has_attr('id'): heading['id'] = f'section-{i+1}'
+        # The changelog has the same few subheadings under every version.
+        if kind == 'news' and heading.name != 'h2': continue
         toc.append(f'<li class="level-{heading.name}"><a href="#{heading["id"]}">{html.escape(heading.get_text(" ", strip=True))}</a></li>')
     soup = rewrite_links(soup, route, lang)
     for line in soup.select('.highlight .c1'):
@@ -262,7 +324,7 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
     for pre in searchable.select('pre'): pre.replace_with(without_results(pre.get_text()))
     plain = ' '.join(searchable.get_text(' ', strip=True).split())
     section_label = {'reference':ui['reference'], 'case':ui['articles'],
-                     'news':ui['news'], 'home':ui['home']}.get(kind, 'Basic functions' if lang=='en' else '基本功能')
+                     'news':ui['news'], 'home':ui['home']}.get(kind, ui['guides'])
     if route_base != '404.html':
         SEARCH[lang].append({'title':title, 'url':route_base, 'type':section_label, 'text':plain})
     # Reserve the horizontal scroll box before first paint and without JS.
@@ -273,19 +335,22 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
         button = soup.new_tag('button', attrs={'type':'button','class':'copy','aria-label':('复制代码' if lang=='zh' else 'Copy code')})
         button.string = ui['copy']
         pre.insert_before(button)
-    nav = ''.join(link(route, lang_route(lang, p), ui[k], **({'aria_current': 'page'} if route_base == p else
-                          {'aria_current': 'true'} if kind == k == 'reference' else {})) for k,p in
-                  [('start','articles/getting-started.html'),('reference','reference/index.html')])
-    category_links = ''
-    for group in case_groups():
-        cases = [case for case in CASES if case['group']==group]
-        category_links += '<li class="dropdown-heading">' + html.escape(cases[0]['group_title'][lang]) + '</li>'
-        category_links += ''.join('<li>' + link(route, lang_route(lang, 'articles/' + case['slug'] + '.html'),
-                                              html.escape(case['title'][lang])) + '</li>' for case in cases)
-    all_articles = link(route, lang_route(lang, 'articles/index.html'), 'All case studies' if lang=='en' else '全部专题案例')
-    active = ' is-active' if kind=='case' else ''
-    nav += (f'<details class="articles-dropdown{active}"><summary>{ui["articles"]}<span class="caret" aria-hidden="true"></span></summary>'
-            f'<div class="articles-menu"><ul>{category_links}</ul><div class="all-articles">{all_articles}</div></div></details>')
+    def dropdown(part, label, all_pages, all_label):
+        lists = ''.join(f'<section><p class="dropdown-heading">{html.escape(title)}</p><ul>{items}</ul></section>'
+                        for title, key, items in menu_lists(route, route_base, lang, part))
+        active = ' is-active' if kind == {'guide': 'article'}.get(part, part) and route_base not in (
+            '404.html', 'articles/getting-started.html') else ''
+        return (f'<details class="articles-dropdown {part}s-dropdown{active}"><summary>{label}<span class="caret" aria-hidden="true"></span></summary>'
+                f'<div class="articles-menu"><div class="menu-groups">{lists}</div><div class="all-articles">'
+                f'{link(route, lang_route(lang, all_pages), all_label)}</div></div></details>')
+    menus = (dropdown('guide', ui['guides'], 'index.html#contents', 'All guides' if lang=='en' else '全部教程')
+             + dropdown('case', ui['articles'], 'articles/index.html', 'All case studies' if lang=='en' else '全部专题案例'))
+    nav = link(route, lang_route(lang, 'articles/getting-started.html'), ui['start'],
+               **({'aria_current': 'page'} if route_base == 'articles/getting-started.html' else {}))
+    nav += menus
+    nav += link(route, lang_route(lang, 'reference/index.html'), ui['reference'],
+                **({'aria_current': 'page'} if route_base == 'reference/index.html' else
+                   {'aria_current': 'true'} if kind == 'reference' else {}))
     nav += link(route, lang_route(lang, 'news/index.html'), ui['news'], **({'aria_current':'page'} if route_base=='news/index.html' else {}))
     other = 'zh' if lang=='en' else 'en'
     switch = link(route, lang_route(other, route_base), '简体中文' if lang=='en' else 'English', id='language-switch', hreflang='zh-Hans' if other=='zh' else 'en', lang='zh-Hans' if other=='zh' else 'en')
@@ -294,7 +359,7 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
     if kind != 'home' and toc:
         mobile_toc = (f'<details class="mobile-toc"><summary>{ui["contents"]}</summary>'
                       f'<nav aria-label="{ui["contents"]}"><ul>'
-                      + ''.join(item for item, heading in zip(toc, headings) if heading.name == 'h2')
+                      + ''.join(item for item in toc if item.startswith('<li class="level-h2">'))
                       + '</ul></nav></details>')
     if kind=='home':
         sidebar = f'''<section><h2>{'Resources' if lang=='en' else '资源'}</h2>
@@ -373,7 +438,11 @@ if (!location.pathname.startsWith("{prefix}")) {{
               'case': 'articles/index.html'}.get(kind)
     if parent and parent != route_base:
         section_label = link(route, lang_route(lang, parent), section_label)
+    group = page_group(kind, route_base, lang)
+    if group:
+        section_label += ' <span>/</span> ' + link(route, lang_route(lang, group[1]), html.escape(group[0]))
     breadcrumb = '' if kind=='home' else f'<div class="breadcrumb">{link(route,lang_route(lang,"index.html"),ui["home"])} <span>/</span> {section_label}</div>'
+    pages = '' if kind == 'home' or route_base == '404.html' else site_nav(route, route_base, lang, kind)
     page_title = title
     if kind == 'home':
         page_title = '基于体长数据的渔业资源评估' if lang == 'zh' else 'Stock assessment from length data'
@@ -401,7 +470,7 @@ if (!location.pathname.startsWith("{prefix}")) {{
 <button class="menu-toggle" aria-expanded="false" aria-controls="navigation" aria-label="{ui['menu']}"><span>{ui['menu']}</span> <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><path d="M2 4h16M2 10h16M2 16h16" stroke="currentColor" stroke-width="1.7"/></svg></button>
 <div id="navigation" class="navigation">{nav}</div>
 <div class="nav-tools"><button id="search-open" aria-keyshortcuts="/ Control+k Meta+k" aria-label="{ui['search']}"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg> {'Search' if lang=='en' else '搜索'} <kbd>/</kbd></button><span class="language">{icon('language', 17)}{switch}</span><a class="github" href="{REPO}" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.12.68-3.78-1.33-3.78-1.33-.51-1.29-1.24-1.64-1.24-1.64-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.72.39-1.22.71-1.5-2.49-.28-5.11-1.25-5.11-5.54 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.08 1.15a10.72 10.72 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.55.23 2.7.12 2.98.72.79 1.15 1.79 1.15 3.02 0 4.3-2.62 5.25-5.12 5.53.4.35.76 1.03.76 2.08v3.1c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z"/></svg></a></div></nav></header>
-{hero}<div class="layout"><main id="main">{breadcrumb}{page_heading}
+{hero}<div class="layout">{pages}<main id="main">{breadcrumb}{page_heading}
 {mobile_toc}{soup}</main><aside>{sidebar}</aside></div>
 <footer><span>{'Developed by' if lang=='en' else '开发者'} <span class="author-name">Hongyu Lin {orcid_link(route, "Hongyu Lin", "0000-0001-6226-179X")}</span>, <span class="author-name">Fan Zhang {orcid_link(route, "Fan Zhang", "0000-0003-0214-1790")}</span>, Sisong Dong.</span><span>ALSCL {VERSION} · <a href="{REPO}">{'Source & documentation' if lang=='en' else '源代码与文档'}</a></span></footer>
 <div id="copy-status" class="sr-only" role="status"></div>
@@ -579,21 +648,19 @@ def build(out):
         for group in ARTICLE_GROUPS:
             category_contents += '- [' + group['title'][lang] + '](#guide-' + group['id'] + ')\n'
             category_contents += ''.join('    - [' + ARTICLES_BY_SLUG[slug]['title'][lang] + '](articles/' + slug + '.html)\n' for slug in group['articles'])
-        home = home.replace('<!-- ARTICLE_CONTENTS -->', category_contents)
+        home = home.replace('<!-- ARTICLE_CONTENTS -->\n', category_contents)
         home_body = with_results(home, 'index', lang, md).replace('<!-- ARTICLE_GUIDE -->', article_sections(lang, home=True))
         render_page(out,'index.html',lang,'ALSCL',home_body,'website/content/'+lang+'/index.md','home')
         for i,article in enumerate(ARTICLES):
             text=(WEB/'content'/lang/'articles'/(article['slug']+'.md')).read_text(encoding='utf-8')
             text=re.sub(r'^# [^\n]+\n','',text)
             body=with_results(text,'articles/'+article['slug'],lang,lambda t:article_html(t,lang))
-            previous=ARTICLES[i-1] if i else None; following=ARTICLES[i+1] if i+1<len(ARTICLES) else None
-            body+='<nav class="article-pagination" aria-label="'+('Article navigation' if lang=='en' else '文章导航')+'">'
-            if previous: body+=f'<a href="{previous["slug"]}.html">← {previous["title"][lang]}</a>'
-            if following: body+=f'<a href="{following["slug"]}.html">{following["title"][lang]} →</a>'
-            body+='</nav>'
+            body+=pagination(ARTICLES, i, lang)
             # 'View source' opens the file this page is rendered from, not a generated copy.
             render_page(out,'articles/'+article['slug']+'.html',lang,article['title'][lang],body,
                         'website/content/'+lang+'/articles/'+article['slug']+'.md')
+        # The previous and next links follow the order of the menu.
+        ordered_cases = [case for group in case_groups() for case in CASES if case['group'] == group]
         case_index = md('Worked cases organized around a concrete question, with inputs, steps and interpretation. For individual tools and basic usage, start with the [homepage Contents](../index.html#contents).' if lang=='en' else '围绕具体问题组织的案例，逐步说明输入、操作与结果解释。各项工具与基本使用方法见 [首页目录](../index.html#contents)。')
         for group in case_groups():
             cases = [case for case in CASES if case['group']==group]
@@ -602,6 +669,7 @@ def build(out):
                 case_index += f'<h3><a href="{case["slug"]}.html">{html.escape(case["title"][lang])}</a></h3><p>{html.escape(case["description"][lang])}</p>'
                 text = (WEB/'content'/lang/'articles'/(case['slug']+'.md')).read_text(encoding='utf-8')
                 body = with_results(re.sub(r'^# [^\n]+\n','',text),'articles/'+case['slug'],lang,lambda t:article_html(t,lang))
+                body += pagination(ordered_cases, ordered_cases.index(case), lang)
                 render_page(out,'articles/'+case['slug']+'.html',lang,case['title'][lang],body,
                             'website/content/'+lang+'/articles/'+case['slug']+'.md','case')
         render_page(out,'articles/index.html',lang,UI[lang]['articles'],case_index,kind='case')

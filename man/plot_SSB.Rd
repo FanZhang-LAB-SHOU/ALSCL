@@ -150,8 +150,8 @@ It cannot fall below zero. \code{interval = "wald"}, or
 \code{estimate +/- 1.96 * SE}. An estimate that is
 exactly zero, such as spawning stock biomass in a length bin with no
 mature fish, keeps the Wald upper bound, and its lower bound is set to
-zero. Check the numerical checks of the fit before
-using the intervals.
+zero. Check the convergence diagnostics of the fit (gradient, Hessian and
+bounds; see \code{\link[=diagnose_model]{diagnose_model()}}) before using the intervals.
 
 The models calculate SSB from the proportion mature at length.
 With \code{maturity_at_age}, the figure adds the SSB calculated by

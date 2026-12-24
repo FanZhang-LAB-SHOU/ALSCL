@@ -2,35 +2,35 @@
 % Please edit documentation in R/input_workflow.R
 \name{check_alscl_data}
 \alias{check_alscl_data}
-\title{Check a complete input bundle for ACL or ALSCL without fitting}
+\title{Check a complete input list for ACL or ALSCL without fitting}
 \usage{
 check_alscl_data(x, model = c("acl", "alscl"))
 }
 \arguments{
-\item{x}{Named input bundle accepted by run_acl() or run_alscl().}
+\item{x}{Named input list accepted by run_acl() or run_alscl().}
 
 \item{model}{Model to check: "acl" or "alscl".
 Letter case does not matter.}
 }
 \value{
 A list with valid, model (the model checked), errors, warnings,
-summary, time and length_bins.
-An invalid bundle returns valid = FALSE and an error message. summary
-records the positive, zero and missing observations, the time steps and
-length bins without observations, and the numbers of estimated scalar
-parameters and random effects. Warnings name excluded zeros, time steps
-and length bins without observations, and very sparse observations;
-they are not a statistical test of whether the data suffice.
+summary, time and length_bins. An invalid input list returns valid = FALSE
+and an error message. summary records the positive, zero and missing
+observations, the time steps and length bins without observations, and the
+numbers of estimated fixed-effect parameters and random effects. Warnings
+name excluded zeros, time steps and length bins without observations, and
+very sparse observations; they are not a statistical test of whether the
+data suffice.
 }
 \description{
 Runs the checks of the tables, time steps, biology, length bins, natural
 mortality rate and survey catchability (including the row and column
 names of their matrices), starting values, bounds and map that a fit
 runs, without compiling TMB or running the optimizer, and returns the
-errors and warnings instead of stopping.
-Use it before a fit and after every change of the bundle. A bundle that
-passes is consistent; whether the parameters are identifiable and the fit
-converges is known only after fitting.
+errors and warnings instead of stopping. Use it before a fit and after every
+change of the input list. An input list that passes is consistent; whether
+the parameters are identifiable and the fit converges is known only after
+fitting.
 }
 \examples{
 check <- check_alscl_data(YTF_example, "acl")

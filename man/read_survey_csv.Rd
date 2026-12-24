@@ -44,7 +44,7 @@ for (name in c("data.CatL", "data.wgt", "data.mat"))
 tables <- read_survey_csv(folder)
 tables$data.CatL[1:3, 1:4]
 
-# Add the biological settings and check the input bundle before fitting
+# Add the biological settings and check the input list before fitting
 x <- prepare_alscl_data(tables, fit_args = YTF_example$fit_args)
 check_alscl_data(x, "acl")$valid
 unlink(folder, recursive = TRUE)

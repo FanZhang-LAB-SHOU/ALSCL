@@ -29,9 +29,12 @@ reference).}
 takes them from the model types.}
 
 \item{method}{Character. How F is summarized over the groups of each time
-step: \code{"apical"} (default), the maximum, or \code{"mean"}, the
-unweighted arithmetic mean.
-Letter case does not matter.}
+step: \code{"apical"} (default), the maximum over ages or length bins, or
+\code{"mean"}, the unweighted arithmetic mean. Apical F is the maximum F
+over ages, so the y axis of the default is labelled "Apical fishing
+mortality rate" when both maxima are over ages, "Maximum fishing mortality
+rate over length bins" when both are over length bins and "Maximum fishing
+mortality rate" otherwise. Letter case does not matter.}
 
 \item{colors}{Character vector of two colors, named by model or in model
 order. NULL uses the global compare_colors setting. A vector with fewer

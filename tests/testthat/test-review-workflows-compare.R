@@ -48,7 +48,7 @@ test_that("compare_models records why a preference is withheld (F55)", {
   a$pdHess <- FALSE
   expect_warning(capture.output(x <- compare_models(a, b, f$data, "first", "second")), "withheld")
   expect_null(x$comparison$preferred)
-  expect_match(x$comparison$issues, "numerical checks failed: first")
+  expect_match(x$comparison$issues, "convergence diagnostics failed: first")
   expect_match(x$comparison$reason, "see issues")
 })
 

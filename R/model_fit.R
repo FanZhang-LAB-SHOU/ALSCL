@@ -399,12 +399,12 @@
     zero <- infinite[startsWith(infinite, "logit_") & vapply(infinite, function(nm)
       any(p[[nm]] == -Inf), logical(1))]
     zero <- if (identical(structure$choices$correlation_range, "symmetric")) character() else zero
-    stop("Parameter starts must be finite, including fixed parameters: ",
+    stop("Starting values must be finite, including those of fixed parameters: ",
          paste(infinite, collapse = ", "), ".", if (length(zero)) paste0(
          " The default positive correlation range cannot hold a correlation of 0, ",
          "because qlogis(0) is -Inf. To fix ", zero[1L], " at a correlation of 0, use ",
          "structure = list(correlation_range = \"symmetric\") with ", zero[1L], " = 0, ",
-         "and give any other supplied correlation start on that scale, qlogis((1 + rho) / 2)."),
+         "and give any other supplied starting value of a correlation on that scale, qlogis((1 + rho) / 2)."),
          call. = FALSE)
   }
   # Clamp all starting values to the valid named bounds before building the tape,
@@ -436,7 +436,7 @@
   user <- clamped[clamped$supplied, , drop = FALSE]
   if (nrow(user))
     warning("Supplied starting values outside their bounds were moved to the nearest bound: ",
-            describe(user), ". Supply parameters.L and parameters.U that contain the start.", call. = FALSE)
+            describe(user), ". Supply parameters.L and parameters.U that contain the starting value.", call. = FALSE)
   other <- clamped[!clamped$supplied, , drop = FALSE]
   if (nrow(other) && !silent)
     message("Default starting values outside the bounds were moved to the nearest bound: ", describe(other), ".")
@@ -525,7 +525,7 @@
   # attempt may have been replaced by a fit with complete uncertainty.
   if (length(result$sd_error))
     warning("Standard errors could not be calculated (", result$sd_error,
-            "), so the fit has none and fails the numerical checks; see summary(fit).", call. = FALSE)
+            "), so the fit has none and fails the convergence diagnostics; see summary(fit).", call. = FALSE)
   if (!silent && length(result$diagnostics$issues)) {
     text <- paste(result$diagnostics$issues, collapse = "; ")
     if (length(result$diagnostics$advice))
@@ -585,7 +585,7 @@
     other_checks_ok <- isTRUE(diag$stationary) &&
       (level == "none" || (isTRUE(fit$pdHess) && isTRUE(diag$covariance_ok)))
     if (finite && report_ok && valid_se && other_checks_ok && .acl_limit_failure(fit)) return(NULL)
-    return(paste(unique(c("numerical checks failed", diag$issues,
+    return(paste(unique(c("convergence diagnostics failed", diag$issues,
                    if (!valid_se) "missing or invalid estimates or standard errors")), collapse = "; "))
   }
   if (!valid_se) return("missing or invalid estimates or standard errors")
@@ -600,7 +600,7 @@
     DLL = info$dll_name, inner.control = list(trace = FALSE, maxit = 500), silent = TRUE)
   obj <- make_obj(); bounds <- .acl_bounds(obj$par, config)
   if (!length(obj$par)) stop("At least one fixed-effect parameter must remain free.", call. = FALSE)
-  if (!silent) message("Fitting ", model, " with ", nstarts, " start(s) on ", workers, " worker(s).")
+  if (!silent) message("Fitting ", model, " from ", nstarts, " set(s) of starting values on ", workers, " worker(s).")
   if (workers == 1L) {
     # One TMB object serves every sequential start; it is reset before each.
     starts <- lapply(seq_len(nstarts), function(i) .acl_fit_start(i, d, p,
@@ -686,8 +686,9 @@
   result$sd_error <- sd_error
   result$diagnostics <- .acl_fit_diagnostics(result)
   if (isTRUE(result$start_summary$objective_range > 2))
-    result$diagnostics$issues <- c(result$diagnostics$issues, sprintf(
-      "starts converged to different optima (objective range %.3g over %d converged starts; the lowest is reported)",
+    result$diagnostics$issues <- c(result$diagnostics$issues, sprintf(paste0(
+      "runs from different starting values reached different optima ",
+      "(objective range %.3g over %d converged runs; the lowest is reported)"),
       result$start_summary$objective_range, result$start_summary$converged))
   result
 }

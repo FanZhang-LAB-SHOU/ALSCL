@@ -1,7 +1,7 @@
 {
  "page": "reference/retro_alscl",
  "environment": {
-  "ALSCL": "2.5.8",
+  "ALSCL": "2.5.9",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -28,22 +28,22 @@
      "after": 1,
      "text": [
       "Fitting full ALSCL model...",
-      "  Full model: 25.0 sec",
+      "  Full model: 24.4 sec",
       "Running 3 retrospective peels sequentially...",
-      "  Peel 1: 22.6 sec",
-      "  Peel 2: 21.3 sec",
-      "  Peel 3: 18.1 sec",
-      "Retrospective analysis complete: 86.9 sec."
+      "  Peel 1: 22.3 sec",
+      "  Peel 2: 20.6 sec",
+      "  Peel 3: 18.2 sec",
+      "Retrospective analysis complete: 85.5 sec."
      ]
     },
     {
      "after": 2,
      "text": [
       "  Peel RetrospectiveYear elapsed error convergence_code     max_abs_gradient",
-      "1    0              2019  25.042                      0 0.000000000008029133",
-      "2    1              2018  22.551                      0 0.000000000005106360",
-      "3    2              2017  21.260                      0 0.000000000009814816",
-      "4    3              2016  18.050                      0 0.000000000007144507",
+      "1    0              2019  24.436                      0 0.000000000008029133",
+      "2    1              2018  22.272                      0 0.000000000005106360",
+      "3    2              2017  20.602                      0 0.000000000009814816",
+      "4    3              2016  18.161                      0 0.000000000007144507",
       "  pdHess bound_hit natural_boundary numerical_ok issues",
       "1   TRUE     FALSE            FALSE         TRUE",
       "2   TRUE     FALSE            FALSE         TRUE",

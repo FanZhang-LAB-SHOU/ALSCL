@@ -1,4 +1,4 @@
-test_that("structured bundles select the correct model and preserve explicit overrides", {
+test_that("structured input lists select the correct model and preserve explicit overrides", {
   for (model in c("acl", "alscl")) {
     x <- YTF_example
     legacy <- c(x[c("data.CatL", "data.wgt", "data.mat")], x$fit_args, x$fit_config[[model]])
@@ -16,13 +16,13 @@ test_that("structured bundles select the correct model and preserve explicit ove
   }
 })
 
-test_that("bundles reject malformed or incomplete settings before fitting", {
+test_that("input lists reject malformed or incomplete settings before fitting", {
   f <- fixture_frames()
   expect_error(.acl_bundle_args(unname(f), "acl"), "unique, non-empty names")
   expect_error(.acl_bundle_args(c(f, f[1]), "acl"), "unique, non-empty names")
   expect_error(.acl_bundle_args(c(f, list(ncore = 2)), "acl"), "unknown arguments: ncore")
-  expect_error(run_acl(list()), "Missing required bundle arguments")
-  expect_error(run_alscl(f[setdiff(names(f), "M")]), "Missing required bundle arguments: M")
+  expect_error(run_acl(list()), "Missing required arguments of the input list")
+  expect_error(run_alscl(f[setdiff(names(f), "M")]), "Missing required arguments of the input list: M")
   f$data.CatL <- list(a = 1)
   expect_error(run_acl(f), "data frame or matrix")
   x <- YTF_example
@@ -65,7 +65,7 @@ test_that("call overrides reach the core and defaults follow the final ncores", 
   }
 })
 
-test_that("both bundle forms produce the same fitted results as the legacy interface", {
+test_that("both forms of the input list produce the same fitted results as the legacy interface", {
   old <- options(ALSCL.sd_cores = 1, ALSCL.framework = "CppAD")
   on.exit(options(old), add = TRUE)
   for (model in c("ACL", "ALSCL")) {

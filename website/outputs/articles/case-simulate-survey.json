@@ -1,7 +1,7 @@
 {
  "page": "articles/case-simulate-survey",
  "environment": {
-  "ALSCL": "2.5.8",
+  "ALSCL": "2.5.9",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -161,18 +161,18 @@
       "Maximum absolute gradient: 0.00000000008325",
       "Positive-definite Hessian: TRUE",
       "Parameter boundary hit: FALSE",
-      "Numerical checks: TRUE",
+      "Convergence diagnostics: TRUE",
       "Natural-scale boundary: FALSE",
-      "Refinement: gradient_tolerance",
+      "Additional Newton steps: gradient_tolerance",
       "Parameters at their limit in practice: 0",
       "Plausibility notes: 0",
       "Optimizer convergence code: 0",
       "Maximum absolute gradient: 0.00000000005648",
       "Positive-definite Hessian: TRUE",
       "Parameter boundary hit: FALSE",
-      "Numerical checks: TRUE",
+      "Convergence diagnostics: TRUE",
       "Natural-scale boundary: FALSE",
-      "Refinement: gradient_tolerance",
+      "Additional Newton steps: gradient_tolerance",
       "Parameters at their limit in practice: 0",
       "Plausibility notes: 0"
      ]

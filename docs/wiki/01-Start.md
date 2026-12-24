@@ -4,7 +4,7 @@
 
 [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/02-Theory)
 
-**ALSCL 2.5.8 · 简体中文 / English**
+**ALSCL 2.5.9 · 简体中文 / English**
 
 本页带你安装软件包、确认它能加载，用内置示例拟合一个模型，检查拟合并画出一个估计值。你需要 R 4.1 或更高版本和网络连接；示例数据随软件包附带。整个过程约十五分钟，大部分时间用于安装编译器和软件包。
 
@@ -15,7 +15,7 @@ On this page you install the package, confirm that it loads, fit one model to th
 | 1. 安装编译器 / 1. Install the compiler | 在本机构建两个模型所需的工具 / The tools that build the two models on your computer |
 | 2. 安装软件包 / 2. Install the package | 从 GitHub 安装的 ALSCL 及其依赖包 / ALSCL and its dependencies installed from GitHub |
 | 3. 加载并检查 / 3. Load and check | 已加载的软件包和示例数据 / The package and the example data loaded in your session |
-| 4. 拟合示例 / 4. Fit the example | 一个拟合好的 ACL 模型、它的数值检查和产卵生物量图 / A fitted ACL model, its numerical checks and a plot of spawning stock biomass |
+| 4. 拟合示例 / 4. Fit the example | 一个拟合好的 ACL 模型、它的收敛诊断和产卵生物量图 / A fitted ACL model, its convergence diagnostics and a plot of spawning stock biomass |
 
 <a id="getting-started-compiler"></a>
 
@@ -52,9 +52,9 @@ ALSCL 发布在 GitHub 而不是 CRAN，因此用 `remotes` 安装，它会一�
 
 ALSCL is published on GitHub, not on CRAN, so `remotes` installs it together with the packages it depends on, among them TMB 1.9.17 or later and ggplot2 4.0.0 or later. Run the same two lines again when a new release appears; the [changelog](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/NEWS.md) lists what changed.
 
-上面的命令从 `main` 分支安装最新正式版。如需安装本手册使用的版本，请运行 `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.8")`。如果已安装依赖包并持有源码包，可运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `.tar.gz` 文件。重启 R 后用 `packageVersion("ALSCL")` 核对版本。
+上面的命令从 `main` 分支安装最新正式版。如需安装本手册使用的版本，请运行 `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.9")`。如果已安装依赖包并持有源码包，可运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `.tar.gz` 文件。重启 R 后用 `packageVersion("ALSCL")` 核对版本。
 
-The command above installs the latest release from `main`. To install the version used in this manual, run `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.8")`. If you already have the dependencies and a source archive, run `install.packages(file.choose(), repos = NULL, type = "source")` and select the `.tar.gz` file. Restart R and check `packageVersion("ALSCL")`.
+The command above installs the latest release from `main`. To install the version used in this manual, run `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.9")`. If you already have the dependencies and a source archive, run `install.packages(file.choose(), repos = NULL, type = "source")` and select the `.tar.gz` file. Restart R and check `packageVersion("ALSCL")`.
 
 在 Windows 和 macOS 上，R 尽量安装现成的二进制包。如果它询问是否从源码安装软件包（`Do you want to install from sources the packages which need compilation?`），按下表中你的 R 版本回答：
 
@@ -103,17 +103,17 @@ data("YTF_example")
 str(YTF_example[c("data.CatL", "data.wgt", "data.mat")])
 ```
 
-每个会话都从 `library(ALSCL)` 开始。`YTF_example` 是用 `YTF` 中保存的黄尾鲽（*Limanda ferruginea*，[物种资料](https://www.fisheries.noaa.gov/species/yellowtail-flounder)）生物学设置生成的模拟教学数据。它包含调查指数表 `data.CatL`、体重表 `data.wgt` 和成熟比例表 `data.mat`，每个体长组一行。
+每个会话都从 `library(ALSCL)` 开始。`YTF_example` 是用 `YTF` 中保存的黄尾鲽（*Limanda ferruginea*，[物种资料](https://www.fisheries.noaa.gov/species/yellowtail-flounder)）生物学设置生成的模拟数据。它包含调查指数表 `data.CatL`、体重表 `data.wgt` 和成熟比例表 `data.mat`，每个体长组一行。
 
-Start every session with `library(ALSCL)`. `YTF_example` is a simulated teaching dataset generated with the biological settings of yellowtail flounder (*Limanda ferruginea*, [species page](https://www.fisheries.noaa.gov/species/yellowtail-flounder)) stored in `YTF`. It contains the survey index table `data.CatL`, the weight table `data.wgt` and the maturity table `data.mat`, with one row per length bin.
+Start every session with `library(ALSCL)`. `YTF_example` is a simulated dataset generated with the biological settings of yellowtail flounder (*Limanda ferruginea*, [species page](https://www.fisheries.noaa.gov/species/yellowtail-flounder)) stored in `YTF`. It contains the survey index table `data.CatL`, the weight table `data.wgt` and the maturity table `data.mat`, with one row per length bin.
 
-使用本手册时，请确认版本号为 2.5.8 或更高，每张表显示 `23 obs. of 21 variables`，即 23 个体长组和 21 列，第一列是体长组标签，其余各列依次是 2000 至 2019 年。这一步不编译任何东西，只确认安装可用。
+使用本手册时，请确认版本号为 2.5.9 或更高，每张表显示 `23 obs. of 21 variables`，即 23 个体长组和 21 列，第一列是体长组标签，其余各列依次是 2000 至 2019 年。这一步不编译任何东西，只确认安装可用。
 
-For this manual, check that the installed version is 2.5.8 or later, and `23 obs. of 21 variables` for each table, that is 23 length bins and 21 columns, the first for the length-bin labels and one for each year from 2000 to 2019. Nothing is compiled yet; this step only confirms that the installation works.
+For this manual, check that the installed version is 2.5.9 or later, and `23 obs. of 21 variables` for each table, that is 23 length bins and 21 columns, the first for the length-bin labels and one for each year from 2000 to 2019. Nothing is compiled yet; this step only confirms that the installation works.
 
-如果加载时出现警告，说 TMB 构建时用的是另一个 Matrix ABI 版本，说明 TMB 的二进制包与已安装的 Matrix 不匹配，之后每次拟合都可能失败，错误信息以 `All optimization starts failed` 开头，并说明目标函数出现了 NA 或 NaN。运行 `install.packages(c("Matrix", "TMB"))` 并重启 R。如果警告仍在，用 `install.packages("TMB", type = "source")` 编译 TMB（在 macOS 上需要第 2 步提到的 GNU Fortran 编译器），重启 R 后重新加载软件包。
+如果加载时出现警告，说 TMB 构建时用的是另一个 Matrix ABI 版本，说明 TMB 的二进制包与已安装的 Matrix 不匹配，之后每次拟合都可能失败，错误信息以 `The optimization failed from every set of starting values` 开头，并说明目标函数出现了 NA 或 NaN。运行 `install.packages(c("Matrix", "TMB"))` 并重启 R。如果警告仍在，用 `install.packages("TMB", type = "source")` 编译 TMB（在 macOS 上需要第 2 步提到的 GNU Fortran 编译器），重启 R 后重新加载软件包。
 
-If loading the package gives a warning that TMB was built with another Matrix ABI version, the TMB binary does not match the installed Matrix package, and every fit can then fail with an error that begins `All optimization starts failed` and reports that the objective function was NA or NaN. Run `install.packages(c("Matrix", "TMB"))` and restart R. If the warning remains, compile TMB with `install.packages("TMB", type = "source")` (on macOS this needs the GNU Fortran compiler named in step 2), restart R and load the package again.
+If loading the package gives a warning that TMB was built with another Matrix ABI version, the TMB binary does not match the installed Matrix package, and every fit can then fail with an error that begins `The optimization failed from every set of starting values` and reports that the objective function was NA or NaN. Run `install.packages(c("Matrix", "TMB"))` and restart R. If the warning remains, compile TMB with `install.packages("TMB", type = "source")` (on macOS this needs the GNU Fortran compiler named in step 2), restart R and load the package again.
 
 <a id="getting-started-first-fit"></a>
 
@@ -128,11 +128,11 @@ plot_SSB(a, se = TRUE)
 
 `x` 是输入列表，其中有三张表和各项设置。`run_acl()` 用 `x` 中保存的生物学设置和初值，把年龄结构模型 ACL 拟合到三张表。第一次调用会编译模型，并打印编译器的命令。在 Apple M2 Pro 和 R 4.6.0 上，编译约需 15 秒，拟合本身约 5 秒；较慢的计算机需要更长时间。`silent = TRUE` 不显示拟合的进度信息，但不隐藏编译器的命令。
 
-`x` is the input bundle, a list that holds the three tables and the settings. `run_acl()` fits the age-structured model, ACL, to the three tables with the biological settings and starting values stored in `x`. The first call compiles the model and prints the commands of the compiler. Compiling took about 15 s and the fit itself about 5 s on an Apple M2 Pro with R 4.6.0; slower computers take longer. `silent = TRUE` hides the progress messages of the fit but not the commands of the compiler.
+`x` is the input list, a list that holds the three tables and the settings. `run_acl()` fits the age-structured model, ACL, to the three tables with the biological settings and starting values stored in `x`. The first call compiles the model and prints the commands of the compiler. Compiling took about 15 s and the fit itself about 5 s on an Apple M2 Pro with R 4.6.0; slower computers take longer. `silent = TRUE` hides the progress messages of the fit but not the commands of the compiler.
 
-`diagnose_model()` 先打印数值检查，再打印一张拟合统计量和检查结果的表，表下简要说明各统计量。本例的检查中有 `Optimizer convergence code: 0`、`Numerical checks: TRUE`、`Parameters at their limit in practice: 0` 和 `Plausibility notes: 0`。`Numerical checks: TRUE` 保存在 `a$diagnostics$numerical_ok` 中，表示梯度、Hessian、协方差和边界准则通过，并且没有实际上已到极限的参数。数值检查不使用优化器收敛码，也不考虑强参数相关。`a$diagnostics$issues` 列出强参数相关；非零收敛码在拟合未通过检查时列在其中，在拟合通过检查时连同 `nlminb()` 的消息记在 `a$diagnostics$notes` 中。`diagnose_model()` 在其检查结果末尾打印这条说明。拟合统计量（拟合调查指数的误差、AIC 和 BIC）留待以后比较不同拟合时使用。检查未通过时，[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#first-model-checks)说明可以尝试的办法。
+`diagnose_model()` 先打印收敛诊断，再打印一张拟合统计量和检查结果的表，表下简要说明各统计量。本例的检查中有 `Optimizer convergence code: 0`、`Convergence diagnostics: TRUE`、`Parameters at their limit in practice: 0` 和 `Plausibility notes: 0`。`Convergence diagnostics: TRUE` 保存在 `a$diagnostics$numerical_ok` 中，表示梯度、Hessian、协方差和边界准则通过，并且没有实际上已到极限的参数。收敛诊断不使用优化器收敛码，也不考虑强参数相关。`a$diagnostics$issues` 列出强参数相关；非零收敛码在拟合未通过检查时列在其中，在拟合通过检查时连同 `nlminb()` 的消息记在 `a$diagnostics$notes` 中。`diagnose_model()` 在其检查结果末尾打印这条说明。拟合统计量（拟合的调查丰度指数的误差、AIC 和 BIC）留待以后比较不同拟合时使用。检查未通过时，[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#first-model-checks)说明可以尝试的办法。
 
-`diagnose_model()` prints the numerical checks and then a table of the fit statistics and the checks, with a short explanation of the statistics under it. For this fit the checks include `Optimizer convergence code: 0`, `Numerical checks: TRUE`, `Parameters at their limit in practice: 0` and `Plausibility notes: 0`. `Numerical checks: TRUE`, stored as `a$diagnostics$numerical_ok`, means that the gradient, Hessian, covariance and boundary criteria passed and that no parameter is at its limit in practice. The numerical checks do not use the optimizer code or strong parameter correlations. `a$diagnostics$issues` lists strong correlations; a nonzero optimizer code is listed there when the fit fails the checks, and given in `a$diagnostics$notes` with the message of `nlminb()` when the fit passes them. `diagnose_model()` prints this note at the end of its checks. The fit statistics (errors of the fitted survey index, AIC and BIC) serve later to compare fits. When a check fails, [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#first-model-checks) says what to try.
+`diagnose_model()` prints the convergence diagnostics and then a table of the fit statistics and the checks, with a short explanation of the statistics under it. For this fit the checks include `Optimizer convergence code: 0`, `Convergence diagnostics: TRUE`, `Parameters at their limit in practice: 0` and `Plausibility notes: 0`. `Convergence diagnostics: TRUE`, stored as `a$diagnostics$numerical_ok`, means that the gradient, Hessian, covariance and boundary criteria passed and that no parameter is at its limit in practice. The convergence diagnostics do not use the optimizer code or strong parameter correlations. `a$diagnostics$issues` lists strong correlations; a nonzero optimizer code is listed there when the fit fails the checks, and given in `a$diagnostics$notes` with the message of `nlminb()` when the fit passes them. `diagnose_model()` prints this note at the end of its checks. The fit statistics (errors of the fitted survey index, AIC and BIC) serve later to compare fits. When a check fails, [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#first-model-checks) says what to try.
 
 `plot_SSB()` 画出产卵生物量及其 95% 区间。本次拟合的产卵生物量在 2010 年降到最低，随后上升到 2016 年。
 

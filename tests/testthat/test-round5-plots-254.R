@@ -280,14 +280,14 @@ test_that("the widened keys of dashed lines follow a later theme() and keep a la
 
 # codeP-3: the order of the legends of plot_retro() -----------------------------
 
-test_that("plot_retro() draws the legend of the terminal time steps before that of the numerical checks (codeP-3)", {
+test_that("plot_retro() draws the legend of the terminal time steps before that of the convergence diagnostics (codeP-3)", {
   withr::local_options(list(acl.theme = NULL))
   for (x in list(r5_retro(times = 2005:2024, peels = 3L, failed = 1L), r5_retro(failed = 1L),
                  r5_retro(times = 2005:2024, peels = 9L, failed = 1L))) {
     p <- plot_retro(x)
     expect_equal(p$scales$get_scales("colour")$guide$params$order, 1)
     expect_equal(p$scales$get_scales("linetype")$guide$params$order, 2)
-    expect_identical(r5_legend_titles(p), c("Terminal year", "Numerical checks"))
+    expect_identical(r5_legend_titles(p), c("Terminal year", "Convergence diagnostics"))
   }
   expect_identical(r5_legend_titles(plot_retro(r5_retro())), "Terminal year")
 })

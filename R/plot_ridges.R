@@ -12,8 +12,8 @@
 #' including missing edge bins and time steps without observations. Predicted
 #' compositions use all length bins. The normalization works for large and
 #' small finite log predictions, and nonfinite predicted values are rejected.
-#' The observations stored in the fit are used, so a saved fit without a TMB
-#' object can be plotted.
+#' The observations stored in the fit are used, so a fit saved with
+#' [save_assessment()], which has no TMB object, can be plotted.
 #'
 #' The observed composition of a time step is taken over its observed bins and
 #' the fitted composition over all bins, so the two panels compare the

@@ -141,7 +141,8 @@ gives the symmetric interval
 \code{estimate +/- 1.96 * SE}. An estimate that is exactly zero keeps the Wald upper bound,
 and its lower bound is set to zero.
 Neither interval makes up for a poorly determined fit, so check the
-numerical checks of the fit before using the intervals.
+convergence diagnostics of the fit (gradient, Hessian and bounds; see
+\code{\link[=diagnose_model]{diagnose_model()}}) before using the intervals.
 
 Age panels are labelled with the fitted ages in \code{model_result$age}.
 The oldest age class is a plus group and is marked with a plus sign, for

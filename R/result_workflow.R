@@ -224,16 +224,17 @@
   max(years)
 }
 
-#' Extract the scalar parameter estimates of a fit
+#' Extract the fixed-effect parameter estimates of a fit
 #'
-#' Returns a table of the scalar parameters of a fit, with estimates,
+#' Returns a table of the fixed-effect parameters of a fit, with estimates,
 #' standard errors and approximate confidence intervals on the natural or the
-#' optimizer scale. The table also lists the fixed parameters when the fit has
-#' a recipe, so it shows which values were estimated and which were assumed.
+#' working scale (log or logit). The table also lists the fixed parameters when
+#' the fit has a recipe, so it shows which values were estimated and which were
+#' assumed.
 #'
-#' @param fit A fitted ACL or ALSCL result, including a saved fit read with
-#'   [read_assessment()].
-#' @param scale `"natural"` (default) or `"internal"`, the optimizer scale.
+#' @param fit A fitted ACL or ALSCL result, including a fit saved with
+#'   [save_assessment()] and read with [read_assessment()].
+#' @param scale `"natural"` (default) or `"internal"`, the working scale.
 #'   Letter case does not matter.
 #' @param conf_level Nominal confidence level of the approximate intervals,
 #'   strictly between zero and one.
@@ -242,13 +243,15 @@
 #'   sensitivity analysis with an estimated recruitment process SD and
 #'   a fixed recruitment AR(1) coefficient. Use `"profile"` when the
 #'   correlation is estimated; it refits the model with `mean_log_R` fixed
-#'   over an adaptive grid. `"bootstrap"` with `calibration` takes the
-#'   critical value from simulated surveys. See Details.
+#'   over an adaptive grid. `"bootstrap"` with `calibration` gives a bootstrap
+#'   t interval, whose critical value comes from refits to simulated surveys.
+#'   See Details.
 #' @param calibration For `mean_log_R_ci = "bootstrap"`, one [self_test()]
-#'   result or a list of results with `process = "resample"`, original
-#'   starts, the same number of starts and the original observation mask.
-#'   The effective fixed values and optimizer bounds must match the fit.
-#'   Use NULL for the other methods.
+#'   result or a list of results with `process = "resample"`, the starting
+#'   values of the original fit (`start = "original"`), the same number of sets
+#'   of starting values (nstarts) and the original observation mask. The
+#'   effective fixed values and optimizer bounds must match the fit. Use NULL
+#'   for the other methods.
 #' @param ncores For `mean_log_R_ci = "profile"`, the maximum number of
 #'   simultaneous profile refits. The default runs one at a time.
 #'   The calling session keeps its standard-error settings. Each socket
@@ -262,25 +265,26 @@
 #'   are not included.
 #' @details Natural-scale estimates use exp for log and mean_log parameters,
 #'   plogis for logit parameters (2 * plogis - 1 with correlation_range =
-#'   "symmetric"), identity for ACL t0 and t0_lower + exp for ALSCL log_t0. The natural-scale SE
-#'   uses the delta method. Interval endpoints transform an internal-scale
-#'   interval. exp(mean_log_F) and exp(mean_log_R) are the medians of the F
-#'   and recruitment processes, not arithmetic means over time. Parameter
-#'   names keep their spelling in the code, which shows the transformation.
-#'   Unavailable or invalid covariance entries give NA uncertainty, never
-#'   zero. numerical_ok is the verdict of the numerical checks of the fit,
-#'   the same that summary() reports; do not read the intervals of a fit that
-#'   fails these checks as valid uncertainty.
-#'   For an estimated correlation at a natural-scale boundary or with a
-#'   95 percent Wald interval spanning both practical limits (see [run_acl()]),
+#'   "symmetric"), identity for ACL t0 and t0_lower + exp for ALSCL log_t0. The
+#'   natural-scale SE uses the delta method. Interval endpoints transform an
+#'   interval on the working scale. exp(mean_log_F) and exp(mean_log_R) are the
+#'   medians of the F and recruitment processes, not arithmetic means over
+#'   time. Parameter names keep their spelling in the code, which shows the
+#'   transformation. Unavailable or invalid covariance entries give NA
+#'   uncertainty, never zero. numerical_ok is the verdict of the convergence
+#'   diagnostics of the fit (gradient, Hessian and covariance matrix, bounds
+#'   and parameters at their limit), the same that summary() reports; do not
+#'   read the intervals of a fit that fails these checks as valid uncertainty.
+#'   For an estimated correlation at a natural-scale boundary or with a 95
+#'   percent Wald interval spanning both practical limits (see [run_acl()]),
 #'   the table retains the estimate but gives NA for its standard error and
-#'   interval on either scale. This check is independent of conf_level.
-#'   The unmodified covariance matrix remains in `fit$vcov` for diagnosis.
+#'   interval on either scale. This check is independent of conf_level. The
+#'   unmodified covariance matrix remains in `fit$vcov` for diagnosis.
 #'
 #'   With `mean_log_R_ci = "t"`, the interval half-width for `mean_log_R`
 #'   on the log scale is `qt((1 + conf_level) / 2, n - 1) * sqrt(n / (n - 1)) * SE`,
 #'   where n is the number of model time steps. Each step must have a
-#'   positive survey observation. The fit must pass the numerical checks,
+#'   positive survey observation. The fit must pass the convergence diagnostics,
 #'   estimate both the mean and the process SD, and have unrestricted
 #'   recruitment deviations. The AR(1) coefficient must be fixed.
 #'
@@ -309,27 +313,26 @@
 #'   the t interval for their mean; for large n it approaches the normal
 #'   quantile. A Wald interval uses the SE at the estimated correlation,
 #'   which a short series tends to underestimate, whereas the profile lets
-#'   the correlation change with the mean. The fit must pass the numerical
-#'   checks. The profile starts at 1, 2, 3, 4, 6 and 10 SE on each side of the
-#'   estimate. On a side without a crossing the search distance doubles
-#'   until it reaches the cutoff, an optimizer bound or 320 SE. The search
-#'   then refines each crossing with up to 18 refits. Only the endpoints for
+#'   the correlation change with the mean. The fit must pass the convergence
+#'   diagnostics. The profile starts at 1, 2, 3, 4, 6 and 10 SE on each side of
+#'   the estimate. On a side without a crossing the search distance doubles
+#'   until it reaches the cutoff, an optimizer bound or 320 SE. The search then
+#'   refines each crossing with up to 18 refits. Only the endpoints for
 #'   `mean_log_R` change. The reported SE stays the Wald SE.
 #'
 #'   Inspect `attr(result, "profile_n")`, `attr(result, "cutoff")` and
 #'   `attr(result, "profile")` for n, the cutoff and the evaluated points.
-#'   `attr(result, "profile_endpoints")` records the checked point on each
-#'   side on the internal scale, its signed root, the absolute difference
-#'   between its magnitude and the cutoff, and the refit diagnostics.
-#'   A `verified` endpoint passes the numerical checks and differs from
-#'   the cutoff by at most 0.001 in absolute root magnitude. With
-#'   `nuisance_bound`, another parameter reaches its optimizer bound,
-#'   all other numerical checks pass, and the reported endpoint may depend
-#'   on that bound. With `unverified`
-#'   or `refit_failed`, the endpoint is NA. With `parameter_bound` or
-#'   `search_limit`, the interval is open on that side (0 or Inf on the
-#'   natural scale). A crossing may exist beyond the region searched.
-#'   Check warnings with [profile_model()] before interpreting the interval.
+#'   `attr(result, "profile_endpoints")` records the checked point on each side
+#'   on the working scale, its signed root, the absolute difference between its
+#'   magnitude and the cutoff, and the refit diagnostics. A `verified` endpoint
+#'   passes the convergence diagnostics and differs from the cutoff by at most
+#'   0.001 in absolute root magnitude. With `nuisance_bound`, another parameter
+#'   reaches its optimizer bound, all other convergence diagnostics pass, and
+#'   the reported endpoint may depend on that bound. With `unverified` or
+#'   `refit_failed`, the endpoint is NA. With `parameter_bound` or
+#'   `search_limit`, the interval is open on that side (0 or Inf on the natural
+#'   scale). A crossing may exist beyond the region searched. Check warnings
+#'   with [profile_model()] before interpreting the interval.
 #'
 #'   By default every refit computes full standard errors.
 #'   `options(ALSCL.profile_method = "auto")` computes only the fixed-effect
@@ -338,37 +341,38 @@
 #'   with diagnostic flags using full standard errors. For the ALSCL length
 #'   algorithm, this also checks the first outer grid point on each side of
 #'   the cutoff. The other search points have no check of derived standard
-#'   errors. A prior algorithm fallback, a Hessian-only source fit or a model
+#'   errors. A prior algorithm fallback, a Hessian-only original fit or a model
 #'   report too large to square triggers full calculation throughout.
 #'   A change to a signed root, a bound or a screening
 #'   decision triggers a complete repeat with full standard errors.
 #'   The `"auto"` setting can be slower when many points have diagnostic flags.
 #'   `attr(result, "profile_info")` gives the method used, the log-scale
 #'   refit values with full standard errors (`full_values`) and any reason
-#'   for a repeat (`fallback`). The center comes from the source fit.
+#'   for a repeat (`fallback`). The center comes from the original fit.
 #'
-#'   When the fit estimates both `mean_log_R` and `logit_log_R`, the
-#'   bootstrap alternative uses [self_test()] to simulate new surveys and
-#'   re-estimate all free parameters. For each passing refit, the symmetric studentized bootstrap
-#'   uses the absolute error of mean log recruitment divided by its own
-#'   log-scale SE. With m passing refits the critical value is the ordered
+#'   When the fit estimates both `mean_log_R` and `logit_log_R`, `"bootstrap"`
+#'   gives a bootstrap t interval, whose critical value comes from refits to
+#'   simulated data: [self_test()] simulates new surveys and re-estimates all
+#'   free parameters. For each passing refit, the symmetric studentized
+#'   bootstrap uses the absolute error of mean log recruitment divided by its
+#'   own log-scale SE. With m passing refits the critical value is the ordered
 #'   error at rank `ceiling((m + 1) * conf_level)`. Increase nsim if this
-#'   exceeds m. Use several hundred or more refits per scenario and
-#'   assess stability across seeds. Failed refits do not enter this rank.
+#'   exceeds m. Use several hundred or more refits per scenario and assess
+#'   stability across seeds. Failed refits do not enter this rank.
 #'
-#'   Supply several calibration runs with plausible generating correlations
-#'   to use the largest critical value across the scenarios. The multiplier
-#'   is at least the Wald quantile. Inspect `attr(result, "calibration")`
-#'   for generating correlations, counts, ranks and critical values.
-#'   Calibration is conditional on the chosen survey design, generating
-#'   parameters and passing the checks. It gives wide intervals when the
-#'   true correlation is weaker than the scenarios, can give narrow ones
-#'   when it is stronger than all of them, and cannot guarantee coverage
-#'   outside the simulated settings. Keep any simulations used to measure
-#'   coverage separate from calibration.
-#'   The matching checks include fixed values and bounds derived from
+#'   Supply several [self_test()] results with plausible generating
+#'   correlations to use the largest critical value across the scenarios. The
+#'   critical value used is at least the Wald quantile. Inspect
+#'   `attr(result, "calibration")` for generating correlations, counts, ranks
+#'   and critical values. The bootstrap t interval is conditional on the chosen
+#'   survey design, generating parameters and passing the checks. It gives wide
+#'   intervals when the true correlation is weaker than the scenarios, can give
+#'   narrow ones when it is stronger than all of them, and cannot guarantee
+#'   coverage outside the simulated settings. Keep any simulations used to
+#'   measure coverage separate from the refits used for the bootstrap t
+#'   interval. The matching checks include fixed values and bounds derived from
 #'   the original survey, even when the inputs left them at their defaults.
-#'   Repeat [self_test()] for older calibration results without this record.
+#'   Repeat [self_test()] for an older result without this record.
 #'
 #'   Fixed and inactive parameters are listed by inspecting the stored recipe
 #'   with [inspect_parameters()]. A saved fit can hold inputs that the current
@@ -434,7 +438,7 @@ extract_parameters <- function(fit, scale = c("natural", "internal"), conf_level
     stop("The t interval requires at least two time steps and a positive survey observation in every step.",
          call. = FALSE)
   if (!.acl_numerical_ok(fit))
-    stop("The t interval requires a fit that passes the numerical checks.", call. = FALSE)
+    stop("The t interval requires a fit that passes the convergence diagnostics.", call. = FALSE)
   stats::qt((1 - conf_level) / 2, df = n - 1L, lower.tail = FALSE) * sqrt(n / (n - 1L))
 }
 
@@ -509,8 +513,8 @@ extract_parameters <- function(fit, scale = c("natural", "internal"), conf_level
 #' length of every row, standard errors and confidence intervals. Use it to
 #' report, tabulate or plot the estimates outside the package.
 #'
-#' @param fit A fitted ACL or ALSCL result, including a saved fit read with
-#'   [read_assessment()].
+#' @param fit A fitted ACL or ALSCL result, including a fit saved with
+#'   [save_assessment()] and read with [read_assessment()].
 #' @param quantities Character vector of reported population quantities. F resolves
 #'   to age-specific F for ACL and length-specific FL for ALSCL. Both models
 #'   report SSB, Rec, B, N, CN, NA, NL, BL, SBL, CNA and F. ALSCL also
@@ -533,12 +537,13 @@ extract_parameters <- function(fit, scale = c("natural", "internal"), conf_level
 #'   length_label, estimate, std_error, conf_low, conf_high, numerical_ok and
 #'   extrapolated. Unavailable standard errors stay NA, and F is neither
 #'   averaged nor converted to an annual rate. numerical_ok is the verdict of
-#'   the numerical checks of the fit, the same that summary() reports.
-#'   extrapolated is TRUE for rows that no later survey observation informs
-#'   directly, namely rows that depend on the fishing mortality rate (F) of
-#'   the last time step and every row after the last time step with a survey
-#'   observation. The column marks this position in time; how such a value
-#'   is obtained depends on the map of the F deviations (see Details).
+#'   the convergence diagnostics of the fit (gradient, Hessian and covariance
+#'   matrix, bounds and parameters at their limit), the same that summary()
+#'   reports. extrapolated is TRUE for rows that no later survey observation
+#'   informs directly, namely rows that depend on the fishing mortality rate
+#'   (F) of the last time step and every row after the last time step with a
+#'   survey observation. The column marks this position in time; how such a
+#'   value is obtained depends on the map of the F deviations (see Details).
 #' @details Estimates come from report. Complete finite nonnegative standard errors
 #'   come from exact matching rows of est_std. Incomplete uncertainty for a quantity
 #'   remains NA, and so do its interval bounds. Lognormal intervals of a
@@ -697,51 +702,50 @@ extract_estimates <- function(fit, quantities = c("SSB", "Rec", "B", "N", "CN", 
 
 #' Summarize an assessment fit
 #'
-#' Collects the numerical checks, the parameter estimates on the natural
-#' scale, the advice and plausibility notes and the fixed inputs of a fit in
-#' one object, and prints them. Printing a fit gives a shorter overview. Read
-#' the summary before you interpret the estimates of a fit.
+#' Collects the convergence diagnostics (gradient, Hessian and covariance
+#' matrix, bounds and parameters at their limit), the parameter estimates on
+#' the natural scale, the advice and plausibility notes and the fixed inputs of
+#' a fit in one object, and prints them. Printing a fit gives a shorter
+#' overview. Read the summary before you interpret the estimates of a fit.
 #'
 #' @param object A fitted alscl_fit object.
 #' @param digits Number of significant digits of the printed values; NULL
 #'   prints 4.
 #' @param ... Reserved for future methods.
-#' @return summary returns a summary.alscl_fit list with numerical diagnostics and
-#'   a natural-scale parameter table. print returns its input invisibly.
-#'   Printing a fit gives a short overview: the model, the time steps, the
-#'   F structure, the verdict of the numerical checks with the checks that
-#'   failed, the objective and the number of estimated parameters. Printing
-#'   its summary gives the numerical checks and the estimated and the fixed
-#'   parameters in two blocks, named in words with the name used in code
-#'   beside them. A parameter that the F structure does not use (the
-#'   correlation of F across groups with F_structure = "year", status
-#'   "inactive" in the parameter table) is listed with the fixed parameters
-#'   and marked "not used with this F structure". The returned objects are
-#'   not changed by printing.
-#' @details The verdict of the numerical checks is computed once and is the
-#'   same in the diagnostics row and in the parameter table. For a fit
+#' @return summary returns a summary.alscl_fit list with convergence
+#'   diagnostics and a natural-scale parameter table. print returns its input
+#'   invisibly. Printing a fit gives a short overview: the model, the time
+#'   steps, the F structure, the verdict of the convergence diagnostics with
+#'   the checks that failed, the objective and the number of estimated
+#'   parameters. Printing its summary gives the convergence diagnostics and the
+#'   estimated and the fixed parameters in two blocks, named in words with the
+#'   name used in code beside them. A parameter that the F structure does not
+#'   use (the correlation of F across groups with F_structure = "year", status
+#'   "inactive" in the parameter table) is listed with the fixed parameters and
+#'   marked "not used with this F structure". The returned objects are not
+#'   changed by printing.
+#' @details The verdict of the convergence diagnostics is computed once and is
+#'   the same in the diagnostics row and in the parameter table. For a fit
 #'   without stored diagnostics it is computed from the stored estimates,
 #'   gradient, Hessian status, covariance matrix and boundary status. The
 #'   verdict does not use the optimizer code: for a fit that passes the
-#'   numerical checks with a nonzero code, notes gives the code and the
-#'   message of `nlminb()` and says why the fit passes, as
-#'   `diagnostics$notes` of the fit does. A saved fit whose inputs do not
+#'   convergence diagnostics with a nonzero code, notes gives the code and the
+#'   message of `nlminb()` and says why the fit passes, as `diagnostics$notes`
+#'   of the fit does. A fit saved with [save_assessment()] whose inputs do not
 #'   pass the current input checks is still summarized; the parameter table
-#'   then contains the estimated parameters only, and notes gives the
-#'   reason. print shows the notes below the table of the numerical checks.
-#'   For an ALSCL fit in which growth stops below Linf under the midpoint
-#'   growth transition, growth_check holds the message described in the
-#'   Details of [run_alscl()].
-#'   When the fit used a natural mortality rate by age and time step or by
-#'   length, or a survey catchability supplied as survey_q or survey_q_age,
-#'   inputs names these forms and print shows them as fixed inputs. A fit
-#'   with a single natural mortality rate and the logistic survey
-#'   catchability curve has no such element.
-#'   advice holds what to do about parameters that are at their limit in
-#'   practice and about upper bounds that can be widened, and plausibility
-#'   holds the plausibility notes of the fit; both are described in the
-#'   Details of [run_acl()] and are absent when the fit has none or does not
-#'   store them.
+#'   then contains the estimated parameters only, and notes gives the reason.
+#'   print shows the notes below the table of the convergence diagnostics. For
+#'   an ALSCL fit in which growth stops below Linf under the midpoint growth
+#'   transition, growth_check holds the message described in the Details of
+#'   [run_alscl()]. When the fit used a natural mortality rate by age and time
+#'   step or by length, or a survey catchability supplied as survey_q or
+#'   survey_q_age, inputs names these forms and print shows them as fixed
+#'   inputs. A fit with a single natural mortality rate and the logistic survey
+#'   catchability curve has no such element. advice holds what to do about
+#'   parameters that are at their limit in practice and about upper bounds that
+#'   can be widened, and plausibility holds the plausibility notes of the fit;
+#'   both are described in the Details of [run_acl()] and are absent when the
+#'   fit has none or does not store them.
 #' @examples
 #' \donttest{
 #' fit <- run_acl(YTF_example, silent = TRUE)
@@ -807,7 +811,7 @@ print.summary.alscl_fit <- function(x, digits = NULL, ...) {
   cat(x$model %||% "Assessment", " fit\n", .acl_time_steps_text(x$periods, step, count), "\n", sep = "")
   cat("F structure: ", .acl_F_structure_text(x$F_structure, x$model), "\n", sep = "")
   status <- x$diagnostics
-  .acl_cat_wrapped(paste0("Numerical checks: ", .acl_checks_text(status, issues = FALSE)))
+  .acl_cat_wrapped(paste0("Convergence diagnostics: ", .acl_checks_text(status, issues = FALSE)))
   # The gradient in the form of the optimizer note and of diagnose_model()
   # (2.967 x 10^-11), not in E notation.
   .acl_cat_table(data.frame(Check = c("Optimizer convergence code", "Maximum absolute gradient",
@@ -854,7 +858,7 @@ print.alscl_fit <- function(x, ...) {
   times <- suppressWarnings(as.numeric(x$year))
   cat(.acl_time_steps_text(times, x$growth_step, sum(is.finite(times))), "\n", sep = "")
   cat("F structure: ", .acl_F_structure_text(x$F_structure, x$model_type), "\n", sep = "")
-  .acl_cat_wrapped(paste0("Numerical checks: ", .acl_checks_text(status)))
+  .acl_cat_wrapped(paste0("Convergence diagnostics: ", .acl_checks_text(status)))
   objective <- x$opt$objective
   if (is.numeric(objective) && length(objective) == 1L)
     cat("Objective (negative log-likelihood): ", format(objective, digits = 7), "\n", sep = "")
@@ -985,13 +989,13 @@ print.alscl_fit <- function(x, ...) {
 
 #' Extract optimizer coefficients and covariance
 #'
-#' Returns the estimated scalar parameters of a fit on the optimizer scale
+#' Returns the estimated fixed-effect parameters of a fit on the working scale
 #' and their covariance matrix, as coef() and vcov() do for other model fits
 #' in R. Use [extract_parameters()] for estimates on the natural scale.
 #'
 #' @param object A fitted alscl_fit object.
 #' @param ... Reserved for future methods.
-#' @return coef returns the estimated scalar parameters on the optimizer
+#' @return coef returns the estimated fixed-effect parameters on the working
 #'   scale, and vcov their covariance matrix, or NULL when it is unavailable.
 #'   Parameters fixed by the map and random effects are excluded; use
 #'   extract_parameters for natural-scale estimates.
@@ -1004,7 +1008,7 @@ print.alscl_fit <- function(x, ...) {
 #' fit <- run_acl(YTF_example, silent = TRUE)
 #' coef(fit)
 #'
-#' # Standard errors on the optimizer scale
+#' # Standard errors on the working scale
 #' sqrt(diag(vcov(fit)))
 #' }
 #' @export
@@ -1022,20 +1026,20 @@ vcov.alscl_fit <- function(object, ...) {
 #' AIC() and BIC() work on it. fitted() gives the fitted log survey index of
 #' every observation.
 #'
-#' @param object A fitted alscl_fit object, including a saved fit read with
-#'   [read_assessment()].
+#' @param object A fitted alscl_fit object, including a fit saved with
+#'   [save_assessment()] and read with [read_assessment()].
 #' @param ... Reserved for future methods; unused arguments are rejected.
 #' @return fitted returns a data frame with year, length, length_label and
 #'   fitted_log, the fitted natural-log survey index, with rows ordered by
 #'   time and then length as in [residuals.alscl_fit()]. logLik returns an
 #'   object of class logLik: the negative of the minimized objective, with df
-#'   equal to the number of estimated scalar parameters and nobs equal to the
-#'   number of observations in the likelihood. nobs returns that number of
+#'   equal to the number of estimated fixed-effect parameters and nobs equal to
+#'   the number of observations in the likelihood. nobs returns that number of
 #'   observations.
 #' @details The objective is the Laplace approximation of the marginal
 #'   negative log-likelihood, with random effects integrated out. AIC() and
 #'   BIC() computed from logLik therefore equal the values reported by
-#'   [diagnostic_metrics()] and [compare_models()]. They count the scalar
+#'   [diagnostic_metrics()] and [compare_models()]. They count the fixed-effect
 #'   parameters only and are valid for comparing fits to the same
 #'   observations. Zero and
 #'   missing observations are excluded from the likelihood and from nobs.
@@ -1195,17 +1199,17 @@ logLik.alscl_fit_error <- function(object, ...)
 
 #' Save a fit and its refit recipe to a file
 #'
-#' Writes a saved fit, with the estimates, the input tables and every setting
-#' needed to refit the model but without the TMB object of the session. A saved
-#' fit can be read in a new session with [read_assessment()], summarized and
-#' plotted without refitting, and refitted with [refit_model()].
+#' Writes a fit to a file, with the estimates, the input tables and every
+#' setting needed to refit the model but without the TMB object of the session.
+#' The saved fit can be read in a new session with [read_assessment()],
+#' summarized and plotted without refitting, and refitted with [refit_model()].
 #'
-#' @param fit A fitted result, including a saved fit read with [read_assessment()].
-#'   The results of [retro_model()], [hindcast_model()], [compare_models()],
-#'   [sim_model()] and other functions that hold several fits, or none, are
-#'   not one fit and stop with a message; save them with `saveRDS()`.
+#' @param fit A fitted result, including one read with [read_assessment()]. The
+#'   results of [retro_model()], [hindcast_model()], [compare_models()],
+#'   [sim_model()] and other functions that hold several fits, or none, are not
+#'   one fit and stop with a message; save them with `saveRDS()`.
 #' @param file Destination RDS file. Its parent directory must exist.
-#' @param x Optional complete input bundle, for a fit without a recipe.
+#' @param x Optional complete input list, for a fit without a recipe.
 #' @param overwrite Logical. Replace an existing file; default FALSE.
 #' @return The normalized path of the file, invisibly. The fit is unchanged.
 #' @details The file excludes the TMB object of the session and stores a
@@ -1263,7 +1267,7 @@ save_assessment <- function(fit, file, x = NULL, overwrite = FALSE) {
     fit <- .acl_attach_recipe(filled$fit, model, args)
     # Current source metadata cannot establish which implementation fitted legacy results.
     fit$recipe$implementation <- NULL
-    fit$recipe$provenance <- paste(c("User-supplied recipe for legacy fit; original biology, weights, maturity, maps, bounds, starts, software and computational settings unverified.",
+    fit$recipe$provenance <- paste(c("User-supplied recipe for legacy fit; original biology, weights, maturity, maps, bounds, starting values, software and computational settings unverified.",
       if (length(unknown)) paste0("Observation checks incomplete: ", paste(unknown, collapse = "; "), ".") else "Stored observations match supplied observations.",
       filled$notes), collapse = " ")
   }
@@ -1288,16 +1292,16 @@ save_assessment <- function(fit, file, x = NULL, overwrite = FALSE) {
   invisible(normalizePath(file, winslash = "/"))
 }
 
-#' Read a saved fit from a file
+#' Read a fit saved with save_assessment()
 #'
 #' Reads a fit written by [save_assessment()]. The result can be summarized,
 #' plotted and passed to the extract and workflow functions; it has no TMB
-#' object until [refit_model()] rebuilds one. When a saved fit passed an
-#' earlier version of the numerical checks, the current package also checks
-#' whether the Wald interval for an estimated correlation spans both
-#' practical limits (see [run_acl()]). If the archive lacks a report check,
-#' the package checks the stored estimates and the standard errors required
-#' by the original fit. A recorded failure stays a failure.
+#' object until [refit_model()] rebuilds one. When the saved fit passed an
+#' earlier version of the convergence diagnostics, the current package also
+#' checks whether the Wald interval for an estimated correlation spans both
+#' practical limits (see [run_acl()]). If the archive lacks a report check, the
+#' package checks the stored estimates and the standard errors required by the
+#' original fit. A recorded failure stays a failure.
 #'
 #' @param file RDS file created by save_assessment.
 #' @return An alscl_fit object with a recipe and no TMB object (obj).
@@ -1331,10 +1335,10 @@ read_assessment <- function(file) {
 #'
 #' Fits the model again from the recipe stored in a fit, with the same
 #' inputs and settings unless arguments of the call replace them. Use it to
-#' rebuild the TMB object of a saved fit or to change one setting, such as
-#' M, and keep all others.
+#' rebuild the TMB object of a fit saved with [save_assessment()] or to change
+#' one setting, such as M, and keep all others.
 #'
-#' @param fit A fit with a complete recipe, including a saved fit read with
+#' @param fit A fit with a complete recipe, including one read with
 #'   [read_assessment()].
 #' @param ... Named run_acl or run_alscl argument overrides. Lists replace the
 #'   corresponding whole list, and explicit NULL is preserved. Output file writing
@@ -1344,19 +1348,19 @@ read_assessment <- function(file) {
 #'   during the fit and restored afterwards. The refit starts from the
 #'   recorded original starting values, and a refit with other software can
 #'   give other results. When `parameters` replaces the starting values, the
-#'   bounds that a fit derives from its starts (the upper bound of log_init_Z
-#'   for a large M and, in ACL, the bounds of Linf; see [run_acl()]) are
-#'   derived with the recorded starting values and the inputs of the refit
+#'   bounds that a fit derives from its starting values (the upper bound of
+#'   log_init_Z for a large M and, in ACL, the bounds of Linf; see [run_acl()])
+#'   are derived with the recorded starting values and the inputs of the refit
 #'   and written into parameters.L and parameters.U of the refit, so new
-#'   starts alone do not change the bounds. Bounds given in parameters.L or
-#'   parameters.U are used as given. When the recipe records them, a change
-#'   in the hashes of the model or R sources, in the source revision or in the version of
-#'   ALSCL, TMB, Matrix or RcppEigen gives a warning before fitting; a recipe
-#'   without these records is accepted. Platform and build information is
-#'   kept for inspection and does not show that results agree across
-#'   platforms. A stored map can hold a named NULL entry for a parameter that
-#'   the model does not have; such an entry is dropped before refitting
-#'   unless map is given in the call.
+#'   starting values alone do not change the bounds. Bounds given in
+#'   parameters.L or parameters.U are used as given. When the recipe records
+#'   them, a change in the hashes of the model or R sources, in the source
+#'   revision or in the version of ALSCL, TMB, Matrix or RcppEigen gives a
+#'   warning before fitting; a recipe without these records is accepted.
+#'   Platform and build information is kept for inspection and does not show
+#'   that results agree across platforms. A stored map can hold a named NULL
+#'   entry for a parameter that the model does not have; such an entry is
+#'   dropped before refitting unless map is given in the call.
 #' @examples
 #' \donttest{
 #' fit <- run_acl(YTF_example, silent = TRUE)

@@ -3,7 +3,7 @@
 \docType{data}
 \name{YTF_example}
 \alias{YTF_example}
-\title{Reproducible simulated yellowtail flounder teaching data}
+\title{Reproducible simulated yellowtail flounder data}
 \format{
 A list with eight components:
 \describe{
@@ -16,7 +16,7 @@ A list with eight components:
 \item{fit_args}{Shared biological and time-step arguments for run_acl and
 run_alscl; len_border contains interior boundaries only.}
 \item{fit_config}{Two named lists, acl and alscl, containing initial values
-and maps for conditional teaching fits with known biology held fixed.}
+and maps for conditional example fits with known biology held fixed.}
 \item{provenance}{Source, seed, RNG, time-label and observation-error metadata.}
 }
 }
@@ -28,7 +28,7 @@ Biological parameters from \code{YTF}; simulated using
 YTF_example
 }
 \description{
-An input bundle with one fixed simulation based on the biological
+An input list with one fixed simulation based on the biological
 parameters in \code{YTF} and the flatfish operating model, used in the
 examples and articles of the package. It holds the survey index, weight
 and maturity tables, the true values of the simulation, and the settings

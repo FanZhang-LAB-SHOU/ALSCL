@@ -102,7 +102,7 @@ test_that("retrospective maps must describe the complete original time grid", {
   args$map <- list(dev_log_R = factor(rep(NA, 4)))
   for (fun in list(retro_acl, retro_alscl))
     expect_error(fun(args, nyear = 2, silent = TRUE),
-      "The full fit and every retrospective peel failed. Each fit stopped with: Map length does not match parameter dev_log_R on the complete input time grid.",
+      "The full model and every retrospective peel failed. Each fit stopped with: Map length does not match parameter dev_log_R on the complete input time grid.",
       fixed = TRUE)
 })
 

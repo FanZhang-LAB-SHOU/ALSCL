@@ -21,8 +21,9 @@ Calculate maturation probability based on the length of the fish.
 }
 \details{
 L50 and L95 must be distinct finite scalars. A decreasing curve
-(L95 below L50) is supported for descending selectivity limbs. Stable
-logistic evaluation retains probabilities of zero or one in extreme tails.
+(L95 below L50) is supported for the descending limb of a selectivity
+curve. Stable logistic evaluation retains probabilities of zero or one in
+extreme tails.
 }
 \examples{
 # Proportion mature at the length-bin midpoints of YTF

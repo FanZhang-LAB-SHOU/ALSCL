@@ -436,8 +436,8 @@ NULL
     # plot_deviance
     dev_R   = "Log recruitment deviations",
     dev_F   = "Log fishing mortality deviations",
-    dev_R_multiplier = "Recruitment multipliers",
-    dev_F_multiplier = "Fishing mortality multipliers",
+    dev_R_multiplier = "Recruitment relative to its median",
+    dev_F_multiplier = "Fishing mortality rate relative to its median",
 
     # plot_VB: the von Bertalanffy curve of an ACL fit, and mean length at
     # age from the fitted numbers of an ALSCL fit
@@ -448,7 +448,7 @@ NULL
     length_at_age_time = "Mean length at age by time step",
 
     # plot_relative_catch
-    relative_catch = "Catch relative to its mean",
+    relative_catch = "Catch divided by its mean",
 
     # plot_self_test
     self_test = "Relative error of the estimates in a self-test",
@@ -456,7 +456,7 @@ NULL
     # plot_natural_mortality and plot_survey_catchability: inputs of a fit
     natural_mortality = "Natural mortality rate used in the fit",
     survey_q     = "Survey catchability at length used in the fit",
-    survey_q_age = "Survey catchability multiplier at age used in the fit",
+    survey_q_age = "Survey selectivity at age used in the fit",
 
     # plot_ridges: the titles of its two panels and of the figure
     CatL_obs_length = "Observed survey length composition over time",
@@ -516,15 +516,15 @@ NULL
     F         = "Fishing mortality rate",
     dev_R     = "Log recruitment deviation",
     dev_F     = "Log fishing mortality deviation",
-    dev_R_multiplier = "Recruitment multiplier",
-    dev_F_multiplier = "Fishing mortality multiplier",
+    dev_R_multiplier = "Recruitment relative to its median",
+    dev_F_multiplier = "Fishing mortality rate relative to its median",
     residual  = "Log residual",
     growth    = "Mean length",
     length    = "Length",
     # The time basis, such as "(per year)", is appended from the fit.
     M         = "Natural mortality rate",
     survey_q  = "Survey catchability (q)",
-    survey_q_age = "Survey catchability multiplier",
+    survey_q_age = "Survey selectivity",
     relative_catch_number = "Catch in numbers divided by its mean",
     relative_catch_weight = "Catch in weight divided by its mean",
     relative_error = "Relative error (%)"
@@ -1169,6 +1169,20 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
   if (!is.null(result)) result else key
 }
 
+# A y label of more than `width` characters on lines of similar length, so that
+# it fits the height of one panel.
+.acl_wrap_ylab <- function(label, width = 40) {
+  n <- nchar(label)
+  if (n > width) .acl_wrap_text(label, ceiling(n / ceiling(n / width)) + 5) else label
+}
+
+# Default y label `key`, wrapped when it is long; a customized label is drawn
+# verbatim.
+.acl_wrapped_lab <- function(key) {
+  label <- .acl_lab("y", key)
+  if (identical(label, .acl_defaults$ylab[[key]])) .acl_wrap_ylab(label) else label
+}
+
 # Survey indices are distinct from fishery catch. Keep older custom abundance
 # labels as a fallback, while an explicit survey label takes priority.
 .acl_survey_label <- function(log = FALSE) {
@@ -1218,7 +1232,7 @@ acl_palette <- function(n = NULL, palette = NULL, role = NULL) {
   logit_log_F_a = "Correlation of log fishing mortality rate between ages",
   logit_log_F_l = "Correlation of log fishing mortality rate between length bins",
   log_Linf = "Asymptotic length (Linf)",
-  log_vbk = "Growth rate (k, per year)",
+  log_vbk = "Growth rate parameter (k, per year)",
   t0 = "Age at length zero (t0)",
   log_t0 = "Age at length zero (t0)",
   log_cv_len = "Coefficient of variation of length at age",

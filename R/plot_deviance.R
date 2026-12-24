@@ -182,7 +182,7 @@ plot_deviance <- function(model_result, se = FALSE, point_size = NULL, point_col
   label_key <- paste0("dev_", type, if (!log) "_multiplier" else "")
   plot <- ggplot2::ggplot(ci, ggplot2::aes(x = Year, y = estimate)) +
     ggplot2::geom_line(linewidth = line_size, color = line_color, linetype = line_type) +
-    ggplot2::labs(y = if (!is.null(ylab)) ylab else .acl_lab("y", label_key),
+    ggplot2::labs(y = if (!is.null(ylab)) ylab else .acl_wrapped_lab(label_key),
       x = if (!is.null(xlab)) xlab else .acl_lab("x", "year"),
       title = .acl_plot_title(title, label_key)) +
     .acl_scale_x(x_breaks, n_breaks = 5, values = years, time = TRUE,

@@ -80,7 +80,7 @@ test_that("a failed or discontinuous profile cannot provide a validated numerica
   expect_error(profile(), "profile fit of mean_log_R failed.*refit error")
 })
 
-test_that("a nuisance parameter at a bound cannot hide another failed numerical check", {
+test_that("a nuisance parameter at a bound cannot hide another failed convergence diagnostic", {
   fit <- profile_case_256()
   failure <- NULL
   local_mocked_bindings(profile_model = function(fit, parameter, values, scale, ncores) {

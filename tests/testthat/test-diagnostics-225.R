@@ -64,7 +64,7 @@ test_that("shared diagnostic arithmetic preserves metrics and excludes masked ce
   # Masked cells do not enter the metrics. Nonfinite predictions still fail
   # the model report check, even if an older fit recorded a pass.
   expect_warning(capture.output(compared <- compare_models(f$fit, f$fit, f$data, "A", "B")),
-                 "Automatic model preference withheld: numerical checks failed: A, B")
+                 "Automatic model preference withheld: convergence diagnostics failed: A, B")
   expect_true(compared$comparison$data_verified)
   expect_false(compared$comparison$eligible)
   expect_null(compared$comparison$preferred)

@@ -65,7 +65,7 @@ DOCUMENTS = [
     ('CASE_STUDIES.md', ('年度与季度时间步', 'Annual and quarterly time steps'), ['case-studies']),
     ('PLOT_STYLE.md', ('配色与导出', 'Colors and export'), ['plot-customization']),
     ('SPEED_GUIDE.md', ('速度设置', 'Speed settings'), ['speed']),
-    ('ADVANCED_WORKFLOWS.md', ('复现、故障排查与文献来源', 'Reproducibility, troubleshooting and sources'), ['reproducibility', 'sources']),
+    ('ADVANCED_WORKFLOWS.md', ('复现、故障排查与文献来源', 'Reproducibility, troubleshooting and sources'), ['reproducibility', 'sources', 'glossary']),
     ('CASES.md', ('应用案例', 'Worked cases'), ['case-fit-survey', 'case-north-sea-whiting',
      'case-compare-assessments', 'case-retrospective-bias', 'case-sensitivity-projection',
      'case-simulate-survey']),
@@ -552,7 +552,8 @@ def build_documents():
     for name, (zh, en), slugs in DOCUMENTS:
         body = section(slugs)
         if 'sources' in slugs:
-            body = '[方法与数据来源 / Methods and data sources](#sources)\n\n' + body
+            body = ('[方法与数据来源 / Methods and data sources](#sources) · '
+                    '[术语与出处 / Terms and their sources](#glossary)\n\n' + body)
         text = f'# {zh} / {en}\n\n{GENERATED}\n\n[使用指南 / User guide](USER_GUIDE.md) · [首页 / Home](../README.md)\n\n' + body + '\n'
         write_output(DOCS / name, text)
 

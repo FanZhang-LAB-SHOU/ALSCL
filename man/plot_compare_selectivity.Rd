@@ -56,16 +56,16 @@ catchability is a fixed input of the models, not an estimated fishery
 selectivity.
 }
 \details{
-A saved fit is drawn without refitting. Survey catchability is
-computed from sel_L50 and sel_L95 of its recipe at the fitted length
-midpoints, or taken from its survey_q when the fit used survey
-catchability at length supplied directly. A fit without a recipe uses
-the catchability in the data of its live TMB object: log_q_LY, by length
-and time step, when present, and log_q otherwise. Every value from zero
-up is drawn, including values above one. When survey catchability differs
-among time steps, one line is drawn for each distinct curve and a
-caption says so. For plotting, values that agree to 15 significant
-digits share a curve. A survey catchability multiplier by age
+A fit saved with \code{save_assessment()} is drawn without
+refitting. Survey catchability is computed from sel_L50 and sel_L95 of its
+recipe at the fitted length midpoints, or taken from its survey_q when the
+fit used survey catchability at length supplied directly. A fit without a
+recipe uses the catchability in the data of its live TMB object: log_q_LY,
+by length and time step, when present, and log_q otherwise. Every value
+from zero up is drawn, including values above one. When survey
+catchability differs among time steps, one line is drawn for each distinct
+curve and a caption says so. For plotting, values that agree to 15
+significant digits share a curve. The survey selectivity at age
 (survey_q_age) is not shown.
 }
 \examples{

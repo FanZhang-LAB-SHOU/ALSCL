@@ -9,8 +9,9 @@
 #' @section Functions to start with:
 #' \describe{
 #'   \item{[run_acl()] and [run_alscl()]}{Fit the ACL or the ALSCL model to
-#'     an input bundle such as [YTF_example].}
-#'   \item{[diagnose_model()]}{Fit statistics and numerical checks of a fit.}
+#'     an input list such as [YTF_example].}
+#'   \item{[diagnose_model()]}{Fit statistics and convergence diagnostics of a
+#'     fit.}
 #'   \item{[plot_SSB()]}{Spawning stock biomass over time; the other
 #'     `plot_` functions draw the other estimates and the diagnostics.}
 #'   \item{[extract_estimates()]}{Estimates, standard errors and confidence

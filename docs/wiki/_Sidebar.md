@@ -12,7 +12,7 @@
 - [08 调查与种群图 · Survey and population plots](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/08-Population-Plots)
 - [09 生长、死亡与残差图 · Growth, mortality and residuals](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/09-Growth-and-Mortality)
 - [10 模型比较 · Model comparisons](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/10-Model-Comparisons)
-- [11 运行回溯分析 · Run a retrospective analysis](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/11-Retrospectives)
+- [11 运行回溯性分析 · Run a retrospective analysis](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/11-Retrospectives)
 - [12 年度与季度时间步 · Annual and quarterly time steps](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/12-Case-Studies)
 - [13 配色与导出 · Colors and export](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/13-Colors-and-Export)
 - [14 全部函数与参数 · Complete function reference](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference)

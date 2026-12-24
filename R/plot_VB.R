@@ -20,8 +20,8 @@
 #' `parameter_curve = TRUE`.
 #' @param model_result A fitted ACL or ALSCL result. For the von Bertalanffy
 #'   curve the list needs a "report" component with "Linf", "vbk" and "t0".
-#'   Mean length at age from the fitted numbers needs a result of
-#'   [run_alscl()] or [run_acl()], or a saved fit.
+#'   Mean length at age from the fitted numbers needs a result of [run_alscl()]
+#'   or [run_acl()], or a fit saved with [save_assessment()].
 #' @param age_range NULL or a finite increasing numeric pair in years. For the
 #'   von Bertalanffy curve of an ACL fit, NULL uses the fitted age range in
 #'   model_result$age, or c(1, 25) for saved fits without age metadata; the
@@ -103,7 +103,7 @@
 #'   with numbers at length multiplied by the survey catchability at length
 #'   used in the fit. Use `"survey"` to compare with age readings of fish
 #'   caught in the survey. For an ACL fit, `"survey"` draws mean length at age
-#'   from the age-length probability matrix in place of the von Bertalanffy
+#'   from the age-length transition matrix in place of the von Bertalanffy
 #'   curve, which describes the population.
 #'   Letter case does not matter.
 #' @param years NULL (all time steps) or the time steps over which mean length
@@ -127,7 +127,7 @@
 #' @details For an ALSCL fit, and for any fit with `basis = "survey"`, mean
 #'   length at age is that of [length_at_age()]: for ALSCL from the estimated
 #'   numbers at length and age in each time step, and for ACL from the
-#'   age-length probability matrix. Each length bin is represented by its
+#'   age-length transition matrix. Each length bin is represented by its
 #'   midpoint. The line connects the values of the age classes, and the
 #'   oldest age class is a plus group, marked with a plus sign on the age
 #'   axis. The subtitle states the basis and the time steps of the mean.
@@ -380,7 +380,7 @@ plot_VB <- function(model_result, age_range = NULL, line_size = NULL, line_color
 .acl_growth_annotation <- function(growth, text_size, text_color, font, heading = NULL, marks = NULL) {
   size <- max(text_size, 8 / ggplot2::.pt)
   lines <- c(heading, paste0("Asymptotic length (Linf) = ", round(growth$Linf, 2)),
-             paste0("Growth rate (k) = ", round(growth$k, 2), " per year"))
+             paste0("Growth rate parameter (k) = ", round(growth$k, 2), " per year"))
   corner <- .acl_annotation_corner(marks, max(nchar(lines)) + 2L, length(lines), size)
   if (corner == "top_left")
     return(ggplot2::annotate("text", x = -Inf, y = Inf, label = paste0("  ", lines, collapse = "\n"),

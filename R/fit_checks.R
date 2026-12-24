@@ -164,7 +164,8 @@
         paste(sprintf("%s for %s", number(exp(wide[hit])), hit), collapse = ", "),
         "). Refit with run_acl(bounds = \"wide\"), which gives ACL the bounds of ALSCL for the initial total ",
         "mortality rate, the mean fishing mortality rate, the standard deviations of the initial numbers ",
-        "at age and of recruitment, and the von Bertalanffy growth rate k, or supply single bounds in parameters.U."))
+        "at age and of recruitment, and the von Bertalanffy growth rate parameter k, or supply single ",
+        "bounds in parameters.U."))
   }
   t0_name <- intersect(c("t0", "log_t0"), at_upper)
   age <- fit$age
@@ -313,10 +314,10 @@
   in_batch <- isTRUE(.acl_notes$depth > 0L)
   if (in_batch && isTRUE(.acl_notes$single_start)) return(invisible(FALSE))
   if (in_batch) .acl_notes$single_start <- TRUE
-  message("One start was used (nstarts = 1). A single start can stop at a local optimum that passes ",
-          "every numerical check. For results that will be reported, use at least three starts with a wider ",
-          "spread of the starting values, for example nstarts = 3 and start_spread = 0.5, and compare the ",
-          "objectives in start_diagnostics.")
+  message("One set of starting values was used (nstarts = 1). The optimization can then stop at a local optimum ",
+          "that passes every convergence diagnostic. For results that will be reported, use at least three sets ",
+          "of starting values with a wider spread, for example nstarts = 3 and start_spread = 0.5, and compare ",
+          "the objectives in start_diagnostics.")
   invisible(TRUE)
 }
 
@@ -340,9 +341,10 @@
   in_batch <- isTRUE(.acl_notes$depth > 0L)
   if (in_batch && isTRUE(.acl_notes$q_age_start)) return(invisible(FALSE))
   if (in_batch) .acl_notes$q_age_start <- TRUE
-  message("The default start of mean_log_R was changed by -log(survey_q_age[1]) = ", .acl_sentence_number(shift, 4L),
+  message("The default starting value of mean_log_R was changed by -log(survey_q_age[1]) = ",
+          .acl_sentence_number(shift, 4L),
           " (survey_q_age[1] = ", .acl_sentence_number(q_age[1L], 4L), "), because the survey sees only that fraction ",
-          "of the recruits. To use another start, supply it as parameters$mean_log_R.")
+          "of the recruits. To use another starting value, supply it as parameters$mean_log_R.")
   invisible(TRUE)
 }
 
@@ -373,11 +375,11 @@
     paste0(nm, " = ", .acl_sentence_number(values[[nm]], 4L), " is a correlation of ",
            format(round(2 * stats::plogis(values[[nm]]) - 1, 3)), " (",
            format(round(stats::plogis(values[[nm]]), 3)), " under the default range)"), character(1))
-  message("With correlation_range = \"symmetric\" a supplied start x of a correlation parameter means the ",
-          "correlation 2 * plogis(x) - 1: ", paste(read, collapse = "; "),
+  message("With correlation_range = \"symmetric\" a supplied starting value x of a correlation ",
+          "parameter means the correlation 2 * plogis(x) - 1: ", paste(read, collapse = "; "),
           ". To use a correlation rho, set the value to qlogis((rho + 1) / 2) in the parameters list that ",
-          "the fit uses. A parameters list in the call replaces the stored list of a bundle, so change the ",
-          "value in the stored list or pass the complete list.")
+          "the fit uses. A parameters list in the call replaces the one in the input list, so change the value ",
+          "in the input list or pass the complete list.")
   invisible(TRUE)
 }
 
@@ -414,11 +416,11 @@
   number <- function(x) .acl_sentence_number(x, 4L)
   lower <- start[["t0_lower"]]; x <- start[["log_t0"]]
   if (is.na(x)) {
-    message("With t0_lower = ", number(lower), " the default start of log_t0 means t0 = t0_lower + 1/60 = ",
+    message("With t0_lower = ", number(lower), " the default starting value of log_t0 means t0 = t0_lower + 1/60 = ",
             number(lower + 1 / 60), " years, because the default t0 of 1/60 year is not above t0_lower. ",
             "To use another t0, supply parameters$log_t0 = log(t0 - t0_lower).")
   } else {
-    message("With t0_lower = ", number(lower), " the supplied start log_t0 = ", number(x),
+    message("With t0_lower = ", number(lower), " the supplied starting value log_t0 = ", number(x),
             " means t0 = t0_lower + exp(log_t0) = ", number(lower + exp(x)), " years. With t0_lower = 0 ",
             "it means t0 = ", number(exp(x)), " years. To keep a t0, supply log_t0 = log(t0 - t0_lower).")
   }

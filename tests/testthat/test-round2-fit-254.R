@@ -43,22 +43,22 @@ r2fit_synthetic <- function(...) {
   fit
 }
 
-test_that("the help of polish gives the second pass of the refinement (refA-2)", {
-  polish <- paste("finishes the selected fit with up to five Newton steps, and up to five more when the",
-                  "maximum absolute gradient is still 0.001 or more because a step could not be accepted",
+test_that("the help of polish gives the second pass of the additional Newton steps (refA-2)", {
+  polish <- paste("takes up to five additional Newton steps after \\code{nlminb()} in the selected fit, and up to",
+                  "five more when the maximum absolute gradient is still 0.001 or more because a step could not be accepted",
                   "or the five were used.")
   for (page in c("run_acl.Rd", "run_alscl.Rd", "sim_model.Rd", "sim_acl.Rd", "retro_model.Rd")) {
     rd <- r2fit_rd(page)
     expect_match(rd, polish, fixed = TRUE)
-    expect_false(grepl("five Newton steps, each kept only when", rd, fixed = TRUE))
+    expect_false(grepl("Newton steps, each kept only when", rd, fixed = TRUE))
   }
   rd <- r2fit_rd("run_acl.Rd")
   expect_match(rd, "When this first pass ends at a step that cannot be accepted or after five steps", fixed = TRUE)
   expect_match(rd, "times the larger of 1 and the absolute objective", fixed = TRUE)
-  expect_match(rd, "falls below 1 x 10^-6, the gradient tolerance of the refinement", fixed = TRUE)
+  expect_match(rd, "falls below 1 x 10^-6, the gradient tolerance of these steps", fixed = TRUE)
 })
 
-test_that("the refinement behaves as its help says (refA-2)", {
+test_that("the additional Newton steps behave as its help says (refA-2)", {
   # The first pass rejects every step, because each trial step raises the
   # objective by more than 1e-8; the gradient is 0.002, so a second pass
   # runs. Its tolerance is sqrt(.Machine$double.eps) times the larger of 1
@@ -121,8 +121,8 @@ test_that("the two help pages agree on how the optimizer code enters the verdict
   expect_match(acl, verdict, fixed = TRUE)
   expect_match(diagnose, "does not use the optimizer code", fixed = TRUE)
   expect_match(acl, "not the raw optimizer code, which is reported separately", fixed = TRUE)
-  expect_false(grepl("The numerical checks are the optimizer convergence code", diagnose, fixed = TRUE))
-  expect_match(diagnose, "followed by the numerical checks: Parameter boundary hit, Optimizer converged",
+  expect_false(grepl("The convergence diagnostics are the optimizer convergence code", diagnose, fixed = TRUE))
+  expect_match(diagnose, "followed by the convergence diagnostics: Parameter boundary hit, Optimizer converged",
                fixed = TRUE)
 })
 
@@ -131,16 +131,16 @@ test_that("a nonzero optimizer code of a fit that passes the checks is a note (p
   expect_true(passed$numerical_ok)
   expect_length(passed$issues, 0L)
   expect_identical(passed$notes, paste(
-    "nlminb() stopped with code 1 (iteration limit reached without convergence). The optimizer",
-    "refinement then reached its gradient tolerance, with a maximum absolute gradient of 2.97 x 10^-11,",
-    "and the fit passes the numerical checks, which do not use the optimizer code."))
+    "nlminb() stopped with code 1 (iteration limit reached without convergence). The additional",
+    "Newton steps then reached their gradient tolerance, with a maximum absolute gradient of 2.97 x 10^-11,",
+    "and the fit passes the convergence diagnostics, which do not use the optimizer code."))
   # Without refinement steps the note gives the gradient only.
   for (refinement in list(list(enabled = FALSE, status = "disabled", steps = 0L),
                           list(enabled = TRUE, status = "gradient_tolerance", steps = 0L))) {
     note <- ALSCL:::.acl_fit_diagnostics(r2fit_synthetic(refinement = refinement))$notes
     expect_identical(note, paste(
       "nlminb() stopped with code 1 (iteration limit reached without convergence). The maximum",
-      "absolute gradient is 2.97 x 10^-11, and the fit passes the numerical checks, which do not use",
+      "absolute gradient is 2.97 x 10^-11, and the fit passes the convergence diagnostics, which do not use",
       "the optimizer code."))
   }
   # A fit that fails the checks has the code and the message as its first issue.
@@ -174,8 +174,8 @@ test_that("a fit stopped at the iteration limit of nlminb() reports the code as 
   expect_true(fit$diagnostics$numerical_ok)
   expect_false(any(grepl("nlminb\\(\\)|optimizer code", fit$diagnostics$issues)))
   pattern <- paste0("^nlminb\\(\\) stopped with code 1 \\(iteration limit reached without convergence\\)\\. ",
-                    "The optimizer refinement then reached its gradient tolerance, with a maximum absolute ",
-                    "gradient of [0-9.]+( x 10\\^-[0-9]+)?, and the fit passes the numerical checks, which ",
+                    "The additional Newton steps then reached their gradient tolerance, with a maximum absolute ",
+                    "gradient of [0-9.]+( x 10\\^-[0-9]+)?, and the fit passes the convergence diagnostics, which ",
                     "do not use the optimizer code\\.$")
   expect_match(fit$diagnostics$notes, pattern)
   note <- grep("^Fit note: ", z$messages, value = TRUE)
@@ -183,7 +183,7 @@ test_that("a fit stopped at the iteration limit of nlminb() reports the code as 
   expect_identical(sub("\n$", "", note), paste0("Fit note: ", fit$diagnostics$notes))
   expect_false(any(grepl("^Fit diagnostics: ", z$messages)))
   printed <- utils::capture.output(print(summary(fit)))
-  expect_true(any(grepl("^Numerical checks: passed", printed)))
+  expect_true(any(grepl("^Convergence diagnostics: passed", printed)))
   expect_false(any(grepl("^Issues:", printed)))
   expect_false(any(grepl("nonzero raw optimizer code", printed, fixed = TRUE)))
   expect_identical(ALSCL:::.acl_fit_status(fit)$issues, "")
@@ -200,7 +200,7 @@ test_that("diagnostic_metrics() and diagnose_model() name the survey index table
   expect_error(diagnostic_metrics(structure(fit, class = "alscl_fit"), f$data.CatL), first, fixed = TRUE)
   expect_error(diagnostic_metrics(ALSCL:::.acl_fit_error("failed"), f$data.CatL), first, fixed = TRUE)
   expect_error(diagnostic_metrics(bundle, fit), paste(
-    "diagnostic_metrics() takes the survey index table of the input bundle, not the bundle:",
+    "diagnostic_metrics() takes the survey index table of the input list, not the input list:",
     "diagnostic_metrics(x$data.CatL, fit)."), fixed = TRUE)
   expect_error(diagnose_model(fit), paste(
     "diagnose_model() takes the survey index table first and the fit second:",
@@ -272,11 +272,11 @@ test_that("fit_scenarios() warns about the ncores and output settings it does no
                fixed = TRUE)
 })
 
-test_that("alscl_speed_info() calls the finishing Newton steps the optimizer refinement (O2)", {
+test_that("alscl_speed_info() names the additional Newton steps (O2)", {
   info <- alscl_speed_info()
   value <- stats::setNames(info$value, info$item)
   expect_identical(value[["cross-version numerical identity"]], paste(
-    "not guaranteed across package versions (the optimizer refinement can change estimates at",
+    "not guaranteed across package versions (the additional Newton steps can change estimates at",
     "numerical precision)"))
   expect_false(any(grepl("finishing step", info$value, fixed = TRUE)))
 })

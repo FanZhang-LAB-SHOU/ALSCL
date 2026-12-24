@@ -1,4 +1,4 @@
-test_that("a failed socket start suggests keeping the requested number of starts", {
+test_that("a failed socket start suggests keeping the requested number of sets of starting values", {
   testthat::local_mocked_bindings(
     makeCluster = function(...) stop("cannot open the server socket"),
     .package = "parallel")

@@ -6,10 +6,31 @@
   length(par)
 }
 
+# Issues and notes stored by ALSCL 2.5.8 and earlier, in the terms used now.
+# The phrases are exact, so a text of this version is returned unchanged.
+.acl_former_terms <- c(
+  "optimizer refinement stopped before its gradient tolerance" =
+    "additional Newton steps stopped before their gradient tolerance",
+  "The optimizer refinement then reached its gradient tolerance" =
+    "The additional Newton steps then reached their gradient tolerance",
+  "starts converged to different optima" = "runs from different starting values reached different optima",
+  "converged starts; the lowest is reported" = "converged runs; the lowest is reported",
+  "optimizer-scale boundary" = "working-scale boundary",
+  "numerical checks" = "convergence diagnostics")
+
+.acl_current_terms <- function(x) {
+  if (!is.character(x)) return(x)
+  for (former in names(.acl_former_terms))
+    x <- gsub(former, .acl_former_terms[[former]], x, fixed = TRUE)
+  x
+}
+
 # Recheck only the screens missing in an older passing assessment. A
 # recorded failure stays a failure, even if its cause cannot be reconstructed.
 .acl_stored_diagnostics <- function(fit) {
   stored <- fit$diagnostics
+  for (element in intersect(c("issues", "notes"), names(stored)))
+    if (is.character(stored[[element]])) stored[[element]] <- .acl_current_terms(stored[[element]])
   if (!isTRUE(stored$numerical_ok)) return(stored)
   if (is.null(stored$wide_correlation_intervals) &&
       any(startsWith(names(fit$opt$par) %||% character(), "logit_"))) {
@@ -23,8 +44,8 @@
     if (length(issues)) {
       stored$numerical_ok <- FALSE
       stored$issues <- unique(c(stored$issues, issues))
-      # The old optimizer note can explicitly say the checks passed.
-      stored$notes <- stored$notes[!grepl("the fit passes the numerical checks", stored$notes, fixed = TRUE)]
+      # The old optimizer note can explicitly say the fit passes.
+      stored$notes <- stored$notes[!grepl("the fit passes the convergence diagnostics", stored$notes, fixed = TRUE)]
     }
   }
   stored
@@ -60,10 +81,10 @@
   if (!isTRUE(hessian) && !any(grepl("^Hessian", issues)))
     issues <- c(issues, "Hessian unavailable or not positive definite")
   if (is.na(boundary)) issues <- c(issues, "optimizer boundary status unavailable")
-  else if (boundary) issues <- c(issues, "optimizer-scale boundary")
+  else if (boundary) issues <- c(issues, "working-scale boundary")
   if (is.na(natural)) issues <- c(issues, "natural boundary status unavailable")
   else if (natural) issues <- c(issues, "natural-scale boundary")
-  if (is.null(diagnostics)) issues <- c(issues, "numerical diagnostics unavailable")
+  if (is.null(diagnostics)) issues <- c(issues, "convergence diagnostics unavailable")
   if (!is.null(error)) issues <- c(issues, paste0("fit error: ", error))
   data.frame(convergence_code = code, max_abs_gradient = gradient,
     pdHess = hessian, bound_hit = boundary, natural_boundary = natural,
@@ -108,7 +129,7 @@
   has <- function(...) all(c(...) %in% names(x))
   if (has("results", "rho_text"))
     return("the result of a retrospective analysis (retro_model(), retro_acl() or retro_alscl())")
-  if (has("predictions", "scores")) return("the result of a hindcast validation (hindcast_model())")
+  if (has("predictions", "scores")) return("the result of a hindcast cross-validation (hindcast_model())")
   if (has("comparison", "model1_name", "model2_name"))
     return("the result of a model comparison (compare_models())")
   if (has("fits", "status", "estimates")) return("the result of fit_scenarios()")

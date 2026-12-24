@@ -92,7 +92,7 @@ for left, 0.5 for centered and 1 for right; NULL uses the global setting.}
 \item{palette}{Character or NULL. Palette name ("default", "npg", "aaas",
 "nejm", "lancet", "jama"). NULL inherits the global palette. The colors
 of the palette are interpolated when there are more fits than colors.
-With NULL under the default global palette, the full fit is orange and
+With NULL under the default global palette, the full model is orange and
 the earlier fits are greys, darkest for the first peel. A unique
 abbreviation is accepted, such as "lan" for "lancet"; any other value is
 an error. Letter case does not matter.}
@@ -108,7 +108,7 @@ accepted with a warning.}
 A ggplot object.
 }
 \description{
-Draws the estimates of the full fit and of every peel of a retrospective
+Draws the estimates of the full model and of every peel of a retrospective
 analysis, one panel per quantity, with Mohn's rho in each panel. The plot
 is drawn from the stored result, so display options can be changed
 without fitting again.
@@ -119,19 +119,19 @@ its data. The legend is titled "Terminal year" for annual time steps and
 "Terminal period" for shorter steps, where quarters are labelled as in
 "2019 Q4". Default colors follow the retrospective peel, so the fit with
 a given terminal time step has the same color whether or not another
-fit returned estimates. A fit that failed the numerical checks is drawn
-with a dashed line, and a "Numerical checks" legend is added. A
-requested fit without estimates, for example after a fit error, stays in
+fit returned estimates. A fit that failed the convergence diagnostics is
+drawn with a dashed line, and a "Convergence diagnostics" legend is added.
+A requested fit without estimates, for example after a fit error, stays in
 the legend and is marked "(no estimates)". The subtitle names both kinds
 of fit. A panel whose Mohn's rho is withheld reads "Mohn's rho not
-available", and the caption states how many requested peels are valid
-and refers to the fit diagnostics. The caption identifies time steps
-after the last positive survey index and peels that removed no
-additional positive survey observations.
+available", and the caption states how many requested peels are valid and
+refers to the fit diagnostics. The caption identifies time steps after the
+last positive survey index and peels that removed no additional positive
+survey observations.
 
 Each panel leaves room for the rho text above the lines (below them for
 the bottom positions). With colors and palette NULL under the default
-global palette, the full fit is drawn again on top of the earlier fits.
+global palette, the full model is drawn again on top of the earlier fits.
 }
 \examples{
 \donttest{

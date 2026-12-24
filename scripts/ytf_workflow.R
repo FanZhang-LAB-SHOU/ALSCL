@@ -5,7 +5,7 @@
 # The fits are also saved to output/ytf-guide/fits.rds.
 # run_ytf_guide(fits = readRDS("output/ytf-guide/fits.rds")) redraws every figure
 # from them without refitting, and scripts/palette_swatches.R and
-# scripts/plot_sparse_panels.R take the file as their teaching fits.
+# scripts/plot_sparse_panels.R take the file as their example fits.
 # The figures and tables must come from the code of this checkout. The guard
 # loads the checkout with pkgload, or stops when the installed package has
 # different functions, templates or data. A version number cannot show that.
@@ -24,12 +24,12 @@ run_ytf_guide <- function(out = "docs", npeels = 3L, fits = NULL,
   data("YTF_example", package="ALSCL")
   x <- YTF_example
   inputs <- x[c("data.CatL", "data.wgt", "data.mat")]
-  # 固定生物参数的教学拟合 / Conditional teaching fits with known biology.
+  # 固定生物参数的条件拟合 / Conditional example fits with known biology.
   message("Fitting YTF ACL")
   a <- if (is.null(fits)) run_acl(x, train_times = 2, ncores = 1, silent = TRUE) else fits$acl
   message("Fitting YTF ALSCL")
   b <- if (is.null(fits)) run_alscl(x, train_times = 2, ncores = 1, silent = TRUE) else fits$alscl
-  # Older teaching caches omitted their recipe. Reattach the original YTF
+  # Older caches omitted their recipe. Reattach the original YTF
   # inputs through the public archive interface before drawing portable fits.
   if (!is.null(fits)) {
     restore_recipe <- function(fit) {
@@ -84,7 +84,7 @@ for(fun in c('plot_abundance','plot_biomass','plot_SSB','plot_catch')) {
  types<-switch(fun,plot_abundance=c('N','NA','NL'),plot_biomass=c('B','BA','BL'),plot_SSB=c('SSB','SBA','SBL'),plot_catch=c('CN','CNA','CNL'))
  for(typ in types) render(paste0(fun,'_',typ),do.call(fun,list(b,type=typ,se=TRUE)))
 }
-# 相对渔获量：模型值与模拟真值都除以各自的均值 / Relative catch: the model and the simulated truth, each divided by its mean.
+# 渔获量除以均值：模型值与真值各除以自己的均值 / Catch divided by its mean: the model and the true values, each divided by its own mean.
 render('relative_catch',plot_relative_catch(b,observed=data.frame(year=b$year,catch=x$truth$CB),type='weight',observed_name='Simulated catch'))
 render('recruitment',plot_recruitment(b,se=TRUE))
 render('SSB_Rec',plot_SSB_Rec(b,age_at_recruitment=1))
@@ -115,7 +115,7 @@ render('compare_growth',plot_compare_growth(a,b,age_range=c(1,15),ref_data=ref,r
 render('compare_CatL',plot_compare_CatL(a,b,dat,years=c(2000,2005,2010,2015)),height=6)
 render('compare_metrics',plot_compare_metrics(a,b,dat))
 render('compare_selectivity',plot_compare_selectivity(a,b))
-for(method in c('apical','mean'))render(paste0('compare_F_',method),plot_compare_F_ts(a,b,method=method,title=if(method=='apical')'Apical fishing mortality rate by time step' else 'Mean fishing mortality rate by time step'))
+for(method in c('apical','mean'))render(paste0('compare_F_',method),plot_compare_F_ts(a,b,method=method,title=if(method=='apical')'Maximum fishing mortality rate by time step' else 'Mean fishing mortality rate by time step'))
 # 回溯逐次删除末端时间步 / Peel successive terminal time steps.
 retro_a <- if (is.null(fits)) retro_acl(x, nyear=npeels, train_times=2, ncores=1, silent=TRUE) else fits$retro_acl
 retro_b <- if (is.null(fits)) retro_alscl(x, nyear=npeels, train_times=2, ncores=1, silent=TRUE) else fits$retro_alscl
@@ -126,7 +126,7 @@ write_decimal_csv(retro_b$fit_diagnostics,file.path(out,'results','retro_diagnos
 write_decimal_csv(retro_a$rho_text,file.path(out,'results','rho_ACL.csv'),row.names=FALSE)
 write_decimal_csv(retro_b$rho_text,file.path(out,'results','rho_ALSCL.csv'),row.names=FALSE)
 
-  # 以模拟真值检查估计的实际含义 / Compare with the generating truth.
+  # 以真值检查估计的实际含义 / Compare with the true values.
   years <- a$year
   truth <- data.frame(Year=rep(years,3),Quantity=rep(c("B","SSB","Rec"),each=length(years)),
                       Truth=c(x$truth$TB,x$truth$SSB,x$truth$Rec))

@@ -78,7 +78,7 @@
 #' }
 #' @export
 #' @param train_times Positive integer. Number of optimizer passes from each
-#'   start.
+#'   set of starting values.
 #' @param control A named list of `nlminb()` control settings, as in
 #'   [run_acl()]: the package changes two defaults of `nlminb()`,
 #'   `iter.max = 2000` and `eval.max = 10000`; the other settings keep the
@@ -86,10 +86,10 @@
 #'   of that setting.
 #' @param model Model fitted to each simulation, "acl" (default) or "alscl".
 #'   Letter case does not matter.
-#' @param nstarts Positive integer. Number of independent starts for each
-#'   replicate (default 1, whatever ncores is). The starts of a replicate run
-#'   one after the other; ncores sets how many replicates run at the same
-#'   time.
+#' @param nstarts Positive integer. Number of sets of starting values for each
+#'   replicate (default 1, whatever ncores is). The optimization runs of a
+#'   replicate follow one another; ncores sets how many replicates run at the
+#'   same time.
 #' @details M and F are rates per time step, also in quarterly simulations.
 #'   Each replicate is fitted by one worker, also when nstarts is greater
 #'   than 1. When replicates run on parallel workers (ncores greater than 1),
@@ -97,16 +97,14 @@
 #'   not start workers. With ncores = 1 the standard errors use the session
 #'   setting of alscl_speed(); the results are identical. Each successful
 #'   result keeps nstarts, workers and start_diagnostics of its fit.
-#'   train_times sets the successive optimizer passes from each start, and
-#'   nstarts the number of independent starts. The parameters and maps must
-#'   be those of the selected model. sim_acl() and sim_alscl() are shorter
-#'   calls for one model.
-#'   The survey catchability recorded in a replicate must agree with its
-#'   logistic parameters before fitting. A file that records only valid
-#'   logistic parameters is accepted; when these are absent, a logistic curve
-#'   is recovered from q_surv and checked against the complete recorded
-#'   vector.
-#'   Standard errors are computed for every replicate because
+#'   train_times sets the successive optimizer passes from each set of starting
+#'   values, and nstarts the number of sets. The parameters and maps must be
+#'   those of the selected model. sim_acl() and sim_alscl() are shorter calls
+#'   for one model. The survey catchability recorded in a replicate must agree
+#'   with its logistic parameters before fitting. A file that records only
+#'   valid logistic parameters is accepted; when these are absent, a logistic
+#'   curve is recovered from q_surv and checked against the complete recorded
+#'   vector. Standard errors are computed for every replicate because
 #'   summarize_simulations() uses them for interval coverage.
 sim_model <- function(iter_range = 4:100, sim_data_path = ".", output_dir = ".",
                     parameters = NULL, parameters.L = NULL, parameters.U = NULL,

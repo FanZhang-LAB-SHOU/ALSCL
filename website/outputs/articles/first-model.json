@@ -1,7 +1,7 @@
 {
  "page": "articles/first-model",
  "environment": {
-  "ALSCL": "2.5.8",
+  "ALSCL": "2.5.9",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -24,7 +24,7 @@
       "ACL fit",
       "Time steps 2000 to 2019 (annual), 20 time steps",
       "F structure: group_year (one F deviation per age class and time step)",
-      "Numerical checks: passed",
+      "Convergence diagnostics: passed",
       " Check                                  Value",
       " Optimizer convergence code             0",
       " Maximum absolute gradient              0.000000005606",
@@ -54,7 +54,7 @@
       " Correlation of log fishing mortality rate between time     0.75  logit_log_F_y",
       "   steps",
       " Correlation of log fishing mortality rate between ages     0.75  logit_log_F_a",
-      " Growth rate (k, per year)                                   0.2  log_vbk",
+      " Growth rate parameter (k, per year)                         0.2  log_vbk",
       " Asymptotic length (Linf)                                     60  log_Linf",
       " Age at length zero (t0)                                 0.01667  t0",
       " Coefficient of variation of length at age                   0.2  log_cv_len"
@@ -79,9 +79,9 @@
       "Maximum absolute gradient: 0.000000005606",
       "Positive-definite Hessian: TRUE",
       "Parameter boundary hit: FALSE",
-      "Numerical checks: TRUE",
+      "Convergence diagnostics: TRUE",
       "Natural-scale boundary: FALSE",
-      "Refinement: gradient_tolerance",
+      "Additional Newton steps: gradient_tolerance",
       "Parameters at their limit in practice: 0",
       "Plausibility notes: 0",
       " Metric                                Value",
@@ -101,7 +101,7 @@
       " Optimizer converged                             TRUE",
       " Maximum absolute gradient             0.000000005606",
       " Positive-definite Hessian                       TRUE",
-      " Numerical checks passed                         TRUE",
+      " Convergence diagnostics passed                  TRUE",
       " Natural-scale boundary                         FALSE",
       " Covariance condition number                    21.37",
       " Highly correlated parameter pairs                  0",
@@ -310,14 +310,14 @@
       "       Delta AIC                      0 (ref)                       613.09",
       "       Delta BIC                      0 (ref)                       613.09",
       "  Max |Gradient|               0.000000005606            0.000000000008029",
-      "  Run Time Ratio                    1.0 (ref)                       4.2877",
+      "  Run Time Ratio                    1.0 (ref)                       4.6202",
       "",
       "--- Growth and observation error parameters, by model ---",
       "ACL:",
       " Parameter    Estimate  Meaning",
       " Linf               60  asymptote of the von Bertalanffy curve of mean length at",
       "                          age (length unit)",
-      " k (vbk)           0.2  growth coefficient of that curve (per year)",
+      " k (vbk)           0.2  growth rate parameter of that curve (per year)",
       " t0             0.0167  age at which mean length on that curve is zero (years)",
       " cv_len            0.2  coefficient of variation of length at age",
       " sigma_index    0.0995  standard deviation of the observation error of the log",
@@ -413,7 +413,7 @@
     {
      "after": 1,
      "text": [
-      "Fitting ACL with 4 start(s) on 2 worker(s).",
+      "Fitting ACL from 4 set(s) of starting values on 2 worker(s).",
       "Standard errors: forked processes on 4 cores, 0.8 s."
      ]
     },
@@ -423,7 +423,7 @@
       "ACL fit",
       "Time steps 2000 to 2019 (annual), 20 time steps",
       "F structure: group_year (one F deviation per age class and time step)",
-      "Numerical checks: passed",
+      "Convergence diagnostics: passed",
       " Check                                  Value",
       " Optimizer convergence code             0",
       " Maximum absolute gradient              0.000000000003379",
@@ -455,7 +455,7 @@
       " Correlation of log fishing mortality rate between time     0.75  logit_log_F_y",
       "   steps",
       " Correlation of log fishing mortality rate between ages     0.75  logit_log_F_a",
-      " Growth rate (k, per year)                                   0.2  log_vbk",
+      " Growth rate parameter (k, per year)                         0.2  log_vbk",
       " Asymptotic length (Linf)                                     60  log_Linf",
       " Age at length zero (t0)                                 0.01667  t0",
       " Coefficient of variation of length at age                   0.2  log_cv_len"

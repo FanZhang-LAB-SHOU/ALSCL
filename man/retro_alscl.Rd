@@ -21,7 +21,7 @@ retro_alscl(
 \arguments{
 \item{nyear}{Integer. Number of retrospective peels (default 5).}
 
-\item{data.CatL}{An input bundle such as \link{YTF_example}, or the survey
+\item{data.CatL}{An input list such as \link{YTF_example}, or the survey
 index table, as in \code{\link[=run_alscl]{run_alscl()}}.}
 
 \item{data.wgt, data.mat, rec.age, nage, M, sel_L50, sel_L95, growth_step}{The

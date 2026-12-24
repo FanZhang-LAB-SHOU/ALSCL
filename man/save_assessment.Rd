@@ -7,14 +7,14 @@
 save_assessment(fit, file, x = NULL, overwrite = FALSE)
 }
 \arguments{
-\item{fit}{A fitted result, including a saved fit read with \code{\link[=read_assessment]{read_assessment()}}.
-The results of \code{\link[=retro_model]{retro_model()}}, \code{\link[=hindcast_model]{hindcast_model()}}, \code{\link[=compare_models]{compare_models()}},
-\code{\link[=sim_model]{sim_model()}} and other functions that hold several fits, or none, are
-not one fit and stop with a message; save them with \code{saveRDS()}.}
+\item{fit}{A fitted result, including one read with \code{\link[=read_assessment]{read_assessment()}}. The
+results of \code{\link[=retro_model]{retro_model()}}, \code{\link[=hindcast_model]{hindcast_model()}}, \code{\link[=compare_models]{compare_models()}},
+\code{\link[=sim_model]{sim_model()}} and other functions that hold several fits, or none, are not
+one fit and stop with a message; save them with \code{saveRDS()}.}
 
 \item{file}{Destination RDS file. Its parent directory must exist.}
 
-\item{x}{Optional complete input bundle, for a fit without a recipe.}
+\item{x}{Optional complete input list, for a fit without a recipe.}
 
 \item{overwrite}{Logical. Replace an existing file; default FALSE.}
 }
@@ -22,10 +22,10 @@ not one fit and stop with a message; save them with \code{saveRDS()}.}
 The normalized path of the file, invisibly. The fit is unchanged.
 }
 \description{
-Writes a saved fit, with the estimates, the input tables and every setting
-needed to refit the model but without the TMB object of the session. A saved
-fit can be read in a new session with \code{\link[=read_assessment]{read_assessment()}}, summarized and
-plotted without refitting, and refitted with \code{\link[=refit_model]{refit_model()}}.
+Writes a fit to a file, with the estimates, the input tables and every
+setting needed to refit the model but without the TMB object of the session.
+The saved fit can be read in a new session with \code{\link[=read_assessment]{read_assessment()}},
+summarized and plotted without refitting, and refitted with \code{\link[=refit_model]{refit_model()}}.
 }
 \details{
 The file excludes the TMB object of the session and stores a

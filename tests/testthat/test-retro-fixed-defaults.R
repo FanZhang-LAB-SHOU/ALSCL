@@ -56,7 +56,7 @@ test_that("a fixed ACL Linf uses the full survey even after the largest fish dis
   expect_equal(seen[[2L]], c(110, .55, mean(totals[1:4]) / .5))
 })
 
-test_that("retrospective defaults respect the model and keep existing starts", {
+test_that("retrospective defaults respect the model and keep existing starting values", {
   x <- retro_large_bins()
   x$map <- list(log_Linf = factor(NA))
   x$parameters <- list(log_vbk = log(.3))
@@ -72,5 +72,5 @@ test_that("retrospective defaults respect the model and keep existing starts", {
   x$M <- -1
   expect_identical(ALSCL:::.acl_retro_fixed_scalars(x, "acl"), x)
   expect_error(retro_acl(x, nyear = 1, silent = TRUE),
-               "The full fit and every retrospective peel failed.", fixed = TRUE)
+               "The full model and every retrospective peel failed.", fixed = TRUE)
 })

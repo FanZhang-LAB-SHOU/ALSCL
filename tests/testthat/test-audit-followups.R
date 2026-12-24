@@ -86,7 +86,7 @@ test_that("a fit without stored diagnostics fails the source screen when its gra
   expect_true(screen(stored))
 })
 
-test_that("a start given in parameters changes the bounds that a fit derives from its starts", {
+test_that("a starting value given in parameters changes the bounds that a fit derives from its starting values", {
   f <- fixture_frames()
   args <- c(f[c("data.CatL", "data.wgt", "data.mat")],
             list(rec.age = 1, nage = 4, M = 1, sel_L50 = 20, sel_L95 = 30))

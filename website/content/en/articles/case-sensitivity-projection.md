@@ -1,8 +1,8 @@
 # How sensitive is an assessment, and what happens under future F scenarios?
 
-On this page you ask three questions of one fitted assessment, the synthetic YTF example: how much the estimates move when the fixed natural mortality or the F structure changes, how well the data determine an estimated parameter, and what deterministic future F scenarios imply. You need the package installed ([Install ALSCL](getting-started.html)); the code runs in order from the fits of step 1 and takes a few minutes. At the end you have a scenario table and figure, a parameter profile and two projections, each with its numerical checks.
+On this page you ask three questions of one fitted assessment, the synthetic YTF example: how much the estimates move when the fixed natural mortality or the F structure changes, how well the data determine an estimated parameter, and what deterministic future F scenarios imply. You need the package installed ([Install ALSCL](getting-started.html)); the code runs in order from the fits of step 1 and takes a few minutes. At the end you have a scenario table and figure, a likelihood profile of one parameter and two projections, each with its convergence diagnostics.
 
-<h2 id="fit">1. Fit the reference models</h2>
+<h2 id="fit">1. Fit the base models</h2>
 
 ```r
 library(ALSCL)
@@ -18,7 +18,7 @@ summary(a)
 summary(b)
 ```
 
-The ACL fit `a` serves the scenarios and the profile, because an ACL refit takes less than ten seconds; the ALSCL fit `b` serves the projections. `summary()` prints the time steps, the F structure, the numerical checks (they should read `Numerical checks: passed`), a `Note` for a fit that passes them although `nlminb()` stopped with a nonzero code, and the estimated and the fixed scalar parameters on the natural scale. `YTF_example` fixes growth, the length CVs, two process standard deviations, the recruitment correlation and the two F correlations at teaching values, with `M` = 0.20 per annual time step and the default `F_structure = "group_year"`; your own bundle needs supported biology ([Choose the fitting settings](fitting-controls.html)). If a check fails, repair the fit before any scenario ([Judge whether a fit can be used](diagnostics.html)).
+These two fits, with the settings stored in `x`, are the base models of this page. The ACL fit `a` serves the scenarios and the profile, because an ACL refit takes less than ten seconds; the ALSCL fit `b` serves the projections. `summary()` prints the time steps, the F structure, the convergence diagnostics of the gradient, the Hessian and covariance matrices, and parameters at a bound or limit (the line should read `Convergence diagnostics: passed`), a `Note` for a fit that passes them although `nlminb()` stopped with a nonzero code, and the fixed-effect parameters, both estimated and fixed, on the natural scale. `YTF_example` fixes growth, the length CVs, two process standard deviations, the recruitment correlation and the two F correlations at values set for the example, with `M` = 0.20 per annual time step and the default `F_structure = "group_year"`; your own input list needs supported biology ([Choose the fitting settings](fitting-controls.html)). If a check fails, repair the fit before any scenario ([Judge whether a fit can be used](diagnostics.html)).
 
 <h2 id="scenarios">2. Fit the sensitivity scenarios</h2>
 
@@ -34,7 +34,7 @@ head(scenarios$estimates)
 
 scenario_ids <- c("reference", "low_M", "shared_F")
 scenario_ssb <- subset(scenarios$estimates, quantity == "SSB")
-# draw the lines in the order of scenario_ids, the reference first
+# draw the lines in the order of scenario_ids, the base model first
 scenario_ssb$scenario <- factor(scenario_ssb$scenario, levels = scenario_ids)
 p_scenarios <- ggplot(scenario_ssb, aes(year, estimate, color = scenario)) +
   geom_line(linewidth = 0.8) +
@@ -45,7 +45,7 @@ p_scenarios <- ggplot(scenario_ssb, aes(year, estimate, color = scenario)) +
   labs(x = "Year", y = "Spawning stock biomass (SSB)", color = "Scenario",
        title = "ACL spawning stock biomass under three model settings") +
   scale_colour_manual(values = setNames(acl_palette(3), scenario_ids), breaks = scenario_ids,
-    labels = c(reference = "Reference",
+    labels = c(reference = "Base model",
       low_M = "Natural mortality rate 0.15 per year",
       shared_F = "Fishing mortality by year only")) +
   expand_limits(y = 0) + theme_acl(quantity = "stock") +
@@ -55,9 +55,9 @@ p_scenarios
 acl_save_plot(p_scenarios, "scenario-SSB.png")
 ```
 
-`fit_scenarios()` refits the same three tables under named changes of the inputs the model takes as given. Each scenario is a list of arguments that replace the settings of `x`, an empty list is the reference, and a list such as `map` replaces the stored list completely. `low_M` lowers natural mortality from 0.20 to 0.15 per time step; `shared_F` sets `F_structure = "year"`, one F per time step shared by all ages (one per quarter for quarterly data), leaving the correlation across ages inactive. `ncores` runs scenarios on separate workers, each fit with one worker and the bundle's or the call's `nstarts` (one start when neither sets it); `F_summary = "mean"` averages F over the ages of each time step and `"apical"` takes the maximum. Read `scenarios$status` first. It has one row per scenario with time taken, warnings, errors and the numerical checks. A scenario that failed the checks stays in `scenarios$estimates` with `numerical_ok = FALSE`, and one that stopped with an error has no estimates. `theme_acl()` gives the figure the look of the package plots, `acl_palette()` gives their colors, and `acl_save_plot()` saves it at 300 dpi in the size that `acl_figure_size()` recommends for its layout.
+`fit_scenarios()` refits the same three tables under named changes of the inputs the model takes as given. Each scenario is a list of arguments that replace the settings of `x`, an empty list keeps the settings of the base model (`reference`), and a list such as `map` replaces the stored list completely. `low_M` lowers natural mortality from 0.20 to 0.15 per time step; `shared_F` sets `F_structure = "year"`, one F per time step shared by all ages (one per quarter for quarterly data), leaving the correlation across ages inactive. `ncores` runs scenarios on separate workers, each fit with one worker and the input list's or the call's `nstarts` (one set of starting values when neither sets it); `F_summary = "mean"` averages F over the ages of each time step and `"apical"` takes the apical F, the maximum F over ages. Read `scenarios$status` first. It has one row per scenario with time taken, warnings, errors and the convergence diagnostics. A scenario that failed the checks stays in `scenarios$estimates` with `numerical_ok = FALSE`, and one that stopped with an error has no estimates. `theme_acl()` gives the figure the look of the package plots, `acl_palette()` gives their colors, and `acl_save_plot()` saves it at 300 dpi in the size that `acl_figure_size()` recommends for its layout.
 
-![ACL spawning stock biomass under the reference settings, the lower M and the shared F](../assets/manual/figures/workflows/scenario-SSB.png)
+![ACL spawning stock biomass in the base model, with the lower M and with the shared F](../assets/manual/figures/workflows/scenario-SSB.png)
 
 In the recorded run all three fits passed ([scenario-status.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/workflows/scenario-status.csv)), and at the last time step, 2019 ([scenario-estimates.csv](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/workflows/scenario-estimates.csv)):
 
@@ -88,7 +88,7 @@ p_profile
 acl_save_plot(p_profile, "profile-F.png")
 ```
 
-`profile_model()` fixes one estimated scalar parameter at each grid value and refits the other scalar parameters and the process deviations; the name must be in `names(a$opt$par)`, so `log_Linf`, fixed in `YTF_example`, stops with an error, while `mean_log_F` is estimated. With `scale = "natural"` the grid is on the natural scale, here 0.9, 1 and 1.1 times the fitted median fishing mortality rate `exp(mean_log_F)`, and must lie within the optimizer bounds. `profile_F$grid` gives each value with its objective, `delta_nll` (the rise in negative log likelihood relative to the original fit) and the numerical checks of that refit; failed points stay visible. Negative `delta_nll` values are retained; a value below -10⁻⁶ triggers a warning about a lower objective. Check that grid fit's numerical status and rerun the original with more starts. Tiny negative differences can reflect roundoff. Fixed inputs such as `M` and survey catchability belong in step 2.
+`profile_model()` fixes one estimated fixed-effect parameter at each grid value and refits the other fixed-effect parameters and the random effects; the name must be in `names(a$opt$par)`, so `log_Linf`, fixed in `YTF_example`, stops with an error, while `mean_log_F` is estimated. With `scale = "natural"` the grid is on the natural scale, here 0.9, 1 and 1.1 times the fitted median fishing mortality rate `exp(mean_log_F)`, and must lie within the optimizer bounds. `profile_F$grid` gives each value with its objective, `delta_nll` (the rise in negative log likelihood relative to the original fit `a`) and the convergence diagnostics of that refit; failed points stay visible. Negative `delta_nll` values are retained; a value below -10⁻⁶ triggers a warning about a lower objective. Check the convergence diagnostics of that refit and rerun the original fit with more sets of starting values. Tiny negative differences can reflect roundoff. Fixed inputs such as `M` and survey catchability belong in step 2.
 
 ![Profile of the median fishing mortality rate at three grid values](../assets/manual/figures/workflows/profile-F.png)
 
@@ -131,7 +131,7 @@ p_projection
 acl_save_plot(p_projection, "projection-SSB.png")
 ```
 
-`project_model()` advances the last fitted population through future time steps under values you supply: `F` (one value per step shared by all groups, or a group by step matrix), `recruitment` (its length sets the horizon), and complete `weight` and `maturity` matrices with one column per future step; `M` stays at the fitted value unless you pass another. Nothing is carried forward for you. The code repeats the last observed weight and maturity columns and the last fitted recruitment for four steps, a choice to state in the report. Each row of `summary` describes the start of a time step. The first future state is the last fitted population survived through the last fitted F and M plus the first supplied recruitment, and a future `F[t]` sets the catch of step `t` and the survival into step `t + 1`, so the two scenarios share the first future SSB and separate from the second step on, though their first catches differ. The projection is deterministic and conditional on the fit, without intervals, a stock-recruitment relationship or reference points; `low_F$assumptions` records every choice. A fit that failed the numerical checks is refused unless `allow_failed_fit = TRUE`, which records the override.
+`project_model()` advances the last fitted population through future time steps under values you supply: `F` (one value per step shared by all groups, or a group by step matrix), `recruitment` (its length sets the horizon), and complete `weight` and `maturity` matrices with one column per future step; `M` stays at the fitted value unless you pass another. Nothing is carried forward for you. The code repeats the last observed weight and maturity columns and the last fitted recruitment for four steps, a choice to state in the report. Each row of `summary` describes the start of a time step. The first future state is the last fitted population survived through the last fitted F and M plus the first supplied recruitment, and a future `F[t]` sets the catch of step `t` and the survival into step `t + 1`, so the two scenarios share the first future SSB and separate from the second step on, though their first catches differ. The projection is deterministic and conditional on the fit, without intervals, a stock-recruitment relationship or reference points; `low_F$assumptions` records every choice. A fit that failed the convergence diagnostics is refused unless `allow_failed_fit = TRUE`, which records the override.
 
 ![ALSCL spawning stock biomass projected under two future F levels, with recruitment and biology held at their last values](../assets/manual/figures/workflows/projection-SSB.png)
 

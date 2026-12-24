@@ -72,7 +72,7 @@ peel removes \code{peel_step} more time steps; with the default
 \code{peel_step = 1}, one peel removes one time step (one quarter for
 quarterly data).}
 
-\item{data.CatL}{An input bundle such as \link{YTF_example}, as used by
+\item{data.CatL}{An input list such as \link{YTF_example}, as used by
 \code{\link[=run_acl]{run_acl()}} and \code{\link[=run_alscl]{run_alscl()}}, or the survey index table, for example
 \code{retro_acl(x, nyear = 3)}.}
 
@@ -110,7 +110,7 @@ group-by-time column-major order (one group with
 releases, are used unchanged. Fixed entries or ties of dev_log_R or
 dev_log_F are accepted only when the standard deviation and the
 correlations of that process are fixed too, as in \code{\link[=run_acl]{run_acl()}};
-otherwise the full fit and every peel fail, and the call stops with the
+otherwise the full model and every peel fail, and the call stops with the
 reason.}
 
 \item{len_mid, len_border}{Optional length-bin midpoints and interior
@@ -122,19 +122,20 @@ other bounds must match len_border, so these arguments cannot change a
 fit.}
 
 \item{train_times}{Positive integer. Number of optimizer passes from each
-start (default 1); \code{nstarts} sets the number of independent starts.}
+set of starting values (default 1); \code{nstarts} sets the number of sets.}
 
-\item{ncores}{Integer. Number of socket workers for the full fit and the
-peels (default 1). With more than one worker, the full fit and the peels
+\item{ncores}{Integer. Number of socket workers for the full model and the
+peels (default 1). With more than one worker, the full model and the peels
 run in one batch, and the estimates are the same as with one worker.
-The ncores of a bundle is not used, so give this argument in the call.
-Each fit runs its starts one after the other with one worker, so that
-workers do not start workers.}
+The ncores of an input list is not used, so give this argument in the call.
+Each fit runs its sets of starting values one after the other with one
+worker, so that workers do not start workers.}
 
 \item{silent}{Logical. TRUE suppresses the progress messages; warnings of
-the numerical checks are still given. Default FALSE. As in \code{\link[=run_acl]{run_acl()}},
-the output of the C++ compiler is not suppressed; it appears the first
-time a model template is compiled in a cache folder.}
+the convergence diagnostics (gradient, Hessian and covariance matrix,
+bounds and parameters at their limit) are still given. Default FALSE. As
+in \code{\link[=run_acl]{run_acl()}}, the output of the C++ compiler is not suppressed; it
+appears the first time a model template is compiled in a cache folder.}
 
 \item{plot}{Logical. TRUE adds the plot to the result (default FALSE).
 When no fit has finite estimates, \code{plot} is NULL with a warning, and
@@ -151,15 +152,15 @@ correlation across ages or lengths is fixed and left out of the reports,
 and the other default fixes still apply. With quarterly time steps the
 shared F is one value per quarter. Letter case does not matter.}
 
-\item{polish}{Logical. TRUE (default) finishes the selected fit with up to
-five Newton steps, and up to five more when the maximum absolute
-gradient is still 0.001 or more because a step could not be accepted or
-the five were used. A step is kept only when the Hessian is positive
-definite, the parameters stay within their bounds, the maximum absolute
-gradient decreases and the objective does not rise by more than
+\item{polish}{Logical. TRUE (default) takes up to five additional Newton
+steps after \code{nlminb()} in the selected fit, and up to five more when the
+maximum absolute gradient is still 0.001 or more because a step could not
+be accepted or the five were used. A step is kept only when the Hessian is
+positive definite, the parameters stay within their bounds, the maximum
+absolute gradient decreases and the objective does not rise by more than
 1 x 10^-8, or, in the further five steps, by more than its working
-precision. FALSE skips them. The Details of
-\code{\link[=run_acl]{run_acl()}} list all conditions under "Starts, bounds and refinement".}
+precision. FALSE skips them. The Details of \code{\link[=run_acl]{run_acl()}} list all
+conditions under "Starting values, bounds and additional Newton steps".}
 
 \item{zero_action}{\code{"missing"} (default) treats zero observations as
 missing; \code{"error"} stops at them. NA is always missing, and negative or
@@ -172,33 +173,34 @@ infinite values are an error. Letter case does not matter.}
 entry, for example \code{list(eval.max = NULL)}, restores the \code{nlminb()}
 default of that setting.}
 
-\item{nstarts}{Positive integer. Number of independent starts of each full
-and peel fit, run one after the other within the fit; default 1, or the
-nstarts of the bundle.}
+\item{nstarts}{Positive integer. Number of sets of starting values for the
+full model and for every peel, run one after the other within the fit;
+default 1, or the nstarts of the input list.}
 
 \item{model}{Same as \code{model_type}, accepted for consistency with the other
 workflow functions. Supply one of the two.}
 
 \item{peel_step}{Positive integer. Number of time steps that each further
 peel removes (default 1). For quarterly data, \code{peel_step = 4} gives
-annual peels, and peel k then ends k years before the end of the full fit.}
+annual peels, and peel k then ends k years before the end of the full
+model.}
 
-\item{structure, start_spread, t0_lower}{Passed to every full and peel fit;
-see \code{\link[=run_alscl]{run_alscl()}}. A bundle's own settings are used unless these are
-given in the call. An ALSCL \code{structure} that changes only some of the
-four settings of the set \code{"von_bertalanffy"} gives the message described
-in \code{\link[=run_alscl]{run_alscl()}} once for the call, unless \code{silent = TRUE}.}
+\item{structure, start_spread, t0_lower}{Passed to the full model and every
+peel; see \code{\link[=run_alscl]{run_alscl()}}. An input list's own settings are used unless
+these are given in the call. An ALSCL \code{structure} that changes only some
+of the four settings of the set \code{"von_bertalanffy"} gives the message
+described in \code{\link[=run_alscl]{run_alscl()}} once for the call, unless \code{silent = TRUE}.}
 
 \item{survey_q, survey_q_age}{Survey catchability at length and survey
-catchability multiplier by age, passed to every full and peel fit; see
-\code{\link[=run_acl]{run_acl()}}. A bundle's own settings are used unless these are given in
-the call.}
+selectivity at age, passed to the full model and every peel; see
+\code{\link[=run_acl]{run_acl()}}. An input list's own settings are used unless these are given
+in the call.}
 
-\item{bounds}{Passed to every full and peel fit of ACL; see \code{\link[=run_acl]{run_acl()}}. A
-bundle's own setting is used unless this is given in the call. ALSCL has
-no such argument.}
+\item{bounds}{Passed to the full model and every peel of ACL; see
+\code{\link[=run_acl]{run_acl()}}. An input list's own setting is used unless this is given in
+the call. ALSCL has no such argument.}
 
-\item{retro_end}{End of the full fit. The default \code{"last_observed"}
+\item{retro_end}{End of the full model. The default \code{"last_observed"}
 excludes time steps after the last positive survey index before fitting.
 \code{"last_step"} uses the last time step of the input tables, as in
 earlier versions, and retains peels that remove no additional positive
@@ -219,45 +221,44 @@ comparisons), RawRho (from every fit, for diagnosis)
 and Valid for each quantity and peel, and \code{raw_rho_text} holds the mean
 of RawRho, NA when a terminal comparison is missing.
 
-\code{fit_diagnostics} records the full fit (Peel = 0) and every requested
-peel: errors, the numerical checks, the selected optimizer message and
-pass, the codes and messages of all passes, the refinement status,
-steps and gradient before refinement, and the warnings of each fit.
-\code{last_observed} is the last retained time step with a positive survey
-index for each fit. \code{positive_removed} counts positive length-by-time
-cells removed since the previous fit and \code{positive_removed_total}
-counts them since the full fit. Both are zero for the full fit.
-The result also gives \code{retro_end}, the full fit's \code{last_observed}
-and \code{trailing_steps_removed}, the number of time steps excluded
-before fitting.
-Records that a failed fit lacks are NA. The history can hold a failed
-restart next to a successful pass, so read the selected pass together
-with the final numerical checks. \code{errors} lists the fit errors.
-\code{model_type}, \code{peel_step}, \code{workers} (the number of workers used) and
-\code{nstarts} (the number of starts of each fit) record the settings, and
-\code{plot} holds the plot when \code{plot = TRUE}.
+\code{fit_diagnostics} records the full model (Peel = 0) and every requested
+peel: errors, the convergence diagnostics, the selected optimizer message
+and pass, the codes and messages of all passes, the status and number of
+the additional Newton steps and the gradient before them, and the warnings
+of each fit. \code{last_observed} is the last retained time step with a
+positive survey index for each fit. \code{positive_removed} counts positive
+length-by-time cells removed since the previous fit and
+\code{positive_removed_total} counts them since the full model. Both are zero
+for the full model. The result also gives \code{retro_end}, the full model's
+\code{last_observed} and \code{trailing_steps_removed}, the number of time steps
+excluded before fitting. Records that a failed fit lacks are NA. The
+history can hold a failed pass next to a successful one, so read the
+selected pass together with the final convergence diagnostics. \code{errors}
+lists the fit errors. \code{model_type}, \code{peel_step}, \code{workers} (the number of
+workers used) and \code{nstarts} (the number of sets of starting values of each
+fit) record the settings, and \code{plot} holds the plot when \code{plot = TRUE}.
 }
 \description{
-Fits the model through the last positive survey observation by default
-and refits it with the last time steps removed, one peel at a time.
-Mohn's rho measures how much the estimates of SSB, recruitment, biomass
-and abundance at the end of each peel differ from those of the full fit.
-\code{model_type} selects ACL or ALSCL; \code{\link[=retro_acl]{retro_acl()}} and \code{\link[=retro_alscl]{retro_alscl()}} are
-shorter calls for one model.
+Fits the model to all time steps, by default through the last positive
+survey observation (the full model), and refits it with the last time steps
+removed, one peel at a time. Mohn's rho measures how much the estimates of
+SSB, recruitment, biomass and abundance at the end of each peel differ from
+those of the full model. \code{model_type} selects ACL or ALSCL; \code{\link[=retro_acl]{retro_acl()}}
+and \code{\link[=retro_alscl]{retro_alscl()}} are shorter calls for one model.
 }
 \details{
-Settings of an input bundle are taken in the order of \code{\link[=run_acl]{run_acl()}}:
+Settings of an input list are taken in the order of \code{\link[=run_acl]{run_acl()}}:
 fit_args, the fit_config of the model, then the arguments of the call. A
 \code{map}, \code{parameters} or \code{control} given in the call replaces the whole
 stored list, also when it is NULL. zero_action, control and nstarts are
-passed to every full and peel fit.
+passed to the full model and every peel.
 
 Mohn's rho is the mean over peels of the relative difference between the
-terminal estimate of a peel and the estimate of the full fit for the same
+terminal estimate of a peel and the estimate of the full model for the same
 time step. With \code{peel_step = 1} on quarterly data it is a mean over
 quarterly peels; use \code{peel_step = 4} for a rho based on annual peels. A
-rho is reported for a quantity only when the full fit and every
-requested peel pass the numerical checks and have finite terminal
+rho is reported for a quantity only when the full model and every
+requested peel pass the convergence diagnostics and have finite terminal
 estimates, with a reference estimate that is not zero. Fits that fail
 are kept in the result.
 
@@ -271,22 +272,22 @@ then warns and withholds rho without skipping the gap or changing
 \code{retro_end = "last_step"} a warning identifies any such peels,
 since averaging their differences can change the interpretation of rho.
 
-A parameter that the map fixes has the same value in the full fit and in
+A parameter that the map fixes has the same value in the full model and in
 every peel. When the map fixes mean_log_R and \code{parameters} gives no
 value for it, the value is derived once from the complete data (the log
 of the mean, over the time steps with a positive total, of the survey
 index summed over length bins, minus the log of the first value of
 \code{survey_q_age} when that is given) and used in every fit.
 In ACL, when the map fixes \code{log_Linf} without an explicit value, every
-peel uses the start of the full fit. This keeps Linf fixed even when
-removing time steps changes the length bin at which the cumulative
+peel uses the starting value of the full model. This keeps Linf fixed even
+when removing time steps changes the length bin at which the cumulative
 survey index reaches 99 percent of its total (see \code{\link[=run_acl]{run_acl()}}). The
-default start of \code{log_init_Z} uses M in the first time step, which
-every peel keeps.
+default starting value of \code{log_init_Z} uses M in the first time step,
+which every peel keeps.
 
-Every peel uses the optimizer bounds of the full fit for the estimated
+Every peel uses the optimizer bounds of the full model for the estimated
 parameters. In ACL the default bounds of Linf can come from the survey
-index (see \code{\link[=run_acl]{run_acl()}}), and with the bounds of the full fit they do not
+index (see \code{\link[=run_acl]{run_acl()}}), and with the bounds of the full model they do not
 change as time steps are removed. The other bounds that a fit derives
 from its inputs depend on M in the first time step, the ages or the
 length bins, which every peel keeps.

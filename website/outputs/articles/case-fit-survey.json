@@ -1,7 +1,7 @@
 {
  "page": "articles/case-fit-survey",
  "environment": {
-  "ALSCL": "2.5.8",
+  "ALSCL": "2.5.9",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -208,30 +208,30 @@
       "  sd_cores setting:                  auto",
       "  cores for standard errors:         4",
       "  standard errors computed by:       forked processes on 4 cores: Hessian and delta method",
-      "  refinement Hessian:                up to 4 forked processes, limited by the number of free fixed effects",
+      "  Hessian, additional Newton steps:  up to 4 forked processes, limited by the number of free fixed effects",
       "  reason:                            forked processes are safe here (macOS or Linux outside a GUI front-end)",
       "  framework:                         CppAD",
-      "  cross-version numerical identity:  not guaranteed across package versions (the optimizer refinement can change estimates at numerical precision)",
+      "  cross-version numerical identity:  not guaranteed across package versions (the additional Newton steps can change estimates at numerical precision)",
       "  TMB version:                       1.9.25 (checked)"
      ]
     },
     {
      "after": 46,
      "text": [
-      "Fitting ACL with 1 start(s) on 1 worker(s).",
-      "Standard errors: forked processes on 4 cores, 0.9 s.",
+      "Fitting ACL from 1 set(s) of starting values on 1 worker(s).",
+      "Standard errors: forked processes on 4 cores, 1.0 s.",
       "Fit diagnostics: strong parameter correlation (review identifiability)",
-      "One start was used (nstarts = 1). A single start can stop at a local optimum that passes every numerical check. For results that will be reported, use at least three starts with a wider spread of the starting values, for example nstarts = 3 and start_spread = 0.5, and compare the objectives in start_diagnostics."
+      "One set of starting values was used (nstarts = 1). The optimization can then stop at a local optimum that passes every convergence diagnostic. For results that will be reported, use at least three sets of starting values with a wider spread, for example nstarts = 3 and start_spread = 0.5, and compare the objectives in start_diagnostics."
      ]
     },
     {
      "after": 47,
      "text": [
-      "Fitting ALSCL with 1 start(s) on 1 worker(s).",
-      "Standard errors: forked processes on 4 cores, 7.2 s.",
+      "Fitting ALSCL from 1 set(s) of starting values on 1 worker(s).",
+      "Standard errors: forked processes on 4 cores, 7.6 s.",
       "Fit diagnostics: strong parameter correlation (review identifiability)",
       "Plausibility notes: cv_grow, the coefficient of variation of the growth increment, is estimated at 0.349 (log_cv_grow), above 0.3. This threshold flags the estimate for review. Check variation in growth increments against available growth data. Fix log_cv_grow with map only if independent information supports the value.",
-      "One start was used (nstarts = 1). A single start can stop at a local optimum that passes every numerical check. For results that will be reported, use at least three starts with a wider spread of the starting values, for example nstarts = 3 and start_spread = 0.5, and compare the objectives in start_diagnostics."
+      "One set of starting values was used (nstarts = 1). The optimization can then stop at a local optimum that passes every convergence diagnostic. For results that will be reported, use at least three sets of starting values with a wider spread, for example nstarts = 3 and start_spread = 0.5, and compare the objectives in start_diagnostics."
      ]
     },
     {
@@ -241,18 +241,18 @@
       "Maximum absolute gradient: 0.000000003282",
       "Positive-definite Hessian: TRUE",
       "Parameter boundary hit: FALSE",
-      "Numerical checks: TRUE",
+      "Convergence diagnostics: TRUE",
       "Natural-scale boundary: FALSE",
-      "Refinement: gradient_tolerance",
+      "Additional Newton steps: gradient_tolerance",
       "Parameters at their limit in practice: 0",
       "Plausibility notes: 0",
       "Optimizer convergence code: 0",
       "Maximum absolute gradient: 0.000000002402",
       "Positive-definite Hessian: TRUE",
       "Parameter boundary hit: FALSE",
-      "Numerical checks: TRUE",
+      "Convergence diagnostics: TRUE",
       "Natural-scale boundary: FALSE",
-      "Refinement: gradient_tolerance",
+      "Additional Newton steps: gradient_tolerance",
       "Parameters at their limit in practice: 0",
       "Plausibility notes: 1"
      ]
@@ -278,7 +278,7 @@
       " Optimizer converged                             TRUE",
       " Maximum absolute gradient             0.000000003282",
       " Positive-definite Hessian                       TRUE",
-      " Numerical checks passed                         TRUE",
+      " Convergence diagnostics passed                  TRUE",
       " Natural-scale boundary                         FALSE",
       " Covariance condition number                  869,000",
       " Highly correlated parameter pairs                  1",
@@ -315,7 +315,7 @@
       "[1] 4",
       "",
       "$seconds",
-      "[1] 0.89",
+      "[1] 0.981",
       "",
       "$note",
       "NULL"
@@ -331,7 +331,7 @@
       "[1] 4",
       "",
       "$seconds",
-      "[1] 7.207",
+      "[1] 7.648",
       "",
       "$note",
       "NULL"
@@ -450,20 +450,20 @@
     {
      "after": 1,
      "text": [
-      "Fitting ACL with 1 start(s) on 1 worker(s).",
-      "Standard errors: forked processes on 4 cores, 1.1 s.",
+      "Fitting ACL from 1 set(s) of starting values on 1 worker(s).",
+      "Standard errors: forked processes on 4 cores, 0.9 s.",
       "Fit diagnostics: strong parameter correlation (review identifiability)",
-      "One start was used (nstarts = 1). A single start can stop at a local optimum that passes every numerical check. For results that will be reported, use at least three starts with a wider spread of the starting values, for example nstarts = 3 and start_spread = 0.5, and compare the objectives in start_diagnostics."
+      "One set of starting values was used (nstarts = 1). The optimization can then stop at a local optimum that passes every convergence diagnostic. For results that will be reported, use at least three sets of starting values with a wider spread, for example nstarts = 3 and start_spread = 0.5, and compare the objectives in start_diagnostics."
      ]
     },
     {
      "after": 2,
      "text": [
-      "Fitting ALSCL with 1 start(s) on 1 worker(s).",
-      "Standard errors: forked processes on 4 cores, 7.5 s.",
+      "Fitting ALSCL from 1 set(s) of starting values on 1 worker(s).",
+      "Standard errors: forked processes on 4 cores, 7.0 s.",
       "Fit diagnostics: strong parameter correlation (review identifiability)",
       "Plausibility notes: cv_grow, the coefficient of variation of the growth increment, is estimated at 0.349 (log_cv_grow), above 0.3. This threshold flags the estimate for review. Check variation in growth increments against available growth data. Fix log_cv_grow with map only if independent information supports the value.",
-      "One start was used (nstarts = 1). A single start can stop at a local optimum that passes every numerical check. For results that will be reported, use at least three starts with a wider spread of the starting values, for example nstarts = 3 and start_spread = 0.5, and compare the objectives in start_diagnostics."
+      "One set of starting values was used (nstarts = 1). The optimization can then stop at a local optimum that passes every convergence diagnostic. For results that will be reported, use at least three sets of starting values with a wider spread, for example nstarts = 3 and start_spread = 0.5, and compare the objectives in start_diagnostics."
      ]
     },
     {
@@ -473,9 +473,9 @@
       "Maximum absolute gradient: 0.000000003282",
       "Positive-definite Hessian: TRUE",
       "Parameter boundary hit: FALSE",
-      "Numerical checks: TRUE",
+      "Convergence diagnostics: TRUE",
       "Natural-scale boundary: FALSE",
-      "Refinement: gradient_tolerance",
+      "Additional Newton steps: gradient_tolerance",
       "Parameters at their limit in practice: 0",
       "Plausibility notes: 0",
       " Metric                                Value",
@@ -495,7 +495,7 @@
       " Optimizer converged                             TRUE",
       " Maximum absolute gradient             0.000000003282",
       " Positive-definite Hessian                       TRUE",
-      " Numerical checks passed                         TRUE",
+      " Convergence diagnostics passed                  TRUE",
       " Natural-scale boundary                         FALSE",
       " Covariance condition number                  869,000",
       " Highly correlated parameter pairs                  1",
@@ -518,9 +518,9 @@
       "Maximum absolute gradient: 0.000000002402",
       "Positive-definite Hessian: TRUE",
       "Parameter boundary hit: FALSE",
-      "Numerical checks: TRUE",
+      "Convergence diagnostics: TRUE",
       "Natural-scale boundary: FALSE",
-      "Refinement: gradient_tolerance",
+      "Additional Newton steps: gradient_tolerance",
       "Parameters at their limit in practice: 0",
       "Plausibility notes: 1",
       " Metric                                Value",
@@ -540,7 +540,7 @@
       " Optimizer converged                             TRUE",
       " Maximum absolute gradient             0.000000002402",
       " Positive-definite Hessian                       TRUE",
-      " Numerical checks passed                         TRUE",
+      " Convergence diagnostics passed                  TRUE",
       " Natural-scale boundary                         FALSE",
       " Covariance condition number                  282,600",
       " Highly correlated parameter pairs                  1",
@@ -683,7 +683,7 @@
       "ALSCL fit",
       "Time steps 2000 to 2019 (annual), 20 time steps",
       "F structure: group_year (one F deviation per length bin and time step)",
-      "Numerical checks: passed",
+      "Convergence diagnostics: passed",
       " Check                                  Value",
       " Optimizer convergence code             0",
       " Maximum absolute gradient              0.000000002402",
@@ -717,8 +717,8 @@
       "   fishing mortality",
       "   rate between length",
       "   bins",
-      " Growth rate (k, per       0.1468    0.004527   0.1382  0.1559  log_vbk",
-      "   year)",
+      " Growth rate parameter     0.1468    0.004527   0.1382  0.1559  log_vbk",
+      "   (k, per year)",
       " Asymptotic length          80.11       2.273    75.77   84.69  log_Linf",
       "   (Linf)",
       " Coefficient of            0.2016    0.001676   0.1984   0.205  log_cv_len"
@@ -733,11 +733,11 @@
     {
      "after": 9,
      "text": [
-      "Fitting ALSCL with 1 start(s) on 1 worker(s).",
-      "Standard errors: forked processes on 4 cores, 8.0 s.",
+      "Fitting ALSCL from 1 set(s) of starting values on 1 worker(s).",
+      "Standard errors: forked processes on 4 cores, 6.4 s.",
       "Fit diagnostics: strong parameter correlation (review identifiability)",
       "Plausibility notes: cv_grow, the coefficient of variation of the growth increment, is estimated at 0.349 (log_cv_grow), above 0.3. This threshold flags the estimate for review. Check variation in growth increments against available growth data. Fix log_cv_grow with map only if independent information supports the value.",
-      "One start was used (nstarts = 1). A single start can stop at a local optimum that passes every numerical check. For results that will be reported, use at least three starts with a wider spread of the starting values, for example nstarts = 3 and start_spread = 0.5, and compare the objectives in start_diagnostics."
+      "One set of starting values was used (nstarts = 1). The optimization can then stop at a local optimum that passes every convergence diagnostic. For results that will be reported, use at least three sets of starting values with a wider spread, for example nstarts = 3 and start_spread = 0.5, and compare the objectives in start_diagnostics."
      ]
     }
    ]
@@ -777,14 +777,14 @@
       "       Delta AIC                      0 (ref)                       193.53",
       "       Delta BIC                      0 (ref)                       205.92",
       "  Max |Gradient|               0.000000003282               0.000000002402",
-      "  Run Time Ratio                    1.0 (ref)                       6.0128",
+      "  Run Time Ratio                    1.0 (ref)                        6.177",
       "",
       "--- Growth and observation error parameters, by model ---",
       "ACL:",
       " Parameter    Estimate  Meaning",
       " Linf            60.54  asymptote of the von Bertalanffy curve of mean length at",
       "                          age (length unit)",
-      " k (vbk)        0.1987  growth coefficient of that curve (per year)",
+      " k (vbk)        0.1987  growth rate parameter of that curve (per year)",
       " t0             0.0167  age at which mean length on that curve is zero (years)",
       " cv_len         0.2007  coefficient of variation of length at age",
       " sigma_index    0.0997  standard deviation of the observation error of the log",
@@ -844,10 +844,10 @@
      "after": 6,
      "text": [
       "  Peel RetrospectiveYear elapsed error convergence_code  max_abs_gradient",
-      "1    0              2019  57.585                      0 0.000000002402260",
-      "2    1              2018  54.128                      0 0.000000002146720",
-      "3    2              2017  52.230                      0 0.000000021027773",
-      "4    3              2016  51.007                      0 0.000000003697807",
+      "1    0              2019  65.322                      0 0.000000002402260",
+      "2    1              2018  58.661                      0 0.000000002146720",
+      "3    2              2017  57.443                      0 0.000000021027773",
+      "4    3              2016  45.299                      0 0.000000003697807",
       "  pdHess bound_hit natural_boundary numerical_ok",
       "1   TRUE     FALSE            FALSE         TRUE",
       "2   TRUE     FALSE            FALSE         TRUE",

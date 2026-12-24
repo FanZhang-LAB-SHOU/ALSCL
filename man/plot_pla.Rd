@@ -107,10 +107,11 @@ map: in a fit with fixed parameters and \code{initial_length = "growth"},
 the mean length of the plus group in the first time step was 37.85 from
 the matrix and 45.38 from \code{report$NLA}.
 
-Rows are labelled with the length bins. The first and the last bin are
-open, and their labels give the border they share with the next bin,
-for example "<17.5" and ">52.5", read from \code{model_result$len_border}
-(a fit without it keeps the labels of its length bins).
+Rows are labelled with the length bins. The first bin has no lower bound
+and the last has no upper bound, and their labels give the border they
+share with the next bin, for example "<17.5" and ">52.5", read from
+\code{model_result$len_border} (a fit without it keeps the labels of its
+length bins).
 
 Columns are labelled with the fitted ages in \code{model_result$age}.
 The oldest age class is a plus group and is marked with a plus sign, for

@@ -82,15 +82,15 @@ legend is shown, by default below the panels.
 \details{
 These are in-sample residuals. The time labels, length labels,
 positive observations and missing values that a fit records must match
-both fitted results. Zeros and NA are left out as in fitting. For a saved
-fit that does not store its observations, the alignment with the data
-cannot be fully checked. Data frames, matrices and tibbles are converted
-to numbers as in fitting.
-The mean-residual axis keeps the full fitted time range, including time
-steps without observations at the start or the end, and the line breaks
-at time steps without observations. A time step observed alone stays
-visible as a point, and a standard deviation bar needs at least two
-observed length bins in that time step.
+both fitted results. Zeros and NA are left out as in fitting. For a fit
+saved with \code{save_assessment()} that does not store its observations,
+the alignment with the data cannot be fully checked. Data frames, matrices
+and tibbles are converted to numbers as in fitting. The mean-residual axis
+keeps the full fitted time range, including time steps without
+observations at the start or the end, and the line breaks at time steps
+without observations. A time step observed alone stays visible as a point,
+and a standard deviation bar needs at least two observed length bins in
+that time step.
 
 \code{title} is the title of the whole figure. The titles of the
 panels stay when it is removed, because they name the panels.

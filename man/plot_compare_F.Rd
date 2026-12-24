@@ -65,9 +65,9 @@ youngest age or the shortest length bin at the top, also when the two
 fits have different length bins. When the panels share one y axis (the
 compare_facet_scales setting "fixed" or "free_x" of
 \code{\link{acl_theme_set}()}), rows of one kind are ordered by age or
-by length-bin midpoint. The first and the last length bin are open, and
-their labels give the border they share with the next bin, for example
-"<17.5", read from \code{len_border} of the fit.
+by length-bin midpoint. The first length bin has no lower bound and the
+last has no upper bound, and their labels give the border they share with
+the next bin, for example "<17.5", read from \code{len_border} of the fit.
 }
 \examples{
 \donttest{

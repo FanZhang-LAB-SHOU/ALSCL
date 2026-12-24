@@ -3,11 +3,13 @@ utils::globalVariables(c("Model", "Metric", "lower", "upper"))
 #' Compare two fits of the same survey data
 #'
 #' Compares two fits of the same survey data, for example ACL and ALSCL or
-#' two settings of one model, by their numerical checks, parameter
-#' estimates, fit statistics, the correlations of their time series and
-#' their AIC. It states which fit AIC prefers when both pass the numerical
-#' checks and use comparable process densities, the same natural mortality
-#' rate and the same survey catchability, and prints a comparison report.
+#' two settings of one model, by their convergence diagnostics (gradient,
+#' Hessian and covariance matrices, bounds and parameters at their limit),
+#' parameter estimates, fit statistics, the correlations of their time series
+#' and their AIC. It states which fit AIC prefers when both pass the
+#' convergence diagnostics and use comparable process densities, the same
+#' natural mortality rate and the same survey catchability, and prints a
+#' comparison report.
 #'
 #' @param model1 A fit from \code{run_acl} or \code{run_alscl}, the
 #'   reference model.
@@ -50,21 +52,20 @@ utils::globalVariables(c("Model", "Metric", "lower", "upper"))
 #'     standard deviation of the observation error (sigma_index).}
 #'   \item{correlation}{Data frame with Pearson correlations and Ratio_Mean,
 #'     the ratio of means (model2/model1), for common population quantities.
-#'     Catch in numbers and catch in weight are compared as relative catch
-#'     (rows "CN (relative)" and "CB (relative)"), with the correlation only
-#'     and Ratio_Mean NA (see Details). The correlation is NA when either
-#'     series is constant.}
+#'     Catch in numbers and catch in weight are compared as catch divided by
+#'     its mean (rows "CN (relative)" and "CB (relative)"), with the
+#'     correlation only and Ratio_Mean NA (see Details). The correlation is NA
+#'     when either series is constant.}
 #'   \item{model1_name,model2_name}{Labels used in the comparison.}
-#'   \item{fit_diagnostics}{Numerical status of each fit, including the raw code,
-#'     gradient, Hessian and natural-scale boundaries.}
+#'   \item{fit_diagnostics}{Convergence diagnostics of each fit, including the
+#'     raw code, gradient, Hessian and natural-scale boundaries.}
 #'   \item{comparison}{Whether the two fits were shown to use the same data
-#'     (data_verified), and whether both passed the numerical checks and use
-#'     comparable process densities, the same natural mortality rate and
-#'     the same survey catchability (eligible); preferred is NULL when no preference
-#'     is given. issues lists data that could not be checked, fits that failed
-#'     the numerical checks and which of these settings differ between the
-#'     fits.
-#'     delta_aic is the Akaike information criterion
+#'     (data_verified), and whether both passed the convergence diagnostics and
+#'     use comparable process densities, the same natural mortality rate and
+#'     the same survey catchability (eligible); preferred is NULL when no
+#'     preference is given. issues lists data that could not be checked, fits
+#'     that failed the convergence diagnostics and which of these settings
+#'     differ between the fits. delta_aic is the Akaike information criterion
 #'     (AIC) of model2 minus that of model1, aic_threshold is the smallest
 #'     absolute difference for which a preference is given (2), and reason
 #'     states why a preference was withheld (NA when one is given).}
@@ -72,7 +73,7 @@ utils::globalVariables(c("Model", "Metric", "lower", "upper"))
 #' @details Both fits must use the same positive observations, missing-data mask,
 #'   length labels and time steps as data.CatL, and a known mismatch is an
 #'   error. Results without these records give the statistics but no
-#'   preference, as do fits that fail the numerical checks. Passing the
+#'   preference, as do fits that fail the convergence diagnostics. Passing the
 #'   checks does not show that a model is adequate, and AIC measures the
 #'   relative support of the two fits, not their biological validity.
 #'   When both fits are eligible, preferred names the model with the lower AIC
@@ -83,10 +84,10 @@ utils::globalVariables(c("Model", "Metric", "lower", "upper"))
 #'
 #'   No preference is given either when the two fits differ in assumptions
 #'   that the objective cannot compare, which the recipes of the fits record:
-#'   the maps of the process deviations (dev_log_R, dev_log_F, dev_log_N0),
+#'   the maps of the random effects (dev_log_R, dev_log_F, dev_log_N0),
 #'   the natural mortality rate (M), survey catchability at length (survey_q,
 #'   or sel_L50 and sel_L95) and survey_q_age. The objective keeps the density
-#'   of the complete arrays of process deviations whatever the map, and the
+#'   of the complete arrays of random effects whatever the map, and the
 #'   survey index does not inform M or survey catchability (see "Natural
 #'   mortality and survey catchability" in [run_acl()]). AIC and BIC are still
 #'   reported, eligible is FALSE, reason says why no preference is given and
@@ -105,31 +106,28 @@ utils::globalVariables(c("Model", "Metric", "lower", "upper"))
 #'   nested models on the same marginal likelihood. A fit without a stored
 #'   recipe gives no preference, because these assumptions cannot be read.
 #'
-#'   A failure record from a batch function, such as an
-#'   element of fit_scenarios()$fits that holds an error, is rejected with its
-#'   fit error.
-#'   Growth is compared through mean length at age, not through Linf, k and
-#'   t0. In ACL these are the parameters of a von Bertalanffy curve of mean
-#'   length at age. In ALSCL, Linf and k set the mean growth increment in one
-#'   time step as a function of length, and Linf, k and t0 set the mean length
-#'   of recruits; the lengths of older fish follow from the growth increments
-#'   and from mortality at length. The parameters are therefore listed in a
-#'   separate block for each model, with their meaning, and length_at_age
-#'   holds mean length at age of both fits as an unweighted mean over the time
-#'   steps of the values that [length_at_age()] returns.
-#'   A fit to survey data alone has no information on the absolute level of
-#'   catch, which depends on the assumed natural mortality rate and the
-#'   assumed survey catchability (see [relative_catch()]). The catch series
-#'   of the two fits are therefore compared by their correlation only. ACL
-#'   does not report catch in weight; it is calculated from catch in numbers
-#'   at age and mean weight at age when the weights used in the fit are
-#'   available.
-#'   Goodness-of-fit measures use the same calculation as
-#'   \code{diagnostic_metrics()}. Undefined R-squared for constant observations
-#'   is NA; nonfinite response-scale predictions at observed cells are errors.
-#'   Data frames, tibbles and matrices are converted as in fitting, so
-#'   numbers stored as text or factors are read as their values, not as
-#'   factor codes.
+#'   A failure record from a batch function, such as an element of
+#'   fit_scenarios()$fits that holds an error, is rejected with its fit error.
+#'   Growth is compared through mean length at age, not through Linf, k and t0.
+#'   In ACL these are the parameters of a von Bertalanffy curve of mean length
+#'   at age. In ALSCL, Linf and k set the mean growth increment in one time
+#'   step as a function of length, and Linf, k and t0 set the mean length of
+#'   recruits; the lengths of older fish follow from the growth increments and
+#'   from mortality at length. The parameters are therefore listed in a
+#'   separate block for each model, with their meaning, and length_at_age holds
+#'   mean length at age of both fits as an unweighted mean over the time steps
+#'   of the values that [length_at_age()] returns. A fit to survey data alone
+#'   has no information on the absolute level of catch, which depends on the
+#'   assumed natural mortality rate and the assumed survey catchability (see
+#'   [relative_catch()]). The catch series of the two fits are therefore
+#'   compared by their correlation only. ACL does not report catch in weight;
+#'   it is calculated from catch in numbers at age and mean weight at age when
+#'   the weights used in the fit are available. Goodness-of-fit measures use
+#'   the same calculation as \code{diagnostic_metrics()}. Undefined R-squared
+#'   for constant observations is NA; nonfinite response-scale predictions at
+#'   observed cells are errors. Data frames, tibbles and matrices are converted
+#'   as in fitting, so numbers stored as text or factors are read as their
+#'   values, not as factor codes.
 #'
 #' @examples
 #' \donttest{
@@ -176,7 +174,7 @@ compare_models <- function(model1, model2, data.CatL,
   eligible <- data_check$verified && all(fit_diagnostics$numerical_ok) && assumptions$comparable
   reasons <- data_check$issues
   if (any(!fit_diagnostics$numerical_ok))
-    reasons <- c(reasons, paste("numerical checks failed:",
+    reasons <- c(reasons, paste("convergence diagnostics failed:",
       paste(fit_diagnostics$Model[!fit_diagnostics$numerical_ok], collapse = ", ")))
   reasons <- c(reasons, assumptions$issues)
   if (!eligible) warning("Automatic model preference withheld: ",
@@ -341,7 +339,7 @@ compare_models <- function(model1, model2, data.CatL,
   cat("\n--- Mean length at age ---\n")
   if (is.null(length_df)) {
     cat("Not available: the fits do not hold numbers at length and age or an",
-        "age-length probability matrix.\n")
+        "age-length transition matrix.\n")
   } else {
     print(data.frame(Age = length_df$Age, round(length_df[c(model1_name, model2_name)], 2),
                      check.names = FALSE), row.names = FALSE)
@@ -360,11 +358,11 @@ compare_models <- function(model1, model2, data.CatL,
 
   cat("\n--- Time-Series Agreement ---\n")
   print(corr_df, row.names = FALSE)
-  .acl_cat_wrapped(paste("CN and CB (catch in numbers and in weight) are compared as relative catch: a fit to",
-                         "survey data alone has no information on the absolute level of catch, so only the",
-                         "correlation is given. See ?relative_catch."), exdent = 0L)
+  .acl_cat_wrapped(paste("CN and CB (catch in numbers and in weight) are compared as catch divided by its mean:",
+                         "a fit to survey data alone has no information on the absolute level of catch, so only",
+                         "the correlation is given. See ?relative_catch."), exdent = 0L)
 
-  cat("\n--- Numerical checks ---\n")
+  cat("\n--- Convergence diagnostics ---\n")
   for (i in seq_len(nrow(fit_diagnostics))) {
     status <- fit_diagnostics[i, ]
     .acl_cat_wrapped(paste0(status$Model, ": ", .acl_checks_text(status), "; optimizer code ",
@@ -381,7 +379,7 @@ compare_models <- function(model1, model2, data.CatL,
   checks_failed <- !data_check$verified || !all(fit_diagnostics$numerical_ok)
   if (!eligible || !is.finite(delta_aic)) {
     reason <- if (!eligible) paste0(paste(c(
-      if (checks_failed) "data not verified or a fit failed the numerical checks",
+      if (checks_failed) "data not verified or a fit failed the convergence diagnostics",
       if (!assumptions$comparable) assumptions$reason), collapse = ", and "), "; see issues") else
       "AIC difference unavailable"
     verdict <- if (checks_failed || assumptions$comparable) "automatic preference withheld; inspect diagnostics" else
@@ -437,7 +435,7 @@ compare_models <- function(model1, model2, data.CatL,
   if (any(unknown)) {
     issues <- paste0("the settings of ", .acl_word_list(names[unknown]),
       " could not be read from a stored recipe, so whether both fits make the same assumptions ",
-      "(the maps of the process deviations, M and survey catchability) is unknown")
+      "(the maps of the random effects, M and survey catchability) is unknown")
     return(list(comparable = FALSE, issues = issues,
                 reason = "the assumptions of the fits could not be checked",
                 verdict = paste("the assumptions of", .acl_word_list(names[unknown]),
@@ -457,9 +455,9 @@ compare_models <- function(model1, model2, data.CatL,
   }
   if (length(maps)) {
     issues <- c(issues, paste0("the fits differ in ", .acl_word_list(maps),
-      ". The objective keeps the density of the complete arrays of process deviations whatever the map, ",
+      ". The objective keeps the density of the complete arrays of random effects whatever the map, ",
       "so the objectives (and AIC) are not comparable"))
-    differ <- c(differ, "the maps of the process deviations")
+    differ <- c(differ, "the maps of the random effects")
   }
   if (length(scales)) {
     issues <- c(issues, paste0("the fits use different fixed standard deviations or correlations for the ",
@@ -484,7 +482,7 @@ compare_models <- function(model1, model2, data.CatL,
   }
   ones <- function(q) all(abs(q - 1) <= 1e-12)
   if (!(ones(a$survey_q_age) && ones(b$survey_q_age)) && !same_values(a$survey_q_age, b$survey_q_age)) {
-    issues <- c(issues, paste("the fits use different survey catchability multipliers by age",
+    issues <- c(issues, paste("the fits use different survey selectivity at age",
       "(survey_q_age), which the objective is not a basis for choosing"))
     differ <- c(differ, "survey_q_age")
   }
@@ -619,7 +617,7 @@ compare_models <- function(model1, model2, data.CatL,
     estimate <- c(value(r$Linf, 3), value(r$vbk), value(r$t0), value(r$cv_len), value(sigma))
     meaning <- if (identical(type, "ACL"))
       c("asymptote of the von Bertalanffy curve of mean length at age (length unit)",
-        "growth coefficient of that curve (per year)",
+        "growth rate parameter of that curve (per year)",
         "age at which mean length on that curve is zero (years)",
         "coefficient of variation of length at age", observation) else
       c(rep("model type unknown", 4L), observation)

@@ -23,50 +23,49 @@
 prints 4.}
 }
 \value{
-summary returns a summary.alscl_fit list with numerical diagnostics and
-a natural-scale parameter table. print returns its input invisibly.
-Printing a fit gives a short overview: the model, the time steps, the
-F structure, the verdict of the numerical checks with the checks that
-failed, the objective and the number of estimated parameters. Printing
-its summary gives the numerical checks and the estimated and the fixed
-parameters in two blocks, named in words with the name used in code
-beside them. A parameter that the F structure does not use (the
-correlation of F across groups with F_structure = "year", status
-"inactive" in the parameter table) is listed with the fixed parameters
-and marked "not used with this F structure". The returned objects are
-not changed by printing.
+summary returns a summary.alscl_fit list with convergence
+diagnostics and a natural-scale parameter table. print returns its input
+invisibly. Printing a fit gives a short overview: the model, the time
+steps, the F structure, the verdict of the convergence diagnostics with
+the checks that failed, the objective and the number of estimated
+parameters. Printing its summary gives the convergence diagnostics and the
+estimated and the fixed parameters in two blocks, named in words with the
+name used in code beside them. A parameter that the F structure does not
+use (the correlation of F across groups with F_structure = "year", status
+"inactive" in the parameter table) is listed with the fixed parameters and
+marked "not used with this F structure". The returned objects are not
+changed by printing.
 }
 \description{
-Collects the numerical checks, the parameter estimates on the natural
-scale, the advice and plausibility notes and the fixed inputs of a fit in
-one object, and prints them. Printing a fit gives a shorter overview. Read
-the summary before you interpret the estimates of a fit.
+Collects the convergence diagnostics (gradient, Hessian and covariance
+matrix, bounds and parameters at their limit), the parameter estimates on
+the natural scale, the advice and plausibility notes and the fixed inputs of
+a fit in one object, and prints them. Printing a fit gives a shorter
+overview. Read the summary before you interpret the estimates of a fit.
 }
 \details{
-The verdict of the numerical checks is computed once and is the
-same in the diagnostics row and in the parameter table. For a fit
+The verdict of the convergence diagnostics is computed once and is
+the same in the diagnostics row and in the parameter table. For a fit
 without stored diagnostics it is computed from the stored estimates,
 gradient, Hessian status, covariance matrix and boundary status. The
 verdict does not use the optimizer code: for a fit that passes the
-numerical checks with a nonzero code, notes gives the code and the
-message of \code{nlminb()} and says why the fit passes, as
-\code{diagnostics$notes} of the fit does. A saved fit whose inputs do not
+convergence diagnostics with a nonzero code, notes gives the code and the
+message of \code{nlminb()} and says why the fit passes, as \code{diagnostics$notes}
+of the fit does. A fit saved with \code{\link[=save_assessment]{save_assessment()}} whose inputs do not
 pass the current input checks is still summarized; the parameter table
-then contains the estimated parameters only, and notes gives the
-reason. print shows the notes below the table of the numerical checks.
-For an ALSCL fit in which growth stops below Linf under the midpoint
-growth transition, growth_check holds the message described in the
-Details of \code{\link[=run_alscl]{run_alscl()}}.
-When the fit used a natural mortality rate by age and time step or by
-length, or a survey catchability supplied as survey_q or survey_q_age,
-inputs names these forms and print shows them as fixed inputs. A fit
-with a single natural mortality rate and the logistic survey
-catchability curve has no such element.
-advice holds what to do about parameters that are at their limit in
-practice and about upper bounds that can be widened, and plausibility
-holds the plausibility notes of the fit; both are described in the
-Details of \code{\link[=run_acl]{run_acl()}} and are absent when the fit has none or does not
-store them.
+then contains the estimated parameters only, and notes gives the reason.
+print shows the notes below the table of the convergence diagnostics. For
+an ALSCL fit in which growth stops below Linf under the midpoint growth
+transition, growth_check holds the message described in the Details of
+\code{\link[=run_alscl]{run_alscl()}}. When the fit used a natural mortality rate by age and time
+step or by length, or a survey catchability supplied as survey_q or
+survey_q_age, inputs names these forms and print shows them as fixed
+inputs. A fit with a single natural mortality rate and the logistic survey
+catchability curve has no such element. advice holds what to do about
+parameters that are at their limit in practice and about upper bounds that
+can be widened, and plausibility holds the plausibility notes of the fit;
+both are described in the Details of \code{\link[=run_acl]{run_acl()}} and are absent when the
+fit has none or does not store them.
 }
 \examples{
 \donttest{

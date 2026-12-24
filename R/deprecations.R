@@ -76,8 +76,8 @@
   .acl_deprecated_message("argument.length_bin_bounds", paste0(
     if (is.null(fun)) "Arguments" else paste0(fun, "(): arguments"),
     " 'len_lower' and 'len_upper' are deprecated and will be removed. ",
-    "The first and last length bins are always open-ended and the other bounds equal len_border, ",
-    "so these arguments cannot change a fit. Remove them from the call or from the input bundle."))
+    "The first length bin has no lower bound, the last has no upper bound and the other bounds equal ",
+    "len_border, so these arguments cannot change a fit. Remove them from the call or from the input list."))
 }
 
 # Tests reset the once-per-session warnings.

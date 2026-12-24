@@ -366,7 +366,7 @@ test_that("plot_relative_catch draws catch divided by its mean and scales report
     expect_identical(out$data$extrapolated, rel$extrapolated)
     expect_null(out$observed)
     expect_identical(p$labels$y, "Catch in numbers divided by its mean")
-    expect_identical(p$labels$title, "Catch relative to its mean")
+    expect_identical(p$labels$title, "Catch divided by its mean")
     expect_identical(p$labels$subtitle, "Divided by the mean of the time steps 2000-2004")
     # The estimated time steps and the predicted last one (dashed, 2.5.4).
     expect_length(ns_layers(p, "GeomLine"), 2L)
@@ -487,7 +487,7 @@ test_that("plot_survey_catchability draws the catchability used in the fit", {
     expect_identical(out$plot$labels$y, "Survey catchability (q)")
     expect_identical(out$plot$labels$x, "Length")
     expect_null(out$plot$labels$subtitle)
-    expect_error(plot_survey_catchability(fit, type = "age"), "no survey catchability multiplier by age")
+    expect_error(plot_survey_catchability(fit, type = "age"), "no survey selectivity at age")
     ns_grid_free(out$plot)
   }
   # By length and time step: one line for each distinct curve, named by its time steps.
@@ -500,8 +500,8 @@ test_that("plot_survey_catchability draws the catchability used in the fit", {
     expect_identical(ggplot2::ggplot_build(out$plot)$plot$theme$legend.position, "bottom")
     age <- plot_survey_catchability(fit, type = "age", return_data = TRUE)
     expect_equal(age$data$Age, 1:4); expect_equal(age$data$Value, c(.4, .8, 1, 1))
-    expect_identical(age$plot$labels$title, "Survey catchability multiplier at age used in the fit")
-    expect_identical(age$plot$labels$y, "Survey catchability multiplier")
+    expect_identical(age$plot$labels$title, "Survey selectivity at age used in the fit")
+    expect_identical(age$plot$labels$y, "Survey selectivity")
     expect_identical(age$plot$labels$x, "Age (years)")
   }
   # The values are those of plot_compare_selectivity(), which shares the accessor.

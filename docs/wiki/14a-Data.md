@@ -4,13 +4,13 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.8 · 简体中文 / English**
+**ALSCL 2.5.9 · 简体中文 / English**
 
 [read_survey_csv](#fn-read_survey_csv) · [read_survey_excel](#fn-read_survey_excel) · [prepare_alscl_data](#fn-prepare_alscl_data) · [check_alscl_data](#fn-check_alscl_data) · [inspect_parameters](#fn-inspect_parameters)
 
 ## 示例环境 / Example context
 
-用下面的代码载入示例数据。回溯分析的示例生成 `ra` 和 `rb`，模拟示例依次运行 `initialize_params()`、`sim_cal()` 和 `sim_data()`。计算生物学量的函数不需要拟合结果。
+用下面的代码载入示例数据。回溯性分析的示例生成 `ra` 和 `rb`，模拟示例依次运行 `initialize_params()`、`sim_cal()` 和 `sim_data()`。计算生物学量的函数不需要拟合结果。
 
 Load the example data with the following code. The retrospective examples define `ra` and `rb`, and the simulation examples run `initialize_params()`, `sim_cal()` and `sim_data()` in that order. Functions that calculate biological quantities need no fit.
 
@@ -54,7 +54,7 @@ A named list with the numeric tables data.CatL, data.wgt and data.mat, ready for
 
 The files are comma-separated, with points as decimal marks; a file separated by semicolons or tabs, as spreadsheet programs write in some locales, stops with a message that names it. The first column contains length-bin labels and subsequent headers contain numeric time labels, which must increase, for example 2000, 2001 for years or 2000, 2000.25, 2000.5, 2000.75 for quarters; a label that is not a number, such as "2000Q1", or labels that do not increase stop the function with a message that says so. Blank cells and NA represent missing values. Numeric text is converted without using factor level codes. Rows and columns retain their original order. Rows below a table and columns to its right that are completely empty, header included, are dropped, because a spreadsheet program writes them when cells next to the table carry formatting and `read_survey_excel()` does not import them either. An empty row inside a table is an error. Error messages name the table and the length bin or row, and for a cell also the time step and the value. The weight and maturity tables must be complete; zeros and missing values of the survey index table are kept. The biological settings are supplied separately, for example with `prepare_alscl_data()`.
 
-调查指数缺失时也要保留该时间步的字段。若表头为 `LengthBin,2001,2002,2003`，体长组 10 在 2002 年缺测，应写成 `10,1,,3` 或 `10,1,NA,3`。只写 `10,1,3` 无法判断缺哪一年，程序会停止并指出文件和行号。若末年缺测，保留行末逗号或填 `NA`。
+调查丰度指数缺失时也要保留该时间步的字段。若表头为 `LengthBin,2001,2002,2003`，体长组 10 在 2002 年缺测，应写成 `10,1,,3` 或 `10,1,NA,3`。只写 `10,1,3` 无法判断缺哪一年，程序会停止并指出文件和行号。若末年缺测，保留行末逗号或填 `NA`。
 
 Keep one field for each time step, including missing observations. Under `LengthBin,2001,2002,2003`, write `10,1,,3` or `10,1,NA,3` when the 2002 survey value is missing. The row `10,1,3` is ambiguous, so the reader stops and identifies the file and row. If the last value is missing, keep the last comma or write `NA`.
 
@@ -109,7 +109,7 @@ if (file.exists("survey.xlsx")) {
 <a id="fn-prepare_alscl_data"></a>
 ## `prepare_alscl_data`
 
-把三张表、三个 CSV 文件或 Excel 工作簿整理为输入列表 / Prepare an input bundle from three tables, three CSV files or an Excel workbook
+把三张表、三个 CSV 文件或 Excel 工作簿整理为输入列表 / Prepare an input list from three tables, three CSV files or an Excel workbook
 
 ```r
 prepare_alscl_data (data.CatL = NULL, data.wgt = NULL, data.mat = NULL, file = NULL, format = c("tables",
@@ -119,20 +119,20 @@ prepare_alscl_data (data.CatL = NULL, data.wgt = NULL, data.mat = NULL, file = N
 | 参数 / Argument | 默认值 / Default | 中文说明 | English |
 |---|---|---|---|
 | `data.CatL` | `NULL` | 调查指数表，或包含三张表的具名列表。 | Survey index table, or a named list containing all three tables. |
-| `data.wgt` | `NULL` | 与调查指数表对齐的体重表（体长组别平均体重）。 | Weight table (mean weight by length bin) aligned with the survey index table. |
-| `data.mat` | `NULL` | 与调查指数表对齐的成熟比例表（体长组别成熟比例）。 | Maturity table (proportion mature by length bin) aligned with the survey index table. |
+| `data.wgt` | `NULL` | 与调查指数表对齐的体重表（各体长组的平均体重）。 | Weight table (mean weight by length bin) aligned with the survey index table. |
+| `data.mat` | `NULL` | 与调查指数表对齐的成熟比例表（各体长组的成熟比例）。 | Maturity table (proportion mature by length bin) aligned with the survey index table. |
 | `file` | `NULL` | CSV 文件目录或 Excel 工作簿路径。`format = "csv"` 时须为已有的目录，其中有 data.CatL.csv、data.wgt.csv 和 data.mat.csv。 | Directory for CSV input or workbook path for Excel input. With `format = "csv"` it must be an existing directory with data.CatL.csv, data.wgt.csv and data.mat.csv. |
 | `format` | `c("tables", "csv", "excel")` | 输入格式，可为 "tables"、"csv" 或 "excel"。不区分大小写。 | Input format, "tables", "csv" or "excel". Letter case does not matter. |
-| `fit_args` | `list()` | 两个模型共用的生物学输入和拟合设置，如 rec.age、nage、M，以及 sel_L50 和 sel_L95 或 survey_q。M 可以是一个数、按年龄和时间步的矩阵，或（ALSCL）按体长的向量；survey_q 可以是按体长的向量或按体长和时间步的矩阵；survey_q_age 是可选的年龄别调查可捕性乘数。这些形式以及按时间步的矩阵的列名规则见 `run_alscl()`。M 和 survey_q 的矩阵按行序读取：行名为年龄或体长标签时，必须与模型的年龄组或体长组顺序一致，`check_alscl_data()` 会指出第一个不一致的行。只有一个模型使用的设置（ACL 的 bounds、ALSCL 的 t0_lower）也可以放在这里，检查或拟合另一个模型时略去它，并给出指出该设置的提示。三张表单独提供。 | Named list of shared biological and fitting settings, such as rec.age, nage, M, and either sel_L50 and sel_L95 or survey_q. M can be a single number, a matrix by age and time step or, for ALSCL, a vector by length; survey_q can be a vector by length or a matrix by length and time step; survey_q_age is an optional survey catchability multiplier by age. See `run_alscl()` for these forms and for the column names of the matrices by time step. Matrices of M and survey_q are read in order: row names that are ages or length labels must follow the age classes or the length bins of the model, and `check_alscl_data()` names the first row that does not. A setting that only one model takes (bounds for ACL, t0_lower for ALSCL) can be kept here; checking or fitting the other model leaves it out with a message that names it. Keep the three tables outside this list. |
+| `fit_args` | `list()` | 两个模型共用的生物学输入和拟合设置，如 rec.age、nage、M，以及 sel_L50 和 sel_L95 或 survey_q。M 可以是一个数、按年龄和时间步的矩阵，或（ALSCL）按体长的向量；survey_q 可以是按体长的向量或按体长和时间步的矩阵；survey_q_age 是可选的各年龄组的调查选择性。这些形式以及按时间步的矩阵的列名规则见 `run_alscl()`。M 和 survey_q 的矩阵按行序读取：行名为年龄或体长标签时，必须与模型的年龄组或体长组顺序一致，`check_alscl_data()` 会指出第一个不一致的行。只有一个模型使用的设置（ACL 的 bounds、ALSCL 的 t0_lower）也可以放在这里，检查或拟合另一个模型时略去它，并给出指出该设置的提示。三张表单独提供。 | Named list of shared biological and fitting settings, such as rec.age, nage, M, and either sel_L50 and sel_L95 or survey_q. M can be a single number, a matrix by age and time step or, for ALSCL, a vector by length; survey_q can be a vector by length or a matrix by length and time step; survey_q_age is an optional survey selectivity at age. See `run_alscl()` for these forms and for the column names of the matrices by time step. Matrices of M and survey_q are read in order: row names that are ages or length labels must follow the age classes or the length bins of the model, and `check_alscl_data()` names the first row that does not. A setting that only one model takes (bounds for ACL, t0_lower for ALSCL) can be kept here; checking or fitting the other model leaves it out with a message that names it. Keep the three tables outside this list. |
 | `fit_config` | `NULL` | 可选的列表，元素 acl、alscl 或两者都有，各含该模型专用的设置。 | Optional list with an element acl, alscl or both, each holding the settings of that model only. |
 
 **返回 / Returns:** 输入列表，包含 data.CatL、data.wgt、data.mat、fit_args，以及给出时的 fit_config。
 
-An input bundle, a list with data.CatL, data.wgt, data.mat, fit_args and, when given, fit_config.
+An input list, a list with data.CatL, data.wgt, data.mat, fit_args and, when given, fit_config.
 
 安全转换数字文本，并检查三张表的数值和对齐；不填补或重排缺失的时间步，也不推测生物学参数。在 fit_args 中提供 rec.age、nage、M，以及 sel_L50 和 sel_L95 或 survey_q，再运行 `check_alscl_data(x, model)`。M 和 survey_q 的矩阵按行序读取：行名为年龄或体长标签时，必须与模型的年龄组或体长组顺序一致，`check_alscl_data()` 会指出第一个不一致的行。拟合调用中显式给出的参数优先于该模型在 fit_config 中的设置，后者又优先于共享的 fit_args；列表形式的设置整体替换，map 中具名的 NULL 项（释放该参数）保留。零值导入后仍为零，由拟合的 zero_action 决定作为缺失排除还是报错。fit_config 中没有某个模型的条目时，该模型只使用共享的 fit_args，所以只含一个模型设置的输入列表也可以用另一个模型拟合。fit_args 中只有一个模型使用的设置（ACL 的 bounds、ALSCL 的 t0_lower），在检查或拟合另一个模型时被略去，并给出提示。只有三张表、fit_args 和 fit_config 是拟合设置。放在返回列表顶层的拟合参数（例如 `x$M <- 0.3` 或 `x$map <- ...`）不会被使用，拟合时给出警告；请把它放进 `x$fit_args`、`x$fit_config$acl` 或 `x$fit_config$alscl`。顶层的 `parameters` 也不会被使用；只有当它的名称都是该模型的参数（见 `create_parameters()`）时，拟合才给出警告，因为 YTF_example 等示例在那里保存模拟设置。初值请放进 `x$fit_config$acl$parameters` 或 `x$fit_config$alscl$parameters`。ALSCL 的 len_lower 和 len_upper 已弃用，不能改变拟合，不要设置。
 
-The function converts numeric text safely and checks the values and alignment of the three tables. It never fills or reorders missing time steps and does not infer biological parameters. Supply rec.age, nage, M, and either sel_L50 and sel_L95 or survey_q in fit_args, then run `check_alscl_data(x, model)`. Matrices of M and survey_q are read in order: row names that are ages or length labels must follow the age classes or the length bins of the model, and `check_alscl_data()` names the first row that does not. An argument given in the fitting call takes precedence over the entry of that model in fit_config, which takes precedence over the shared fit_args; a list-valued setting replaces the whole list. A named NULL entry of a map, which releases that parameter, is kept. Zeros stay zeros until the zero_action of the fit treats them as missing or rejects them. A model without an entry in fit_config uses the shared fit_args only, so a bundle whose fit_config has an entry for one model can be fitted with the other. A setting in fit_args that only one model takes (bounds for ACL, t0_lower for ALSCL) is left out, with a message, when the other model is checked or fitted. Only the three tables, fit_args and fit_config are fitting settings. A fitting argument stored at the top level of the returned list, for example `x$M <- 0.3` or `x$map <- ...`, is not used, and fitting warns about it; store such a setting in `x$fit_args`, `x$fit_config$acl` or `x$fit_config$alscl`. A top-level `parameters` entry is not used either; fitting warns about it only when all its names are parameters of the model, as listed by `create_parameters()`, because example bundles such as YTF_example keep their simulation settings there. Put starting values in `x$fit_config$acl$parameters` or `x$fit_config$alscl$parameters`. The ALSCL arguments len_lower and len_upper are deprecated and cannot change a fit, so leave them out.
+The function converts numeric text safely and checks the values and alignment of the three tables. It never fills or reorders missing time steps and does not infer biological parameters. Supply rec.age, nage, M, and either sel_L50 and sel_L95 or survey_q in fit_args, then run `check_alscl_data(x, model)`. Matrices of M and survey_q are read in order: row names that are ages or length labels must follow the age classes or the length bins of the model, and `check_alscl_data()` names the first row that does not. An argument given in the fitting call takes precedence over the entry of that model in fit_config, which takes precedence over the shared fit_args; a list-valued setting replaces the whole list. A named NULL entry of a map, which releases that parameter, is kept. Zeros stay zeros until the zero_action of the fit treats them as missing or rejects them. A model without an entry in fit_config uses the shared fit_args only, so an input list whose fit_config has an entry for one model can be fitted with the other. A setting in fit_args that only one model takes (bounds for ACL, t0_lower for ALSCL) is left out, with a message, when the other model is checked or fitted. Only the three tables, fit_args and fit_config are fitting settings. A fitting argument stored at the top level of the returned list, for example `x$M <- 0.3` or `x$map <- ...`, is not used, and fitting warns about it; store such a setting in `x$fit_args`, `x$fit_config$acl` or `x$fit_config$alscl`. A top-level `parameters` entry is not used either; fitting warns about it only when all its names are parameters of the model, as listed by `create_parameters()`, because example input lists such as YTF_example keep their simulation settings there. Put starting values in `x$fit_config$acl$parameters` or `x$fit_config$alscl$parameters`. The ALSCL arguments len_lower and len_upper are deprecated and cannot change a fit, so leave them out.
 
 **示例 / Example:**
 
@@ -147,7 +147,7 @@ inspect_parameters(x, "alscl")
 <a id="fn-check_alscl_data"></a>
 ## `check_alscl_data`
 
-在编译或拟合之前检查输入列表和模型设置 / Check an input bundle and the model settings before compiling or fitting
+在编译或拟合之前检查输入列表和模型设置 / Check an input list and the model settings before compiling or fitting
 
 ```r
 check_alscl_data (x, model = c("acl", "alscl"))
@@ -155,16 +155,16 @@ check_alscl_data (x, model = c("acl", "alscl"))
 
 | 参数 / Argument | 默认值 / Default | 中文说明 | English |
 |---|---|---|---|
-| `x` | `必填 / required` | run_acl() 或 run_alscl() 接受的具名输入列表。 | Named input bundle accepted by run_acl() or run_alscl(). |
+| `x` | `必填 / required` | run_acl() 或 run_alscl() 接受的具名输入列表。 | Named input list accepted by run_acl() or run_alscl(). |
 | `model` | `c("acl", "alscl")` | 要检查的模型，"acl" 或 "alscl"。不区分大小写。 | Model to check, "acl" or "alscl". Letter case does not matter. |
 
 **返回 / Returns:** 列表，包含 valid、model、errors、warnings、summary、time 和 length_bins。输入不合法时 valid 为 FALSE，errors 给出原因，函数不报错停止。
 
 A list with valid, model, errors, warnings, summary, time and length_bins. For invalid inputs valid is FALSE and errors gives the reason; the call does not stop.
 
-检查使用与拟合相同的准备步骤（三张表的对齐、时间间隔、体长组、生物学输入、自然死亡率和调查可捕性及其矩阵的行名和列名、初值、上下界和 map），但不编译 TMB，也不运行优化器。summary 列出正值、零值和缺失观测的个数，完全没有观测的时间步和体长组，以及自由的标量参数和过程偏差的个数。warnings 指出被排除的零值、没有观测的时间步和体长组，以及正观测个数不多于自由标量参数个数的情况。检查只涉及输入，不能说明参数可以识别或拟合会收敛。
+检查使用与拟合相同的准备步骤（三张表的对齐、时间间隔、体长组、生物学输入、自然死亡系数和调查可捕系数及其矩阵的行名和列名、初值、上下界和 map），但不编译 TMB，也不运行优化器。summary 列出正值、零值和缺失观测的个数，完全没有观测的时间步和体长组，以及自由的固定效应参数和随机效应的个数。warnings 指出被排除的零值、没有观测的时间步和体长组，以及正观测个数不多于自由固定效应参数个数的情况。检查只涉及输入，不能说明参数可以识别或拟合会收敛。
 
-The check runs the same preparation as a fit (alignment of the three tables, time spacing, length bins, biological inputs, the natural mortality rate and survey catchability with the row and column names of their matrices, starts, bounds and map) but does not compile TMB or run the optimizer. summary gives the numbers of positive, zero and missing observations, the time steps and length bins without any observation, and the numbers of free scalar parameters and process deviations. warnings name excluded zeros, time steps and length bins without observations, and fits with no more positive observations than free scalar parameters. The check concerns the inputs only; it does not show that the parameters are identifiable or that a fit will converge.
+The check runs the same preparation as a fit (alignment of the three tables, time spacing, length bins, biological inputs, the natural mortality rate and survey catchability with the row and column names of their matrices, starting values, bounds and map) but does not compile TMB or run the optimizer. summary gives the numbers of positive, zero and missing observations, the time steps and length bins without any observation, and the numbers of free fixed-effect parameters and random effects. warnings name excluded zeros, time steps and length bins without observations, and fits with no more positive observations than free fixed-effect parameters. The check concerns the inputs only; it does not show that the parameters are identifiable or that a fit will converge.
 
 **示例 / Example:**
 
@@ -188,16 +188,16 @@ inspect_parameters (x, model = c("acl", "alscl"))
 
 | 参数 / Argument | 默认值 / Default | 中文说明 | English |
 |---|---|---|---|
-| `x` | `必填 / required` | 拟合函数接受的具名输入列表。 | Named input bundle accepted by the fitting functions. |
+| `x` | `必填 / required` | 拟合函数接受的具名输入列表。 | Named input list accepted by the fitting functions. |
 | `model` | `c("acl", "alscl")` | 要查看的模型，"acl" 或 "alscl"。不区分大小写。 | Model to inspect, "acl" or "alscl". Letter case does not matter. |
 
-**返回 / Returns:** 数据框，每个标量参数或过程偏差块一行，列为 parameter、kind、start、natural_start、lower、upper、transform、status、map_source、size、dimensions、n_free、n_fixed 和 n_tied。初值和上下界采用优化器尺度。
+**返回 / Returns:** 数据框，每个固定效应参数或随机效应块一行，列为 parameter、kind、start、natural_start、lower、upper、transform、status、map_source、size、dimensions、n_free、n_fixed 和 n_tied。初值和上下界采用优化时使用的变换尺度（对数或 logit 尺度）。
 
-A data frame with one row per scalar parameter or block of process deviations and the columns parameter, kind, start, natural_start, lower, upper, transform, status, map_source, size, dimensions, n_free, n_fixed and n_tied. Starts and bounds are on the optimizer scale.
+A data frame with one row per fixed-effect parameter or block of random effects and the columns parameter, kind, start, natural_start, lower, upper, transform, status, map_source, size, dimensions, n_free, n_fixed and n_tied. Starting values and bounds are on the working scale (log or logit).
 
-表中的初值和上下界与拟合实际使用的相同，包括由数据计算的初值、移入上下界的自由初值、补充年龄的上下界、默认 map 和共享 F 的约束。kind 为 "fixed_effect" 表示外层优化的标量参数，并不表示该参数被 map 固定。status 可为 free、fixed、tied、mixed 或 inactive；map_source 可为 default、explicit、unmapped 或 F_structure。过程偏差块的初值为零，其 natural_start 是乘数；n_free 是 map 中相互独立的取值个数，n_tied 是与这些取值共享的其余元素个数。exp(mean_log_R) 和 exp(mean_log_F) 是过程在自然尺度上的基准水平，不是算术平均值。transform 列给出所用的变换。`correlation_range = "symmetric"` 时相关系数用 `2*plogis-1`；ALSCL 的 `t0_lower` 不为 0 时 log_t0 用 `t0_lower+exp`，为默认值 0 时用 `exp`。函数不编译模型。
+表中的初值和上下界与拟合实际使用的相同，包括由数据计算的初值、移入上下界的自由参数初值、补充年龄的上下界、默认 map 和共享 F 的约束。kind 为 "fixed_effect" 表示外层优化的固定效应参数，并不表示该参数被 map 固定。status 可为 free、fixed、tied、mixed 或 inactive；map_source 可为 default、explicit、unmapped 或 F_structure。随机效应块的初值为零，其 natural_start 为乘性因子 1；n_free 是 map 中相互独立的取值个数，n_tied 是与这些取值共享的其余元素个数。exp(mean_log_R) 和 exp(mean_log_F) 是过程在自然尺度上的基准水平，不是算术平均值。transform 列给出所用的变换。`correlation_range = "symmetric"` 时相关系数用 `2*plogis-1`；ALSCL 的 `t0_lower` 不为 0 时 log_t0 用 `t0_lower+exp`，为默认值 0 时用 `exp`。函数不编译模型。
 
-The starts and bounds are those a fit uses, including the starts computed from the data, free starts moved into their bounds, the recruitment-age bounds, the default map and the shared-F restrictions. kind = "fixed_effect" marks a scalar parameter of the outer optimization; it does not mean that the map fixes it. status is free, fixed, tied, mixed or inactive, and map_source is default, explicit, unmapped or F_structure. Blocks of process deviations start at zero and their natural_start is a multiplier; n_free counts the independent values of the map and n_tied the further entries that share them. exp(mean_log_R) and exp(mean_log_F) are the baseline levels of the processes on the natural scale, not arithmetic means. The transform column names the transform used. Correlations use `2*plogis-1` under `correlation_range = "symmetric"`; log_t0 of ALSCL uses `t0_lower+exp` when `t0_lower` is not 0 and `exp` with the default 0. Nothing is compiled.
+The starting values and bounds are those a fit uses, including the starting values computed from the data, starting values of free parameters moved into their bounds, the recruitment-age bounds, the default map and the shared-F restrictions. kind = "fixed_effect" marks a fixed-effect parameter of the outer optimization; it does not mean that the map fixes it. status is free, fixed, tied, mixed or inactive, and map_source is default, explicit, unmapped or F_structure. Blocks of random effects start at zero and their natural_start is the multiplicative factor 1; n_free counts the independent values of the map and n_tied the further entries that share them. exp(mean_log_R) and exp(mean_log_F) are the baseline levels of the processes on the natural scale, not arithmetic means. The transform column names the transform used. Correlations use `2*plogis-1` under `correlation_range = "symmetric"`; log_t0 of ALSCL uses `t0_lower+exp` when `t0_lower` is not 0 and `exp` with the default 0. Nothing is compiled.
 
 **示例 / Example:**
 

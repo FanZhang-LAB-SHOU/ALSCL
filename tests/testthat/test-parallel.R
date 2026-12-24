@@ -52,7 +52,7 @@ test_that("sequential jitter preserves the caller's RNG state and RNG kind", {
                lapply(concurrent$starts, `[[`, "initial"))
 })
 
-test_that("a failed start retains useful diagnostics", {
+test_that("a failed optimization run retains useful diagnostics", {
   bad <- ALSCL:::.acl_fit_start(1, list(), list(), list(), character(),
     "nonexistent_test_model", list(start = c(x = 1), lower = c(x = 0), upper = c(x = 2)),
     1, list())

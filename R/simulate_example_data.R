@@ -2,8 +2,9 @@
 #'
 #' Generates a survey abundance index, individual weights and maturity
 #' proportions at length for a generic short-lived species, with length bins
-#' of equal or unequal width. The simple population model makes quick
-#' teaching and test data; [sim_data()] runs the full operating model.
+#' of equal or unequal width. The simple population model makes simulated data
+#' quickly, for learning the package and for tests; [sim_data()] runs the full
+#' operating model.
 #'
 #' @param years Numeric vector of consecutive annual observation years.
 #'   Default 2000:2025. Use \code{sim_data()} for subannual simulations.
@@ -16,8 +17,8 @@
 #'   last bins take in the tails of the length distribution, as in the
 #'   fitted models.
 #' @param Linf Numeric. Von Bertalanffy asymptotic length. Default 55.
-#' @param vbk Numeric. Von Bertalanffy growth coefficient per year. Default
-#'   0.45.
+#' @param vbk Numeric. Von Bertalanffy growth rate parameter k per year.
+#'   Default 0.45.
 #' @param t0 Numeric. Von Bertalanffy theoretical age at length 0, in years.
 #'   Default -0.1.
 #' @param M Finite nonnegative numeric. Natural mortality per annual model
@@ -65,18 +66,18 @@
 #'   positive, t0 must be below recruitment age 1, and variation parameters and
 #'   the weight coefficient must be nonnegative. Invalid inputs and nonfinite
 #'   simulated values are rejected before any CSV files are created or replaced.
-#'   The age-length probability matrix of the simulation uses the same
-#'   open-tail probabilities as ACL, but the recruitment process differs from
-#'   that of the fitted models.
-#'   The simulated population differs from the default fitting assumptions in
-#'   three ways: t0 is -0.1 (the ACL default map fixes t0 at 1/60), the initial
-#'   numbers at age have no deviations, and fishing mortality follows a smooth
-#'   deterministic curve without process error. Recruitment is independent
-#'   between years. A fit with all defaults therefore estimates a biased vbk
-#'   and usually fails the numerical checks, because the standard deviation of
-#'   the initial deviations or the recruitment correlation goes to zero; see
-#'   the example for settings that match the data. Progress is reported with
-#'   `message()`.
+#'   The age-length transition matrix of the simulation is calculated as in
+#'   ACL, with no lower bound for the first length bin and no upper bound for
+#'   the last, but the recruitment process differs from that of the fitted
+#'   models. The simulated population differs from the default fitting
+#'   assumptions in three ways: t0 is -0.1 (the ACL default map fixes t0 at
+#'   1/60), the initial numbers at age have no deviations, and fishing
+#'   mortality follows a smooth deterministic curve without process error.
+#'   Recruitment is independent between years. A fit with all defaults
+#'   therefore estimates a biased vbk and usually fails the convergence
+#'   diagnostics, because the standard deviation of the initial deviations or
+#'   the recruitment correlation goes to zero; see the example for settings
+#'   that match the data. Progress is reported with `message()`.
 #' @export
 #'
 #' @examples
@@ -106,7 +107,7 @@
 #' # ACL default fixes it at 1/60, which biases vbk), a small fixed standard
 #' # deviation for the initial deviations, a recruitment correlation fixed
 #' # near zero, and a smaller fixed standard deviation of log F. With these
-#' # the fit passes the numerical checks and recovers Linf and vbk.
+#' # the fit passes the convergence diagnostics and recovers Linf and vbk.
 #' sim <- simulate_example_data(seed = 123)
 #' result <- run_acl(
 #'   data.CatL = sim$data.CatL,

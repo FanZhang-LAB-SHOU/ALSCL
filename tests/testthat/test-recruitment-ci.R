@@ -47,7 +47,7 @@ test_that("ineligible fits do not silently return a Wald interval as a t interva
   x <- fit; x$restricted_random <- "dev_log_R"
   expect_error(get_ci(x), "unrestricted")
   x <- fit; x$diagnostics$numerical_ok <- FALSE
-  expect_error(get_ci(x), "numerical checks")
+  expect_error(get_ci(x), "convergence diagnostics")
   x <- fit; x$observations[, 1] <- c(0, NA)
   expect_error(get_ci(x), "positive survey observation")
   x$observations <- NULL

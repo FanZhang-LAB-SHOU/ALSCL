@@ -5,16 +5,16 @@
 #' follows the numbers at length and age in each time step. Mortality at
 #' length determines survival, and a growth transition matrix moves the
 #' survivors between length bins. The fit holds the estimates, their
-#' standard errors and the numerical checks, and the other functions of the
-#' package take it as input. [run_acl()] fits the age-structured model; its
+#' standard errors and the convergence diagnostics, and the other functions of
+#' the package take it as input. [run_acl()] fits the age-structured model; its
 #' help describes the settings that both functions share.
 #'
 #' @inheritParams run_acl
 #' @param data.CatL The survey index table, a data frame or matrix with the
 #'   length-bin labels in its first column, followed by at least two time
-#'   columns with numeric labels. Alternatively, an input bundle such as
+#'   columns with numeric labels. Alternatively, an input list such as
 #'   [YTF_example], which supplies the other arguments, as for [run_acl()];
-#'   the ALSCL settings of a structured bundle are in fit_config$alscl.
+#'   the ALSCL settings of a structured input list are in fit_config$alscl.
 #' @param M Nonnegative natural mortality rate per time step (for quarterly
 #'   time steps, the annual rate divided by 4), in one of three forms that
 #'   the `dim` attribute tells apart. One number is one rate for all
@@ -60,60 +60,61 @@
 #'   same for all ages within each length bin and time step and
 #'   `survey_q_age` is absent. Otherwise it follows each age separately.
 #'   Use `"original"` to follow each age separately in every fit.
-#' @param len_lower,len_upper Deprecated, and will be removed. The first and
-#'   last length bins are always open-ended and the other bounds equal
-#'   len_border, so these arguments cannot change a fit; leave both NULL. A
-#'   value that is given must agree with len_border, with -Inf as the first
+#' @param len_lower,len_upper Deprecated, and will be removed. The first length
+#'   bin has no lower bound, the last has no upper bound and the other bounds
+#'   equal len_border, so these arguments cannot change a fit; leave both NULL.
+#'   A value that is given must agree with len_border, with -Inf as the first
 #'   lower bound and Inf as the last upper bound.
 #' @details M and F are rates per time step, and vbk is a rate per year. ALSCL
 #'   estimates F at length; F at age (FA) summarizes the survival of a
-#'   cohort over a time step. Input bundles, the rules for `map`, the starts,
-#'   the bounds of starting values and the refinement work as described in
+#'   cohort over a time step. Input lists, the rules for `map`, the starting
+#'   values, their bounds and the additional Newton steps work as described in
 #'   the Details of [run_acl()]; the sections below give what differs.
 #'
 #'   ## Estimated and fixed parameters
 #'
 #'   By default ALSCL fixes log_sigma_log_F and log_t0, which leaves 13
-#'   scalar parameters to estimate; release one with
+#'   fixed-effect parameters to estimate; release one with
 #'   `map = list(log_sigma_log_F = NULL)`. A map given in the call replaces
-#'   the stored map as a whole, so for an input bundle that stores a map,
+#'   the stored map as a whole, so for an input list that stores a map,
 #'   release the parameter in a copy of that map:
 #'   `cfg <- x$fit_config$alscl; cfg$map["log_sigma_log_F"] <- list(NULL); run_alscl(x, map = cfg$map)`.
 #'
-#'   ## Starts, bounds and refinement
+#'   ## Starting values, bounds and additional Newton steps
 #'
-#'   Unless supplied, the start of Linf is 1.1 times the largest length-bin
-#'   midpoint and its bounds are 0.7 and 2 times that midpoint. Supply
-#'   `parameters.L$log_Linf` when the bins extend well beyond the largest
-#'   fish, because a Linf below 0.7 times the largest midpoint is otherwise
-#'   excluded. The default starts of mean_log_R and log_init_Z, and the upper
-#'   bound of log_init_Z for a large M, are also taken from the data, as the
-#'   Details of [run_acl()] describe, and not from [create_parameters()]. A
-#'   start or bound given in `parameters`, `parameters.L` or `parameters.U`
-#'   replaces the value taken from the data; a start of log_init_Z given in
-#'   `parameters` keeps the default upper bound. [self_test()],
-#'   [profile_model()] and [retro_model()] give their refits the bounds of
-#'   the source fit, and new starts given to [refit_model()] do not change
-#'   the bounds. The other rules are those of [run_acl()].
+#'   Unless supplied, the starting value of Linf is 1.1 times the largest
+#'   length-bin midpoint and its bounds are 0.7 and 2 times that midpoint.
+#'   Supply `parameters.L$log_Linf` when the bins extend well beyond the
+#'   largest fish, because a Linf below 0.7 times the largest midpoint is
+#'   otherwise excluded. The default starting values of mean_log_R and
+#'   log_init_Z, and the upper bound of log_init_Z for a large M, are also
+#'   taken from the data, as the Details of [run_acl()] describe, and not from
+#'   [create_parameters()]. A starting value or bound given in `parameters`,
+#'   `parameters.L` or `parameters.U` replaces the value taken from the data; a
+#'   starting value of log_init_Z given in `parameters` keeps the default upper
+#'   bound. [self_test()], [profile_model()] and [retro_model()] give their
+#'   refits the bounds of the original fit, and new starting values given to
+#'   [refit_model()] do not change the bounds. The other rules are those of
+#'   [run_acl()].
 #'
-#'   ## Numerical checks
+#'   ## Convergence diagnostics
 #'
 #'   The two algorithms use the same model, parameter map, random effects
 #'   and standard error calculation. Both retain the full numbers at age
 #'   and length for reporting. Changing the order of addition can affect
 #'   rounding and the optimizer's path. With `algorithm = "auto"`, an
-#'   error during the faster fit, a failed numerical check or nonfinite
-#'   estimates or standard errors in a full fit trigger one refit with
-#'   the original algorithm, from the same starts. A fit that fails the
-#'   checks only because a parameter is at an optimizer bound or at a
-#'   limit of its natural range, or because a correlation interval spans
-#'   both limits, is not refitted when no objective evaluation returned
-#'   NaN: both algorithms have the same likelihood and stop at the same
-#'   limit. The returned diagnostics describe the final fit. If it fails,
-#'   investigate the cause before interpreting the intervals. A refit never
-#'   changes the correlation range.
+#'   error during the faster fit, a failed convergence diagnostic or nonfinite
+#'   estimates or standard errors in a fit that computes standard errors
+#'   trigger one refit with the original algorithm, from the same starting
+#'   values. A fit that fails the checks only because a parameter is at an
+#'   optimizer bound or at a limit of its natural range, or because a
+#'   correlation interval spans both limits, is not refitted when no objective
+#'   evaluation returned NaN: both algorithms have the same likelihood and stop
+#'   at the same limit. The returned diagnostics describe the final fit. If it
+#'   fails, investigate the cause before interpreting the intervals. A refit
+#'   never changes the correlation range.
 #'
-#'   The numerical checks are those of [run_acl()], with two additions. A
+#'   The convergence diagnostics are those of [run_acl()], with two additions. A
 #'   `log_t0` below -10 is a parameter at its limit in practice (t0 then
 #'   equals `t0_lower`), and an estimated coefficient of variation of the
 #'   growth increment (cv_grow) above 0.3 gives a plausibility note, as
@@ -151,7 +152,7 @@
 #'     all older cohorts at total mortality init_Z.}
 #'   \item{`correlation_range`}{`"positive"`: the AR(1) correlations of
 #'     recruitment and of F lie between 0 and 1, and a correlation rho is
-#'     `qlogis(rho)` on the optimizer scale. `"symmetric"`: they lie between
+#'     `qlogis(rho)` on the working scale. `"symmetric"`: they lie between
 #'     -1 and 1, and rho is `qlogis((rho + 1) / 2)`.}
 #'   \item{`initial_deviations`}{`"cumulative"`: the deviations of the log
 #'     numbers at age in the first time step accumulate over ages, and
@@ -193,15 +194,15 @@
 #'   The model uses t0 = t0_lower + exp(log_t0), and t0 lies below rec.age.
 #'   With a negative `t0_lower`, supply a known t0 as
 #'   `parameters = list(log_t0 = log(t0 - t0_lower))`. When log_t0 is not
-#'   supplied, its default start is converted so that t0 keeps its default
-#'   value (1/60 year, fixed by default); a supplied log_t0 is read with the
-#'   new limit. When `t0_lower` and log_t0 come from different places, one
-#'   from the call and the other from the bundle or a saved recipe (for
-#'   example `run_alscl(YTF_example, t0_lower = -1)`, whose bundle stores a
+#'   supplied, its default starting value is converted so that t0 keeps its
+#'   default value (1/60 year, fixed by default); a supplied log_t0 is read
+#'   with the new limit. When `t0_lower` and log_t0 come from different places,
+#'   one from the call and the other from the input list or a saved recipe (for
+#'   example `run_alscl(YTF_example, t0_lower = -1)`, whose input list stores a
 #'   log_t0 chosen for `t0_lower = 0`), the fit gives a message with the t0
 #'   that it means (unless `silent = TRUE`). There is no message when both are
-#'   stored in the bundle, as in [whiting_example], or both are given in the
-#'   same call. Reported t0 values are on the natural scale.
+#'   stored in the input list, as in [whiting_example], or both are given in
+#'   the same call. Reported t0 values are on the natural scale.
 #'
 #'   ## Natural mortality
 #'
@@ -215,8 +216,8 @@
 #'   length, a summary that no single age experiences
 #'   ([Growth transition matrix](https://fanzhang-lab-shou.github.io/ALSCL/articles/model-theory.html#growth)).
 #'   The report holds the rates used as `M_LAY` (length by age by time
-#'   step). The default start of init_Z uses the median of M in the first
-#'   time step, and a constant given in another form gives the fit of a
+#'   step). The default starting value of init_Z uses the median of M in the
+#'   first time step, and a constant given in another form gives the fit of a
 #'   single M up to rounding error. M, `survey_q` and `survey_q_age` are
 #'   assumptions; the Details of [run_acl()] say why the fit cannot choose
 #'   them.

@@ -9,7 +9,7 @@ plot_label_fixture <- function() {
     est_std = cbind(Estimate = c(dev_r, dev_f), "Std. Error" = rep(.05, 12)))
 }
 
-test_that("process labels distinguish log deviations from multipliers without changing estimates", {
+test_that("process labels distinguish log deviations from values relative to the median without changing estimates", {
   old <- options(acl.theme = NULL); on.exit(options(old), add = TRUE)
   fit <- plot_label_fixture()
   # Repeated report names represent the flattened TMB summary blocks.
@@ -30,7 +30,7 @@ test_that("process labels distinguish log deviations from multipliers without ch
       a <- plot_deviance(m, type = type, se = se, log = TRUE)
       b <- plot_deviance(m, type = type, se = se, log = FALSE)
       expect_match(a$labels$y, "^Log .* deviation$")
-      expect_match(b$labels$y, "multiplier$")
+      expect_match(b$labels$y, "relative to its\\s+median$")
       expect_false(identical(a$labels$title, b$labels$title))
       expect_equal(b$data$estimate, exp(a$data$estimate))
       if (se) {

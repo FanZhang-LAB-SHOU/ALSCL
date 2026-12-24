@@ -2,7 +2,7 @@
 # default palette and five ggsci palettes), the roles each color takes in the plots,
 # the four quantity colors of the default style, and the same two figures
 # under every palette. Run from the repository root:
-#   Rscript scripts/palette_swatches.R [output_dir] [teaching_fits.rds]
+#   Rscript scripts/palette_swatches.R [output_dir] [example_fits.rds]
 # Writes docs/figures/palettes/palettes.png, ssb_by_palette.png and
 # compare_by_palette.png. Fits YTF_example once (about two minutes).
 suppressPackageStartupMessages({
@@ -11,7 +11,7 @@ suppressPackageStartupMessages({
 })
 suppressMessages(pkgload::load_all(".", quiet = TRUE))
 source("scripts/plot_helpers.R")
-# Optional arguments: an output folder and an archive of teaching fits
+# Optional arguments: an output folder and an archive of example fits
 # (a list with elements acl and alscl), to redraw without refitting.
 args <- commandArgs(trailingOnly = TRUE)
 out <- if (length(args)) args[[1L]] else file.path("docs", "figures", "palettes")

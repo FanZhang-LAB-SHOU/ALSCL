@@ -15,7 +15,7 @@
 "Optimizer converged",1
 "Maximum absolute gradient",0.000000000435847320040539
 "Positive-definite Hessian",1
-"Numerical checks passed",1
+"Convergence diagnostics passed",1
 "Natural-scale boundary",0
 "Covariance condition number",21.3686774991467
 "Highly correlated parameter pairs",0

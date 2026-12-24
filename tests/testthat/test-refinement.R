@@ -154,7 +154,7 @@ test_that("nonfinite and errored passes remain recorded without replacing a fini
   expect_match(opt$optimizer_history[[2]]$message, "failed pass 2")
 })
 
-test_that("refinement improves a quadratic and respects safety guards", {
+test_that("the additional Newton steps improve a quadratic and respects safety guards", {
   obj <- list(fn = function(x) sum((x - 2)^2), gr = function(x) 2*(x - 2))
   good <- .acl_polish(obj, c(x = 1), -10, 10)
   expect_equal(unname(good$par), 2, tolerance = 1e-8)
@@ -220,7 +220,7 @@ test_that("shared F uses a one-dimensional normalized AR1 density in both templa
   }
 })
 
-test_that("shared F fits, plots, direct calls and socket starts work for both models", {
+test_that("shared F fits, plots, direct calls and socket runs from several starting values work for both models", {
   for (model in c("ACL", "ALSCL")) {
     f <- fit_fixture(model)
     args <- c(f$input, list(parameters = f$parameters, map = f$map, silent = TRUE,

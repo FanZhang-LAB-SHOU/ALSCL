@@ -237,13 +237,13 @@ test_that("nlminb() warnings of an NA or NaN objective are counted, not shown (R
   starts <- list(list(message = "false convergence (8)", nan_evaluations = 3L),
                  list(message = "false convergence (8)", nan_evaluations = 2L))
   expect_identical(ALSCL:::.acl_starts_failed_message(starts, abi = NULL), paste(
-    "All optimization starts failed: false convergence (8); false convergence (8). The objective function",
+    "The optimization failed from every set of starting values: false convergence (8); false convergence (8). The objective function",
     "was NA or NaN at 5 points tried by nlminb(); its warnings \"NA/NaN function evaluation\" are not shown."))
   expect_identical(ALSCL:::.acl_starts_failed_message(starts[1L], abi = NULL), paste(
-    "All optimization starts failed: false convergence (8). The objective function was NA or NaN at",
+    "The optimization failed from every set of starting values: false convergence (8). The objective function was NA or NaN at",
     "3 points tried by nlminb(); its warnings \"NA/NaN function evaluation\" are not shown."))
   expect_identical(ALSCL:::.acl_starts_failed_message(list(list(message = "false convergence (8)")), abi = NULL),
-                   "All optimization starts failed: false convergence (8)")
+                   "The optimization failed from every set of starting values: false convergence (8)")
 })
 
 test_that("a failed fit reports the muffled warnings once, a passing fit not at all (R6)", {
@@ -274,7 +274,7 @@ test_that("a failed fit reports the muffled warnings once, a passing fit not at 
   expect_true(passing$diagnostics$numerical_ok)
   expect_false(any(grepl("NA or NaN", messages, fixed = TRUE)))
   expect_true(is.integer(passing$nan_evaluations) && length(passing$nan_evaluations) == 1L)
-  expect_match(followup_rd("run_acl.Rd"), "nan_evaluations is the number of points, over all starts", fixed = TRUE)
+  expect_match(followup_rd("run_acl.Rd"), "nan_evaluations is the number of points, over all runs", fixed = TRUE)
 })
 
 # A3: results that are not one fit ---------------------------------------------
@@ -292,7 +292,7 @@ test_that("save_assessment() names a result that is not one fit (A3)", {
   expect_false(file.exists(path))
   fit <- followup_fixture()$result
   results <- list(
-    "the result of a hindcast validation (hindcast_model())" =
+    "the result of a hindcast cross-validation (hindcast_model())" =
       list(predictions = data.frame(), scores = data.frame(), recipes = list(fit$recipe)),
     "the result of a model comparison (compare_models())" =
       list(summary = data.frame(), comparison = list(), model1_name = "ACL", model2_name = "ALSCL"),
@@ -334,7 +334,7 @@ test_that("functions that take one fit match names exactly and name other result
 
 # T1: starts taken from the data ------------------------------------------------
 
-test_that("the help describes the starts taken from the data and how to change one (T1)", {
+test_that("the help describes the starting values taken from the data and how to change one (T1)", {
   x <- YTF_example
   starts <- inspect_parameters(x, "acl")
   start <- function(table, name) table$start[table$parameter == name]
@@ -359,15 +359,15 @@ test_that("the help describes the starts taken from the data and how to change o
   expect_equal(start(complete, "log_init_Z"), create_parameters("acl")$parameters$log_init_Z)
 
   acl <- followup_rd("run_acl.Rd")
-  expect_match(acl, "The start of log_init_Z is \\code{log(M + 0.3)}", fixed = TRUE)
+  expect_match(acl, "The starting value of log_init_Z is \\code{log(M + 0.3)}", fixed = TRUE)
   expect_match(acl, "that bound is raised to \\code{log(2 * (M + 0.3))}", fixed = TRUE)
-  expect_match(acl, "The start of mean_log_R is the log of the mean, over the time steps with a positive total",
+  expect_match(acl, "The starting value of mean_log_R is the log of the mean, over the time steps with a positive total",
                fixed = TRUE)
-  expect_match(followup_rd("run_alscl.Rd"), "The default starts of mean_log_R and log_init_Z", fixed = TRUE)
+  expect_match(followup_rd("run_alscl.Rd"), "The default starting values of mean_log_R and log_init_Z", fixed = TRUE)
   cp <- followup_rd("create_parameters.Rd")
   expect_match(cp, "\\subsection{Passing values to a fit}", fixed = TRUE)
   expect_match(cp, "\\code{x$fit_config$acl$parameters$log_Linf <- log(65)}", fixed = TRUE)
-  expect_match(cp, "replaces all of these: the values taken from the data and the starts stored in the bundle",
+  expect_match(cp, "replaces all of these: the values taken from the data and the starting values stored in the input list",
                fixed = TRUE)
 })
 
@@ -445,7 +445,7 @@ test_that("self_test() and profile_model() name a result that is not one fit (A3
   fit <- followup_fixture()$result
   # `fit$recipe` finds the element `recipes` of a hindcast result.
   hindcast <- list(predictions = data.frame(), scores = data.frame(), recipes = list(fit$recipe))
-  hc <- "fit is the result of a hindcast validation (hindcast_model()), not one fit, and cannot be used here."
+  hc <- "fit is the result of a hindcast cross-validation (hindcast_model()), not one fit, and cannot be used here."
   expect_error(self_test(hindcast, nsim = 1), hc, fixed = TRUE)
   expect_error(profile_model(hindcast, "log_Linf", 60), hc, fixed = TRUE)
   # A failure record keeps the message of self_test(), and profile_model()

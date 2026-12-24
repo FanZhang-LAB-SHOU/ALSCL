@@ -23,7 +23,8 @@
 #' @param M Numeric. Natural mortality rate per time step (default 0.2).
 #' @param init_Z Numeric. Total mortality rate per time step that sets the
 #'   initial age distribution (default 0.5).
-#' @param vbk Numeric. Von Bertalanffy k per year (default 0.2).
+#' @param vbk Numeric. Von Bertalanffy growth rate parameter k per year
+#'   (default 0.2).
 #' @param Linf Numeric. Asymptotic length (default 60).
 #' @param t0 Numeric. Von Bertalanffy t0 in years (default 1/60).
 #' @param len_mid Numeric vector. Finite, positive, increasing midpoints of
@@ -44,7 +45,7 @@
 #'   finite number of at least 0; zero gives no spread. For the length-based
 #'   model, sim_cal() rejects other values.
 #' @param std_logR Numeric. Innovation SD of AR(1) log-recruitment deviations
-#'   (default 0.3); the stationary marginal SD is
+#'   (default 0.3); the marginal SD is
 #'   std_logR / sqrt(1 - R_ar^2).
 #' @param std_logN0 Numeric. SD of the normal deviations of the initial log
 #'   numbers at age (default 0.2). With the default form the deviations are
@@ -62,11 +63,11 @@
 #' @param R_init Numeric. Initial recruitment (default 500).
 #' @param F_mean Numeric. Median fishing mortality rate per time step
 #'   (default 0.3). The simulator multiplies this value by exponentiated
-#'   zero-mean AR(1) log deviations and then by fishing selectivity, so it is
+#'   zero-mean AR(1) log deviations and then by fishery selectivity, so it is
 #'   the median of the F process before selectivity, not its arithmetic mean.
 #' @param F_ar Numeric. AR(1) coefficient for log-F deviations (default 0.75).
 #' @param F_sd Numeric. Innovation SD of AR(1) log-F deviations (default 0.2).
-#'   Their stationary marginal SD is F_sd / sqrt(1 - F_ar^2).
+#'   Their marginal SD is F_sd / sqrt(1 - F_ar^2).
 #' @param R_ar Numeric. AR(1) coefficient of the recruitment deviations
 #'   (default 0.1).
 #' @param growth_step Time step in years. NULL takes it from the species

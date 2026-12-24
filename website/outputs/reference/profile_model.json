@@ -1,7 +1,7 @@
 {
  "page": "reference/profile_model",
  "environment": {
-  "ALSCL": "2.5.8",
+  "ALSCL": "2.5.9",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -29,13 +29,13 @@
      "after": 5,
      "text": [
       "      value internal_value objective             delta_nll scenario elapsed",
-      "1 0.2782041       -1.27940 -334.7033  0.432260275340695443  point_1   3.314",
-      "2 0.3091157       -1.17404 -335.1356 -0.000000000005002221  point_2   1.995",
-      "3 0.3400272       -1.07873 -334.7822  0.353398008706449218  point_3   2.993",
+      "1 0.2782041       -1.27940 -334.7033  0.432260275340695443  point_1   3.493",
+      "2 0.3091157       -1.17404 -335.1356 -0.000000000005002221  point_2   1.769",
+      "3 0.3400272       -1.07873 -334.7822  0.353398008706449218  point_3   2.600",
       "    pid error warnings convergence_code     max_abs_gradient pdHess bound_hit",
-      "1 99038                               0 0.000000005888020502   TRUE     FALSE",
-      "2 99038                               0 0.000000000002388364   TRUE     FALSE",
-      "3 99038                               0 0.000000032667969663   TRUE     FALSE",
+      "1 51321                               0 0.000000005888020502   TRUE     FALSE",
+      "2 51321                               0 0.000000000002388364   TRUE     FALSE",
+      "3 51321                               0 0.000000032667969663   TRUE     FALSE",
       "  natural_boundary numerical_ok issues",
       "1            FALSE         TRUE",
       "2            FALSE         TRUE",

@@ -37,7 +37,7 @@ python3 scripts/test_manual_builder.py
 Rscript scripts/test_plot_exports.R
 ```
 
-The export check executes the maintained plotting tutorials, creates their teaching fits when no cache is supplied, and writes example exports to a temporary directory. It checks all returned panels for visible gridlines. Use the equivalent virtual-environment Python path on Windows. The build installs no ALSCL package and does not fit models. KaTeX 0.16.22 is downloaded from the npm registry with a pinned SHA-256 and copied, with its MIT license and fonts, into the generated site. The published site requires no external fonts, analytics, translation service or JavaScript CDN. Search and mathematics work from the bundled files. You can also open `_site/index.html` or `_site/zh/index.html` directly. The first search loads `search.json` on a web server or `search.js` for a local file. The site check verifies that both contain the same pages and that each function example has the setup it needs.
+The export check executes the maintained plotting tutorials, creates their example fits when no cache is supplied, and writes example exports to a temporary directory. It checks all returned panels for visible gridlines. Use the equivalent virtual-environment Python path on Windows. The build installs no ALSCL package and does not fit models. KaTeX 0.16.22 is downloaded from the npm registry with a pinned SHA-256 and copied, with its MIT license and fonts, into the generated site. The published site requires no external fonts, analytics, translation service or JavaScript CDN. Search and mathematics work from the bundled files. You can also open `_site/index.html` or `_site/zh/index.html` directly. The first search loads `search.json` on a web server or `search.js` for a local file. The site check verifies that both contain the same pages and that each function example has the setup it needs.
 
 ### Interactive documentation
 
@@ -92,7 +92,7 @@ Rscript scripts/record_manual_outputs.R articles/speed
 python3 scripts/inventory_manual_figures.py
 ```
 
-Install the checkout first, as described above. Run the script again after any change to displayed code and before each release, because `check.py` fails when the code of a page differs from the code that was run. Two pages take long: `articles/case-north-sea-whiting` fits a real survey series from several starts, and `articles/speed` should run alone so that its times are not affected by other jobs. The script works in temporary copies of the data and deletes no files; when a page no longer draws a figure, `check.py` names the unused file.
+Install the checkout first, as described above. Run the script again after any change to displayed code and before each release, because `check.py` fails when the code of a page differs from the code that was run. Two pages take long: `articles/case-north-sea-whiting` fits a real survey series from several sets of starting values, and `articles/speed` should run alone so that its times are not affected by other jobs. The script works in temporary copies of the data and deletes no files; when a page no longer draws a figure, `check.py` names the unused file.
 
 At the end the script runs `scripts/shrink_figures.py`, which stores the new figures with 256 colors and the same pixels. This makes them about 60% smaller. It needs the Python package Pillow (`ALSCL_DOCS_PYTHON` names the Python to use) and keeps a figure unchanged when the difference would be visible. Messages longer than 88 characters are wrapped on the page; tables are not.
 
@@ -134,35 +134,35 @@ Structure of a task page:
 Sentences:
 
 - Say what the function does and what the reader should look at. Write "does not" only where a reader would otherwise draw a wrong conclusion, and say it once.
-- Define a term where it first appears, then use the same term everywhere. Use the glossary below; do not invent new terms.
+- Define a term where it first appears, then use the same term everywhere. Use the terms listed below; do not invent new terms.
 - Use plain verbs (run, read, compare, save). Avoid notably, crucially, robust, comprehensive, leverage, underscore.
 - No em dashes or en dashes as punctuation; write a range as 2000-2019. Give numbers with two or three significant digits unless the exact value matters.
 - Write the numbers that people read, in prose and in tables, as decimals when that needs at most four zeros after the decimal point (0.00005). Write smaller numbers, and numbers too large to read as decimals, as 3 × 10⁻⁹ with Unicode superscripts, in both languages; never as `3e-9`. Numbers inside code, and values in code font that the reader types as an argument (`tol = 1e-6`), stay as they are.
 - Chinese pages use Chinese punctuation; English pages use English punctuation and contain no Chinese characters, including in code comments.
 
-Glossary (one term per concept):
+Terms: every technical term must be used by a published source that you have read. `content/{en,zh}/articles/glossary.md` lists the terms in use, their meaning in ALSCL and the source of each; use one term per concept and add a row there, with the place in the source, before using a new term. Where no published name is found, describe the quantity in words; do not make up a name. `terms.py` lists the former terms that were replaced, and `check.py` reports a page in which one of them comes back. The rules below complete the glossary:
 
 | Concept | English | Chinese |
 |---|---|---|
-| The named list holding the three tables and the settings, passed to `run_acl(x)` | input bundle `x` | 输入列表 `x` |
+| The named list holding the three tables and the settings, passed to `run_acl(x)` | input list `x` | 输入列表 `x` |
 | The three tables | survey index table `data.CatL`, weight table `data.wgt`, maturity table `data.mat` | 调查指数表、体重表、成熟比例表 |
 | One row of the tables | length bin | 体长组 |
 | One column of the tables | time step (a year, or a shorter step such as a quarter or a month; `growth_step` years) | 时间步 |
-| Parameters estimated by the optimizer | scalar parameters | 标量参数 |
-| Yearly random deviations of recruitment, F and initial numbers | process deviations | 过程偏差 |
-| The TMB list that fixes or ties parameters | map | map |
-| Independent optimizer starts (`nstarts`) | starts | 初值 |
-| Checks of the gradient, the Hessian and covariance matrix, the bounds and parameters at their limit in practice (`fit$diagnostics$numerical_ok`); the optimizer code is reported but not used | numerical checks | 数值检查 |
-| Removing the last time steps and refitting (`retro_model()`) | retrospective analysis; each refit is a peel | 回溯分析；每次截短为一轮 |
-| Fitting on earlier time steps and predicting later ones (`hindcast_model()`) | hindcast validation | 预测检验 |
-| Datasets generated from a fitted model (`simulate_fit()`) | fitted-model simulation | 从拟合模型模拟调查数据 |
-| Operating models (generators) whose population dynamics run by age, with a distribution of length at each age (`model_type = "age_based"` of `sim_cal()`), or by length and age (`"length_based"`), and their simulations; an assessment by age is also age-based. Not the age-structured model ACL (年龄结构模型) | age-based / length-based | 年龄型 / 体长型 |
-| A fit saved without the live TMB object (`save_assessment()`) | saved fit | 保存的拟合结果 |
+| Parameters estimated by maximizing the marginal likelihood | fixed-effect parameters (never "fixed parameters", which are those held at a value by `map`) | 固定效应参数 |
+| Deviations of recruitment, F and initial numbers | random effects; one kind by its own name, such as recruitment deviations | 随机效应；单指一种时写补充量偏差等 |
+| The TMB list that fixes parameters or makes them share a value | map | map |
+| The values from which an optimization run begins (`nstarts` sets) | starting values, sets of starting values | 初值 |
+| Checks of the gradient, the Hessian and covariance matrix, the bounds and parameters at their limit in practice (`fit$diagnostics$numerical_ok`); the optimizer code is reported but not used | convergence diagnostics; the `converged` columns are a smaller check | 收敛诊断 |
+| Removing the last time steps and refitting (`retro_model()`) | retrospective analysis; each refit is a peel, the fit to all time steps the full model | 回溯性分析；每次截短为一轮；使用全部数据的拟合 |
+| Fitting on earlier time steps and predicting later ones (`hindcast_model()`) | hindcast cross-validation | 后向预报检验 |
+| Datasets generated from a fitted model (`simulate_fit()`) | simulation from the fitted model; the fit is the original fit | 从拟合模型模拟调查数据；原拟合 |
+| Operating models (generators) whose population dynamics run by age, with a distribution of length at each age (`model_type = "age_based"` of `sim_cal()`), or by length and age (`"length_based"`) | age-based / length-based operating model | 年龄结构操作模型 / 体长结构操作模型 |
+| A fit saved without the live TMB object (`save_assessment()`) | a fit saved with `save_assessment()`; afterwards the saved fit | 用 `save_assessment()` 保存的拟合 |
 | Standard errors from `TMB::sdreport()` | standard errors | 标准误 |
-| `B`, `SSB`, `Rec`, `N`, `F` | biomass, spawning stock biomass, recruitment, abundance, fishing mortality | 生物量、产卵生物量、补充量、丰度、捕捞死亡率 |
-| The matrix `pla`: the probability of each length bin at each age | age-length probability matrix | 年龄-体长概率矩阵 |
+| `B`, `SSB`, `Rec`, `N`, `F` | biomass, spawning stock biomass, recruitment, abundance, fishing mortality rate | 生物量、产卵生物量、补充量、丰度、捕捞死亡系数 |
+| The matrix `pla`: the probability of each length bin at each age | age-length transition matrix | 年龄-体长转换矩阵 |
 | Ages read from otoliths or other hard parts of sampled fish, and values computed from them (`observed`, `ref_data`, `x$age_readings`) | age readings | 年龄鉴定资料 |
-| Proportions at age among the aged fish of each length class, used to divide a survey index among ages (North Sea whiting case only; not `pla`) | age-length key | 年龄-体长换算表 |
+| Proportions at age among the aged fish of each length class, used to divide a survey index among ages (North Sea whiting case only; not `pla`) | age-length key | 年龄体长换算表 |
 | The named color sets of the plots (`palette`) | palette | 调色板 |
 | ALSCL itself | the package | 软件包、本软件包 |
 

@@ -132,7 +132,7 @@
 #' (2015). Evaluating the predictive performance of empirical estimators of
 #' natural mortality rate using information on over 200 fish species. ICES
 #' Journal of Marine Science 72, 82-92. \doi{10.1093/icesjms/fsu136}.
-#' @seealso [YTF_example] for simulated data with known truth;
+#' @seealso [YTF_example] for simulated data with known true values;
 #'   [length_at_age()], [ssb_at_age()] and [relative_catch()] for the outputs
 #'   that the check tables are compared with.
 #' @examples
@@ -149,7 +149,8 @@
 #'   short[[tab]] <- short[[tab]][, 1:21]
 #' check_alscl_data(short, "alscl")$summary
 #' \dontrun{
-#' # About 40 seconds per start; the complete series takes about 3 minutes
+#' # About 40 seconds per set of starting values; the complete series takes
+#' # about 3 minutes
 #' fit <- run_alscl(short, nstarts = 3, ncores = 3, start_spread = 0.5)
 #' fit$start_diagnostics[, c("start_id", "objective", "convergence")]
 #' fit$diagnostics$numerical_ok

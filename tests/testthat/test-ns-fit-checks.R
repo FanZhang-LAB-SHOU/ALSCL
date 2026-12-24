@@ -287,7 +287,7 @@ test_that("an ACL fit at an upper bound below that of ALSCL is told how to widen
   fit <- ns_synthetic_fit(par, model = "ACL", par_low_up = bounds, bound_hit = TRUE)
   d <- ALSCL:::.acl_fit_diagnostics(fit)
   expect_false(d$numerical_ok)
-  expect_true("optimizer-scale boundary" %in% d$issues)
+  expect_true("working-scale boundary" %in% d$issues)
   expect_length(d$advice, 1L)
   expect_match(d$advice, "log_init_Z (1 on the natural scale), mean_log_F (1 on the natural scale) stopped at upper bounds of ACL",
                fixed = TRUE)
@@ -430,7 +430,7 @@ test_that("an ACL fit that stops at a default upper bound leaves it with bounds 
   messages <- testthat::capture_messages(do.call(run_acl, args))
   line <- grep("^Fit diagnostics: ", messages, value = TRUE)
   expect_length(line, 1L)
-  expect_match(line, "optimizer-scale boundary. log_init_Z (1 on the natural scale) stopped at an upper bound of ACL", fixed = TRUE)
+  expect_match(line, "working-scale boundary. log_init_Z (1 on the natural scale) stopped at an upper bound of ACL", fixed = TRUE)
 })
 
 test_that("fits report a standard deviation and a t0 that ran to their limits", {
@@ -449,7 +449,7 @@ test_that("fits report a standard deviation and a t0 that ran to their limits", 
     expect_match(summary(fit)$diagnostics$issues, paste0("parameter at its limit in practice: ", nm), fixed = TRUE)
     expect_output(print(summary(fit)), paste0("- ", nm, " is estimated at "), fixed = TRUE)
     shown <- gsub("\\s+", " ", paste(utils::capture.output(print(fit)), collapse = " "))
-    expect_match(shown, "Numerical checks: failed (", fixed = TRUE)
+    expect_match(shown, "Convergence diagnostics: failed (", fixed = TRUE)
     expect_match(shown, paste0("parameter at its limit in practice: ", nm), fixed = TRUE)
     metrics <- suppressMessages(utils::capture.output(table <- diagnose_model(x$args$data.CatL, fit)))
     expect_equal(as.numeric(table$Value[table$Metric == "Parameters at their limit in practice"]), 1)
@@ -555,15 +555,15 @@ test_that("simulation summaries name a parameter at its limit as a failure reaso
   expect_identical(counts[["other"]], 0L)
 })
 
-test_that("a fit with one start gives the note once, and a silent or multistart fit does not", {
+test_that("a fit from one set of starting values gives the note once, and a silent or multistart fit does not", {
   skip_on_cran()
-  note <- "One start was used (nstarts = 1)"
+  note <- "One set of starting values was used (nstarts = 1)"
   args <- ns_small_fit("ACL")$args
   expect_no_message(do.call(run_acl, args))
   args$silent <- FALSE
   messages <- testthat::capture_messages(fit <- do.call(run_acl, args))
   expect_identical(ns_count(messages, note), 1L)
-  expect_identical(ns_count(messages, "at least three starts"), 1L)
+  expect_identical(ns_count(messages, "at least three sets of starting values"), 1L)
   expect_identical(ns_count(messages, "nstarts = 3 and start_spread = 0.5"), 1L)
   expect_identical(fit$nstarts, 1L)
   # The default number of starts is unchanged.
@@ -581,14 +581,14 @@ test_that("a fit with one start gives the note once, and a silent or multistart 
   expect_identical(ns_count(testthat::capture_messages(do.call(run_alscl, alscl)), note), 1L)
 })
 
-test_that("functions that run several fits give the note on single starts once per call", {
+test_that("functions that run several fits give the note on one set of starting values once per call", {
   skip_on_cran()
-  note <- "One start was used (nstarts = 1)"
+  note <- "One set of starting values was used (nstarts = 1)"
   args <- ns_small_fit("ACL")$args
   args$silent <- FALSE
   scenarios <- list(base = list(), high_M = list(M = .25), low_M = list(M = .15))
   messages <- testthat::capture_messages(z <- fit_scenarios(args, scenarios, model = "acl"))
-  expect_identical(ns_count(messages, "Fitting ACL with 1 start(s)"), 3L)
+  expect_identical(ns_count(messages, "Fitting ACL from 1 set(s) of starting values"), 3L)
   expect_identical(ns_count(messages, note), 1L)
   # The next call gives the note again, and a single fit after a batch does too.
   again <- testthat::capture_messages(fit_scenarios(args, scenarios[1:2], model = "acl"))
@@ -601,7 +601,7 @@ test_that("functions that run several fits give the note on single starts once p
                             note), 0L)
   # Hindcast folds: once when not silent, never when silent (the default).
   hind <- testthat::capture_messages(hindcast_model(args, model = "acl", nfolds = 2, min_train = 3, silent = FALSE))
-  expect_identical(ns_count(hind, "Fitting ACL with 1 start(s)"), 2L)
+  expect_identical(ns_count(hind, "Fitting ACL from 1 set(s) of starting values"), 2L)
   expect_identical(ns_count(hind, note), 1L)
   expect_identical(ns_count(testthat::capture_messages(hindcast_model(args, model = "acl", nfolds = 2, min_train = 3)),
                             note), 0L)
@@ -615,9 +615,9 @@ test_that("functions that run several fits give the note on single starts once p
   expect_identical(ns_count(testthat::capture_messages(do.call(run_acl, args)), note), 1L)
 })
 
-test_that("the note on single starts reaches the user once when scenarios run on socket workers", {
+test_that("the note on one set of starting values reaches the user once when scenarios run on socket workers", {
   skip_on_cran()
-  note <- "One start was used (nstarts = 1)"
+  note <- "One set of starting values was used (nstarts = 1)"
   settings <- list(list(silent = FALSE, nstarts = 1L), list(silent = FALSE, nstarts = 1L))
   # The decision is made before any worker starts; a stub replaces the fits.
   testthat::local_mocked_bindings(

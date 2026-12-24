@@ -1,14 +1,14 @@
 # Prepare your survey data
 
-Prepare an input bundle `x` for `run_acl(x)` and `run_alscl(x)` and check it before fitting. [Install ALSCL](getting-started.html) and gather the survey index, mean weight and proportion mature by length and time step. Step 4 lists the biological inputs for your stock.
+Prepare an input list `x` for `run_acl(x)` and `run_alscl(x)` and check it before fitting. The input list is an R list that holds the three survey tables and the settings of the models. [Install ALSCL](getting-started.html) and gather the survey index, mean weight and proportion mature by length and time step. Step 4 lists the biological inputs for your stock.
 
 | Step | What you will have afterwards |
 |---|---|
 | 1. Lay out three tables | A workbook or three CSV files with identical rows and columns |
 | 2. Choose the time step | A time grid without hidden gaps and a decision about zeros |
 | 3. Read the files | The three tables as a list in R, already checked for alignment |
-| 4. Add the biology | The input bundle `x` with your stock's settings |
-| 5. Check the bundle | A confirmation that `x` can be fitted, and the list of parameters that will be estimated |
+| 4. Add the biology | The input list `x` with your stock's settings |
+| 5. Check the input list | A confirmation that `x` can be fitted, and the list of parameters that will be estimated |
 
 <h2 id="table-layout">1. Lay out three matching tables</h2>
 
@@ -37,7 +37,7 @@ Under the three headings below, each table of the example is shown in full; the 
 
 Use the same standardization throughout the survey series. Decimal values are valid. A zero means the survey sampled the bin and caught no fish. For an unobserved bin, leave the cell blank or enter `NA`. Avoid a dash, `<1` or a zero for missing data.
 
-**Check the scale before labelling plots.** With an index such as numbers per tow, report abundance, biomass, spawning stock biomass (SSB), recruitment and catch on a relative scale. The default logistic catchability approaches 1 for large fish. The models do not estimate an overall catchability multiplier.
+**Check the scale before labelling plots.** With an index such as numbers per tow, report abundance, biomass, spawning stock biomass (SSB), recruitment and catch on a relative scale. The default logistic catchability approaches 1 for large fish. The models do not estimate the overall scale of catchability.
 
 Absolute estimates require an index and catchability calibrated to stock abundance. For example, when expanding a swept-area survey to the stock area, account for the catchability of the survey gear. Multiplying every index value by the same constant changes the abundance scale but leaves fishing mortality rates on the same time scale.
 
@@ -68,7 +68,7 @@ The models advance the population one time step at a time, and `growth_step` is 
 
 Supply one midpoint per length bin (`len_mid`) and one internal boundary between adjacent bins (`len_border`). With equally spaced midpoints, the internal boundaries lie halfway between them. Otherwise give the boundaries used in the survey. For unevenly spaced numeric labels, omitting `len_border` makes the model use the halfway points and issue a warning.
 
-You can also label bins with intervals such as `7-9`, using a hyphen, an en dash or a minus sign. Open ends such as `<7` and `>49` are allowed for the first and last bins. The model uses these labels to fill in a missing `len_mid` or `len_border`. Unless you supply both, adjacent intervals must meet without gaps.
+You can also label bins with intervals such as `7-9`, using a hyphen, an en dash or a minus sign. The first bin may have no lower bound and the last bin no upper bound, written for example as `<7` and `>49`. The model uses these labels to fill in a missing `len_mid` or `len_border`. Unless you supply both, adjacent intervals must meet without gaps.
 
 <h2 id="import">3. Read the files into R</h2>
 
@@ -105,11 +105,11 @@ For `.xlsx` and `.xlsm` files, a formula without a saved result also stops the i
 
 Native numeric columns retain their precision when other time columns contain numeric text or factors. This also applies when you pass tables directly to `run_acl()` or `run_alscl()`; diagnostics read the same values. Complex-valued cells are invalid.
 
-In the age-length probability calculation, the first and last bins absorb the normal distribution's lower and upper tails, with mathematical bounds of negative and positive infinity. The distribution is not truncated at zero; this is a probability-allocation convention, not a negative observed length.
+In the calculation of the age-length transition matrix, the first and last length bins absorb the normal distribution's lower and upper tails, with mathematical bounds of negative and positive infinity. The distribution is not truncated at zero; this is a probability-allocation convention, not a negative observed length.
 
-<h2 id="bundle">4. Add the biology and build the input bundle</h2>
+<h2 id="bundle">4. Add the biology and build the input list</h2>
 
-`prepare_alscl_data()` combines the three tables with the settings both models share, `fit_args`, into the input bundle `x`. The settings describe your stock and your survey; the models take them as given.
+`prepare_alscl_data()` combines the three tables with the settings both models share, `fit_args`, into the input list `x`. The settings describe your stock and your survey; the models take them as given.
 
 | Setting | Meaning | Where the value comes from |
 |---|---|---|
@@ -117,7 +117,7 @@ In the age-length probability calculation, the first and last bins absorb the no
 | `nage` | Number of age classes, including the oldest (plus) group | Choose the starting age A of the plus group on the age grid, in years. Set `nage = 1 + (A - rec.age) / growth_step` |
 | `M` | Natural mortality rate per time step, in one of the forms below | Use the stock assessment where available. With a reliable maximum age in years, one option for annual M is 5.40 divided by that age ([Hamel and Cope 2022](https://doi.org/10.1016/j.fishres.2022.106477), Eq. 7). Divide an annual rate by 4 for quarterly steps |
 | `sel_L50`, `sel_L95` | Lengths at which survey catchability reaches 50% and 95% of its maximum, which is fixed at 1. Leave both out when `survey_q` is supplied | Calibration or comparative fishing trials for the survey gear. If borrowing a curve, document the assumption and test sensitivity to it. |
-| `survey_q`, `survey_q_age` | Optional. Survey catchability at length supplied directly, and a survey catchability multiplier by age class | Next subsection |
+| `survey_q`, `survey_q_age` | Optional. Survey catchability at length supplied directly, and survey selectivity at age, which multiplies it | Next subsection |
 | `growth_step` | Years per time step | Step 2 |
 | `len_mid`, `len_border` | Bin midpoints and internal boundaries | Step 2 |
 | `zero_action` | How a 0 in the survey table is treated | `"missing"` (default) or `"error"` |
@@ -164,9 +164,9 @@ The example uses `M_age` and `q_dome`. Check that `check_alscl_data(x_dome, "acl
 
 The default approximates the within-population relationship reported by [Lorenzen et al. (2022), Table 2](https://doi.org/10.1016/j.fishres.2022.106327). Young juveniles below about 20% of asymptotic length may depart from this relationship ([Lorenzen 2022, Fig. 8](https://doi.org/10.1016/j.fishres.2022.106454)).
 
-**Choose how to supply survey catchability.** Use either `sel_L50` and `sel_L95` or `survey_q`. Supplying both forms causes an error. Give `survey_q` one positive value per length bin. If gear changed, use a matrix with length bins in rows and time steps in columns. An optional `survey_q_age` multiplies catchability by age, with one positive value per age class.
+**Choose how to supply survey catchability.** Use either `sel_L50` and `sel_L95` or `survey_q`. Supplying both forms causes an error. Give `survey_q` one positive value per length bin. If gear changed, use a matrix with length bins in rows and time steps in columns. The optional `survey_q_age` gives survey selectivity at age, with one value per age class. These values multiply survey catchability at length, may be any positive number and are not rescaled to a maximum of one.
 
-`survey_catchability()` produces a logistic or dome-shaped curve. For a dome, the descending logistic curve equals 0.95 at `L95_desc` and 0.5 at `L50_desc`. With `minimum = 0.2`, the adjusted descending factor equals 0.96 at 34 cm and 0.60 at 42 cm in this example. The function multiplies this factor by the ascending curve and scales the product to a peak of 1. The returned values at these lengths can therefore differ from 0.96 and 0.60.
+`survey_catchability()` produces a logistic or dome-shaped curve. For a dome-shaped curve, the descending logistic curve equals 0.95 at `L95_desc` and 0.5 at `L50_desc`. With `minimum = 0.2`, the adjusted descending factor equals 0.96 at 34 cm and 0.60 at 42 cm in this example. The function multiplies this factor by the ascending curve and scales the product to a peak of 1. The returned values at these lengths can therefore differ from 0.96 and 0.60.
 
 For a matrix of `M` or `survey_q` with one column per time step, compare `colnames(M)` or `colnames(survey_q)` with `names(x$data.CatL)[-1]`. If one column gives a numeric time, every column must match its time step. Without time labels the package uses column order, so check that order yourself. Rows are also read in order. Row names that are ages, length labels or bin midpoints must follow the age classes or the length bins of the model; otherwise the fit and `check_alscl_data()` stop and name the first row out of place. Without row names, check the row order yourself.
 
@@ -174,7 +174,7 @@ A relative survey index alone gives limited information on the split between fis
 
 Use independent evidence, such as a multispecies assessment for M by age and time step or gear studies for survey catchability. Record the source of each input and [compare plausible alternatives](diagnostics.html#sensitivity) before reporting your estimates.
 
-<h2 id="check">5. Check the bundle before fitting</h2>
+<h2 id="check">5. Check the input list before fitting</h2>
 
 ```r
 check <- check_alscl_data(x, "acl")
@@ -186,7 +186,7 @@ plan <- inspect_parameters(x, "acl")
 plan[, c("parameter", "status", "natural_start", "n_free")]
 ```
 
-`check_alscl_data()` prepares the data exactly as a fit would, without compiling anything, and reports whether the bundle can be fitted. `check$summary` counts the bins, time steps, positive observations, zeros, blanks, time steps and bins without any observation, and the numbers of scalar (`free_fixed`) and random-effect (`free_random`) parameters that will be estimated. `inspect_parameters()` lists every parameter with its starting value on the natural scale and its status: `free` (estimated), `fixed` or `tied`. Run both again with `"alscl"` when you intend to fit that model.
+`check_alscl_data()` prepares the data exactly as a fit would, without compiling anything, and reports whether the input list can be fitted. `check$summary` counts the bins, time steps, positive observations, zeros, blanks, time steps and bins without any observation, and the numbers of fixed-effect parameters (`free_fixed`) and random effects (`free_random`) that will be estimated. `inspect_parameters()` lists every parameter with its starting value on the natural scale and its status: `free` (estimated), `fixed` or `tied`. Run both again with `"alscl"` when you intend to fit that model.
 
 If `check$valid` is `FALSE`, the messages in `check$errors` name the table, column or setting to correct; warnings point to things worth a look, such as many zeros or an unobserved time step. When the check passes, fit with `run_acl(x)` or `run_alscl(x)` and continue as in [Understand your first fit](first-model.html).
 
@@ -198,7 +198,7 @@ Scripts that call `validate_survey_tables()` or `fit_survey_tables()` from `scri
 
 | What you want to do | Read |
 |---|---|
-| Fit the bundle and judge the result | [Understand your first fit](first-model.html) |
+| Fit the input list and judge the result | [Understand your first fit](first-model.html) |
 | Decide which parameters to fix or estimate, choose the F structure | [Choose the fitting settings](fitting-controls.html) |
 | Follow a complete own-data example from CSV to saved results | [How do I fit my own survey data?](case-fit-survey.html) |
 | Check the time grid of a quarterly survey | [Annual and quarterly time steps](case-studies.html) |

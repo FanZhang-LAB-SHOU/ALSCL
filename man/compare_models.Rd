@@ -59,21 +59,20 @@ log index) about their mean. SD_log_resid is not the estimated
 standard deviation of the observation error (sigma_index).}
 \item{correlation}{Data frame with Pearson correlations and Ratio_Mean,
 the ratio of means (model2/model1), for common population quantities.
-Catch in numbers and catch in weight are compared as relative catch
-(rows "CN (relative)" and "CB (relative)"), with the correlation only
-and Ratio_Mean NA (see Details). The correlation is NA when either
-series is constant.}
+Catch in numbers and catch in weight are compared as catch divided by
+its mean (rows "CN (relative)" and "CB (relative)"), with the
+correlation only and Ratio_Mean NA (see Details). The correlation is NA
+when either series is constant.}
 \item{model1_name,model2_name}{Labels used in the comparison.}
-\item{fit_diagnostics}{Numerical status of each fit, including the raw code,
-gradient, Hessian and natural-scale boundaries.}
+\item{fit_diagnostics}{Convergence diagnostics of each fit, including the
+raw code, gradient, Hessian and natural-scale boundaries.}
 \item{comparison}{Whether the two fits were shown to use the same data
-(data_verified), and whether both passed the numerical checks and use
-comparable process densities, the same natural mortality rate and
-the same survey catchability (eligible); preferred is NULL when no preference
-is given. issues lists data that could not be checked, fits that failed
-the numerical checks and which of these settings differ between the
-fits.
-delta_aic is the Akaike information criterion
+(data_verified), and whether both passed the convergence diagnostics and
+use comparable process densities, the same natural mortality rate and
+the same survey catchability (eligible); preferred is NULL when no
+preference is given. issues lists data that could not be checked, fits
+that failed the convergence diagnostics and which of these settings
+differ between the fits. delta_aic is the Akaike information criterion
 (AIC) of model2 minus that of model1, aic_threshold is the smallest
 absolute difference for which a preference is given (2), and reason
 states why a preference was withheld (NA when one is given).}
@@ -81,17 +80,19 @@ states why a preference was withheld (NA when one is given).}
 }
 \description{
 Compares two fits of the same survey data, for example ACL and ALSCL or
-two settings of one model, by their numerical checks, parameter
-estimates, fit statistics, the correlations of their time series and
-their AIC. It states which fit AIC prefers when both pass the numerical
-checks and use comparable process densities, the same natural mortality
-rate and the same survey catchability, and prints a comparison report.
+two settings of one model, by their convergence diagnostics (gradient,
+Hessian and covariance matrices, bounds and parameters at their limit),
+parameter estimates, fit statistics, the correlations of their time series
+and their AIC. It states which fit AIC prefers when both pass the
+convergence diagnostics and use comparable process densities, the same
+natural mortality rate and the same survey catchability, and prints a
+comparison report.
 }
 \details{
 Both fits must use the same positive observations, missing-data mask,
 length labels and time steps as data.CatL, and a known mismatch is an
 error. Results without these records give the statistics but no
-preference, as do fits that fail the numerical checks. Passing the
+preference, as do fits that fail the convergence diagnostics. Passing the
 checks does not show that a model is adequate, and AIC measures the
 relative support of the two fits, not their biological validity.
 When both fits are eligible, preferred names the model with the lower AIC
@@ -102,10 +103,10 @@ models are equivalent.
 
 No preference is given either when the two fits differ in assumptions
 that the objective cannot compare, which the recipes of the fits record:
-the maps of the process deviations (dev_log_R, dev_log_F, dev_log_N0),
+the maps of the random effects (dev_log_R, dev_log_F, dev_log_N0),
 the natural mortality rate (M), survey catchability at length (survey_q,
 or sel_L50 and sel_L95) and survey_q_age. The objective keeps the density
-of the complete arrays of process deviations whatever the map, and the
+of the complete arrays of random effects whatever the map, and the
 survey index does not inform M or survey catchability (see "Natural
 mortality and survey catchability" in \code{\link[=run_acl]{run_acl()}}). AIC and BIC are still
 reported, eligible is FALSE, reason says why no preference is given and
@@ -124,31 +125,28 @@ out of the objective by the Laplace approximation, and the fits are
 nested models on the same marginal likelihood. A fit without a stored
 recipe gives no preference, because these assumptions cannot be read.
 
-A failure record from a batch function, such as an
-element of fit_scenarios()$fits that holds an error, is rejected with its
-fit error.
-Growth is compared through mean length at age, not through Linf, k and
-t0. In ACL these are the parameters of a von Bertalanffy curve of mean
-length at age. In ALSCL, Linf and k set the mean growth increment in one
-time step as a function of length, and Linf, k and t0 set the mean length
-of recruits; the lengths of older fish follow from the growth increments
-and from mortality at length. The parameters are therefore listed in a
-separate block for each model, with their meaning, and length_at_age
-holds mean length at age of both fits as an unweighted mean over the time
-steps of the values that \code{\link[=length_at_age]{length_at_age()}} returns.
-A fit to survey data alone has no information on the absolute level of
-catch, which depends on the assumed natural mortality rate and the
-assumed survey catchability (see \code{\link[=relative_catch]{relative_catch()}}). The catch series
-of the two fits are therefore compared by their correlation only. ACL
-does not report catch in weight; it is calculated from catch in numbers
-at age and mean weight at age when the weights used in the fit are
-available.
-Goodness-of-fit measures use the same calculation as
-\code{diagnostic_metrics()}. Undefined R-squared for constant observations
-is NA; nonfinite response-scale predictions at observed cells are errors.
-Data frames, tibbles and matrices are converted as in fitting, so
-numbers stored as text or factors are read as their values, not as
-factor codes.
+A failure record from a batch function, such as an element of
+fit_scenarios()$fits that holds an error, is rejected with its fit error.
+Growth is compared through mean length at age, not through Linf, k and t0.
+In ACL these are the parameters of a von Bertalanffy curve of mean length
+at age. In ALSCL, Linf and k set the mean growth increment in one time
+step as a function of length, and Linf, k and t0 set the mean length of
+recruits; the lengths of older fish follow from the growth increments and
+from mortality at length. The parameters are therefore listed in a
+separate block for each model, with their meaning, and length_at_age holds
+mean length at age of both fits as an unweighted mean over the time steps
+of the values that \code{\link[=length_at_age]{length_at_age()}} returns. A fit to survey data alone
+has no information on the absolute level of catch, which depends on the
+assumed natural mortality rate and the assumed survey catchability (see
+\code{\link[=relative_catch]{relative_catch()}}). The catch series of the two fits are therefore
+compared by their correlation only. ACL does not report catch in weight;
+it is calculated from catch in numbers at age and mean weight at age when
+the weights used in the fit are available. Goodness-of-fit measures use
+the same calculation as \code{diagnostic_metrics()}. Undefined R-squared
+for constant observations is NA; nonfinite response-scale predictions at
+observed cells are errors. Data frames, tibbles and matrices are converted
+as in fitting, so numbers stored as text or factors are read as their
+values, not as factor codes.
 }
 \examples{
 \donttest{

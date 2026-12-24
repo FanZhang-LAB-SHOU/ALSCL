@@ -92,18 +92,18 @@ r4_ends_in_dash <- function(units, pattern) {
 test_that("the subtitle of plot_retro() lists the terminal time steps in increasing order (item 1)", {
   withr::local_options(list(acl.theme = NULL))
   subtitle <- function(x) gsub("\n", " ", plot_retro(x)$labels$subtitle, fixed = TRUE)
-  expect_match(subtitle(r4_retro(failed = 1L)), "The fit with terminal year 2018 failed the numerical checks.",
+  expect_match(subtitle(r4_retro(failed = 1L)), "The fit with terminal year 2018 failed the convergence diagnostics.",
                fixed = TRUE)
   expect_match(subtitle(r4_retro(peels = 4L, failed = 1:3)),
-               "The fits with terminal years 2016, 2017 and 2018 failed the numerical checks.", fixed = TRUE)
+               "The fits with terminal years 2016, 2017 and 2018 failed the convergence diagnostics.", fixed = TRUE)
   both <- subtitle(r4_retro(peels = 4L, failed = c(1L, 3L), absent = c(2L, 4L)))
-  expect_match(both, "The fits with terminal years 2016 and 2018 failed the numerical checks.", fixed = TRUE)
+  expect_match(both, "The fits with terminal years 2016 and 2018 failed the convergence diagnostics.", fixed = TRUE)
   expect_match(both, "The fits with terminal years 2015 and 2017 returned no estimates.", fixed = TRUE)
   expect_match(subtitle(r4_retro(peels = 3L, absent = 2L)), "The fit with terminal year 2017 returned no estimates.",
                fixed = TRUE)
   # Quarter labels keep their order and their plain spaces.
   quarters <- subtitle(r4_retro(2010 + (0:39) / 4, failed = 1:3))
-  expect_match(quarters, "The fits with terminal periods 2019 Q1, 2019 Q2 and 2019 Q3 failed the numerical checks.",
+  expect_match(quarters, "The fits with terminal periods 2019 Q1, 2019 Q2 and 2019 Q3 failed the convergence diagnostics.",
                fixed = TRUE)
   expect_false(grepl("\u00a0", quarters, fixed = TRUE))
 })
@@ -230,15 +230,15 @@ test_that("the warnings of plot_VB() say that no interval is drawn (item 3)", {
 
 # Item 4: the age-length probability matrix ------------------------------------
 
-test_that("help and messages call pla the age-length probability matrix (item 4)", {
+test_that("help and messages call pla the age-length transition matrix (item 4)", {
   fit <- r4_growth_fits()$acl
   bare <- fit
   bare$report$pla <- NULL
   expect_error(length_at_age(bare, basis = "population"),
-               "The ACL report must contain the age-length probability matrix (pla) and numbers at age (NA).",
+               "The ACL report must contain the age-length transition matrix (pla) and numbers at age (NA).",
                fixed = TRUE)
   expect_error(ssb_at_age(fit, maturity = rep(1, 6)), paste(
-    "Biomass at age of this ACL fit is unavailable: it needs numbers at age, the age-length probability matrix",
+    "Biomass at age of this ACL fit is unavailable: it needs numbers at age, the age-length transition matrix",
     "and the weight at length used in the fit (a live TMB object or a stored recipe). Supply weight at age in weight."),
     fixed = TRUE)
   pages <- c("length_at_age.Rd", "ssb_at_age.Rd", "relative_catch.Rd", "plot_VB.Rd", "plot_compare_growth.Rd",
@@ -246,21 +246,21 @@ test_that("help and messages call pla the age-length probability matrix (item 4)
   for (page in pages) {
     rd <- r4_rd(page)
     expect_false(grepl("age-length key", rd, fixed = TRUE), info = page)
-    expect_match(rd, "age-length probability matrix", fixed = TRUE, info = page)
+    expect_match(rd, "age-length transition matrix", fixed = TRUE, info = page)
   }
   expect_match(r4_rd("plot_compare_growth.Rd"),
-               "the heatmap is its age-length probability matrix (\\code{report$pla})", fixed = TRUE)
+               "the heatmap is its age-length transition matrix (\\code{report$pla})", fixed = TRUE)
 })
 
 # Items 5 to 7: help of diagnostic_metrics(), plot_length_at_age() and polish --
 
 test_that("the help of diagnostic_metrics() names the fits that AIC cannot compare as compare_models() does (item 5)", {
   rd <- r4_rd("diagnostic_metrics.Rd")
-  expect_match(rd, paste("AIC and BIC cannot compare fits that differ in the maps of the process deviations",
+  expect_match(rd, paste("AIC and BIC cannot compare fits that differ in the maps of the random effects",
                          "(dev_log_R, dev_log_F, dev_log_N0), in the natural mortality rate (M), in survey",
                          "catchability at length (survey_q, or sel_L50 and sel_L95) or in survey_q_age;"), fixed = TRUE)
   expect_match(rd, paste("Fits that differ only in which process standard deviations and correlations are fixed,",
-                         "and at what values, can be compared, because the process deviations are random effects",
+                         "and at what values, can be compared, because the deviations are random effects,",
                          "integrated out of the objective by the Laplace approximation."), fixed = TRUE)
   expect_false(grepl("in whether their standard deviations and correlations are fixed", rd, fixed = TRUE))
 })

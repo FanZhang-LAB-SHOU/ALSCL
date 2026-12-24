@@ -17,8 +17,9 @@ checks, plots, compares, projects and simulates the fits.
 
 \describe{
 \item{\code{\link[=run_acl]{run_acl()}} and \code{\link[=run_alscl]{run_alscl()}}}{Fit the ACL or the ALSCL model to
-an input bundle such as \link{YTF_example}.}
-\item{\code{\link[=diagnose_model]{diagnose_model()}}}{Fit statistics and numerical checks of a fit.}
+an input list such as \link{YTF_example}.}
+\item{\code{\link[=diagnose_model]{diagnose_model()}}}{Fit statistics and convergence diagnostics of a
+fit.}
 \item{\code{\link[=plot_SSB]{plot_SSB()}}}{Spawning stock biomass over time; the other
 \code{plot_} functions draw the other estimates and the diagnostics.}
 \item{\code{\link[=extract_estimates]{extract_estimates()}}}{Estimates, standard errors and confidence

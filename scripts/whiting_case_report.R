@@ -74,7 +74,7 @@ report_whiting_case <- function(dir = whiting_case_dir(), out = "docs") {
     labs(x = "Year", y = "Length (cm)", fill = "Survey index, log10\n(number per hour)") + plain +
     theme(legend.key.width = unit(1.6, "cm")), years))
 
-  # ---- numerical checks and starts ---------------------------------------------
+  # ---- convergence diagnostics and starting values -----------------------------
   at_bound <- function(f) {
     p <- f$par_low_up
     hit <- abs(p[, "estimate"] - p[, "lower"]) < 1e-4 | abs(p[, "estimate"] - p[, "upper"]) < 1e-4
@@ -104,21 +104,21 @@ report_whiting_case <- function(dir = whiting_case_dir(), out = "docs") {
     f <- fit[[n]]
     num(paste0(n, "_objective"), f$opt$objective, paste("Objective (negative log-likelihood),", label[[n]]))
     num(paste0(n, "_numerical_ok"), as.numeric(isTRUE(f$diagnostics$numerical_ok)),
-        paste("Numerical checks passed (1) or failed (0),", label[[n]]))
+        paste("Convergence diagnostics passed (1) or failed (0),", label[[n]]))
     num(paste0(n, "_starts_agree"), f$start_summary$agree_with_best,
-        paste("Starts that reached the lowest objective,", label[[n]]))
+        paste("Sets of starting values that reached the lowest objective,", label[[n]]))
     num(paste0(n, "_minutes"), f$case_elapsed / 60, paste("Wall-clock time of the fit in minutes,", label[[n]]))
     num(paste0(n, "_minutes_per_start"), mean(f$start_diagnostics$elapsed) / 60,
-        paste("Mean time per start in minutes,", label[[n]]))
+        paste("Mean time per set of starting values in minutes,", label[[n]]))
     num(paste0(n, "_max_gradient"), f$max_abs_gradient, paste("Largest absolute gradient,", label[[n]]))
-    num(paste0(n, "_parameters"), length(f$opt$par), paste("Number of estimated scalar parameters,", label[[n]]))
-    num(paste0(n, "_worst_start"), max(f$start_diagnostics$objective), paste("Highest objective among the starts,", label[[n]]))
+    num(paste0(n, "_parameters"), length(f$opt$par), paste("Number of estimated fixed-effect parameters,", label[[n]]))
+    num(paste0(n, "_worst_start"), max(f$start_diagnostics$objective), paste("Highest objective among the sets of starting values,", label[[n]]))
   }
-  # The start of the main fit that stopped at the highest objective.
+  # The run of the base model that stopped at the highest objective.
   worst <- fit$alscl$starts[[which.max(fit$alscl$start_diagnostics$objective)]]$par
-  num("alscl_worst_start_cv_grow", exp(worst[["log_cv_grow"]]), "cv_grow at the start of the main fit with the highest objective")
-  num("alscl_worst_start_Linf", exp(worst[["log_Linf"]]), "Linf (cm) at the start of the main fit with the highest objective")
-  num("alscl_worst_start_k", exp(worst[["log_vbk"]]), "k (per year) at the start of the main fit with the highest objective")
+  num("alscl_worst_start_cv_grow", exp(worst[["log_cv_grow"]]), "cv_grow in the run of the base model with the highest objective")
+  num("alscl_worst_start_Linf", exp(worst[["log_Linf"]]), "Linf (cm) in the run of the base model with the highest objective")
+  num("alscl_worst_start_k", exp(worst[["log_vbk"]]), "k (per year) in the run of the base model with the highest objective")
   rho <- extract_parameters(fit$alscl)
   rho <- rho[rho$parameter == "logit_log_R", ]
   num("alscl_recruitment_correlation_low", rho$conf_low, "Lower 95% limit of the recruitment correlation, ALSCL")
@@ -300,10 +300,10 @@ report_whiting_case <- function(dir = whiting_case_dir(), out = "docs") {
   # Mean over the years of the ICES table (1983-2022), as in the text; the
   # fit repeats the values of 2022 in 2023-2026.
   M_mean <- rowMeans(inputs$M_ices[, as.character(1983:2022)])
-  in_cols <- stats::setNames(acl_theme("compare_colors"), c("Main fit", "Sensitivity fit"))
-  q_curves <- rbind(data.frame(Length = mid, Value = q_logistic, Input = "Main fit"),
+  in_cols <- stats::setNames(acl_theme("compare_colors"), c("Base model", "Sensitivity fit"))
+  q_curves <- rbind(data.frame(Length = mid, Value = q_logistic, Input = "Base model"),
                     data.frame(Length = mid, Value = inputs$q_dome, Input = "Sensitivity fit"))
-  M_curves <- rbind(data.frame(Age = 1:10, Value = x$fit_args$M, Input = "Main fit"),
+  M_curves <- rbind(data.frame(Age = 1:10, Value = x$fit_args$M, Input = "Base model"),
                     data.frame(Age = 1:10, Value = M_mean, Input = "Sensitivity fit"))
   M_range <- data.frame(Age = 1:10, low = apply(inputs$M_ices, 1, min), high = apply(inputs$M_ices, 1, max))
   p_q <- ggplot(q_curves, aes(Length, Value, colour = Input)) + geom_line() + geom_point(size = 1) +
@@ -334,7 +334,7 @@ report_whiting_case <- function(dir = whiting_case_dir(), out = "docs") {
   for (i in seq_len(nrow(sens))) for (v in setdiff(names(sens), "fit"))
     num(paste0(v, "_", sens$fit[i]), sens[[v]][i], paste0(gsub("_", " ", v), ", ", label[[sens$fit[i]]]))
   relative <- function(v) v / mean(v)
-  three <- c(alscl = "Main fit", alscl_M = "Natural mortality rate by age and year",
+  three <- c(alscl = "Base model", alscl_M = "Natural mortality rate by age and year",
              alscl_q = "Catchability declining with length")
   lines <- do.call(rbind, lapply(names(three), function(n) {
     s <- series[series$fit == n, ]
@@ -352,7 +352,7 @@ report_whiting_case <- function(dir = whiting_case_dir(), out = "docs") {
     scale_linetype_manual(values = c("solid", "dashed", "dotted", "solid")) + expand_limits(y = 0) +
     labs(x = "Year", y = NULL, colour = NULL, linetype = NULL) + plain, years))
 
-  # ---- residuals of the main fit ---------------------------------------------------
+  # ---- residuals of the base model -------------------------------------------------
   save_plot("residuals", plot_residuals(fit$alscl, facet_by = "length", title = "") +
     labs(x = "Year", y = "Residual of the log survey index"))
   r <- fit$alscl$report$resid_index

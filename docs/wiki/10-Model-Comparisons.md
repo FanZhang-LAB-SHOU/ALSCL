@@ -4,10 +4,10 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/09-Growth-and-Mortality) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/11-Retrospectives)
 
-**ALSCL 2.5.8 · 简体中文 / English**
+**ALSCL 2.5.9 · 简体中文 / English**
 
 先完成第 04 章的 YTF 拟合，得到输入列表 `x` 和拟合结果 `a`、`b`，并设置 `dat <- x$data.CatL`。加载 ggplot2 和 patchwork。第 11 章建立回溯对象 `ra` 和 `rb`。
-First complete chapter 04 to create the input bundle `x` and the fits `a` and `b`. Define `dat <- x$data.CatL`, and load ggplot2 and patchwork. Chapter 11 creates the retrospective objects `ra` and `rb`.
+First complete chapter 04 to create the input list `x` and the fits `a` and `b`. Define `dat <- x$data.CatL`, and load ggplot2 and patchwork. Chapter 11 creates the retrospective objects `ra` and `rb`.
 
 ```r
 library(ggplot2)
@@ -39,18 +39,18 @@ Catch in numbers (`CN`), catch in weight (`CB`) and recruitment (`Rec`) are tota
 
 
 
-## 37. 捕捞死亡率矩阵比较 / Fishing mortality matrices
+## 37. 捕捞死亡系数矩阵比较 / Fishing mortality matrices
 
 ```r
 # 绘制本图 / Draw this figure
 plot_compare_F(a, b)
 ```
 
-[![捕捞死亡率矩阵比较 / Fishing mortality matrices](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F.png?raw=true&v=1eac0f9bb8a7)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F.png?raw=true&v=1eac0f9bb8a7)
+[![捕捞死亡系数矩阵比较 / Fishing mortality matrices](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F.png?raw=true&v=1eac0f9bb8a7)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F.png?raw=true&v=1eac0f9bb8a7)
 
-两次拟合各一张捕捞死亡率热图，横轴为时间，纵轴为各自的组（ACL 为年龄组，ALSCL 为体长组），共用一个 `F` 色标。用它看每个模型中捕捞在何时、哪些组最重；两图的行是不同维度，所以比较深色列的时间（本例 2007 至 2010 年）而不是逐格比较，F 汇总图可比较各模型的组间最大值或均值，解读时须区分年龄组和体长组的定义。ACL 热图按拟合使用的年龄标示各行，季度数据可显示小数年龄；最大的年龄组是末组（plus group），用加号标出（“Age 15+”）。旧拟合缺少年龄坐标时，行标签为“Age bin 1”这样的年龄组序号。要在相同年龄上汇总两次拟合，使用 `plot_compare_F_ts(basis = "age")`。
+两次拟合各一张捕捞死亡系数热图，横轴为时间，纵轴为各自的组（ACL 为年龄组，ALSCL 为体长组），共用一个 `F` 色标。用它看每个模型中捕捞在何时、哪些组最重；两图的行是不同维度，所以比较深色列的时间（本例 2007 至 2010 年）而不是逐格比较，F 汇总图可比较各模型的组间最大值或均值，解读时须区分年龄组和体长组的定义。ACL 热图按拟合使用的年龄标示各行，季度数据可显示小数年龄；最大的年龄组是附加年龄组（plus group），用加号标出（“Age 15+”）。旧拟合缺少年龄坐标时，行标签为“Age bin 1”这样的年龄组序号。要在相同年龄上汇总两次拟合，使用 `plot_compare_F_ts(basis = "age")`。
 
-F 是每个时间步的捕捞死亡率，因此 `plot_compare_F()` 和 `plot_compare_F_ts()` 都要求两个模型的时间步长相同。热图用虚线框标出预测的 F，对应图中数据的 `extrapolated = TRUE`。
+F 是每个时间步的捕捞死亡系数，因此 `plot_compare_F()` 和 `plot_compare_F_ts()` 都要求两个模型的时间步长相同。热图用虚线框标出预测的 F，对应图中数据的 `extrapolated = TRUE`。
 
 Heat maps of fishing mortality, one per fit, time on the horizontal axis and the fit's own groups on the vertical axis (age classes for ACL, length bins for ALSCL) with one color scale for `F`. Use it to see when and in which groups fishing was heaviest in each model; the rows are different dimensions, so compare the timing of the dark columns (2007 to 2010 here) rather than single cells, and use the summary F figures to compare each model's group maximum or mean, keeping the age and length definitions explicit. The ACL rows show fitted ages, including fractional ages for seasonal data, and the oldest age class, a plus group, is marked with a plus sign ("Age 15+"). For an older fit without age coordinates, the rows are labelled with numbered age bins, such as "Age bin 1". For a summary of both fits over the same ages, use `plot_compare_F_ts(basis = "age")`.
 
@@ -62,9 +62,9 @@ Both `plot_compare_F()` and `plot_compare_F_ts()` require the same time step bec
 
 ## 38. 残差联合诊断 / Combined residual diagnostics
 
-平均残差面板保留完整拟合时间范围，包括第一个或最后一个时间步全部缺测的情况。这些时间步保留横轴位置，但不会补造残差或误差线。
+平均残差面板保留拟合使用的全部时间步，包括第一个或最后一个时间步全部缺测的情况。这些时间步保留横轴位置，但不会补造残差或误差线。
 
-The mean-residual panel retains the full fitted time range, including unobserved first or last time steps. These time steps occupy space on the axis but do not acquire fabricated residuals or error bars.
+The mean-residual panel keeps every time step of the fit, including unobserved first or last time steps. These time steps occupy space on the axis but do not acquire fabricated residuals or error bars.
 
 ```r
 # 绘制本图 / Draw this figure
@@ -73,9 +73,9 @@ plot_compare_residuals(a, b, dat)
 
 [![残差联合诊断 / Combined residual diagnostics](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_residuals.png?raw=true&v=cb8402cf2f32)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_residuals.png?raw=true&v=cb8402cf2f32)
 
-四个面板显示两次拟合的样本内对数残差：直方图、正态分位数-分位数图、各时间步的平均对数残差及加减一个标准差的误差线，以及各体长组绝对残差的箱线图。ACL 为深蓝，ALSCL 为橙色。直方图较宽表示离散程度较大；分位数-分位数图中看点的弯曲和不对称，它们提示偏斜或重尾，不要看斜率，因为这些残差以拟合的过程偏差为条件。从 ACL 和 ALSCL 对 `YTF_example` 的拟合模拟数据并重新拟合 48 次，其中 47 次通过数值检查，这 47 次的标准化条件残差的标准差都小于 1（0.94 到 0.98；[重新拟合记录](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/residual-sd-refits.csv)）。绝对残差较大的体长组拟合较差，例如本例 ALSCL 的 16 cm 组和 50 cm 组。标准差误差线表示残差的离散程度，不是均值的置信区间。
+四个面板显示两次拟合的样本内对数残差：直方图、正态分位数-分位数图、各时间步的平均对数残差及加减一个标准差的误差线，以及各体长组绝对残差的箱线图。ACL 为深蓝，ALSCL 为橙色。直方图较宽表示离散程度较大；分位数-分位数图中看点的弯曲和不对称，它们提示偏斜或重尾，不要看斜率，因为这些残差以拟合的随机效应为条件。从 ACL 和 ALSCL 对 `YTF_example` 的拟合模拟数据并重新拟合 48 次，其中 47 次通过收敛诊断，这 47 次的标准化条件残差的标准差都小于 1（0.94 到 0.98；[重新拟合记录](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/residual-sd-refits.csv)）。绝对残差较大的体长组拟合较差，例如本例 ALSCL 的 16 cm 组和 50 cm 组。标准差误差线表示残差的离散程度，不是均值的置信区间。
 
-Four panels show the in-sample log residuals of both fits: a histogram, a normal quantile-quantile plot, the mean log residual by time step with bars of plus or minus one standard deviation, and box plots of absolute residuals by length bin. ACL is dark blue and ALSCL orange. A wider histogram indicates greater dispersion; in the quantile-quantile plot, read curvature and asymmetry of the points as signs of skewness or heavy tails, not the slope, because the residuals are conditional on the fitted process deviations. In 48 refits to data simulated from fits of ACL and ALSCL to `YTF_example`, 47 passed the numerical checks, and in each of these 47 the standard deviation of the standardized conditional residuals was below one (0.94 to 0.98; [record of the refits](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/residual-sd-refits.csv)). Higher absolute residuals identify poorly fitted bins, including the 16 cm and 50 cm bins for ALSCL here. The standard-deviation bars describe residual spread, not confidence intervals for the mean.
+Four panels show the in-sample log residuals of both fits: a histogram, a normal quantile-quantile plot, the mean log residual by time step with bars of plus or minus one standard deviation, and box plots of absolute residuals by length bin. ACL is dark blue and ALSCL orange. A wider histogram indicates greater dispersion; in the quantile-quantile plot, read curvature and asymmetry of the points as signs of skewness or heavy tails, not the slope, because the residuals are conditional on the fitted random effects. In 48 refits to data simulated from fits of ACL and ALSCL to `YTF_example`, 47 passed the convergence diagnostics, and in each of these 47 the standard deviation of the standardized conditional residuals was below one (0.94 to 0.98; [record of the refits](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/residual-sd-refits.csv)). Higher absolute residuals identify poorly fitted bins, including the 16 cm and 50 cm bins for ALSCL here. The standard-deviation bars describe residual spread, not confidence intervals for the mean.
 
 某个时间步全部缺测会断开平均残差线，孤立的有观测时间步仍显示为点。只有该时间步至少有两个观测体长组时才绘制标准差误差线；仅有一个观测时仍保留残差点。
 
@@ -85,7 +85,7 @@ A wholly unobserved time step breaks the mean-residual line. Isolated observed t
 
 
 
-## 39. 两模型的年龄别平均体长 / Mean length at age of both models
+## 39. 两模型各年龄组的平均体长 / Mean length at age of both models
 
 参考数据 / Reference data:
 
@@ -103,11 +103,11 @@ plot_compare_growth(a, b, age_range = c(1, 15), ref_data = ref,
   nls_start = list(Linf = 60, k = 0.2, t0 = 1/60))
 ```
 
-[![两模型的年龄别平均体长 / Mean length at age of both models](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_growth.png?raw=true&v=fb4bb14a02ad)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_growth.png?raw=true&v=fb4bb14a02ad)
+[![两模型各年龄组的平均体长 / Mean length at age of both models](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_growth.png?raw=true&v=1d759d33d8e2)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_growth.png?raw=true&v=1d759d33d8e2)
 
-左图：两次拟合按同一口径计算、并取各时间步均值的各年龄平均体长（ACL 深蓝实线，来自年龄-体长概率矩阵；ALSCL 橙色虚线，来自拟合的体长和年龄别尾数），另有 `nls()` 对 `ref_data` 拟合的深灰色点划线参考曲线及该数据的灰点。副标题给出口径和时间步，以及参考曲线的 `Linf` 和 `k`。右图：两次拟合按同一口径算出的各年龄体长概率分布热图，横轴为拟合年龄，纵轴为体长组中点；两图都把最大的年龄组（末组）标为 15+；ALSCL 的热图是拟合尾数中各年龄组在各体长组的比例。左图不画由两次拟合的生长参数计算的曲线。在 ACL 中，`Linf`、`k` 和 `t0` 是各年龄平均体长曲线的参数；在 ALSCL 中，它们决定体长别生长增量和补充个体的平均体长，所以两个模型的参数含义不同。`compare_models(a, b, dat)$length_at_age` 的表格采用调查口径，数值与 `plot_compare_growth(a, b, basis = "survey")` 的左图相同；本图采用默认的种群口径。两次拟合的线在 50 cm 附近持平，因为最后一个体长组包含 49 cm 以上的全部个体，并用其中点代表。参考数据的体长没有归入体长组，所以参考曲线继续上升。
+左图：两次拟合按同一口径计算、并取各时间步均值的各年龄平均体长（ACL 深蓝实线，来自年龄-体长转换矩阵；ALSCL 橙色虚线，来自拟合的体长和各年龄组的尾数），另有 `nls()` 对 `ref_data` 拟合的深灰色点划线参考曲线及该数据的灰点。副标题给出口径和时间步，以及参考曲线的 `Linf` 和 `k`。右图：两次拟合按同一口径算出的各年龄体长概率分布热图，横轴为拟合年龄，纵轴为体长组中点；两图都把最大的年龄组（附加年龄组）标为 15+；ALSCL 的热图是拟合尾数中各年龄组在各体长组的比例。左图不画由两次拟合的生长参数计算的曲线。在 ACL 中，`Linf`、`k` 和 `t0` 是各年龄平均体长曲线的参数；在 ALSCL 中，它们决定各体长组的生长增量和补充个体的平均体长，所以两个模型的参数含义不同。`compare_models(a, b, dat)$length_at_age` 的表格采用调查口径，数值与 `plot_compare_growth(a, b, basis = "survey")` 的左图相同；本图采用默认的种群口径。两次拟合的线在 50 cm 附近持平，因为最后一个体长组包含 49 cm 以上的全部个体，并用其中点代表。参考数据的体长没有归入体长组，所以参考曲线继续上升。
 
-Left: mean length at age of both fits on the same basis, averaged over the time steps (ACL dark blue solid, from its age-length probability matrix; ALSCL orange dashed, from its fitted numbers at length and age), with the dark grey dot-dash reference curve that `nls()` fits to `ref_data` and the grey points of that data. The subtitle states the basis and the time steps, and gives `Linf` and `k` of the reference curve. Right: the probability of length given age of both fits as heat maps on the same basis, with the fitted ages on the horizontal axis and the length-bin midpoints on the vertical axis; in both panels the oldest age, a plus group, is marked 15+; for ALSCL it is the proportion of each age class in each length bin from the fitted numbers. The left panel does not draw curves from the growth parameters of the fits. In ACL, `Linf`, `k` and `t0` are the parameters of a curve of mean length at age; in ALSCL they set the growth increment at length and the mean length of recruits, so the parameters of the two models have different meanings. The table `compare_models(a, b, dat)$length_at_age` is on the survey basis and holds the values of the left panel of `plot_compare_growth(a, b, basis = "survey")`; this figure uses the default population basis. The lines of the two fits level off near 50 cm because the last length bin, which holds all fish above 49 cm, is represented by its midpoint. The reference lengths are not assigned to length bins, so the reference curve continues to rise.
+Left: mean length at age of both fits on the same basis, averaged over the time steps (ACL dark blue solid, from its age-length transition matrix; ALSCL orange dashed, from its fitted numbers at length and age), with the dark grey dot-dash reference curve that `nls()` fits to `ref_data` and the grey points of that data. The subtitle states the basis and the time steps, and gives `Linf` and `k` of the reference curve. Right: the probability of length given age of both fits as heat maps on the same basis, with the fitted ages on the horizontal axis and the length-bin midpoints on the vertical axis; in both panels the oldest age, a plus group, is marked 15+; for ALSCL it is the proportion of each age class in each length bin from the fitted numbers. The left panel does not draw curves from the growth parameters of the fits. In ACL, `Linf`, `k` and `t0` are the parameters of a curve of mean length at age; in ALSCL they set the growth increment at length and the mean length of recruits, so the parameters of the two models have different meanings. The table `compare_models(a, b, dat)$length_at_age` is on the survey basis and holds the values of the left panel of `plot_compare_growth(a, b, basis = "survey")`; this figure uses the default population basis. The lines of the two fits level off near 50 cm because the last length bin, which holds all fish above 49 cm, is represented by its midpoint. The reference lengths are not assigned to length bins, so the reference curve continues to rise.
 
 `observed` 把年龄鉴定得到的各年龄平均体长加画为点，可带标准差或区间，例如 `plot_compare_growth(a, b, observed = readings, basis = "survey")`，其中 `readings` 见[图 20](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PLOT_GALLERY.md#plot_VB)。与调查中采集的鉴定资料比较时用 `basis = "survey"`。省略 `age_range` 时画两次拟合的全部年龄组；显式范围须为两个有限且递增的年龄，选取其中的年龄组。`years` 选择求均值的时间步。
 
@@ -115,7 +115,7 @@ Left: mean length at age of both fits on the same basis, averaged over the time 
 
 拟合参考曲线至少需要三个不同年龄的完整年龄和体长观测对。曲线从拟合的 `t0` 和 `age_range` 下限两者中较大的值开始绘制，止于 `age_range` 的上限。默认上下限取自两次模型拟合的全部年龄组。如果默认初值导致拟合失败，函数会根据观测年龄和体长重新选择初值，再拟合一次参考曲线。如果曲线仍然拟合失败，请核对 `ref_data` 中 `Age` 和 `Length` 的单位是否与模型拟合所用单位一致。要更换初值，可参照示例，通过 `nls_start` 传入命名列表或命名数值向量。如果上限小于或等于拟合的 `t0`，可扩大 `age_range` 以包含更大的年龄。省略参考曲线时，图中仍可显示模型估计和观测点。
 
-Fitting the reference curve requires complete age and length pairs at three or more distinct ages. The curve starts at the greater of the fitted `t0` and the lower limit of `age_range`, and ends at its upper limit. By default, these limits span the age classes of both fits. If the default starting values fail, the function uses the observed ages and lengths to choose new starting values and retries the reference fit once. If the curve cannot be fitted, check that `Age` and `Length` in `ref_data` use the same units as the fits. To try other starting values, give `nls_start` a named list or numeric vector, as in the example. If the upper limit is at or below the fitted `t0`, extend `age_range` to include older ages. The model estimates and observed points can still be plotted when the reference curve is omitted.
+Fitting the reference curve requires complete age and length pairs at three or more distinct ages. The curve starts at the greater of the fitted `t0` and the lower limit of `age_range`, and ends at its upper limit. By default, these limits span the age classes of both fits. If the default starting values fail, the function uses the observed ages and lengths to choose new starting values and fits the reference curve once more. If the curve cannot be fitted, check that `Age` and `Length` in `ref_data` use the same units as the fits. To try other starting values, give `nls_start` a named list or numeric vector, as in the example. If the upper limit is at or below the fitted `t0`, extend `age_range` to include older ages. The model estimates and observed points can still be plotted when the reference curve is omitted.
 
 [参数及默认值 / Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_compare_growth)
 
@@ -130,7 +130,7 @@ plot_compare_CatL(a, b, dat, years = c(2000, 2005, 2010, 2015))
 
 [![两模型调查拟合 / Survey fits from both models](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_CatL.png?raw=true&v=5e4b5cf58ff8)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_CatL.png?raw=true&v=5e4b5cf58ff8)
 
-所选时间步（`years`，省略则显示全部）的调查指数随体长变化，每个时间步一个面板：灰点为观测指数，深蓝实线为 ACL 拟合，橙色虚线为 ALSCL 拟合，均为 `exp(Elog_index)` 中位数，零值和缺失观测不画点。用它看哪个模型跟得上观测的体长组成；本例两者都跟上 20 附近的峰，ALSCL 曲线的局部起伏更多。可结合体长别 F 和其他设置检查这些起伏的原因。
+所选时间步（`years`，省略则显示全部）的调查指数随体长变化，每个时间步一个面板：灰点为观测指数，深蓝实线为 ACL 拟合，橙色虚线为 ALSCL 拟合，均为 `exp(Elog_index)` 中位数，零值和缺失观测不画点。用它看哪个模型跟得上观测的体长组成；本例两者都跟上 20 附近的峰，ALSCL 曲线的局部起伏更多。可结合各体长组的 F 和其他设置检查这些起伏的原因。
 
 Survey index against length for the selected time steps (`years`; omit it for all), one panel per time step: grey points are the observed index, the dark blue solid curve the ACL fit and the orange dashed curve the ALSCL fit, both as `exp(Elog_index)` medians, and zero and missing observations are left out of the points. Use it to see which model follows the observed length composition; both follow the mode near length 20 here, and the ALSCL curve has more local variation. Examine length-specific F and alternative settings to investigate that variation.
 
@@ -167,40 +167,40 @@ The bars use the same calculation as `diagnostic_metrics()`: only finite positiv
 
 
 
-## 42. 固定调查可捕性 / Fixed survey catchability
+## 42. 固定调查可捕系数 / Fixed survey catchability
 
 ```r
 # 绘制本图 / Draw this figure
 plot_compare_selectivity(a, b)
 ```
 
-[![固定调查可捕性 / Fixed survey catchability](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_selectivity.png?raw=true&v=68f61ff3ed5f)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_selectivity.png?raw=true&v=68f61ff3ed5f)
+[![固定调查可捕系数 / Fixed survey catchability](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_selectivity.png?raw=true&v=68f61ff3ed5f)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_selectivity.png?raw=true&v=68f61ff3ed5f)
 
-各拟合输入的体长别调查可捕性 `q`（`sel_L50` 和 `sel_L95`，或 `survey_q`），ACL 为深蓝实线加点，ALSCL 为橙色虚线加点。用它确认每次拟合用的可捕性曲线；本例两条曲线重合，因为输入相同；这些值是固定输入而不是估计的选择性，两次拟合若不同，只说明输入不同。`survey_q` 按体长和时间步给出时，每条不同的曲线各画一条线，并在图注中说明。调查可捕性的年龄别乘数（`survey_q_age`）不显示。
+各拟合输入的各体长组调查可捕系数 `q`（`sel_L50` 和 `sel_L95`，或 `survey_q`），ACL 为深蓝实线加点，ALSCL 为橙色虚线加点。用它确认每次拟合用的可捕系数曲线；本例两条曲线重合，因为输入相同；这些值是固定输入而不是估计的选择性，两次拟合若不同，只说明输入不同。`survey_q` 按体长和时间步给出时，每条不同的曲线各画一条线，并在图注中说明。各年龄组的调查选择性（`survey_q_age`）不显示。
 
-Survey catchability `q` at length from the input of each fit (`sel_L50` and `sel_L95`, or `survey_q`), as lines with points for ACL (dark blue solid) and ALSCL (orange dashed). Use it to confirm which catchability curve each fit used; the curves coincide here because both fits took the same input, and the values are fixed inputs, not an estimated selectivity, so a difference between two fits means different inputs. When `survey_q` was supplied by length and time step, one line is drawn for each distinct curve and a caption says so. A survey catchability multiplier by age (`survey_q_age`) is not shown.
+Survey catchability `q` at length from the input of each fit (`sel_L50` and `sel_L95`, or `survey_q`), as lines with points for ACL (dark blue solid) and ALSCL (orange dashed). Use it to confirm which catchability curve each fit used; the curves coincide here because both fits took the same input, and the values are fixed inputs, not an estimated selectivity, so a difference between two fits means different inputs. When `survey_q` was supplied by length and time step, one line is drawn for each distinct curve and a caption says so. A survey selectivity at age (`survey_q_age`) is not shown.
 
 [参数及默认值 / Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_compare_selectivity)
 
 
 
-## 43. 每个时间步的最大捕捞死亡率 / Maximum fishing mortality by time step
+## 43. 每个时间步捕捞死亡系数的最大值 / Maximum fishing mortality by time step
 
 ```r
 # 绘制本图 / Draw this figure
 plot_compare_F_ts(a, b, method = "apical",
-  title = "Apical fishing mortality rate by time step")
+  title = "Maximum fishing mortality rate by time step")
 ```
 
-[![每个时间步的最大捕捞死亡率 / Maximum fishing mortality by time step](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F_apical.png?raw=true&v=e2fdf2f309a1)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F_apical.png?raw=true&v=e2fdf2f309a1)
+[![每个时间步捕捞死亡系数的最大值 / Maximum fishing mortality by time step](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F_apical.png?raw=true&v=80dc16efb602)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F_apical.png?raw=true&v=80dc16efb602)
 
-设置 `method = "apical"` 时，每个点代表一个时间步内最大的 F。默认情况下，ACL 取各年龄组的最大值，ALSCL 取各体长组的最大值。年龄别 F 综合了各体长组的存活情况，因此即使针对同一种群，两个最大值也可能不同。此时宜比较变化趋势。点线和空心点标出最后一个时间步（2019 年），这一年的 F 由 F 过程预测。参见 [BAM 模型中的 apical F，式 14b](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11)。
+设置 `method = "apical"` 时，每个点代表一个时间步内最大的 F。默认情况下，ACL 取各年龄组捕捞死亡系数的最大值（apical F），ALSCL 取各体长组捕捞死亡系数的最大值。各年龄组的 F 综合了各体长组的存活情况，因此即使针对同一种群，两个最大值也可能不同。此时宜比较变化趋势。点线和空心点标出最后一个时间步（2019 年），这一年的 F 由 F 过程预测。参见 [BAM 模型中的 apical F，式 14b](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11)。
 
-设置 `basis = "age"` 可按两个拟合共有的年龄组和时间步比较年龄别 F。对于 ALSCL，函数会补算末组和最后一个时间步的 F。M 为常数时，使用体长和年龄别尾数（`report$NLA`）和体长别总死亡率（`report$ZL`）。拟合报告含有 `report$M_LAY` 时，使用 `report$NLA`、体长别捕捞死亡率（`report$FL`）和按体长、年龄及时间步给出的自然死亡率（`report$M_LAY`）。如果缺少 `report$NLA`，两条序列都会排除末组和最后一个时间步。
+设置 `basis = "age"` 可按两个拟合共有的年龄组和时间步比较各年龄组的 F。对于 ALSCL，函数会补算附加年龄组和最后一个时间步的 F。M 为常数时，使用体长和各年龄组的尾数（`report$NLA`）和各体长组的总死亡系数（`report$ZL`）。拟合报告含有 `report$M_LAY` 时，使用 `report$NLA`、各体长组的捕捞死亡系数（`report$FL`）和按体长、年龄及时间步给出的自然死亡系数（`report$M_LAY`）。如果缺少 `report$NLA`，两条序列都会排除附加年龄组和最后一个时间步。
 
 F 是每个模型时间步的瞬时率。两个拟合的时间步长必须相同，否则函数会停止。按季度拟合时，纵轴显示每季度的瞬时率。
 
-With `method = "apical"`, each point is the maximum F within one time step. By default, ACL takes the maximum over ages and ALSCL over length bins. Since F at age combines survival across lengths, the maxima can differ even for the same stock. Compare their trends. The dotted segment and open points mark 2019, the last step, where the F process supplies a prediction. See [apical F in the BAM model, Equation 14b](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11).
+With `method = "apical"`, each point is the maximum F within one time step. By default, ACL takes apical F, the maximum F over ages, and ALSCL the maximum F over length bins. Since F at age combines survival across lengths, the maxima can differ even for the same stock. Compare their trends. The dotted segment and open points mark 2019, the last step, where the F process supplies a prediction. See [apical F in the BAM model, Equation 14b](https://repository.library.noaa.gov/view/noaa/4847/noaa_4847_DS1.pdf#page=11).
 
 Use `basis = "age"` to compare F over ages and time steps shared by both fits. For ALSCL, the function fills in the plus group and final time step. With constant M it uses numbers at length and age (`report$NLA`) and total mortality at length (`report$ZL`). If `report$M_LAY` is present, it uses `report$NLA`, fishing mortality at length (`report$FL`) and natural mortality by length, age and time step (`report$M_LAY`). Without `report$NLA`, the comparison omits the plus group and last step from both series.
 
@@ -210,7 +210,7 @@ F is an instantaneous rate per model time step. The two fits must use the same s
 
 
 
-## 44. 每个时间步的平均捕捞死亡率 / Mean fishing mortality by time step
+## 44. 每个时间步的平均捕捞死亡系数 / Mean fishing mortality by time step
 
 ```r
 # 绘制本图 / Draw this figure
@@ -218,9 +218,9 @@ plot_compare_F_ts(a, b, method = "mean",
   title = "Mean fishing mortality rate by time step")
 ```
 
-[![每个时间步的平均捕捞死亡率 / Mean fishing mortality by time step](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F_mean.png?raw=true&v=2eea357cb4fd)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F_mean.png?raw=true&v=2eea357cb4fd)
+[![每个时间步的平均捕捞死亡系数 / Mean fishing mortality by time step](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F_mean.png?raw=true&v=2eea357cb4fd)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/compare_F_mean.png?raw=true&v=2eea357cb4fd)
 
-两次拟合的平均捕捞死亡率，即每个时间步各组 `F` 的非加权平均，样式同上，最后一个时间步的预测值也与上图一样画成点线和空心点。当关心整个选择模式而不是其峰值时用它；平均值取决于模型有多少低 F 的组（本例 15 个年龄组对 23 个体长组），所以看时间模式（两者都在 2008 年达峰）而不是水平高低。
+两次拟合的平均捕捞死亡系数，即每个时间步各组 `F` 的非加权平均，样式同上，最后一个时间步的预测值也与上图一样画成点线和空心点。当关心整个选择模式而不是其峰值时用它；平均值取决于模型有多少低 F 的组（本例 15 个年龄组对 23 个体长组），所以看时间模式（两者都在 2008 年达峰）而不是水平高低。
 
 Mean fishing mortality, the unweighted average of `F` over the groups at each time step, for both fits in the same styling, with the prediction for the last time step dotted and open as in the previous figure. Use it when the whole selection pattern matters more than its peak; the mean depends on how many low-F groups a model has (15 ages against 23 length bins here), so read the time pattern, which both fits share with a 2008 peak, rather than the level.
 
@@ -228,10 +228,10 @@ Mean fishing mortality, the unweighted average of `F` over the groups at each ti
 
 
 
-## 47. 模拟真值与条件估计 / Simulated values and conditional estimates
+## 47. 模拟值与条件估计 / Simulated values and conditional estimates
 
 ```r
-# 将生成真值与报告中的估计对齐 / Align truth and fitted reports
+# 将真值与报告中的估计对齐 / Align the true values and the fitted reports
 years <- a$year
 truth <- data.frame(Year=rep(years,3),
   Quantity=rep(c("B","SSB","Rec"),each=length(years)),
@@ -263,11 +263,11 @@ ggplot(series, aes(Year, Value, colour = Model, linetype = Model)) + geom_line()
     title = "Estimated and simulated population of YTF_example")
 ```
 
-[![模拟真值与条件估计 / Simulated values and conditional estimates](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/truth.png?raw=true&v=2f8a030e3f6b)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/truth.png?raw=true&v=2f8a030e3f6b)
+[![模拟值与条件估计 / Simulated values and conditional estimates](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/truth.png?raw=true&v=2f8a030e3f6b)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/ytf/truth.png?raw=true&v=2f8a030e3f6b)
 
-生成模拟的总生物量、产卵生物量和补充量（黑色虚线，图例“Simulated value”）与 ACL（深蓝）、ALSCL（橙色）拟合的对照，每个量一个面板。上面的代码由 `x$truth` 和两份报告构造 `truth` 与 `estimates`。本例 ACL 紧贴模拟真值，ALSCL 的生物量和产卵生物量在 2013 年后低于真值。这是年龄型操作模型的一次模拟及给定设置下的拟合。要评估表现如何随模型结构变化，需要在不同生成假设下开展重复模拟。
+生成模拟的总生物量、产卵生物量和补充量（黑色虚线，图例“Simulated value”）与 ACL（深蓝）、ALSCL（橙色）拟合的对照，每个量一个面板。上面的代码由 `x$truth` 和两份报告构造 `truth` 与 `estimates`。本例 ACL 紧贴真值，ALSCL 的生物量和产卵生物量在 2013 年后低于真值。这是年龄结构操作模型的一次模拟及给定设置下的拟合。要评估表现如何随模型结构变化，需要在不同生成假设下开展重复模拟。
 
-Total biomass, spawning stock biomass (SSB) and recruitment of the generating simulation (black dashed, legend "Simulated value") and the ACL (dark blue) and ALSCL (orange) fits, one panel per quantity. The code above constructs `truth` and `estimates` from `x$truth` and the two reports. ACL follows the simulated truth closely here, while ALSCL biomass and SSB fall below it after 2013. This is one realization from the age-based operating model under the stated fitting settings. Repeated simulations under alternative generating assumptions are needed to assess how performance depends on model structure.
+Total biomass, spawning stock biomass (SSB) and recruitment used in the simulation (black dashed, legend "Simulated value") and the ACL (dark blue) and ALSCL (orange) fits, one panel per quantity. The code above constructs `truth` and `estimates` from `x$truth` and the two reports. ACL follows the true values closely here, while ALSCL biomass and SSB fall below it after 2013. This is one realization from the age-based operating model under the stated fitting settings. Repeated simulations under alternative generating assumptions are needed to assess how performance depends on model structure.
 
 
 
@@ -283,11 +283,11 @@ st <- self_test(a, nsim = 5, seed = 20261101)
 plot_self_test(st)
 ```
 
-[![自检的相对误差 / Relative errors of a self-test](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/workflows/self-test.png?raw=true&v=749a0f47cd24)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/workflows/self-test.png?raw=true&v=749a0f47cd24)
+[![自检的相对误差 / Relative errors of a self-test](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/workflows/self-test.png?raw=true&v=ebf0f7106eff)](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/workflows/self-test.png?raw=true&v=ebf0f7106eff)
 
-`self_test()` 从 ACL 拟合模拟五套调查数据，用相同设置重新拟合，并把估计值与模拟所用的值比较。上面三个面板给出 SSB、补充量和各年龄平均 F 每年相对误差的中位数（线）和第 10 至第 90 百分位数（带），下面的面板给出估计参数的同样内容，虚线表示误差为零。本例各年份的中位数在真值的 8% 以内；五套数据只演示函数的用法，用于报告的自检需要更多套数据。自检只说明模型假设成立时参数能否估计，不能说明自然死亡率、调查可捕性或生长形式设错带来的偏差。
+`self_test()` 从 ACL 拟合模拟五套调查数据，用相同设置重新拟合，并把估计值与模拟所用的值比较。上面三个面板给出 SSB、补充量和各年龄平均 F 每年相对误差的中位数（线）和第 10 至第 90 百分位数（带），下面的面板给出估计参数的同样内容，虚线表示误差为零。本例各年份的中位数在真值的 8% 以内；五套数据只演示函数的用法，用于报告的检验需要更多套数据。这种检验只说明模型假设成立时参数能否估计，不能说明自然死亡系数、调查可捕系数或生长形式设错带来的偏差。
 
-`self_test()` simulates five survey data sets from the ACL fit, refits them with the same settings and compares the estimates with the values used to simulate them. The three upper panels show the median relative error of SSB, recruitment and mean F over ages by year (line) and its 10th to 90th percentiles (band); the lower panel shows the same for the estimated parameters, and the dashed lines mark no error. Here the medians stay within 8% of the truth in every year; five data sets show how the function works, and a self-test for a report needs more. A self-test shows only whether the parameters can be estimated when the assumptions of the model hold, not the bias from a wrong natural mortality rate, survey catchability or growth form.
+`self_test()` simulates five survey data sets from the ACL fit, refits them with the same settings and compares the estimates with the values used to simulate them. The three upper panels show the median relative error of SSB, recruitment and mean F over ages by year (line) and its 10th to 90th percentiles (band); the lower panel shows the same for the estimated parameters, and the dashed lines mark no error. Here the medians stay within 8% of the true values in every year; five data sets show how the function works, and a self-test for a report needs more. A self-test shows only whether the parameters can be estimated when the assumptions of the model hold, not the bias from a wrong natural mortality rate, survey catchability or growth form.
 
 [参数及默认值 / Arguments and defaults](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/FUNCTION_REFERENCE.md#plot_self_test)
 

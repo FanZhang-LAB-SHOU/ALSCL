@@ -1,8 +1,10 @@
 #' Diagnose a fitted assessment model
 #'
-#' Prints the numerical checks of a fit and returns a table of statistics of
-#' the fit to the survey index together with the checks. Use it as the first
-#' look at a new fit, before the estimates.
+#' Prints the convergence diagnostics of a fit (the maximum absolute gradient,
+#' the Hessian and covariance matrices, the bounds and the parameters at their
+#' limit) and returns a table of statistics of the fit to the survey index
+#' together with these diagnostics. Use it as the first look at a new fit,
+#' before the estimates.
 #'
 #' @param data.CatL The survey index table that was fitted, with length
 #'   labels followed by time columns.
@@ -11,26 +13,27 @@
 #' @param digits Number of significant digits of the printed values.
 #' @param ... Not used.
 #' @return A data frame with the columns Metric and Value, holding the fit
-#'   statistics of [diagnostic_metrics()] followed by the numerical checks:
-#'   Parameter boundary hit, Optimizer converged (TRUE when the code of
-#'   \code{nlminb()} is 0), Maximum absolute gradient and Positive-definite
-#'   Hessian, and, for fits that store diagnostics, Numerical checks passed,
-#'   Natural-scale boundary, Covariance condition number (the largest over
-#'   the smallest eigenvalue of the covariance matrix of the estimated scalar
-#'   parameters, on the optimizer scale), Highly correlated parameter pairs
-#'   (the number of pairs of estimated parameters with an absolute
-#'   correlation of 0.95 or more), Parameters at their limit in practice and
-#'   Plausibility notes. Value is numeric; a check that is TRUE or FALSE has
-#'   the value 1 or 0 and is printed as TRUE or FALSE. The table prints with
-#'   values to 4 significant digits, a small maximum absolute gradient
-#'   written as 5.606 x 10^-9, and a legend of the fit statistics. Before it
-#'   returns, diagnose_model() prints the optimizer convergence code, the
-#'   maximum absolute gradient in the same form, the Hessian check and the
-#'   bound check, and for fits that store diagnostics the numerical checks,
-#'   the natural-scale boundary check, the refinement status and the numbers
-#'   of parameters at their limit in practice and of plausibility notes. For
-#'   a fit that passes the numerical checks with a nonzero optimizer code, it
-#'   then prints the note of \code{model_result$diagnostics$notes}, which
+#'   statistics of [diagnostic_metrics()] followed by the convergence
+#'   diagnostics: Parameter boundary hit, Optimizer converged (TRUE when the
+#'   code of \code{nlminb()} is 0), Maximum absolute gradient and
+#'   Positive-definite Hessian, and, for fits that store diagnostics,
+#'   Convergence diagnostics passed, Natural-scale boundary, Covariance
+#'   condition number (the largest over the smallest eigenvalue of the
+#'   covariance matrix of the estimated fixed-effect parameters, on the working
+#'   scale, log or logit), Highly correlated parameter pairs (the number of
+#'   pairs of estimated parameters with an absolute correlation of 0.95 or
+#'   more), Parameters at their limit in practice and Plausibility notes. Value
+#'   is numeric; a check that is TRUE or FALSE has the value 1 or 0 and is
+#'   printed as TRUE or FALSE. The table prints with values to 4 significant
+#'   digits, a small maximum absolute gradient written as 5.606 x 10^-9, and a
+#'   legend of the fit statistics. Before it returns, diagnose_model() prints
+#'   the optimizer convergence code, the maximum absolute gradient in the same
+#'   form, the Hessian check and the bound check, and for fits that store
+#'   diagnostics the verdict of the convergence diagnostics, the natural-scale
+#'   boundary check, the status of the additional Newton steps and the numbers
+#'   of parameters at their limit in practice and of plausibility notes. For a
+#'   fit that passes the convergence diagnostics with a nonzero optimizer code,
+#'   it then prints the note of \code{model_result$diagnostics$notes}, which
 #'   gives the code and the message of \code{nlminb()} and says why the fit
 #'   passes.
 #' @details The fit statistics compare the observed and the fitted survey
@@ -53,21 +56,22 @@
 #'   converged"; the code itself is printed, not stored in the table), the
 #'   maximum absolute gradient, whether a parameter is at a bound of the
 #'   optimizer and whether the Hessian is positive definite. The verdict
-#'   "Numerical checks passed" (\code{model_result$diagnostics$numerical_ok})
-#'   does not use the optimizer code. It requires a maximum absolute
-#'   gradient below 0.001, positive-definite Hessian and covariance matrices,
-#'   no parameter at an optimizer bound or at a natural-scale boundary and no
-#'   parameter at its limit in practice, so a fit whose optimizer refinement
-#'   (\code{polish = TRUE}) reaches a small gradient passes with a nonzero
-#'   code. An optimizer code of 0 alone does not show that the estimates and
-#'   their standard errors can be used. For fits that store them, the
-#'   numbers of parameters at their limit in practice and of plausibility
-#'   notes are added; the Details of [run_acl()] and
-#'   \code{model_result$diagnostics} describe each check.
-#'   A fit also fails if a correlation's 95 percent Wald interval spans both
-#'   practical limits on the logit scale, even for an interior estimate.
-#'   Input observations are checked against available fitted time, length and
-#'   observation metadata by \code{diagnostic_metrics()}; known mismatches are errors.
+#'   "Convergence diagnostics passed"
+#'   (\code{model_result$diagnostics$numerical_ok}) does not use the optimizer
+#'   code. It requires a maximum absolute gradient below 0.001,
+#'   positive-definite Hessian and covariance matrices, no parameter at an
+#'   optimizer bound or at a natural-scale boundary and no parameter at its
+#'   limit in practice, so a fit whose additional Newton steps
+#'   (\code{polish = TRUE}) reach a small gradient passes with a nonzero code.
+#'   An optimizer code of 0 alone does not show that the estimates and their
+#'   standard errors can be used. For fits that store them, the numbers of
+#'   parameters at their limit in practice and of plausibility notes are added;
+#'   the Details of [run_acl()] and \code{model_result$diagnostics} describe
+#'   each check. A fit also fails if a correlation's 95 percent Wald interval
+#'   spans both practical limits on the logit scale, even for an interior
+#'   estimate. Input observations are checked against available fitted time,
+#'   length and observation metadata by \code{diagnostic_metrics()}; known
+#'   mismatches are errors.
 #' @examples
 #' \donttest{
 #' fit <- run_acl(YTF_example, silent = TRUE)
@@ -96,9 +100,9 @@ diagnose_model <- function(data.CatL, model_result) {
                             Value = c(bound, if (is.na(code)) NA else code == 0L, gradient, hessian)))
   if (!is.null(model_result$diagnostics)) {
     d <- .acl_stored_diagnostics(model_result)
-    cat("Numerical checks:", d$numerical_ok, "\nNatural-scale boundary:",
-        d$natural_boundary, "\nRefinement:", model_result$refinement$status, "\n")
-    result <- rbind(result, data.frame(Metric = c("Numerical checks passed",
+    cat("Convergence diagnostics:", d$numerical_ok, "\nNatural-scale boundary:",
+        d$natural_boundary, "\nAdditional Newton steps:", model_result$refinement$status, "\n")
+    result <- rbind(result, data.frame(Metric = c("Convergence diagnostics passed",
       "Natural-scale boundary", "Covariance condition number", "Highly correlated parameter pairs"),
       Value = c(d$numerical_ok, d$natural_boundary, d$covariance_condition, nrow(d$high_correlations))))
     # Fits of earlier versions do not store these two elements.
@@ -117,9 +121,10 @@ diagnose_model <- function(data.CatL, model_result) {
   structure(result, class = c("alscl_diagnosis", "data.frame"))
 }
 
-# Rows of the table of diagnose_model() whose value is TRUE or FALSE.
+# Rows of the table of diagnose_model() whose value is TRUE or FALSE. A table
+# stored by ALSCL 2.5.8 or earlier has the former name "Numerical checks passed".
 .acl_diagnosis_flags <- c("Parameter boundary hit", "Optimizer converged", "Positive-definite Hessian",
-                          "Numerical checks passed", "Natural-scale boundary")
+                          "Convergence diagnostics passed", "Numerical checks passed", "Natural-scale boundary")
 
 #' @rdname diagnose_model
 #' @export

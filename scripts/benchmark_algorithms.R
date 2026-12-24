@@ -2,7 +2,7 @@
 # standard errors and the two automatic-differentiation libraries.
 #
 # Every fit runs in a fresh R process with the default fit settings (one
-# start, one nlminb() pass, optimizer refinement). Each result is compared
+# start, one nlminb() pass, additional Newton steps). Each result is compared
 # with the reference of the same case and model: the original algorithm for
 # ALSCL and sequential standard errors for ACL, both with CppAD.
 #

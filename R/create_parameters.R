@@ -1,12 +1,12 @@
 #' Create starting values and bounds for ACL or ALSCL fits
 #'
 #' Returns complete lists of starting values and lower and upper bounds of
-#' the scalar parameters of ACL or ALSCL, on the optimizer scale, for no
-#' preset or a species preset. Use them to see the defaults and to choose
-#' values that match the biology and units of the assessment. A fit takes
-#' some starts from the data instead, and complete lists passed to
-#' [run_acl()] or [run_alscl()] replace those starts; to change one start,
-#' give that entry only (see "Passing values to a fit" in Details).
+#' the fixed-effect parameters of ACL or ALSCL, on the working scale (log or
+#' logit), for no preset or a species preset. Use them to see the defaults and
+#' to choose values that match the biology and units of the assessment. A fit
+#' takes some starting values from the data instead, and complete lists passed
+#' to [run_acl()] or [run_alscl()] replace those values; to change one starting
+#' value, give that entry only (see "Passing values to a fit" in Details).
 #'
 #' @param model_type Character. Either \code{"acl"} or \code{"alscl"}.
 #'   Determines which TMB model parameter names and defaults to use.
@@ -40,20 +40,21 @@
 #' @details
 #' ## Passing values to a fit
 #'
-#' A fit does not take every start from these lists. [run_acl()] and
-#' [run_alscl()] take the starts of mean_log_R and log_init_Z from the data
-#' (the survey index and M), and the start and bounds of Linf from the length
-#' bins (always for ALSCL; for ACL when the defaults do not suit the bins);
-#' the Details of [run_acl()] and [run_alscl()] give the rules. An input
-#' bundle such as [YTF_example] also stores starts in `fit_config` (for ACL
-#' in `x$fit_config$acl$parameters`). Passing the complete lists returned
-#' here in `parameters`, `parameters.L` and `parameters.U`, or storing them
-#' in `fit_config`, replaces all of these: the values taken from the data
-#' and the starts stored in the bundle. To change one start, assign that
-#' entry only, for example `x$fit_config$acl$parameters$log_Linf <- log(65)`
-#' for a bundle, or give `parameters = list(log_Linf = log(65))` when the fit
-#' is called with tables; the other starts keep the values stored in the
-#' bundle, the defaults or the values taken from the data.
+#' A fit does not take every starting value from these lists. [run_acl()] and
+#' [run_alscl()] take the starting values of mean_log_R and log_init_Z from the
+#' data (the survey index and M), and the starting value and bounds of Linf
+#' from the length bins (always for ALSCL; for ACL when the defaults do not
+#' suit the bins); the Details of [run_acl()] and [run_alscl()] give the rules.
+#' An input list such as [YTF_example] also stores starting values in
+#' `fit_config` (for ACL in `x$fit_config$acl$parameters`). Passing the
+#' complete lists returned here in `parameters`, `parameters.L` and
+#' `parameters.U`, or storing them in `fit_config`, replaces all of these: the
+#' values taken from the data and the starting values stored in the input list.
+#' To change one starting value, assign that entry only, for example
+#' `x$fit_config$acl$parameters$log_Linf <- log(65)` for an input list, or give
+#' `parameters = list(log_Linf = log(65))` when the fit is called with tables;
+#' the other parameters keep the starting values stored in the input list, the
+#' defaults or the values taken from the data.
 #'
 #' ## Species presets
 #'
@@ -72,10 +73,11 @@
 #' The nage, M and growth_step columns describe the workflows that the
 #' presets come from; this function does not set them. Presets return only
 #' starting values and bounds, so supply the biology to run_acl() or
-#' run_alscl(). The krill ACL start of Linf is 90, and Linf is estimated
-#' unless \code{map = list(log_Linf = factor(NA))} fixes it. No preset
-#' creates a map. The list printed by \code{create_parameters("acl",
-#' species = "?")} names the flatfish and tuna operating models M7 and M6.
+#' run_alscl(). The starting value of Linf in the krill preset for ACL is 90,
+#' and Linf is estimated unless \code{map = list(log_Linf = factor(NA))} fixes
+#' it. No preset creates a map. The list printed by
+#' \code{create_parameters("acl", species = "?")} names the flatfish and tuna
+#' operating models M7 and M6.
 #'
 #' ## Parameter names in ACL and ALSCL
 #'
@@ -106,20 +108,21 @@
 #'   log_init_Z     \tab initial total mortality rate \tab 0.01 to 1 \tab 0.01 to 10 \cr
 #'   mean_log_F     \tab median fishing mortality rate \tab 0.01 to 1 \tab 0.01 to 2 \cr
 #'   log_std_log_N0 \tab standard deviation of the initial numbers at age (log scale) \tab 0 to 1 \tab 0 to 10 \cr
-#'   log_std_log_R  \tab standard deviation of recruitment (log scale) \tab 0.01 to 1 \tab 0.01 to 10 \cr
-#'   log_vbk        \tab von Bertalanffy growth rate k \tab 0.1 to 1 \tab 0.05 to 2 \cr
+#'   log_std_log_R \tab standard deviation of recruitment (log scale) \tab 0.01
+#'   to 1 \tab 0.01 to 10 \cr log_vbk \tab von Bertalanffy growth rate
+#'   parameter k \tab 0.1 to 1 \tab 0.05 to 2 \cr
 #' }
 #'
 #' With a species preset the ACL and ALSCL bounds of these parameters are
 #' equal, so \code{bounds} changes nothing. Starting values are not changed.
 #'
 #' @examples
-#' # Generic ACL starts with the default bounds, which are narrower than
-#' # those of ALSCL for five parameters (see Details)
+#' # Generic ACL starting values with the default bounds, which are narrower
+#' # than those of ALSCL for five parameters (see Details)
 #' p <- create_parameters("acl")
 #'
-#' # Flatfish preset, the starts and bounds of the flatfish operating model;
-#' # check them before fitting another stock
+#' # Flatfish preset, the starting values and bounds of the flatfish operating
+#' # model; check them before fitting another stock
 #' p <- create_parameters("acl", species = "flatfish")
 #'
 #' # Tuna preset for ALSCL, for quarterly dynamics

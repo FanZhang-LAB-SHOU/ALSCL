@@ -2,13 +2,13 @@
 % Please edit documentation in R/derived_outputs.R
 \name{relative_catch}
 \alias{relative_catch}
-\title{Catch relative to its mean by time step}
+\title{Catch divided by its mean by time step}
 \usage{
 relative_catch(fit, years = NULL)
 }
 \arguments{
-\item{fit}{A fitted ACL or ALSCL result, including a saved fit read with
-\code{\link[=read_assessment]{read_assessment()}}.}
+\item{fit}{A fitted ACL or ALSCL result, including a fit saved with
+\code{\link[=save_assessment]{save_assessment()}} and read with \code{\link[=read_assessment]{read_assessment()}}.}
 
 \item{years}{Time steps over which the mean is calculated, as values of
 \code{fit$year}. NULL (default) uses all time steps. Give the time steps with
@@ -22,12 +22,12 @@ A data frame with one row per time step: year (as in \code{fit$year}),
 catch_number and catch_weight (catch divided by its mean over \code{years};
 no unit), extrapolated (TRUE for time steps whose catch depends on an F
 that no later survey observation informs, see Details) and numerical_ok
-(the verdict of the numerical checks of the fit).
+(the verdict of the convergence diagnostics of the fit).
 }
 \description{
 Computes the model catch in numbers and in weight for each time step,
-each divided by its mean over the time steps. Use this catch relative to
-its mean to compare the trend of the model catch with reported catch.
+each divided by its mean over the time steps. Use these values to compare
+the trend of the model catch with reported catch.
 }
 \details{
 ACL and ALSCL are fitted to a survey index alone. Such a fit has
@@ -38,8 +38,8 @@ assumed natural mortality rate (M) and the assumed survey catchability.
 Total mortality is estimated from the decline of cohorts in the survey, F
 is total mortality minus the assumed M, and abundance is the survey index
 divided by the assumed catchability. Only the trend of the model catch
-should be compared with reported catch, and the function therefore
-returns relative values only.
+should be compared with reported catch, and the function therefore returns
+only catch divided by its mean.
 
 No later survey observation informs F in the last time step, so catch
 in that time step has extrapolated = TRUE. With the default map this F
@@ -52,7 +52,7 @@ steps are included in the mean unless \code{years} excludes them.
 ALSCL reports catch in weight. For ACL it is calculated as catch in
 numbers at age multiplied by mean weight at age, where mean weight at age
 is the weight at length supplied to the fit averaged over the age-length
-probability matrix. For an ACL result with neither a live TMB object nor
+transition matrix. For an ACL result with neither a live TMB object nor
 a stored recipe, the weights are unavailable and catch_weight is NA.
 }
 \examples{

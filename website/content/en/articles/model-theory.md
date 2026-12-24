@@ -1,6 +1,6 @@
 # Model principles
 
-[Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673) describe ALSCL in the main text and the age-structured comparison model, ACL, in Appendix S1B. The equations below use the package's time units and parameterization. To check the probability matrices in step 1, use the ALSCL fit `b` from [Understand your first fit](first-model.html). Step 2 shows how to convert annual mortality rates to the model time step.
+[Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673) describe ALSCL in the main text and the age-structured comparison model, ACL, in Appendix S1B. The equations below use the package's time units and parameterization. To check the age-length transition matrix and the growth transition matrix in step 1, use the ALSCL fit `b` from [Understand your first fit](first-model.html). Step 2 shows how to convert annual mortality rates to the model time step.
 
 <h2 id="equations">The equations</h2>
 
@@ -41,7 +41,7 @@ F_{s,t}=\exp(\mu_F+d_{s,t}),\qquad
 
 Here $`\sigma_F`$ is the marginal SD in TMB's scaled, separable AR(1) density, and the correlation parameters describe dependence across groups and time. The expression already contains the marginal variance, so it needs no further division by $`1-\phi^2`$ factors, which belong to innovation-variance parameterizations. The natural mortality rate M is not estimated. It is supplied as a single number, as a matrix by age class and time step or, for ALSCL, as a vector by length bin ([Prepare your survey data](data-preparation.html#bundle)).
 
-The survey index of a time step measures abundance at its start, so F of a time step affects the index only from the next time step on, and no later survey observation informs F of the last time step $`T`$. With freely estimated process deviations, as in the default `map`, the estimate of $`d_{s,T}`$ is the AR(1) prediction $`\phi_T d_{s,T-1}`$ from the estimate of the time step before. Its standard error combines the process error of time step $`T`$ with the uncertainty of $`d_{s,T-1}`$ and of the estimated scalar parameters, which the data of earlier time steps inform. A `map` that ties $`d_{s,T}`$ to the deviation of an earlier time step gives both one value, which the survey informs through the earlier time step. A `map` that fixes $`d_{s,T}`$ keeps its fixed value. In these two cases F of the last time step is not an AR(1) prediction. `extract_estimates()` marks the last time step as `extrapolated` in every case: the column gives the position in time, not how F was obtained.
+The survey index of a time step measures abundance at its start, so F of a time step affects the index only from the next time step on, and no later survey observation informs F of the last time step $`T`$. With freely estimated F deviations, as in the default `map`, the estimate of $`d_{s,T}`$ is the AR(1) prediction $`\phi_T d_{s,T-1}`$ from the estimate of the time step before. Its standard error combines the process error of time step $`T`$ with the uncertainty of $`d_{s,T-1}`$ and of the estimated fixed-effect parameters (the parameters other than the deviations), which the data of earlier time steps inform. A `map` that ties $`d_{s,T}`$ to the deviation of an earlier time step gives both one value, which the survey informs through the earlier time step. A `map` that fixes $`d_{s,T}`$ keeps its fixed value. In these two cases F of the last time step is not an AR(1) prediction. `extract_estimates()` marks the last time step as `extrapolated` in every case: the column gives the position in time, not how F was obtained.
 
 In a test with four annual time steps, every parameter except mean log recruitment and the F deviations was fixed. ACL with `F_structure = "year"`, $`\phi_T=0.2`$ and `map$dev_log_F = factor(c(1, 2, 3, 3))` estimated F = 0.640 in time steps 3 and 4, whereas an AR(1) prediction from time step 3 gives 0.349. With the last survey observation set to 1.2 instead of 0.7 times the index expected at the starting values, F in both time steps was 0.160. ALSCL behaved the same way. Without the tie, with $`\phi_T=0.9`$ and the larger last observation, F in time step 4 was 0.197 with a standard error of 0.0785; the process error of time step 4 alone gives 0.0687.
 
@@ -60,7 +60,7 @@ $`\exp(\mu_R)`$ is the median recruitment; the arithmetic mean also includes the
 
 <h3 id="initial">Initial conditions</h3>
 
-Initial recruitment $`R_1`$ defines the youngest class of the first time step; the other classes follow a recursive decline with an initial mortality rate and class-to-class deviations:
+Initial recruitment $`R_1`$ defines the youngest class of the first time step; the other classes follow a recursive decline with an initial mortality rate and the initial log-number-at-age deviations $`u`$:
 
 ```math
 \log N_{1,1}=\log R_1,\qquad
@@ -68,9 +68,9 @@ Initial recruitment $`R_1`$ defines the youngest class of the first time step; t
 u_{i-1}\sim N(0,\sigma_{N0}^2).
 ```
 
-Therefore $`\log N_{i,1}=\log R_1-(i-1)Z_{init}+\sum_{j=1}^{i-1}u_j`$: the initial log abundance of a class contains the cumulative sum of the deviations of the younger classes, so the total deviations of neighboring classes are correlated. ALSCL allocates these initial numbers across length using age-length probabilities. In the original structure, which is the default, the plus group of the first time step holds one cohort. The `structure` argument offers an equilibrium plus group and, for ALSCL, initial lengths at age built from the growth transition ([Choose the fitting settings](fitting-controls.html#structure)). With `structure = list(initial_deviations = "independent")` the deviations are independent by age class, as in Equation 11 of the paper: $`\log N_{i,1}=\log R_1-(i-1)Z_{init}+u_i`$ for every age class $`i`$, the first included, with $`u_i\sim N(0,\sigma_{N0}^2)`$ ([Differences between the package and the paper](#difference-initial)).
+Therefore $`\log N_{i,1}=\log R_1-(i-1)Z_{init}+\sum_{j=1}^{i-1}u_j`$: the initial log abundance of a class contains the cumulative sum of the deviations of the younger classes, so the total deviations of neighboring classes are correlated. ALSCL allocates these initial numbers across length using the age-length transition matrix. In the original structure, which is the default, the plus group of the first time step holds one cohort. The `structure` argument offers an equilibrium plus group and, for ALSCL, initial lengths at age built from the growth transition matrix ([Choose the fitting settings](fitting-controls.html#structure)). With `structure = list(initial_deviations = "independent")` the deviations are independent by age class, as in Equation 11 of the paper: $`\log N_{i,1}=\log R_1-(i-1)Z_{init}+u_i`$ for every age class $`i`$, the first included, with $`u_i\sim N(0,\sigma_{N0}^2)`$ ([Differences between the package and the paper](#difference-initial)).
 
-<h3 id="pla">Age-to-length conversion (ACL)</h3>
+<h3 id="pla">Age-length transition matrix (ACL)</h3>
 
 Length conditional on age follows a normal distribution whose mean is defined by the von Bertalanffy curve:
 
@@ -85,7 +85,7 @@ p_{l|i}=\Phi\!\left(\frac{UB_l-\mu_i}{\sigma_i}\right)
 N_{l,t}=\sum_i p_{l|i}N_{i,t}.
 ```
 
-`pla` stores the probabilities of each length bin at a given age. Use `plot_pla()` to display them. The bin boundaries must match the survey. Appendix S1A, Equation A2, approximates the integral using a fourth-order Taylor expansion about the bin midpoint. The package takes differences of normal cumulative probabilities, uses upper-tail probabilities for bins in the right tail and normalizes each column.
+`pla` is the age-length transition matrix. It stores the probabilities of each length bin at a given age. Use `plot_pla()` to display them. The bin boundaries must match the survey. Appendix S1A, Equation A2, approximates the integral using a fourth-order Taylor expansion about the bin midpoint. The package takes differences of normal cumulative probabilities, uses upper-tail probabilities for bins in the right tail and normalizes each column.
 
 <h3 id="growth">Growth transition matrix (ALSCL)</h3>
 
@@ -147,7 +147,7 @@ F^{A}_{i,t}=F^{S}_{i,t}-\left(\bar M_{i,t}-Z^{0}_{i,t}\right),\qquad
 
 $`Z^{0}_{i,t}`$ averages survival over lengths before the logarithm is taken, so it is never larger than the weighted mean $`\bar M_{i,t}`$, and the two are equal when M is the same at all lengths of the age class. $`F^{S}_{i,t}`$ is zero without fishing, is never negative and equals F when F is the same at all these lengths. `FA` is therefore never larger than $`F^{S}_{i,t}`$, and it is negative when $`F^{S}_{i,t}`$ is smaller than $`\bar M_{i,t}-Z^{0}_{i,t}`$.
 
-In a fit of `YTF_example` with `F_structure = "year"` and M by length from `lorenzen_M(mid, M_ref = 0.35, L_ref = 40)`, where `mid` holds the length-bin midpoints, 20 of the 300 values of `FA` were negative, all at age 1. In 2014, F was 0.0149 at all lengths, so $`F^{S}_{i,t}`$ at age 1 was 0.0149. $`Z^{0}_{i,t}`$ was 1.3237 and $`\bar M_{i,t}`$ was 1.3675 per year, and their difference of 0.0438 made `FA` equal to -0.0289. The fit passed the numerical checks; these checks do not make `FA` a fishing mortality rate.
+In a fit of `YTF_example` with `F_structure = "year"` and M by length from `lorenzen_M(mid, M_ref = 0.35, L_ref = 40)`, where `mid` holds the length-bin midpoints, 20 of the 300 values of `FA` were negative, all at age 1. In 2014, F was 0.0149 at all lengths, so $`F^{S}_{i,t}`$ at age 1 was 0.0149. $`Z^{0}_{i,t}`$ was 1.3237 and $`\bar M_{i,t}`$ was 1.3675 per year, and their difference of 0.0438 made `FA` equal to -0.0289. The fit passed the convergence diagnostics (checks of the gradient, the Hessian and covariance matrix, and parameters at a bound or limit); these checks do not make `FA` a fishing mortality rate.
 
 Do not read a negative `FA` as a negative fishing mortality rate, and do not set it to zero. Read `FL` and `M_LAY` to see which lengths cause it. The package does not report $`F^{S}_{i,t}`$. It can be calculated from `NLA`, `FL` and `M_LAY` of the fit, and the standard errors of `FA` do not apply to it.
 
@@ -194,7 +194,7 @@ q_l=\left[1+\exp\!\left(-\log(19)\frac{L_l-L_{50}}{L_{95}-L_{50}}\right)\right]^
 
 `sel_L50` and `sel_L95` fix survey catchability at 0.5 and 0.95 at the specified lengths, and catchability approaches 1 for large fish; they describe the survey, and fishery selectivity is a separate quantity. No catchability scale is estimated; multiplying the index by a constant multiplies the abundance, biomass, recruitment and catch estimates by the same constant and leaves fishing mortality unchanged. `exp(report$Elog_index)` is the original-scale median; the arithmetic mean also includes $`\exp(\sigma_I^2/2)`$.
 
-To supply survey catchability directly, set `survey_q` to a vector by length or a matrix by length and time step, for example after a change of survey gear. `survey_q_age` gives a multiplier by age class. Let $`N_{l,i,t}`$ denote numbers at length and age in each time step ($`p_{l\mid i}N_{i,t}`$ in ACL). The observation model then becomes
+To supply survey catchability directly, set `survey_q` to a vector by length or a matrix by length and time step, for example after a change of survey gear. `survey_q_age` gives survey selectivity at age, $`q^A_i`$. Its values multiply survey catchability at length, may be any positive number and are not rescaled to a maximum of one. Let $`N_{l,i,t}`$ denote numbers at length and age in each time step ($`p_{l\mid i}N_{i,t}`$ in ACL). The observation model then becomes
 
 ```math
 \log I_{l,t}=\log q_{l,t}+\log\sum_i q^{A}_i N_{l,i,t}+\epsilon_{l,t}.
@@ -218,7 +218,7 @@ A separate package example illustrates the effect of M. For Norway pout in the f
 
 <h3 id="estimation">Estimation and uncertainty</h3>
 
-TMB uses automatic differentiation and a Laplace approximation for the random effects; R's `nlminb()` optimizes the fixed effects. `sdreport()` obtains approximate standard errors from local curvature and the delta method. Plotted 95% intervals are pointwise, and only the estimated parameters contribute to them. `YTF_example` fixes growth and some process parameters, so its growth curve has no interval (`plot_VB(se = TRUE)` warns and draws no interval) and the other intervals are conditional on the fixed values. Growth intervals describe the uncertainty of the mean curve; individual fish scatter around it with $`CV_L`$. Read the Hessian, bound and gradient checks before interpreting any interval.
+TMB uses automatic differentiation and a Laplace approximation for the random effects, which are the recruitment deviations, the F deviations and the initial log-number-at-age deviations; R's `nlminb()` optimizes the fixed-effect parameters. `sdreport()` obtains approximate standard errors from local curvature and the delta method. Plotted 95% intervals are pointwise, and only the estimated parameters contribute to them. `YTF_example` fixes growth and some process parameters, so its growth curve has no interval (`plot_VB(se = TRUE)` warns and draws no interval) and the other intervals are conditional on the fixed values. Growth intervals describe the uncertainty of the mean curve; individual fish scatter around it with $`CV_L`$. Read the Hessian, bound and gradient checks before interpreting any interval.
 
 <h2 id="paper-differences">Differences between the package and the paper</h2>
 
@@ -249,7 +249,7 @@ The default preserves earlier fits. How well the data support estimation of proc
 
 To test this assumption, copy the stored `map` and replace only the relevant entry with a named `NULL`. For ACL, use `cfg <- x$fit_config$acl`, then `cfg$map["log_std_log_F"] <- list(NULL)` and `run_acl(x, map = cfg$map)`. For ALSCL use `x$fit_config$alscl`, `log_sigma_log_F` and `run_alscl()`. A `map` in the call replaces the stored one. Supplying just `map = list(log_std_log_F = NULL)` can therefore remove other constraints.
 
-Compare the objective, numerical checks and stock estimates ([Choose the fitting settings](fitting-controls.html#f-sd)). If the refit fails, report the failed checks and examine starting values, bounds and model assumptions. A single failed fit does not establish that the data cannot determine the standard deviation.
+Compare the objective, convergence diagnostics and stock estimates ([Choose the fitting settings](fitting-controls.html#f-sd)). If the refit fails, report the failed checks and examine starting values, bounds and model assumptions. A single failed fit does not establish that the data cannot determine the standard deviation.
 
 <h3 id="difference-increment">Lengths of the logistic growth increment</h3>
 
@@ -267,9 +267,9 @@ The paper uses quarterly steps for bigeye tuna (Section 2.3 and Table 2). It giv
 
 For $`k=0.38`$ per year and quarterly steps the factors are 0.079 and 0.091. At a starting length of 76 cm with $`L_\infty=152`$ cm, the two annual increments agree, but the first quarterly increment is 13% smaller under the default. Recalculating the increment at each new length gives 95.9 cm after four quarters, compared with 100.0 cm on the von Bertalanffy curve. This example excludes growth variation and length binning.
 
-With time steps shorter than one year, $`k`$ of the original structure is therefore not the annual von Bertalanffy growth rate, and values of $`k`$ from fits with different time steps are not comparable. The package keeps the multiplication as part of the original structure. `structure = "von_bertalanffy"` uses the exact conversion $`1-e^{-k\Delta t}`$.
+With time steps shorter than one year, $`k`$ of the original structure is therefore not the annual growth rate parameter of the von Bertalanffy curve, and values of $`k`$ from fits with different time steps are not comparable. The package keeps the multiplication as part of the original structure. `structure = "von_bertalanffy"` uses the exact conversion $`1-e^{-k\Delta t}`$.
 
-<h3 id="difference-initial">Deviations of the initial numbers at age</h3>
+<h3 id="difference-initial">Initial log-number-at-age deviations</h3>
 
 Equation 11 gives initial numbers in age class $`a`$ as recruitment times $`\exp[-Z_{init}(a-1)]`$ times a lognormal factor. The main text specifies independent deviations across ages, including the first class and the plus group. Appendix S1B also uses a multiplicative deviation at each age for ACL.
 
@@ -277,21 +277,21 @@ By default the package calculates log numbers in each older age class from the p
 
 To use independent deviations in `run_acl()` or `run_alscl()`, set `structure = list(initial_deviations = "independent")`. In `sim_data()`, use `pa$structure` ([Choose the fitting settings](fitting-controls.html#structure)). The default `initial_plus_group = "single_cohort"` follows Equation 11 with this option. With `"equilibrium"` the deviation instead multiplies the sum over older cohorts.
 
-In this configuration, first-step recruitment (`Rec`) includes the first age class's initial deviation. Its standard error, `plot_recruitment()`, `plot_SSB_Rec()`, `extract_estimates()` and the true recruitment in `self_test()` use the same definition. This initial deviation does not enter the density of `dev_log_R`. The paper does not specify its relationship to the recruitment deviation in the same time step.
+In this configuration, first-step recruitment (`Rec`) includes the initial log-number-at-age deviation of the first age class. Its standard error, `plot_recruitment()`, `plot_SSB_Rec()`, `extract_estimates()` and the true recruitment in `self_test()` use the same definition. This deviation does not enter the density of `dev_log_R`. The paper does not specify its relationship to the recruitment deviation in the same time step.
 
-**Package simulation.** A separate test used the `"flatfish"` preset in `initialize_params()` with 15 age classes, 20 annual steps and no burn-in. The standard deviation of the initial deviations was set to 0.4. Each form generated 20 data sets with matching draws for recruitment, F and survey error. Both ACL and ALSCL were fitted under each form with growth fixed at the true values and the standard deviation of the initial deviations estimated.
+**Package simulation.** A separate test used the `"flatfish"` preset in `initialize_params()` with 15 age classes, 20 annual steps and no burn-in. The standard deviation of the initial log-number-at-age deviations was set to 0.4. Each form generated 20 data sets with matching draws for recruitment, F and survey error. Both ACL and ALSCL were fitted under each form with growth fixed at the true values and the standard deviation of these deviations estimated.
 
 Changing the form in the fit changed the median absolute relative error by at most 0.01 for recruitment, F and most SSB comparisons. For SSB in the first five years of ALSCL, errors ranged from 0.12 to 0.15. The operating model used age-based growth, unlike ALSCL.
 
-The standard deviation estimate reached zero in 40% to 55% of cumulative fits and 25% to 30% of independent fits. Those fits failed the numerical checks. The negative log marginal likelihood was lower for the independent form in 75% to 80% of data sets under either operating model. In this test, the lower objective did not reliably identify which form generated the data.
+The standard deviation estimate reached zero in 40% to 55% of the fits with cumulative deviations and 25% to 30% of the fits with independent deviations. Those fits failed the convergence diagnostics. The negative log marginal likelihood was lower for the independent form in 75% to 80% of data sets under either operating model. In this test, the lower objective did not reliably identify which form generated the data.
 
-**North Sea refits.** With the standard deviation fixed at 0.05, switching to independent deviations changed the objective by 0.01 for Norway pout (*Trisopterus esmarkii*) and 0.15 for dab (*Limanda limanda*). When estimated, the standard deviation reached zero for both stocks under the cumulative form and for dab under the independent form. For Norway pout the independent form gave an estimate of 0.40 and passed the numerical checks. The objective decreased by 0.27, SSB in the first five years increased by 1.6% and recruitment decreased by 2.2%.
+**North Sea refits.** With the standard deviation of these deviations fixed at 0.05, switching to independent deviations changed the objective by 0.01 for Norway pout (*Trisopterus esmarkii*) and 0.15 for dab (*Limanda limanda*). When estimated, the standard deviation reached zero for both stocks under the cumulative form and for dab under the independent form. For Norway pout the independent form gave an estimate of 0.40 and passed the convergence diagnostics. The objective decreased by 0.27, SSB in the first five years increased by 1.6% and recruitment decreased by 2.2%.
 
 For whiting in 1983-2002, the estimated standard deviation was 1.22 with cumulative deviations and 1.05 with independent deviations. The objective fell from 245.56 to 240.10. SSB and recruitment changed by less than 2% in the first and last five years.
 
-**What to check.** The cumulative form remains the default for compatibility with earlier fits. The simulation covered one preset, one standard deviation and 20 data sets per operating model. If the estimated standard deviation reaches zero, refit with independent deviations. Compare numerical checks, objectives and estimates for the first few years. Report material differences. Interpret `init_Z` and the standard deviation in the context of the chosen initial conditions.
+**What to check.** The cumulative form remains the default for compatibility with earlier fits. The simulation covered one preset, one standard deviation and 20 data sets per operating model. If the estimated standard deviation reaches zero, refit with independent deviations. Compare convergence diagnostics, objectives and estimates for the first few years. Report material differences. Interpret `init_Z` and the standard deviation in the context of the chosen initial conditions.
 
-<h2 id="matrices">1. Check the two probability matrices</h2>
+<h2 id="matrices">1. Check the age-length and growth transition matrices</h2>
 
 ```r
 # b is an ALSCL fit
@@ -311,7 +311,7 @@ stopifnot(
 | `pla` |Length bin (row) given age class (column)|Nonnegative with column sums of 1|
 | `G` |Destination bin (row) given starting bin (column)|Nonnegative with column sums of 1 and zeros above the diagonal (no shrinkage)|
 
-Both ranges should be 1 to 1 within rounding error. `stopifnot()` returns silently if all checks pass. If it stops, inspect the numerical checks for `b` before interpreting the fit. Use `plot_pla()` to inspect the length distribution at age. In the tuna example below, each column of `G` shows the probabilities of staying in the same bin or growing into larger bins.
+Both ranges should be 1 to 1 within rounding error. `stopifnot()` returns silently if all checks pass. If it stops, inspect the convergence diagnostics for `b` before interpreting the fit. Use `plot_pla()` to inspect the length distribution at age. In the tuna example below, each column of `G` shows the probabilities of staying in the same bin or growing into larger bins.
 
 ![Growth transition matrix of the tuna case](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/cases/tuna_growth_transition.png?raw=true)
 
@@ -329,7 +329,7 @@ F_quarter <- c(.1, .15, .2, .15)
 F_annual <- sum(F_quarter)
 ```
 
-Ages use the stated step. Growth k is annual; M and F are instantaneous rates per time step, so an annual M of 0.8 becomes a quarterly M of 0.2, and survival over a step is $`\exp[-(M+F)]`$. `range(ages)` prints 0.25 and 5. `plot_compare_F_ts()` does not annualize quarterly values; `method = "apical"` is the within-step group maximum and `"mean"` the unweighted mean, and the native F dimensions differ between the models.
+Ages use the stated step. Growth k is annual; M and F are instantaneous rates per time step, so an annual M of 0.8 becomes a quarterly M of 0.2, and survival over a step is $`\exp[-(M+F)]`$. `range(ages)` prints 0.25 and 5. `plot_compare_F_ts()` does not annualize quarterly values. By default it uses the F that each model estimates, F at age for ACL and F at length for ALSCL. `method = "apical"` takes the maximum F over these groups in each time step: apical F, the maximum F over ages, for ACL and the maximum F over length bins for ALSCL. `method = "mean"` takes the unweighted mean.
 
 <h2 id="next">What next</h2>
 

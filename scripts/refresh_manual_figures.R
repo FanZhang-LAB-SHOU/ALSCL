@@ -8,7 +8,7 @@
 #   Rscript scripts/refresh_manual_figures.R retrospective [folder]   # also the retrospective
 # The two figures in docs/figures/own-data-example are redrawn from the saved
 # ALSCL fit in the default style, as the example script draws them, and
-# docs/results/own-data-example-checks.csv records the numerical checks of
+# docs/results/own-data-example-checks.csv records the convergence diagnostics of
 # both fits. With "retrospective", the script also refits the retrospective
 # analyses of section 7 of the article (the full series and three peels of each
 # model) and writes their checks to docs/results/own-data-retrospective.csv.
@@ -38,7 +38,7 @@ dir.create(figures, recursive = TRUE, showWarnings = FALSE)
 save_grid_free_plot(file.path(figures, "residuals.png"),
                     plot_residuals(own, facet_by = "year", x_breaks = pretty(own$len_mid, n = 4)))
 save_grid_free_plot(file.path(figures, "SSB.png"), plot_SSB(own, se = isTRUE(own$pdHess)))
-# Numerical checks of both fits and how their standard errors were computed.
+# Convergence diagnostics of both fits and how their standard errors were computed.
 checks <- do.call(rbind, lapply(c("ACL", "ALSCL"), function(model) {
   f <- fits[[model]]
   data.frame(model = model, free_scalars = length(f$opt$par), convergence = f$convergence_code,

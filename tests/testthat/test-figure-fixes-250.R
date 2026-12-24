@@ -267,8 +267,8 @@ test_that("help titles name the quantity as the figure does", {
     tag <- vapply(rd, function(x) attr(x, "Rd_tag"), character(1))
     paste(unlist(rd[[which(tag == "\\title")]]), collapse = "")
   }
-  expect_match(title("plot_relative_catch"), "Catch relative to its mean", ignore.case = TRUE)
-  expect_match(title("relative_catch"), "Catch relative to its mean", ignore.case = TRUE)
+  expect_match(title("plot_relative_catch"), "Catch divided by its mean", ignore.case = TRUE)
+  expect_match(title("relative_catch"), "Catch divided by its mean", ignore.case = TRUE)
   expect_false(grepl("relative catch", title("plot_relative_catch"), fixed = TRUE))
   expect_match(title("plot_deviance"), "log recruitment", fixed = TRUE)
   expect_false(grepl("SBL|SBA", title("plot_SSB")))

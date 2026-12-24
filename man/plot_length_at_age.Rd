@@ -35,8 +35,8 @@ plot_length_at_age(
 )
 }
 \arguments{
-\item{fit}{A fitted ACL or ALSCL result, including a saved fit read with
-\code{\link[=read_assessment]{read_assessment()}}.}
+\item{fit}{A fitted ACL or ALSCL result, including a fit saved with
+\code{\link[=save_assessment]{save_assessment()}} and read with \code{\link[=read_assessment]{read_assessment()}}.}
 
 \item{observed}{NULL or a data frame of observed mean length at age from
 age readings, drawn as points. Required columns: \code{age} (an age class of
@@ -155,7 +155,7 @@ age.
 The values are those of \code{\link[=length_at_age]{length_at_age()}}. For an ALSCL fit they
 come from the estimated numbers at length and age in each time step, so
 they change over time with growth, recruitment and mortality at
-length. For an ACL fit they come from the age-length probability matrix,
+length. For an ACL fit they come from the age-length transition matrix,
 which is the same in every time step, so the lines are horizontal on the
 population basis, and on the survey basis they change only when the
 supplied survey catchability changes over time. When each panel has its

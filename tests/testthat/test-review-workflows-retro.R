@@ -70,8 +70,8 @@ test_that("warnings are recorded with the fit that raised them (F89)", {
   f <- review_retro_frames()
   handler <- function(args) {
     if (ncol(args$data.CatL) == 5L) {
-      warning("Standard errors could not be calculated (test cause), so the fit has none and fails the numerical checks; see summary(fit).")
-      warning("Standard errors could not be calculated (test cause), so the fit has none and fails the numerical checks; see summary(fit).")
+      warning("Standard errors could not be calculated (test cause), so the fit has none and fails the convergence diagnostics; see summary(fit).")
+      warning("Standard errors could not be calculated (test cause), so the fit has none and fails the convergence diagnostics; see summary(fit).")
       warning("second message")
     }
     review_retro_fit(args)
@@ -83,7 +83,7 @@ test_that("warnings are recorded with the fit that raised them (F89)", {
     invokeRestart("muffleWarning")
   })
   expect_identical(out$fit_diagnostics$warnings,
-                   c("", "Standard errors could not be calculated (test cause), so the fit has none and fails the numerical checks; see summary(fit).; second message", ""))
+                   c("", "Standard errors could not be calculated (test cause), so the fit has none and fails the convergence diagnostics; see summary(fit).; second message", ""))
   # The coverage columns follow the original columns, preserving their positions.
   expect_identical(tail(names(out$fit_diagnostics), 4L),
                    c("warnings", "positive_removed", "positive_removed_total", "last_observed"))
@@ -96,7 +96,7 @@ test_that("warnings are recorded with the fit that raised them (F89)", {
   expect_identical(quiet$fit_diagnostics$warnings, c("", "", ""))
 })
 
-test_that("a bundle followed by a positional number of peels is accepted (F90)", {
+test_that("an input list followed by a positional number of peels is accepted (F90)", {
   f <- review_retro_frames()
   local_mocked_bindings(run_acl = review_retro_mock("acl"),
                         run_alscl = review_retro_mock("alscl"), .package = "ALSCL")
@@ -157,7 +157,7 @@ test_that("peel_step removes several time steps per peel (F41)", {
   expect_error(retro_acl(f, nyear = 2, peel_step = 1.5, silent = TRUE), "peel_step must be an integer")
 })
 
-test_that("the full fit runs in the same batch as the peels with identical estimates (F88)", {
+test_that("the full model runs in the same batch as the peels with identical estimates (F88)", {
   skip_on_cran()
   x <- fit_fixture("ACL")
   args <- c(list(nyear = 2, model_type = "acl"), x$input,
@@ -191,7 +191,7 @@ test_that("the full fit runs in the same batch as the peels with identical estim
   expect_true(any(grepl("Peel 2:", messages)))
 })
 
-test_that("a fixed mean_log_R leaves the full fit unchanged in an actual retrospective (F87)", {
+test_that("a fixed mean_log_R leaves the full model unchanged in an actual retrospective (F87)", {
   skip_on_cran()
   x <- fit_fixture("ACL")
   parameters <- x$parameters

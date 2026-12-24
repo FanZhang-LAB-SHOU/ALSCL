@@ -39,14 +39,14 @@
 # .acl_optimize()). When TMB and Matrix do not match, it names the mismatch
 # and how to remove it.
 .acl_starts_failed_message <- function(starts, abi = .acl_tmb_matrix_abi()) {
-  msg <- paste0("All optimization starts failed: ",
+  msg <- paste0("The optimization failed from every set of starting values: ",
                 paste(vapply(starts, `[[`, character(1), "message"), collapse = "; "))
   nan_note <- .acl_nan_note(.acl_nan_total(starts), stored = FALSE)
   if (!is.null(nan_note)) msg <- paste0(msg, if (endsWith(msg, ".")) " " else ". ", nan_note)
   if (is.list(abi) && isFALSE(abi$ok))
     msg <- paste0(msg, "\nTMB was built with Matrix ABI version ", abi$built,
                   ", but the installed Matrix package has ABI version ", abi$current,
-                  ". This mismatch can make every start fail. Update both packages with ",
+                  ". This mismatch can make every optimization run fail. Update both packages with ",
                   "install.packages(c(\"Matrix\", \"TMB\")) and restart R. If TMB still warns about the ",
                   "Matrix ABI version when it loads, reinstall TMB from source with ",
                   "install.packages(\"TMB\", type = \"source\"), restart R and fit again.")

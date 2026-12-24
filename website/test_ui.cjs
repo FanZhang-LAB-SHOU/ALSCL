@@ -2,6 +2,7 @@
 // No public network requests, release credentials or package installation needed.
 const { chromium } = require('playwright-core');
 const assert = require('node:assert/strict');
+const articles = require('./articles.json');
 const {readFileSync} = require('node:fs');
 const {resolve} = require('node:path');
 const {pathToFileURL} = require('node:url');
@@ -67,7 +68,7 @@ async function run(browser, lang, width, js=true) {
   }
   await page.goto(url('index.html'));
   await checkSize();
-  assert.equal(await find('#contents + ul ul a').count(),18);
+  assert.equal(await find('#contents + ul ul a').count(),articles.length);
   if (js) {
     const plot = find('.plot');
     assert.equal(await plot.locator('polyline').count(),3);
@@ -100,10 +101,15 @@ async function run(browser, lang, width, js=true) {
       await find('.menu-toggle').click();
       assert.equal(await find('.menu-toggle').getAttribute('aria-expanded'),'true');
     }
-    await find('.articles-dropdown summary').click();
-    assert(await find('.articles-menu').isVisible());
-    await page.keyboard.press('Escape');
-    assert(!await find('.articles-menu').isVisible());
+    for (const [menu, count] of [['.guides-dropdown', articles.length], ['.cases-dropdown', 7]]) {
+      await find(menu + ' summary').click();
+      assert(await find(menu + ' .articles-menu').isVisible());
+      assert.equal(await find('.articles-menu:visible').count(), 1);
+      assert.equal(await find(menu + ' .menu-groups a').count(), count);
+      await checkSize();
+      await page.keyboard.press('Escape');
+      assert(!await find(menu + ' .articles-menu').isVisible());
+    }
     if (width <= 930) {
       await find('#search-open').focus();
       assert(!await find('#navigation').isVisible());
@@ -126,6 +132,20 @@ async function run(browser, lang, width, js=true) {
     assert(await find('.figure-canvas.expanded').isVisible());
     await page.keyboard.press('Escape');
     assert(await image.evaluate(el=>document.activeElement===el));
+    await checkSize();
+    // Long results are folded, open completely and stay out of the copied code.
+    await page.goto(url('articles/diagnostics.html'));
+    const toggle = find('.fold-toggle').first();
+    const height = () => toggle.evaluate(el => el.previousElementSibling.getBoundingClientRect().height);
+    const folded = await height();
+    assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+    assert(await height() > folded);
+    assert.equal(await toggle.textContent(),'');
+    assert.equal(await find('.site-nav').isVisible(), width >= 1240);
+    assert.equal(await find('.site-nav a[aria-current=page]').count(),1);
+    assert.equal(await find('.breadcrumb a').count(),3);
     await checkSize();
   } else {
     assert(await find('.chart-static img').isVisible());

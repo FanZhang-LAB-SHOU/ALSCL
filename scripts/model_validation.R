@@ -86,7 +86,7 @@ run_model_validation_guide <- function(out = "docs", fits = NULL, ncores = 2) {
     ggplot2::scale_colour_manual(values = ALSCL::acl_palette(3)) + ALSCL::theme_acl() +
     ggplot2::labs(x = "Year", y = "Log survey index", colour = NULL,
       title = "Survey observations simulated from a fitted ALSCL model",
-      caption = paste0("Scalar parameters are fixed at their estimates. The black dashed line is the fitted log median;\n",
+      caption = paste0("Fixed-effect parameters are held at their estimates. The black dashed line is the fitted log median;\n",
         "each solid line is one simulation, not an uncertainty band."))
   # Two columns of simulation modes, one row per length bin; the package
   # counts the grid's columns when it chooses and spaces the year labels.
@@ -118,21 +118,21 @@ run_model_validation_guide <- function(out = "docs", fits = NULL, ncores = 2) {
   d <- predictions[predictions$length %in% b$len_mid[lengths], , drop = FALSE]
   d$length_label <- factor(paste("Length", d$length), levels = labels)
   values <- c("Observed" = "observed_log", "Model prediction" = "predicted_log",
-              "Last observed value" = "naive_log")
+              "Naive forecast" = "naive_log")
   d <- do.call(rbind, lapply(names(values), function(name)
     data.frame(d[c("model", "year", "length_label")], series = name, log_index = d[[values[[name]]]])))
   # Diagnostics retain every failure; a missing prediction is not plotted as zero.
   d <- d[is.finite(d$log_index), , drop = FALSE]
   d$series <- factor(d$series, levels = names(values))
   # The default ggplot2 line types of three series, named for the legend keys.
-  series_lines <- c("Observed" = "solid", "Model prediction" = "22", "Last observed value" = "42")
+  series_lines <- c("Observed" = "solid", "Model prediction" = "22", "Naive forecast" = "42")
   p <- ggplot2::ggplot(d, ggplot2::aes(year, log_index, colour = series,
       shape = series, linetype = series)) +
     ggplot2::geom_line(linewidth = .7) + ggplot2::geom_point(size = 2.5) +
     ggplot2::facet_grid(length_label ~ model, scales = "free_y", labeller = length_strip) +
     ggplot2::scale_color_manual(values = c(Observed = "black",
       "Model prediction" = ALSCL::acl_palette(role = "primary")[[1]],
-      "Last observed value" = ALSCL::acl_palette(role = "accent")[[1]])) +
+      "Naive forecast" = ALSCL::acl_palette(role = "accent")[[1]])) +
     ggplot2::scale_linetype_manual(values = series_lines) +
     ggplot2::scale_x_continuous(breaks = sort(unique(d$year)), expand = ggplot2::expansion(mult = .15)) +
     # Room for the point symbols at the top and bottom of each short panel.

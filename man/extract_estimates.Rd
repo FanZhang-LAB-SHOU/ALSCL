@@ -12,8 +12,8 @@ extract_estimates(
 )
 }
 \arguments{
-\item{fit}{A fitted ACL or ALSCL result, including a saved fit read with
-\code{\link[=read_assessment]{read_assessment()}}.}
+\item{fit}{A fitted ACL or ALSCL result, including a fit saved with
+\code{\link[=save_assessment]{save_assessment()}} and read with \code{\link[=read_assessment]{read_assessment()}}.}
 
 \item{quantities}{Character vector of reported population quantities. F resolves
 to age-specific F for ACL and length-specific FL for ALSCL. Both models
@@ -41,12 +41,13 @@ A long data frame with quantity, report_name, year, age, length,
 length_label, estimate, std_error, conf_low, conf_high, numerical_ok and
 extrapolated. Unavailable standard errors stay NA, and F is neither
 averaged nor converted to an annual rate. numerical_ok is the verdict of
-the numerical checks of the fit, the same that summary() reports.
-extrapolated is TRUE for rows that no later survey observation informs
-directly, namely rows that depend on the fishing mortality rate (F) of
-the last time step and every row after the last time step with a survey
-observation. The column marks this position in time; how such a value
-is obtained depends on the map of the F deviations (see Details).
+the convergence diagnostics of the fit (gradient, Hessian and covariance
+matrix, bounds and parameters at their limit), the same that summary()
+reports. extrapolated is TRUE for rows that no later survey observation
+informs directly, namely rows that depend on the fishing mortality rate
+(F) of the last time step and every row after the last time step with a
+survey observation. The column marks this position in time; how such a
+value is obtained depends on the map of the F deviations (see Details).
 }
 \description{
 Returns the estimated population quantities of a fit (spawning stock

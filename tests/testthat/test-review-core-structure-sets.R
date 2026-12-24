@@ -100,7 +100,7 @@ test_that("a fit reports growth that stops below Linf, and not with the von_bert
   expect_identical(setup$structure$initial_plus_group, "equilibrium")
 })
 
-test_that("the second refinement pass accepts steps within the precision of the objective", {
+test_that("the second pass of additional Newton steps accepts steps within the precision of the objective", {
   withr::local_options(ALSCL.sd_cores = 1L)
   # A likelihood that is very sharp in the first parameter. Every evaluation
   # after the first returns the objective 1e-7 too high, as when the

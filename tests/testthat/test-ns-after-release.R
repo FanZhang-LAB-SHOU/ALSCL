@@ -37,9 +37,9 @@ test_that("extract_estimates() and relative_catch() use one rule for the last in
   expect_identical(ALSCL:::.acl_last_informed(legacy, years), max(years))
 })
 
-test_that("a default start of mean_log_R moved by survey_q_age gives one message", {
+test_that("a default starting value of mean_log_R moved by survey_q_age gives one message", {
   skip_on_cran()
-  note <- "The default start of mean_log_R was changed by -log(survey_q_age[1])"
+  note <- "The default starting value of mean_log_R was changed by -log(survey_q_age[1])"
   base <- fit_fixture("ACL")
   args <- c(base$input, list(map = base$map, silent = FALSE, survey_q_age = rep(.5, base$input$nage)))
   start <- base$parameters; start$mean_log_R <- NULL
@@ -75,8 +75,8 @@ test_that("a default start of mean_log_R moved by survey_q_age gives one message
   expect_null(ALSCL:::.acl_q_age_start_shift(list()))
 })
 
-test_that("the note on the start of mean_log_R reaches the user once when fits run on socket workers", {
-  note <- "The default start of mean_log_R was changed"
+test_that("the note on the starting value of mean_log_R reaches the user once when fits run on socket workers", {
+  note <- "The default starting value of mean_log_R was changed"
   settings <- list(list(silent = FALSE, nstarts = 2L, survey_q_age = c(.5, 1)),
                    list(silent = FALSE, nstarts = 2L, survey_q_age = c(.5, 1)))
   testthat::local_mocked_bindings(

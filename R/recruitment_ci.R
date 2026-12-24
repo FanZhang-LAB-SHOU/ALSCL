@@ -25,7 +25,7 @@
   recipe <- .acl_recipe(fit)
   y <- fit$observations
   if (!is.matrix(y) || !is.numeric(y) || ncol(y) != length(fit$year))
-    stop("Recruitment calibration requires the survey observations.", call. = FALSE)
+    stop("The bootstrap t interval requires the survey observations.", call. = FALSE)
   # The same map and input arguments can give different fixed values or
   # bounds when they are derived from a survey (e.g. ACL log_Linf).
   args <- .acl_recipe_map_compat(recipe$args, recipe$model)
@@ -33,7 +33,7 @@
   free <- names(fit$opt$par)
   bounds <- .acl_fit_bounds(fit, setup)
   if (is.null(bounds))
-    stop("Recruitment calibration requires the original optimizer bounds.", call. = FALSE)
+    stop("The bootstrap t interval requires the original optimizer bounds.", call. = FALSE)
   fixed <- setdiff(names(setup$config$parameters), free)
   values <- lapply(setup$parameters[fixed], as.numeric)
   # simulate_fit() writes these fixed values and bounds explicitly. Compare
@@ -58,18 +58,18 @@
   if (!inherits(st, "alscl_self_test") || !identical(st$settings$process, "resample") ||
       !identical(st$settings$start, "original") || !isTRUE(st$settings$preserve_missing) ||
       !isTRUE(st$settings$nstarts == starts))
-    stop("calibration needs self_test() with process = \"resample\", original starts, ",
-         "the same nstarts and the original observation mask.", call. = FALSE)
+    stop("calibration needs self_test() with process = \"resample\", the starting values of the ",
+         "original fit (start = \"original\"), the same nstarts and the original observation mask.", call. = FALSE)
   source <- st$simulation$recruitment_design
   if (!is.list(source) || is.null(source$fixed) ||
       is.null(source$bounds$lower) || is.null(source$bounds$upper))
-    stop("Calibration lacks the effective fixed values or optimizer bounds. ",
+    stop("The self-test in calibration lacks the effective fixed values or optimizer bounds. ",
          "Run self_test() again with the current package.", call. = FALSE)
   check <- function(a, b, label) {
     keys <- union(names(a), names(b))
     different <- keys[!vapply(keys, function(k) identical(a[[k]], b[[k]]), logical(1))]
     if (length(different))
-      stop("The calibration survey design differs from this fit in ", label, " for ",
+      stop("The survey design of the self-test in calibration differs from this fit in ", label, " for ",
            paste(different, collapse = ", "), ". Run self_test() with matching settings.",
            call. = FALSE)
   }
@@ -81,14 +81,14 @@
     source$settings <- .acl_recruitment_settings(source$settings, source$model)
   if (!identical(source, design) ||
       !identical(st$simulation$source_implementation$model_sources, templates))
-    stop("The calibration survey design or model settings differ from this fit. ",
+    stop("The survey design or model settings of the self-test in calibration differ from this fit. ",
          "Run self_test() with the current package and matching settings.", call. = FALSE)
   x <- st$parameters[st$parameters$parameter == "mean_log_R", , drop = FALSE]
   m <- nrow(x)
   if (!m || m != st$settings$nsim || anyDuplicated(x$replicate) ||
       !identical(x$replicate, st$replicates$replicate) ||
       !identical(x$numerical_ok, st$replicates$numerical_ok) || anyNA(x$numerical_ok))
-    stop("The calibration refit records are incomplete or inconsistent.", call. = FALSE)
+    stop("The refit records of the self-test in calibration are incomplete or inconsistent.", call. = FALSE)
   rho <- st$simulation$recruitment_rho
   r <- st$parameters[st$parameters$parameter == "logit_log_R", , drop = FALSE]
   requested <- st$settings$recruitment_rho
@@ -100,29 +100,30 @@
   x <- x[x$numerical_ok, , drop = FALSE]
   if (any(!is.finite(x$estimate) | x$estimate <= 0 | !is.finite(x$truth) | x$truth <= 0 |
           !is.finite(x$std_error) | x$std_error <= 0) || length(unique(x$truth)) > 1L)
-    stop("Invalid estimates or standard errors in the calibration refits.", call. = FALSE)
+    stop("Invalid estimates or standard errors in the refits used for the bootstrap t interval.", call. = FALSE)
   z <- with(x, abs(log(estimate) - log(truth)) * estimate / std_error)
   if (any(!is.finite(z)))
-    stop("Nonfinite standardized errors in the calibration refits.", call. = FALSE)
+    stop("Nonfinite standardized errors in the refits used for the bootstrap t interval.", call. = FALSE)
   # Do not interpolate past the observed tail. For exchangeable absolute
   # errors the rank of one new error among m_valid + 1 is uniform.
   valid <- length(z)
   rank <- ceiling((valid + 1) * level)
   if (rank > valid)
-    stop("Too few passing calibration refits at this confidence level (", valid,
+    stop("Too few passing refits for the bootstrap t interval at this confidence level (", valid,
          " of ", m, "). Review the failures or increase nsim.", call. = FALSE)
   k <- sort(z, partial = rank)[rank]
   if (!is.finite(k) || k <= 0)
-    stop("Degenerate recruitment calibration. Review the simulated refits.", call. = FALSE)
+    stop("The critical value of the bootstrap t interval is not a finite positive number. ",
+         "Review the simulated refits.", call. = FALSE)
   data.frame(rho = rho, attempts = m, passed = valid,
              rank = rank, critical = k)
 }
 
 .acl_recruitment_bootstrap <- function(fit, calibration, level) {
   if (!.acl_numerical_ok(fit))
-    stop("Recruitment calibration requires a fit that passes the numerical checks.", call. = FALSE)
+    stop("The bootstrap t interval requires a fit that passes the convergence diagnostics.", call. = FALSE)
   if (!all(c("mean_log_R", "logit_log_R") %in% names(fit$opt$par)))
-    stop("Recruitment calibration requires estimated mean_log_R and logit_log_R.", call. = FALSE)
+    stop("The bootstrap t interval requires estimated mean_log_R and logit_log_R.", call. = FALSE)
   if (inherits(calibration, "alscl_self_test")) calibration <- list(calibration)
   if (!is.list(calibration) || !length(calibration) || is.data.frame(calibration))
     stop("Supply calibration from one or more resampled self_test() runs.", call. = FALSE)
@@ -132,11 +133,12 @@
       lower = if (.acl_scale_settings(fit)$symmetric) -1 else 0,
       templates = fit$recipe$implementation$model_sources))
   if (any(result$passed - result$rank < 5L))
-    warning("Fewer than five passing refits above a calibration rank. ",
+    warning("Fewer than five passing refits lie above the rank that gives the critical value of the ",
+            "bootstrap t interval. ",
             "Increase nsim to assess tail stability.", call. = FALSE)
   if (any(result$passed < result$attempts / 2))
-    warning("Fewer than half the calibration refits passed in at least one scenario. ",
-            "Coverage is conditional on passing the numerical checks.", call. = FALSE)
+    warning("Fewer than half of the refits used for the bootstrap t interval passed in at least one scenario. ",
+            "Coverage is conditional on passing the convergence diagnostics.", call. = FALSE)
   result
 }
 
@@ -188,7 +190,7 @@
   if (length(free) < 2L)
     stop("The profile interval requires at least one other estimated parameter.", call. = FALSE)
   if (!.acl_numerical_ok(fit))
-    stop("The profile interval requires a fit that passes the numerical checks.", call. = FALSE)
+    stop("The profile interval requires a fit that passes the convergence diagnostics.", call. = FALSE)
   # Preserve the time spacing of the AR(1) process across gaps. Predictions
   # after the last observed survey supply no information for the cutoff.
   n <- length(fit$year)
@@ -393,7 +395,7 @@
   if (any(unresolved))
     warning("The profile refits did not confirm the cutoff at the ",
             paste(names(direction)[unresolved], collapse = " and "),
-            " endpoint of the mean_log_R interval. Check numerical diagnostics in ",
+            " endpoint of the mean_log_R interval. Check convergence diagnostics in ",
             "attr(result, 'profile_endpoints') and refit with profile_model().", call. = FALSE)
   if (any(open & !unresolved))
     warning("The profile likelihood of mean_log_R did not reach the cutoff on the ",

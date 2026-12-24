@@ -40,8 +40,8 @@ plot_VB(
 \arguments{
 \item{model_result}{A fitted ACL or ALSCL result. For the von Bertalanffy
 curve the list needs a "report" component with "Linf", "vbk" and "t0".
-Mean length at age from the fitted numbers needs a result of
-\code{\link[=run_alscl]{run_alscl()}} or \code{\link[=run_acl]{run_acl()}}, or a saved fit.}
+Mean length at age from the fitted numbers needs a result of \code{\link[=run_alscl]{run_alscl()}}
+or \code{\link[=run_acl]{run_acl()}}, or a fit saved with \code{\link[=save_assessment]{save_assessment()}}.}
 
 \item{age_range}{NULL or a finite increasing numeric pair in years. For the
 von Bertalanffy curve of an ACL fit, NULL uses the fitted age range in
@@ -147,7 +147,7 @@ population. \code{"survey"}: mean length at age in the survey catch, that is,
 with numbers at length multiplied by the survey catchability at length
 used in the fit. Use \code{"survey"} to compare with age readings of fish
 caught in the survey. For an ACL fit, \code{"survey"} draws mean length at age
-from the age-length probability matrix in place of the von Bertalanffy
+from the age-length transition matrix in place of the von Bertalanffy
 curve, which describes the population.
 Letter case does not matter.}
 
@@ -201,7 +201,7 @@ Linf, k and t0 can be added as a reference line with
 For an ALSCL fit, and for any fit with \code{basis = "survey"}, mean
 length at age is that of \code{\link[=length_at_age]{length_at_age()}}: for ALSCL from the estimated
 numbers at length and age in each time step, and for ACL from the
-age-length probability matrix. Each length bin is represented by its
+age-length transition matrix. Each length bin is represented by its
 midpoint. The line connects the values of the age classes, and the
 oldest age class is a plus group, marked with a plus sign on the age
 axis. The subtitle states the basis and the time steps of the mean.

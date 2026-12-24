@@ -5,7 +5,7 @@ drop_timing <- function(st) {
   st
 }
 
-test_that("self_test computes relative errors against the simulated truth of each replicate", {
+test_that("self_test computes relative errors against the simulated true values of each replicate", {
   skip_on_cran()
   for (model in c("ACL", "ALSCL")) {
     fit <- fit_fixture(model)$result
@@ -47,7 +47,7 @@ test_that("self_test computes relative errors against the simulated truth of eac
   }
 })
 
-test_that("conditional truth is the fitted population and summaries use passing refits", {
+test_that("the conditional true values are the fitted population and summaries use passing refits", {
   skip_on_cran()
   fit <- fit_fixture("ACL")$result
   st <- self_test(fit, nsim = 3, seed = 3, quantities = c("SSB", "F"), F_summary = "apical")
@@ -113,7 +113,7 @@ test_that("legacy, failed and unscreened fits give clear errors", {
   expect_error(self_test(ALSCL:::.acl_fit_error("optimizer stopped"), nsim = 1),
                "failed fit \\(optimizer stopped\\)")
   failed <- fit; failed$diagnostics$numerical_ok <- FALSE
-  expect_error(self_test(failed, nsim = 1), "fails the numerical checks")
+  expect_error(self_test(failed, nsim = 1), "fails the convergence diagnostics")
   expect_error(self_test(fit, nsim = 1, quantities = "Z"), "quantities must contain")
   expect_error(self_test(fit, nsim = 0), "nsim must be an integer")
   expect_error(self_test(fit, nsim = 1, conf_level = 1), "conf_level")
@@ -141,6 +141,17 @@ test_that("print, summary and plot_self_test describe the self-test", {
   expect_equal(row$low_re, 100 * unname(stats::quantile(d$relative_error, .25)))
   expect_match(gsub("\\s+", " ", out$plot$labels$subtitle), "25th to 75th percentiles")
   expect_identical(out$plot$labels$y, "Relative error (%)")
+  # The F panel names the summary; apical F is the maximum over ages only.
+  F_panel <- function(summary, group) {
+    x <- st; x$settings$F_summary <- summary; x$settings$F_group <- group
+    built <- ggplot2::ggplot_build(plot_self_test(x, what = "series"))
+    text <- unlist(lapply(built$layout$layout, as.character))
+    unique(grep("ishing mortality", gsub("\\s+", " ", text), value = TRUE))
+  }
+  expect_identical(F_panel("apical", "age"), "Apical fishing mortality rate")
+  expect_identical(F_panel("apical", "length"), "Maximum fishing mortality rate over length bins")
+  expect_identical(F_panel("mean", "age"), "Mean fishing mortality rate over ages")
+  expect_identical(F_panel("mean", "length"), "Mean fishing mortality rate over length bins")
   pars <- plot_self_test(st, what = "parameters")
   expect_s3_class(pars, "ggplot")
   expect_error(plot_self_test(fit), "result of self_test")

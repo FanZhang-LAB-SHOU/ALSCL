@@ -9,10 +9,10 @@ sim_alscl(..., nstarts = 1)
 \arguments{
 \item{...}{Arguments passed to sim_model(), other than model and nstarts.}
 
-\item{nstarts}{Positive integer. Number of independent starts for each
-replicate (default 1, whatever ncores is). The starts of a replicate run
-one after the other; ncores sets how many replicates run at the same
-time.}
+\item{nstarts}{Positive integer. Number of sets of starting values for each
+replicate (default 1, whatever ncores is). The optimization runs of a
+replicate follow one another; ncores sets how many replicates run at the
+same time.}
 }
 \value{
 The named list of replicate fits or error records returned by sim_model().

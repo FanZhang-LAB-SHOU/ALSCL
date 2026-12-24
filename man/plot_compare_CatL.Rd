@@ -104,13 +104,13 @@ fitted results when the fits store their observations, and the length
 bins and time steps that the fits record must match too. Zeros and NA are
 left out of the observed points as in fitting; the predicted curves keep
 every length of each selected time step and must be finite at every
-plotted cell. For a saved fit that does not store its observations, the
-alignment with the data cannot be fully checked. Data frames, matrices
-and tibbles are converted to numbers as in fitting.
-The y-axis uses the global survey label, independently of the catch label.
-When the survey label is unset, a customized abundance label is used;
-otherwise the default is "Survey index". The plotted predictions are
-exp(Elog_index), the exponential of the predicted log survey index.
+plotted cell. For a fit saved with \code{save_assessment()} that does not
+store its observations, the alignment with the data cannot be fully
+checked. Data frames, matrices and tibbles are converted to numbers as in
+fitting. The y-axis uses the global survey label, independently of the
+catch label. When the survey label is unset, a customized abundance label
+is used; otherwise the default is "Survey index". The plotted predictions
+are exp(Elog_index), the exponential of the predicted log survey index.
 }
 \examples{
 \donttest{

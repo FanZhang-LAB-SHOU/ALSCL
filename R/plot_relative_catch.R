@@ -1,14 +1,14 @@
 utils::globalVariables(c("relative", "Series"))
 
-#' Plot catch relative to its mean by time step
+#' Plot catch divided by its mean by time step
 #'
-#' Plots the model catch in numbers or in weight divided by its mean (the
-#' catch relative to its mean), from [relative_catch()], and optionally a
-#' reported catch series divided by its mean over the same time steps. Use it
-#' to compare the trend of the model catch with reported catch.
+#' Plots the model catch in numbers or in weight divided by its mean, from
+#' [relative_catch()], and optionally a reported catch series divided by its
+#' mean over the same time steps. Use it to compare the trend of the model
+#' catch with reported catch.
 #'
-#' @param fit A fitted ACL or ALSCL result, including a saved fit read with
-#'   [read_assessment()].
+#' @param fit A fitted ACL or ALSCL result, including a fit saved with
+#'   [save_assessment()] and read with [read_assessment()].
 #' @param observed NULL or a data frame of reported catch, drawn as points.
 #'   Required columns: `year` (the time step, as in `fit$year`) and `catch`
 #'   (reported catch in numbers or in weight, to match `type`, in any unit).
@@ -46,9 +46,9 @@ utils::globalVariables(c("relative", "Series"))
 #'   survey catchability (see [relative_catch()]). Only the trend of the model
 #'   catch should be compared with reported catch. Both series are therefore
 #'   divided by their mean over the same time steps, and the y-axis label
-#'   states that the values are relative. The subtitle gives the time steps of
-#'   the mean. A dotted horizontal line marks the value 1, the mean of each
-#'   series over those time steps.
+#'   states that the values are divided by the mean. The subtitle gives the
+#'   time steps of the mean. A dotted horizontal line marks the value 1, the
+#'   mean of each series over those time steps.
 #'
 #'   No observation informs the fishing mortality rate in the last time
 #'   step, so the model catch in that time step is a prediction, as it is in
