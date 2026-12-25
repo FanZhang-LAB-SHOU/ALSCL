@@ -4,11 +4,11 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/13-Colors-and-Export) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/15-Reproducibility)
 
-**ALSCL 2.5.9 · 简体中文 / English**
+**ALSCL 2.5.10 · 简体中文 / English**
 
-对应 ALSCL 2.5.9，覆盖 **81 个公开函数**。签名和默认值从 R 函数提取，每个参数都有中文说明和英文说明。签名中的 `c(...)` 通常列出可选值，第一项为默认值。选项参数和量的名称不区分大小写，例如 `type = "sbl"` 与 `type = "SBL"` 相同。`NULL` 的含义依函数而异，不一定表示停用。
+对应 ALSCL 2.5.10，覆盖 **81 个公开函数**。签名和默认值从 R 函数提取，每个参数都有中文说明和英文说明。签名中的 `c(...)` 通常列出可选值，第一项为默认值。选项参数和量的名称不区分大小写，例如 `type = "sbl"` 与 `type = "SBL"` 相同。`NULL` 的含义依函数而异，不一定表示停用。
 
-All **81 exported functions** of ALSCL 2.5.9 are covered. Signatures and defaults are extracted from the R functions, and each argument has a Chinese and an English description. For a choice argument, `c(...)` lists the options and the first is the default. Choice arguments and quantity names accept any letter case, so `type = "sbl"` gives the same as `type = "SBL"`. What `NULL` means depends on the function; it does not always switch a feature off.
+All **81 exported functions** of ALSCL 2.5.10 are covered. Signatures and defaults are extracted from the R functions, and each argument has a Chinese and an English description. For a choice argument, `c(...)` lists the options and the first is the default. Choice arguments and quantity names accept any letter case, so `type = "sbl"` gives the same as `type = "SBL"`. What `NULL` means depends on the function; it does not always switch a feature off.
 
 [使用指南 / Guide](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md) · [图谱 / Gallery](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PLOT_GALLERY.md)
 

@@ -1,5 +1,6 @@
 # Speed benchmark of the current defaults: the two ALSCL algorithms, parallel
-# standard errors and the two automatic-differentiation libraries.
+# standard errors with forked processes and with socket workers, and the two
+# automatic-differentiation libraries.
 #
 # Every fit runs in a fresh R process with the default fit settings (one
 # start, one nlminb() pass, additional Newton steps). Each result is compared
@@ -9,13 +10,17 @@
 # Usage, from the repository root (needs pkgload):
 #   Rscript scripts/benchmark_algorithms.R [output.csv] [rounds] [jobs]
 # Defaults: output/speed-algorithms.csv, 2 rounds, 1 fit at a time. The second
-# round runs the fits in reverse order. docs/results/speed/algorithms_258.csv
+# round runs the fits in reverse order. docs/results/speed/algorithms_259.csv
 # holds the records that docs/SPEED.md reports (2 rounds, 2 jobs).
+#
+# The setting "socket" selects the method that ALSCL uses in RStudio and on
+# Windows. Run from a terminal, it does not time those sessions themselves.
 args <- commandArgs(trailingOnly = TRUE)
 settings <- list(
   original = list(algorithm = "original", sd_cores = "auto", framework = "CppAD"),
   one_core = list(algorithm = "auto", sd_cores = 1, framework = "CppAD"),
   default = list(algorithm = "auto", sd_cores = "auto", framework = "CppAD"),
+  socket = list(algorithm = "auto", sd_cores = "auto", framework = "CppAD", sd_backend = "socket"),
   tmbad = list(algorithm = "auto", sd_cores = "auto", framework = "TMBad"))
 
 # ---- One fit, in a child process --------------------------------------------
@@ -23,7 +28,7 @@ if (length(args) && args[1] == "--child") {
   s <- settings[[args[2]]]; case <- args[3]; model <- args[4]; out <- args[5]
   suppressMessages(pkgload::load_all(".", quiet = TRUE, export_all = FALSE))
   source("scripts/speed_cases.R")
-  options(ALSCL.tmb.cache = args[6])
+  options(ALSCL.tmb.cache = args[6], ALSCL.sd_backend = s$sd_backend)  # NULL leaves the automatic choice
   alscl_speed(sd_cores = s$sd_cores, framework = s$framework)
   invisible(utils::capture.output(ALSCL:::.acl_compile(model)))  # compile outside the timing
   if (out == "-") quit(save = "no")
@@ -44,6 +49,7 @@ rounds <- if (length(args) > 1) as.integer(args[2]) else 2L
 jobs <- if (length(args) > 2) as.integer(args[3]) else 1L
 if (.Platform$OS.type == "windows") jobs <- 1L
 stopifnot(file.exists("R/speed.R"), rounds >= 1L, jobs >= 1L)
+version <- unname(read.dcf("DESCRIPTION", "Version")[1, 1])
 dir.create(dirname(out), recursive = TRUE, showWarnings = FALSE)
 work <- tempfile("alscl-algorithms-"); dir.create(work)
 child <- function(setting, case, model, file) {
@@ -55,8 +61,11 @@ child <- function(setting, case, model, file) {
 }
 for (model in c("ACL", "ALSCL")) for (setting in c("default", "tmbad")) child(setting, "YTF", model, "-")
 runs <- expand.grid(setting = names(settings), model = c("ACL", "ALSCL"),
-                    case = c("YTF", "YTF10", "flatfish", "tuna"), stringsAsFactors = FALSE)
-runs <- runs[!(runs$model == "ACL" & runs$setting == "original"), c("case", "model", "setting")]
+                    case = c("YTF", "YTF10", "flatfish", "tuna", "whiting"), stringsAsFactors = FALSE)
+# ACL has one algorithm. Its fit to the whiting years ends with two parameters
+# at their limits, so it does not pass the convergence diagnostics.
+runs <- runs[!(runs$model == "ACL" & (runs$setting == "original" | runs$case == "whiting")),
+             c("case", "model", "setting")]
 results <- list()
 for (round in seq_len(rounds)) {
   order <- if (round %% 2L) seq_len(nrow(runs)) else rev(seq_len(nrow(runs)))
@@ -85,7 +94,7 @@ rows <- lapply(seq_len(nrow(runs)), function(i) {
     value_difference = max(vapply(each, function(z) max(abs(z$value - ref$value)[scale > 0] / scale[scale > 0]), 0)),
     sd_difference = max(vapply(each, function(z) relative(z$sd[positive], ref$sd[positive]), 0)),
     numerical_ok = all(pick("numerical_ok")), algorithm_fallback = any(pick("fallback")),
-    rounds = rounds, jobs = jobs, R = as.character(getRversion()),
+    rounds = rounds, jobs = jobs, ALSCL = version, R = as.character(getRversion()),
     TMB = as.character(utils::packageVersion("TMB")), platform = R.version$platform)
 })
 write_decimal_csv(do.call(rbind, rows), out, row.names = FALSE)

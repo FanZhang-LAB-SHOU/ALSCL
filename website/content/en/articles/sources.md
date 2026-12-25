@@ -32,6 +32,10 @@ Use this guide to trace a calculation to its source. The meaning and the source 
 
 [Carvalho et al. (2021)](https://doi.org/10.1016/j.fishres.2021.105959), sections 2.1-2.4, discuss model diagnostics and prediction. In the [validation example](case-model-validation.html), `hindcast_model()` compares predictions on a log scale against a [naïve forecast](https://otexts.com/fpp3/toolbox.html) that repeats the last positive training observation in each length bin.
 
+<h2 id="computation">Computation</h2>
+
+[Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660) describe TMB, which computes the Laplace approximation of the marginal likelihood, its derivatives and the delta-method standard errors. [Speed settings](speed.html#sources) lists the source of each calculation that shortens a fit and says which parts are specific to ALSCL.
+
 <h2 id="data">Example datasets</h2>
 
 The [yellowtail flounder](https://www.fisheries.noaa.gov/species/yellowtail-flounder) example uses **simulated** observations. For measured survey indices, see the [North Sea whiting case](case-north-sea-whiting.html). [ICES WGNSSK (2026), chapter 22](https://doi.org/10.17895/ices.pub.32676345.v2), tables 22.14 and 22.15, give maturity and natural mortality by age. [Assessment 22488](https://standardgraphs.ices.dk/ViewSourceData.aspx?key=22488) supplies the annual comparison series.

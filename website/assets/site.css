@@ -74,6 +74,8 @@ main :is(p,li,td,th,h2,h3),.article-pagination a { overflow-wrap:anywhere }
 /* A table column is at least as wide as its longest word; only code breaks anywhere. */
 main :is(td,th) { overflow-wrap:break-word }
 main :is(td,th) code { overflow-wrap:anywhere }
+/* In the narrow columns of a table with four or more, code breaks only at spaces. */
+main table:has(tr>:nth-child(4)) :is(td,th) code { overflow-wrap:normal }
 body[data-language=zh] main>p { line-height:1.87 }
 :lang(zh-Hans):is(h1,h2,h3) { letter-spacing:0 }
 main strong { color:var(--ink); font-weight:620 }

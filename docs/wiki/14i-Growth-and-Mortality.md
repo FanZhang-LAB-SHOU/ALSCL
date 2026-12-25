@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.9 · 简体中文 / English**
+**ALSCL 2.5.10 · 简体中文 / English**
 
 [plot_VB](#fn-plot_vb) · [plot_length_at_age](#fn-plot_length_at_age) · [plot_pla](#fn-plot_pla) · [plot_fishing_mortality](#fn-plot_fishing_mortality) · [plot_natural_mortality](#fn-plot_natural_mortality) · [plot_survey_catchability](#fn-plot_survey_catchability) · [plot_residuals](#fn-plot_residuals) · [plot_deviance](#fn-plot_deviance) · [plot_ridges](#fn-plot_ridges)
 

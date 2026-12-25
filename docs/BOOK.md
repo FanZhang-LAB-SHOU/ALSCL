@@ -6,11 +6,11 @@
 
 **调查体长数据的种群评估 · Survey catch-at-length stock assessment**
 
-**ALSCL 2.5.9 · 简体中文与英文 · 18 章 / chapters**
+**ALSCL 2.5.10 · 简体中文与英文 · 18 章 / chapters**
 
-本手册按主题整理模型原理、数据、拟合、诊断、绘图、模拟与预测验证。第一次使用可按下面的路线完成操作，再查阅需要的技术细节。本手册对应 ALSCL 2.5.9。
+本手册按主题整理模型原理、数据、拟合、诊断、绘图、模拟与预测验证。第一次使用可按下面的路线完成操作，再查阅需要的技术细节。本手册对应 ALSCL 2.5.10。
 
-This manual groups model principles, data, fitting, diagnostics, plotting, simulation and prediction checks by task. Follow a reading path below, then consult the technical sections you need. The manual describes ALSCL 2.5.9.
+This manual groups model principles, data, fitting, diagnostics, plotting, simulation and prediction checks by task. Follow a reading path below, then consult the technical sections you need. The manual describes ALSCL 2.5.10.
 
 [开始使用 · Getting started](#chapter-01) · [仓库主页 · Repository](https://github.com/FanZhang-LAB-SHOU/ALSCL/tree/main) · [单页书稿 · Single-page book](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/BOOK.md) · [Excel 示例 · Workbook](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/data/ALSCL_Data_Entry_Example.xlsx)
 
@@ -100,9 +100,9 @@ ALSCL 发布在 GitHub 而不是 CRAN，因此用 `remotes` 安装，它会一�
 
 ALSCL is published on GitHub, not on CRAN, so `remotes` installs it together with the packages it depends on, among them TMB 1.9.17 or later and ggplot2 4.0.0 or later. Run the same two lines again when a new release appears; the [changelog](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/NEWS.md) lists what changed.
 
-上面的命令从 `main` 分支安装最新正式版。如需安装本手册使用的版本，请运行 `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.9")`。如果已安装依赖包并持有源码包，可运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `.tar.gz` 文件。重启 R 后用 `packageVersion("ALSCL")` 核对版本。
+上面的命令从 `main` 分支安装最新正式版。如需安装本手册使用的版本，请运行 `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.10")`。如果已安装依赖包并持有源码包，可运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `.tar.gz` 文件。重启 R 后用 `packageVersion("ALSCL")` 核对版本。
 
-The command above installs the latest release from `main`. To install the version used in this manual, run `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.9")`. If you already have the dependencies and a source archive, run `install.packages(file.choose(), repos = NULL, type = "source")` and select the `.tar.gz` file. Restart R and check `packageVersion("ALSCL")`.
+The command above installs the latest release from `main`. To install the version used in this manual, run `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.10")`. If you already have the dependencies and a source archive, run `install.packages(file.choose(), repos = NULL, type = "source")` and select the `.tar.gz` file. Restart R and check `packageVersion("ALSCL")`.
 
 在 Windows 和 macOS 上，R 尽量安装现成的二进制包。如果它询问是否从源码安装软件包（`Do you want to install from sources the packages which need compilation?`），按下表中你的 R 版本回答：
 
@@ -155,9 +155,9 @@ str(YTF_example[c("data.CatL", "data.wgt", "data.mat")])
 
 Start every session with `library(ALSCL)`. `YTF_example` is a simulated dataset generated with the biological settings of yellowtail flounder (*Limanda ferruginea*, [species page](https://www.fisheries.noaa.gov/species/yellowtail-flounder)) stored in `YTF`. It contains the survey index table `data.CatL`, the weight table `data.wgt` and the maturity table `data.mat`, with one row per length bin.
 
-使用本手册时，请确认版本号为 2.5.9 或更高，每张表显示 `23 obs. of 21 variables`，即 23 个体长组和 21 列，第一列是体长组标签，其余各列依次是 2000 至 2019 年。这一步不编译任何东西，只确认安装可用。
+使用本手册时，请确认版本号为 2.5.10 或更高，每张表显示 `23 obs. of 21 variables`，即 23 个体长组和 21 列，第一列是体长组标签，其余各列依次是 2000 至 2019 年。这一步不编译任何东西，只确认安装可用。
 
-For this manual, check that the installed version is 2.5.9 or later, and `23 obs. of 21 variables` for each table, that is 23 length bins and 21 columns, the first for the length-bin labels and one for each year from 2000 to 2019. Nothing is compiled yet; this step only confirms that the installation works.
+For this manual, check that the installed version is 2.5.10 or later, and `23 obs. of 21 variables` for each table, that is 23 length bins and 21 columns, the first for the length-bin labels and one for each year from 2000 to 2019. Nothing is compiled yet; this step only confirms that the installation works.
 
 如果加载时出现警告，说 TMB 构建时用的是另一个 Matrix ABI 版本，说明 TMB 的二进制包与已安装的 Matrix 不匹配，之后每次拟合都可能失败，错误信息以 `The optimization failed from every set of starting values` 开头，并说明目标函数出现了 NA 或 NaN。运行 `install.packages(c("Matrix", "TMB"))` 并重启 R。如果警告仍在，用 `install.packages("TMB", type = "source")` 编译 TMB（在 macOS 上需要第 2 步提到的 GNU Fortran 编译器），重启 R 后重新加载软件包。
 
@@ -3943,9 +3943,9 @@ Survey-fit plots, single-model and comparison, use `ylab$survey`; when it is uns
 <a id="chapter-14"></a>
 ## 14 全部函数与参数 · Complete function reference
 
-对应 ALSCL 2.5.9，覆盖 **81 个公开函数**。签名和默认值从 R 函数提取，每个参数都有中文说明和英文说明。签名中的 `c(...)` 通常列出可选值，第一项为默认值。选项参数和量的名称不区分大小写，例如 `type = "sbl"` 与 `type = "SBL"` 相同。`NULL` 的含义依函数而异，不一定表示停用。
+对应 ALSCL 2.5.10，覆盖 **81 个公开函数**。签名和默认值从 R 函数提取，每个参数都有中文说明和英文说明。签名中的 `c(...)` 通常列出可选值，第一项为默认值。选项参数和量的名称不区分大小写，例如 `type = "sbl"` 与 `type = "SBL"` 相同。`NULL` 的含义依函数而异，不一定表示停用。
 
-All **81 exported functions** of ALSCL 2.5.9 are covered. Signatures and defaults are extracted from the R functions, and each argument has a Chinese and an English description. For a choice argument, `c(...)` lists the options and the first is the default. Choice arguments and quantity names accept any letter case, so `type = "sbl"` gives the same as `type = "SBL"`. What `NULL` means depends on the function; it does not always switch a feature off.
+All **81 exported functions** of ALSCL 2.5.10 are covered. Signatures and defaults are extracted from the R functions, and each argument has a Chinese and an English description. For a choice argument, `c(...)` lists the options and the first is the default. Choice arguments and quantity names accept any letter case, so `type = "sbl"` gives the same as `type = "SBL"`. What `NULL` means depends on the function; it does not always switch a feature off.
 
 [使用指南 / Guide](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md) · [图谱 / Gallery](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PLOT_GALLERY.md)
 
@@ -4451,14 +4451,14 @@ alscl_speed (sd_cores = getOption("ALSCL.sd_cores", "auto"), framework = getOpti
 
 | 参数 / Argument | 默认值 / Default | 中文说明 | English |
 |---|---|---|---|
-| `sd_cores` | `getOption("ALSCL.sd_cores", "auto")` | 单次拟合中计算标准误所用的核数，结果与顺序计算逐位相同。选择 fork 进程且 TMB 版本已验证时，优化结束后再做的牛顿（Newton）迭代计算 Hessian 所用的核数也受此限制。"auto" 最多使用 4 个核并保留 1 个，在 R 能区分物理核与逻辑核的系统（macOS 和 Windows）上按物理核计数，并且不超过 Slurm（`SLURM_CPUS_PER_TASK`）或 `options(mc.cores = )` 分配给任务的核数；macOS、Linux 终端中用分叉进程计算 Hessian 与 delta 方法，在 Windows、图形界面（R.app、RGui、RStudio、Positron）及 Apple Accelerate BLAS 下改用 socket 进程计算 delta 方法；BLAS 库可能使用 OpenMP 线程（以 OpenMP 构建的 OpenBLAS、BLIS、FlexiBLAS、Intel MKL）时也不 fork，除非线程数限制为 1（例如设置环境变量 `OMP_NUM_THREADS=1`）。在并行 socket 工作进程上运行的拟合（例如 `ncores` 大于 1 的 `retro_model()`、`sim_acl()` 或 `fit_scenarios()`）各用一个核；同样的函数在 `ncores = 1` 时在主进程中拟合并使用本设置。在自己的并行循环中运行拟合时设 `sd_cores = 1`。不区分大小写。 | "auto" or a positive integer. Cores used within one fit to compute standard errors; results are identical to the sequential calculation. It also limits the workers that compute the Hessian of the additional Newton steps after `nlminb()` when forked processes and a checked TMB version are used. "auto" uses up to four cores and keeps one free. It counts physical cores where R can tell them from logical cores (macOS and Windows) and does not exceed the number of cores given to the job by Slurm (`SLURM_CPUS_PER_TASK`) or by `options(mc.cores = )`; forked processes compute the Hessian and the delta method on macOS and Linux, and socket workers compute the delta method on Windows, in GUI front-ends and with Apple's Accelerate BLAS. Forking is also avoided with a BLAS library that may use OpenMP threads (OpenBLAS built with OpenMP, BLIS, FlexiBLAS, Intel MKL), unless the number of threads is limited to one, for example with the environment variable `OMP_NUM_THREADS=1`. Fits that run on parallel socket workers (for example `retro_model()`, `sim_acl()` or `fit_scenarios()` with `ncores` greater than 1) use one core each. The same functions with `ncores = 1` fit in the main process and use this setting. Set `sd_cores = 1` when you run fits in your own parallel loop. Letter case does not matter. |
-| `framework` | `getOption("ALSCL.framework", "CppAD")` | TMB 编译模型所用的自动微分库。"CppAD" 为默认库；"TMBad" 计算更快，但估计值与 "CppAD" 略有差异。更改从下一次拟合起生效。不区分大小写。 | Character. Automatic-differentiation library that TMB compiles the model with. "CppAD" is the default; "TMBad" is faster, but its estimates differ slightly from those of "CppAD". A change takes effect at the next fit. Letter case does not matter. |
+| `sd_cores` | `getOption("ALSCL.sd_cores", "auto")` | 单次拟合中计算标准误所用的核数，结果与顺序计算逐位相同。选择进程复制（fork）且 TMB 版本已验证时，优化结束后再做的牛顿（Newton）迭代计算 Hessian 所用的核数也受此限制。"auto" 最多使用 4 个核并保留 1 个，在 R 能区分物理核与逻辑核的系统（macOS 和 Windows）上按物理核计数，并且不超过 Slurm（`SLURM_CPUS_PER_TASK`）或 `options(mc.cores = )` 分配给任务的核数；macOS、Linux 终端中用复制出的子进程计算 Hessian 与 delta 方法，在 Windows、图形界面（R.app、RGui、RStudio、Positron）及 Apple Accelerate BLAS 下改用 socket 进程计算 delta 方法，这时提速较小（测试中最多快 1.1 倍）；BLAS 库可能使用 OpenMP 线程（以 OpenMP 构建的 OpenBLAS、BLIS、FlexiBLAS、Intel MKL）时也不复制进程，除非线程数限制为 1（例如设置环境变量 `OMP_NUM_THREADS=1`）。在并行 socket 工作进程上运行的拟合（例如 `ncores` 大于 1 的 `retro_model()`、`sim_acl()` 或 `fit_scenarios()`）各用一个核；同样的函数在 `ncores = 1` 时在主进程中拟合并使用本设置。在自己的并行循环中运行拟合时设 `sd_cores = 1`。不区分大小写。 | "auto" or a positive integer. Cores used within one fit to compute standard errors; results are identical to the sequential calculation. It also limits the workers that compute the Hessian of the additional Newton steps after `nlminb()` when forked processes and a checked TMB version are used. "auto" uses up to four cores and keeps one free. It counts physical cores where R can tell them from logical cores (macOS and Windows) and does not exceed the number of cores given to the job by Slurm (`SLURM_CPUS_PER_TASK`) or by `options(mc.cores = )`; forked processes compute the Hessian and the delta method on macOS and Linux, and socket workers compute the delta method on Windows, in GUI front-ends and with Apple's Accelerate BLAS. The gain with socket workers is smaller, at most 1.1 times in the tests. Forking is also avoided with a BLAS library that may use OpenMP threads (OpenBLAS built with OpenMP, BLIS, FlexiBLAS, Intel MKL), unless the number of threads is limited to one, for example with the environment variable `OMP_NUM_THREADS=1`. Fits that run on parallel socket workers (for example `retro_model()`, `sim_acl()` or `fit_scenarios()` with `ncores` greater than 1) use one core each. The same functions with `ncores = 1` fit in the main process and use this setting. Set `sd_cores = 1` when you run fits in your own parallel loop. Letter case does not matter. |
+| `framework` | `getOption("ALSCL.framework", "CppAD")` | TMB 编译模型所用的自动微分库。"CppAD" 为默认库；"TMBad" 计算似然的梯度快 2 到 4 倍，计算似然值的提速较小；测试中整个 ALSCL 拟合快 1.3-2.3 倍，ACL 拟合没有变快；估计值与 "CppAD" 略有差异。更改从下一次拟合起生效。不区分大小写。 | Character. Automatic-differentiation library that TMB compiles the model with. "CppAD" is the default; "TMBad" computes the gradient of the likelihood two to four times faster but gains less for the likelihood value; a whole ALSCL fit was 1.3-2.3 times faster in the tests, and an ACL fit was no faster. Its estimates differ slightly from those of "CppAD". A change takes effect at the next fit. Letter case does not matter. |
 
 **返回 / Returns:** 不可见地返回原 `ALSCL.sd_cores` 与 `ALSCL.framework` 选项，可用 `options(old)` 恢复。
 
 The previous `ALSCL.sd_cores` and `ALSCL.framework` options, returned invisibly; `options(old)` restores them.
 
-优化结束后再做的牛顿（Newton）迭代（`polish = TRUE`）需要计算 Hessian 时，共用 `sd_cores` 的核数上限，进程数不超过自由固定效应参数的个数。只有使用分叉进程且 TMB 版本已验证时才并行计算；只有一个自由参数的拟合、socket 会话和未验证的 TMB 版本顺序计算。分叉失败时给出警告并改为顺序计算。`fit$refinement$hessian_calculations` 记录每个已计算 Hessian 的方法、核数和回退情况。空表表示没有返回 Hessian；`fit$refinement$status` 说明是没有做这些牛顿迭代还是求值失败。
+优化结束后再做的牛顿（Newton）迭代（`polish = TRUE`）需要计算 Hessian 时，共用 `sd_cores` 的核数上限，进程数不超过自由固定效应参数的个数。只有使用进程复制（fork）且 TMB 版本已验证时才并行计算；只有一个自由参数的拟合、socket 会话和未验证的 TMB 版本顺序计算。进程复制失败时给出警告并改为顺序计算。`fit$refinement$hessian_calculations` 记录每个已计算 Hessian 的方法、核数和回退情况。空表表示没有返回 Hessian；`fit$refinement$status` 说明是没有做这些牛顿迭代还是求值失败。
 
 When the additional Newton steps after `nlminb()` (`polish = TRUE`) need a Hessian, its calculation shares the `sd_cores` limit, with at most one process per free fixed-effect parameter. It runs in parallel only with forked processes and a checked TMB version; fits with one free parameter, socket sessions and unchecked TMB versions compute it sequentially. If forking fails, a warning is given and the Hessian is computed sequentially. `fit$refinement$hessian_calculations` records the method, the cores and any fallback for each Hessian computed. An empty table means that no Hessian was returned; `fit$refinement$status` tells whether the additional Newton steps were skipped or an evaluation failed.
 
@@ -4492,7 +4492,7 @@ A data frame of class alscl_speed_info with the columns item (a setting or infor
 
 Call it before fitting to check that a session gets the expected speed-up, and record its output with results. After a fit, `fit$sd_info` records what was actually done (method, cores, seconds).
 
-优化结束后再做的牛顿（Newton）迭代（`polish = TRUE`）需要计算 Hessian 时，共用 `sd_cores` 的核数上限，进程数不超过自由固定效应参数的个数。只有使用分叉进程且 TMB 版本已验证时才并行计算；只有一个自由参数的拟合、socket 会话和未验证的 TMB 版本顺序计算。分叉失败时给出警告并改为顺序计算。`fit$refinement$hessian_calculations` 记录每个已计算 Hessian 的方法、核数和回退情况。空表表示没有返回 Hessian；`fit$refinement$status` 说明是没有做这些牛顿迭代还是求值失败。
+优化结束后再做的牛顿（Newton）迭代（`polish = TRUE`）需要计算 Hessian 时，共用 `sd_cores` 的核数上限，进程数不超过自由固定效应参数的个数。只有使用进程复制（fork）且 TMB 版本已验证时才并行计算；只有一个自由参数的拟合、socket 会话和未验证的 TMB 版本顺序计算。进程复制失败时给出警告并改为顺序计算。`fit$refinement$hessian_calculations` 记录每个已计算 Hessian 的方法、核数和回退情况。空表表示没有返回 Hessian；`fit$refinement$status` 说明是没有做这些牛顿迭代还是求值失败。
 
 When the additional Newton steps after `nlminb()` (`polish = TRUE`) need a Hessian, its calculation shares the `sd_cores` limit, with at most one process per free fixed-effect parameter. It runs in parallel only with forked processes and a checked TMB version; fits with one free parameter, socket sessions and unchecked TMB versions compute it sequentially. If forking fails, a warning is given and the Hessian is computed sequentially. `fit$refinement$hessian_calculations` records the method, the cores and any fallback for each Hessian computed. An empty table means that no Hessian was returned; `fit$refinement$status` tells whether the additional Newton steps were skipped or an evaluation failed.
 
@@ -7120,7 +7120,7 @@ The default starting values of mean_log_R and log_init_Z, and in some cases that
 
 By default (`polish = TRUE`), `run_acl(x)` and `run_alscl(x)` take up to five additional Newton steps after `nlminb()` for the selected fit. A step is accepted only when the numerical Hessian is positive definite, the parameters stay strictly inside their bounds, the maximum absolute gradient decreases and the objective rises by at most 10⁻⁸, a tolerance for floating-point roundoff. A Newton step that fails one of the last three conditions is halved, up to 15 times, until it meets them; when none of the halved steps meets them, the step cannot be accepted. The steps stop at a step that cannot be accepted, when the Hessian is not positive definite, when a parameter is within 10⁻⁷ of a bound or when the maximum absolute gradient falls below 10⁻⁶, the gradient tolerance of these steps; `fit$refinement$status` says which. When this first pass ends at a step that cannot be accepted or after five steps, and the maximum absolute gradient is still 0.001 or more, a second pass of up to five steps keeps the other conditions and allows the objective to rise by at most its working precision, `sqrt(.Machine$double.eps)` times the larger of 1 and the absolute objective. The additional Newton steps cannot repair insufficient information or an inappropriate model. Set `polish = FALSE` to skip them. They can change estimates at numerical precision.
 
-优化结束后再做的牛顿（Newton）迭代（`polish = TRUE`）需要计算 Hessian 时，共用 `sd_cores` 的核数上限，进程数不超过自由固定效应参数的个数。只有使用分叉进程且 TMB 版本已验证时才并行计算；只有一个自由参数的拟合、socket 会话和未验证的 TMB 版本顺序计算。分叉失败时给出警告并改为顺序计算。`fit$refinement$hessian_calculations` 记录每个已计算 Hessian 的方法、核数和回退情况。空表表示没有返回 Hessian；`fit$refinement$status` 说明是没有做这些牛顿迭代还是求值失败。
+优化结束后再做的牛顿（Newton）迭代（`polish = TRUE`）需要计算 Hessian 时，共用 `sd_cores` 的核数上限，进程数不超过自由固定效应参数的个数。只有使用进程复制（fork）且 TMB 版本已验证时才并行计算；只有一个自由参数的拟合、socket 会话和未验证的 TMB 版本顺序计算。进程复制失败时给出警告并改为顺序计算。`fit$refinement$hessian_calculations` 记录每个已计算 Hessian 的方法、核数和回退情况。空表表示没有返回 Hessian；`fit$refinement$status` 说明是没有做这些牛顿迭代还是求值失败。
 
 When the additional Newton steps after `nlminb()` (`polish = TRUE`) need a Hessian, its calculation shares the `sd_cores` limit, with at most one process per free fixed-effect parameter. It runs in parallel only with forked processes and a checked TMB version; fits with one free parameter, socket sessions and unchecked TMB versions compute it sequentially. If forking fails, a warning is given and the Hessian is computed sequentially. `fit$refinement$hessian_calculations` records the method, the cores and any fallback for each Hessian computed. An empty table means that no Hessian was returned; `fit$refinement$status` tells whether the additional Newton steps were skipped or an evaluation failed.
 
@@ -7229,7 +7229,7 @@ Starting values outside their bounds are moved to the nearest bound, with a warn
 
 By default (`polish = TRUE`), `run_acl(x)` and `run_alscl(x)` take up to five additional Newton steps after `nlminb()` for the selected fit. A step is accepted only when the numerical Hessian is positive definite, the parameters stay strictly inside their bounds, the maximum absolute gradient decreases and the objective rises by at most 10⁻⁸, a tolerance for floating-point roundoff. A Newton step that fails one of the last three conditions is halved, up to 15 times, until it meets them; when none of the halved steps meets them, the step cannot be accepted. The steps stop at a step that cannot be accepted, when the Hessian is not positive definite, when a parameter is within 10⁻⁷ of a bound or when the maximum absolute gradient falls below 10⁻⁶, the gradient tolerance of these steps; `fit$refinement$status` says which. When this first pass ends at a step that cannot be accepted or after five steps, and the maximum absolute gradient is still 0.001 or more, a second pass of up to five steps keeps the other conditions and allows the objective to rise by at most its working precision, `sqrt(.Machine$double.eps)` times the larger of 1 and the absolute objective. The additional Newton steps cannot repair insufficient information or an inappropriate model. Set `polish = FALSE` to skip them. They can change estimates at numerical precision.
 
-优化结束后再做的牛顿（Newton）迭代（`polish = TRUE`）需要计算 Hessian 时，共用 `sd_cores` 的核数上限，进程数不超过自由固定效应参数的个数。只有使用分叉进程且 TMB 版本已验证时才并行计算；只有一个自由参数的拟合、socket 会话和未验证的 TMB 版本顺序计算。分叉失败时给出警告并改为顺序计算。`fit$refinement$hessian_calculations` 记录每个已计算 Hessian 的方法、核数和回退情况。空表表示没有返回 Hessian；`fit$refinement$status` 说明是没有做这些牛顿迭代还是求值失败。
+优化结束后再做的牛顿（Newton）迭代（`polish = TRUE`）需要计算 Hessian 时，共用 `sd_cores` 的核数上限，进程数不超过自由固定效应参数的个数。只有使用进程复制（fork）且 TMB 版本已验证时才并行计算；只有一个自由参数的拟合、socket 会话和未验证的 TMB 版本顺序计算。进程复制失败时给出警告并改为顺序计算。`fit$refinement$hessian_calculations` 记录每个已计算 Hessian 的方法、核数和回退情况。空表表示没有返回 Hessian；`fit$refinement$status` 说明是没有做这些牛顿迭代还是求值失败。
 
 When the additional Newton steps after `nlminb()` (`polish = TRUE`) need a Hessian, its calculation shares the `sd_cores` limit, with at most one process per free fixed-effect parameter. It runs in parallel only with forked processes and a checked TMB version; fits with one free parameter, socket sessions and unchecked TMB versions compute it sequentially. If forking fails, a warning is given and the Hessian is computed sequentially. `fit$refinement$hessian_calculations` records the method, the cores and any fallback for each Hessian computed. An empty table means that no Hessian was returned; `fit$refinement$status` tells whether the additional Newton steps were skipped or an evaluation failed.
 
@@ -8992,6 +8992,14 @@ Use this guide to trace a calculation to its source. The meaning and the source 
 
 [Carvalho et al. (2021)](https://doi.org/10.1016/j.fishres.2021.105959), sections 2.1-2.4, discuss model diagnostics and prediction. In the [validation example](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/MODEL_VALIDATION.md), `hindcast_model()` compares predictions on a log scale against a [naïve forecast](https://otexts.com/fpp3/toolbox.html) that repeats the last positive training observation in each length bin.
 
+<a id="sources-computation"></a>
+
+#### 计算 / Computation
+
+[Kristensen 等（2016）](https://arxiv.org/abs/1509.00660)介绍了 TMB，它计算边缘似然的拉普拉斯近似及其导数，以及 delta 方法的标准误。[速度设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md#speed-sources)逐项列出缩短拟合时间的各项计算的出处，并注明哪些部分是 ALSCL 自己的。
+
+[Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660) describe TMB, which computes the Laplace approximation of the marginal likelihood, its derivatives and the delta-method standard errors. [Speed settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md#speed-sources) lists the source of each calculation that shortens a fit and says which parts are specific to ALSCL.
+
 <a id="sources-data"></a>
 
 #### 案例数据 / Example datasets
@@ -9116,6 +9124,27 @@ This page lists the technical terms used on this website, in the help pages and 
 | 相对误差、相对误差的平均值 / relative error, relative bias | （估计值 - 真值）/ 真值，以及各次模拟的平均 / (Estimate - true value) / true value, and its mean over the replicates | [林乾晗等（2022）](https://doi.org/10.12024/jsou.20210603481)，1.5 节，式 6 / [Stock and Miller (2021)](https://doi.org/10.1016/j.fishres.2021.105967), section 2.3; [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), section 2.3 |
 | 置信区间包含真值的比例（coverage） / coverage | 各次模拟中置信区间包含真值的比例 / Proportion of replicates whose interval contains the true value | 没有查到中文文献的现成说法，这里直接描述 / [Morris et al. (2019)](https://arxiv.org/abs/1712.03198), page 15 |
 | 均方根误差（RMSE） / root mean squared error (RMSE) | 差值平方的平均值再开方 / Square root of the mean squared difference | [杨诗玉等（2024）](https://doi.org/10.12131/20240110)，图 4 / [Carvalho et al. (2021)](https://doi.org/10.1016/j.fishres.2021.105959), section 2.2 |
+
+<a id="glossary-terms-computation"></a>
+
+#### 计算 / Computation
+
+这些名词说明 TMB 和 R 如何完成一次拟合，[速度设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md)一文会用到。
+
+These terms describe how TMB and R compute a fit. The [speed settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md) use them.
+
+| 名词 / Term | 在 ALSCL 中的意思 / Meaning in ALSCL | 中文出处 / Source |
+|---|---|---|
+| 拉普拉斯近似（Laplace approximation） / Laplace approximation | 对随机效应的积分做的近似，TMB 用它计算边缘似然 / Approximation of the integral over the random effects, with which TMB computes the marginal likelihood | [黄湘云（2019），《空间广义线性混合效应模型及其应用》](https://bookdown.org/xiangyun/Thesis-Template-Bookdown/algorithms.html)，4.3 节 / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 3, equation 3 |
+| 内层优化（inner optimization） / inner optimization | 在给定的固定效应参数下，求最可能的随机效应；每次计算边缘似然都要做一次 / Search for the most likely random effects at given values of the fixed-effect parameters, repeated at every evaluation of the marginal likelihood | 没有查到中文文献的现成说法，这里直接描述 / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 4 |
+| 自动微分（automatic differentiation，AD） / automatic differentiation (AD) | 由计算似然的程序直接求出似然的导数 / Computation of the derivatives of the likelihood from the algorithm that computes it | [《化工名词（十）》（2024）](https://www.termonline.cn/search?searchText=自动微分) / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 4 |
+| 求导用的计算记录（tape） / tape | 对似然各步运算的记录，自动微分库据此求导 / Record of the operations of the likelihood, from which the AD library computes the derivatives | 没有查到中文文献的现成说法，这里直接描述 / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 4 |
+| Hessian 矩阵（黑塞矩阵） / Hessian matrix | 目标函数的二阶导数组成的矩阵；在估计值处求逆，得到固定效应参数的协方差矩阵 / Matrix of second derivatives of the objective function; its inverse at the estimates gives the covariance matrix of the fixed-effect parameters | [《数学名词》（1993）](https://www.termonline.cn/search?searchText=黑塞矩阵) / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 3, equation 2; page 4, equation 5 |
+| ADREPORT 量 / ADREPORT quantity | 模型用 `ADREPORT()` 报告的量，TMB 用 delta 方法计算其标准误 / Quantity that the model reports with `ADREPORT()`, so that TMB computes its standard error by the delta method | 没有查到中文文献的现成说法，这里直接描述 / [TMB manual, `sdreport()`](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#sdreport) |
+| 并行计算、顺序计算 / parallel, sequential calculation | 前者由多个核同时计算，后者在一个核上逐项计算 / Calculation on several cores at the same time; calculation of one part after another on one core | 《计算机科学技术名词》（2018），[并行计算](https://www.termonline.cn/search?searchText=并行计算)、[顺序计算](https://www.termonline.cn/search?searchText=顺序计算) / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 11; [R manual, `mclapply()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/mclapply.html) |
+| 进程复制（fork） / forked processes | 操作系统把正在运行的 R 会话复制成子进程；Windows 没有这一功能 / Copies of the running R session made by the operating system; not available on Windows | [《计算机科学技术名词》（2018）](https://www.termonline.cn/search?searchText=进程复制) / [R manual, `mclapply()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/mclapply.html) |
+| 套接字（socket）进程 / socket workers | 新启动的 R 进程，与主会话并行运行，并通过套接字交换数据 / New R processes that run in parallel and exchange data with the main session over sockets | [《计算机科学技术名词》（2018），套接字](https://www.termonline.cn/search?searchText=套接字) / [R manual, `makeCluster()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/makeCluster.html) |
+| 加速比 / speed-up | 一种设置的耗时除以另一种设置的耗时；加速比为 2 即速度是原来的 2 倍 / Time taken with one setting divided by the time taken with another; a speed-up of 2 means twice as fast | [《计算机科学技术名词》（2018）](https://www.termonline.cn/search?searchText=加速比) / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 14 |
 
 <a id="glossary-terms-described"></a>
 

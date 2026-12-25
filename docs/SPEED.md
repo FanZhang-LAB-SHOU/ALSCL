@@ -4,28 +4,41 @@
 
 For `run_alscl()`, `algorithm = "auto"` can sum numbers across ages within each length bin before the growth transition when natural mortality within the bin and time step is the same across ages and `survey_q_age` is absent. The full age and length state is retained for reporting. Check `fit$algorithm`, `fit$algorithm_fallback` and `fit$diagnostics$numerical_ok`. Compare with `algorithm = "original"` on the same inputs, starting values, framework and standard-error settings. Leave compilation out of repeat timings.
 
-### Fit times and agreement in 2.5.8
+### Why the two ALSCL algorithms agree
 
-ACL and ALSCL were fitted with the default fit settings to four simulated cases: `YTF_example` with 5 and with 10 estimated fixed-effect parameters, and the flatfish and tuna cases of `docs/data/cases`. Each column of the table changes one speed setting from the default. Every fit ran twice, in opposite order, two at a time, in fresh R processes in a macOS terminal (Apple M2 Pro, R 4.6.0, TMB 1.9.25). The table gives the faster time in seconds, with standard errors and without compilation.
+The survey likelihood needs the numbers at length summed over ages. When M and survey catchability do not vary with age, all age classes of a length bin have the same survival in a time step, so their numbers can be added before growth is applied, those of the plus group included. Each time step then needs one growth transition in the likelihood instead of one for each age class after the first.
 
-| Model | Data | Parameters | `algorithm = "original"` | `sd_cores = 1` | Default | `framework = "TMBad"` |
-|---|---|---:|---:|---:|---:|---:|
-| ALSCL | YTF_example | 5 | 69.6 | 32.9 | 25.2 | 14.2 |
-| ALSCL | YTF_example | 10 | 140.2 | 64.6 | 47.8 | 26.7 |
-| ALSCL | flatfish | 5 | 66.8 | 32.2 | 24.1 | 13.1 |
-| ALSCL | tuna | 5 | 119.9 | 52.3 | 41.0 | 18.7 |
-| ACL | YTF_example | 5 | | 6.3 | 5.3 | 5.4 |
-| ACL | YTF_example | 10 | | 11.8 | 9.5 | 9.6 |
-| ACL | flatfish | 5 | | 6.2 | 5.1 | 5.5 |
-| ACL | tuna | 5 | | 10.0 | 8.1 | 8.6 |
+The equations by age and length are those of [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), section 2.1, equations 1 and 2. The summed equation has the same form as equation 1 of [Cronin-Fine and Punt (2021)](https://doi.org/10.1016/j.fishres.2021.105927), page 3, a size-structured model without ages. Using the sum to shorten the fit is our own derivation; we found no publication that describes it. `tests/testthat/test-alscl-algorithm.R` checks the sum in whole-number arithmetic, which has no rounding error, for 20 random systems, and checks that the two calculations differ when survival varies with age. The same file compares the values, gradients and Hessians of the two likelihoods at random parameter values.
+
+The other calculations follow published methods: the Laplace approximation and the delta method of TMB ([Kristensen et al. 2016](https://doi.org/10.18637/jss.v070.i05)), a Hessian from differences between gradients ([Braun 2017](https://doi.org/10.18637/jss.v082.i10), page 2) and its calculation on several cores ([Magnusson et al. 2023](https://meetings.wcpfc.int/node/19352), page 66). The [speed guide](SPEED_GUIDE.md) gives the derivation, lists the source of each calculation and says which parts are specific to ALSCL.
+
+### Fit times and agreement in 2.5.9
+
+ACL and ALSCL were fitted with the default fit settings to four simulated cases: `YTF_example` with 5 and with 10 estimated fixed-effect parameters, and the flatfish and tuna cases of `docs/data/cases`. ALSCL was also fitted to the North Sea whiting survey index of `whiting_example` for 1983-2002. The ACL fit to this series was left out because it does not pass the convergence diagnostics: the standard deviation of the initial log-number-at-age deviations and the recruitment correlation are both estimated at zero. Each column of the table changes one speed setting from the default. Every fit ran twice, in opposite order, two at a time, in fresh R processes in a macOS terminal (Apple M2 Pro, R 4.6.0, TMB 1.9.25). The table gives the faster time in seconds, with standard errors and without compilation.
+
+| Model | Data | Parameters | `algorithm = "original"` | `sd_cores = 1` | Default | Socket workers | `framework = "TMBad"` |
+|---|---|---:|---:|---:|---:|---:|---:|
+| ALSCL | YTF_example | 5 | 72.3 | 34.8 | 26.4 | 31.8 | 15.8 |
+| ALSCL | YTF_example | 10 | 147.1 | 66.8 | 50.8 | 63.1 | 27.2 |
+| ALSCL | flatfish | 5 | 69.0 | 32.8 | 24.2 | 29.4 | 13.6 |
+| ALSCL | tuna | 5 | 126.8 | 55.9 | 43.0 | 50.1 | 19.0 |
+| ALSCL | North Sea whiting | 13 | 91.0 | 47.0 | 41.1 | 46.5 | 30.5 |
+| ACL | YTF_example | 5 | | 6.6 | 5.5 | 6.7 | 5.7 |
+| ACL | YTF_example | 10 | | 12.3 | 9.8 | 12.6 | 9.5 |
+| ACL | flatfish | 5 | | 6.5 | 5.2 | 6.4 | 5.4 |
+| ACL | tuna | 5 | | 10.2 | 8.3 | 10.4 | 8.8 |
 
 ![Fit time by speed setting](figures/speed/algorithms.png)
 
-All 56 fits passed the convergence diagnostics (gradient, Hessian and covariance matrix, bounds and parameters at their limit) without returning to the original algorithm. The results were compared with fits that use the original algorithm for ALSCL and sequential standard errors for ACL, both with CppAD. With CppAD, the length algorithm differed from the original by at most 7.2 × 10⁻¹⁴ in the parameter estimates and 9.1 × 10⁻¹³ in the standard errors (relative), and by at most 1.3 × 10⁻¹² in the objective function. One core and four gave identical results. TMBad differed from these CppAD fits by at most 6.0 × 10⁻¹⁴ in the parameter estimates and 1.8 × 10⁻¹² in the standard errors (relative), and by at most 8.6 × 10⁻¹² in the objective function. The values of each case are in [algorithms_258.csv](results/speed/algorithms_258.csv).
+The length algorithm made the default ALSCL fits 2.7-2.9 times faster for the simulated cases and 2.2 times faster for whiting, and TMBad made them 1.7-2.3 and 1.3 times faster. TMBad did not shorten the ACL fits.
+
+ALSCL uses socket workers in RStudio and on Windows. They were selected here with `options(ALSCL.sd_backend = "socket")` in the same terminal; RStudio itself and Windows were not timed. With four socket workers, the simulated ALSCL cases ran only 1.1 times faster than with one core, because the main optimization and the Hessian stay on one core. The delta method of the whiting fit and of the ACL fits was too short to start workers, and these fits were no faster. With four forked processes, fits were 1.1-1.4 times faster than with one core.
+
+All 82 fits passed the convergence diagnostics (gradient, Hessian and covariance matrix, bounds and parameters at their limit) without returning to the original algorithm. The results were compared with fits that use the original algorithm for ALSCL and sequential standard errors for ACL, both with CppAD. With CppAD, the length algorithm differed from the original by at most 3.3 × 10⁻¹³ in the parameter estimates and 1.5 × 10⁻¹⁰ in the standard errors (relative), and by at most 1.3 × 10⁻¹² in the objective function. One core, four forked processes and four socket workers gave identical results. TMBad differed from these CppAD fits by at most 2.1 × 10⁻¹² in the parameter estimates and 6.9 × 10⁻¹⁰ in the standard errors (relative), and by at most 8.6 × 10⁻¹² in the objective function. The values of each case are in [algorithms_259.csv](results/speed/algorithms_259.csv); [algorithms_258.csv](results/speed/algorithms_258.csv) holds the records of ALSCL 2.5.8 without the whiting and socket fits.
 
 These differences between the AD libraries are smaller than those in the historical benchmark below, because the additional Newton steps after `nlminb()` (`polish = TRUE`), added later, bring both libraries to the same optimum.
 
-To repeat the comparison (about 15 minutes) and redraw the figure:
+To repeat the comparison (about 27 minutes) and redraw the figure:
 
 ```bash
 Rscript scripts/benchmark_algorithms.R output/speed-algorithms.csv 2 2
@@ -128,7 +141,9 @@ The automatic choice avoids forking on Windows, in GUI front-ends and when the B
 
 ### 3.2 TMBad automatic differentiation (`framework`)
 
-TMB can compile a model with one of two automatic-differentiation (AD) libraries: CppAD, its default, and TMBad, its newer library. ALSCL 2.0.0 used CppAD, and CppAD remains the default; `alscl_speed(framework = "TMBad")` selects TMBad. The model code is the same for both; only the compiler setting (`TMB::compile(..., framework = "TMBad")`) changes. On the 20-year ALSCL fit at the optimum, TMBad evaluated the objective function in 0.010 s instead of 0.21 s, and the gradient in 0.20 s instead of 0.65 s. The whole fit became faster by a smaller factor (section 5).
+TMB can compile a model with one of two automatic-differentiation (AD) libraries: CppAD, its default, and TMBad, its newer library. ALSCL 2.0.0 used CppAD, and CppAD remains the default; `alscl_speed(framework = "TMBad")` selects TMBad. The model code is the same for both; only the compiler setting (`TMB::compile(..., framework = "TMBad")`) changes. On the 20-year ALSCL fit at the optimum, TMBad evaluated the objective function in 0.010 s instead of 0.21 s, and the gradient in 0.20 s instead of 0.65 s. The whole fit became faster by a smaller factor (section 5). The author of TMB [describes the purpose of TMBad](https://github.com/kaskr/adcomp/issues/374) as making TMB faster, simpler and less demanding of memory; we found no journal article on it.
+
+These evaluation times are too favorable to TMBad. They were measured at the optimum, where the parameters keep the values of the previous evaluation, and TMBad skips calculations whose inputs have not changed (`DomainVecSet()` in TMB's `TMBad.hpp`). In 2.5.10 we therefore timed every evaluation during the optimization of a fit to `YTF_example`, with the length algorithm for ALSCL. One gradient took 0.055 s with TMBad instead of 0.193 s with CppAD for ALSCL, and 0.020 s instead of 0.040 s for ACL. One value of the marginal likelihood took 0.218 s instead of 0.338 s for ALSCL and 0.083 s instead of 0.071 s for ACL. Each value needs about six steps of the inner optimization, and each step computes and factorizes the random-effect Hessian, where TMBad saves much less time than for the gradient. `scripts/benchmark_evaluations.R` repeats the measurement; [evaluations_259.csv](results/speed/evaluations_259.csv) holds the records.
 
 TMBad computes the same derivatives with a different order of floating-point operations. In the six benchmark combinations, which estimate 5 fixed effects, results differed from CppAD by at most 2.3 × 10⁻¹¹ (relative; section 5). In an ACL fit to `YTF_example` that estimates 10 fixed effects (`log_Linf`, `log_vbk`, `log_cv_len`, `log_std_log_N0` and `logit_log_R` freed from the bundled configuration), the estimates differed by up to 4.1 × 10⁻⁸ (absolute; 2.7 × 10⁻⁸ relative, for `logit_log_R`) and the standard errors by up to 3.5 × 10⁻⁸ (relative), while the objective function differed by 1.7 × 10⁻¹¹. With more free parameters the likelihood surface is flatter, and the small differences between the libraries move the point at which `nlminb()` stops by an amount comparable to its parameter tolerance (1.5 × 10⁻⁸). Both fits converged with a positive definite Hessian. The AD library is part of the key of the compiled-model cache, so models compiled with each library are kept apart. In the historical CppAD benchmark in section 5, both tested core counts reproduced ALSCL 2.0.0 exactly. Later optimizer changes can alter complete-fit results; the standard-error comparison applies at the same fitted parameters.
 
@@ -144,7 +159,7 @@ A prototype that computed the Hessian columns on socket workers gave identical r
 - the delta method runs on the workers. They need only the gradient tape of the objective (`type = "ADGrad"`, built by `MakeADFun()` in about 0.1 s) and the ADREPORT object, and they receive the joint mode, the fixed-effect covariance and the random-effect Hessian (with the Cholesky factor that `TMB::sdreport()` attaches) from the main session, so they build no sparse Hessian tape. Each worker checks that its ADREPORT values are identical to those of the main session;
 - the main session first computes ADREPORT quantities itself for about 0.5 s (at least 5, at most 200) to measure the time per quantity, and starts workers if at least two quantities remain and the estimated time reaches the threshold (3 seconds by default). Use `options(ALSCL.sd_socket_min_seconds = 0)` to skip timing. The threshold must be one finite nonnegative number. Only the full, per-quantity delta method on a checked TMB version can use sockets. Blocked calculations and Hessian-only calculations stay in the main process when sockets are selected.
 
-The worker functions use only base R, TMB and Matrix, so the workers do not need ALSCL itself, and they keep their state in `options()`. Serialized callbacks have source references removed before dispatch, so retained source environments cannot preload another package installation before worker library paths are set. For the 20-year ALSCL example the delta method took 6.5 s on four socket workers, including 0.3 s to start the workers and 0.9 s to rebuild the model in them, instead of 13.9 s, with standard errors identical to `TMB::sdreport()`. In a simulated RStudio session (`RSTUDIO=1`), the standard errors of the whole fit took 25.4 s instead of 28.3 s and the fit 114.9 s instead of 120.4 s, with identical results; the Hessian, computed in the main session, takes about half of the standard-error time. On macOS and Linux, `options(ALSCL.sd_backend = "fork")` selects forked processes in a GUI front-end at the user's own risk.
+The worker functions use only base R, TMB and Matrix, so the workers do not need ALSCL itself, and they keep their state in `options()`. Serialized callbacks have source references removed before dispatch, so retained source environments cannot preload another package installation before worker library paths are set. For the 20-year ALSCL example the delta method took 6.5 s on four socket workers, including 0.3 s to start the workers and 0.9 s to rebuild the model in them, instead of 13.9 s, with standard errors identical to `TMB::sdreport()`. In a simulated RStudio session (`RSTUDIO=1`), the standard errors of the whole fit took 25.4 s instead of 28.3 s and the fit 114.9 s instead of 120.4 s, with identical results; the Hessian, computed in the main session, takes about half of the standard-error time. These fits used the original algorithm; the table at the top of this page gives the gain with the length algorithm. On macOS and Linux, `options(ALSCL.sd_backend = "fork")` selects forked processes in a GUI front-end at the user's own risk.
 
 ### 3.4 Reporting how standard errors were computed
 
@@ -167,7 +182,7 @@ The regression tests compare the additional Newton steps with sequential and wit
 | Reusing length-by-time survival and catch integrals across ALSCL ages (November 2026 review) | In a paired full `YTF_example` fit with CppAD, elapsed time increased from 138.6 s to 178.7 s and CPU time from 111.8 s to 140.9 s. Numerical comparisons passed, but the shorter source expression did not reduce runtime. These are single-pair measurements on a shared machine, not a general speed ratio. | Not kept; model sources remain unchanged |
 | Growth transition product `G * survival` with TMB's atomic matrix product (`atomic::matmul`) | Under CppAD the fit took 168 s instead of 100 s (gradient 1.19 s instead of 0.65 s). Under TMBad it was faster (55 s instead of 71 s) but moved the estimates by up to 1.4 × 10⁻⁸ and the reported quantities by up to 5 × 10⁻⁶ (relative), because the optimiser took a different path. | Not kept: slower, or results changed beyond rounding |
 | Leave quantities that do not enter the likelihood (biomass, catch and F-at-age arrays) out of the tape during the optimisation | The gradient took 0.155 s instead of 0.172 s, within run-to-run variation; TMB already removes operations that do not affect the objective function when it optimises the tape. | Not kept: no measurable gain |
-| Newton steps with the AD Hessian after `nlminb()` | Not applicable: with random effects the fixed-effect AD Hessian (`obj$he()`) is not available. | Not applicable |
+| Newton steps with the AD Hessian after `nlminb()` | With random effects, `obj$he()` stops with an error for an object built in the usual way. It works with TMBad and `TMB::MakeADFun(intern = TRUE)`, an argument that the [TMB manual](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#MakeADFun) marks as experimental. For an ACL fit to the first 10 years of `YTF_example`, one Hessian then took 0.45 s instead of 0.16 s from differences between gradients, with a relative difference of 1.7 × 10⁻⁶. | Not kept: slower, and experimental in TMB |
 | Report fewer ADREPORT quantities | With parallel standard errors the delta method takes a few seconds, and the plotting functions use all reported quantities. | Not added |
 | TMBad's compressed sparse Hessian (`TMB::config(tmbad.sparse_hessian_compress = 1)`), not part of the ALSCLtuna scheme | The gradient took 1.8 s instead of 0.3 s and the fit about twice as long; results were not identical. | Not kept: slower |
 
@@ -306,3 +321,7 @@ After standard-error calculation, the returned live TMB objective is restored to
 ## 12. Changes in 2.5.8
 
 TMB 1.9.27 joins the checked versions, so parallel standard errors stay on after an update of TMB. Its `R/sdreport.R` is identical to that of 1.9.25. The strict comparisons with `TMB::sdreport()`, which do not allow a fallback to the sequential calculation, passed with 1.9.27 for both models and both AD frameworks in the package checks on macOS and Windows of 22 December 2026. The forked comparisons are skipped on Windows. The check on Ubuntu also passed with 1.9.27. Earlier releases compute standard errors sequentially with TMB 1.9.27; their results are the same, and a fit takes longer.
+
+## 13. Changes in 2.5.10
+
+The calculations of a fit are unchanged. The first table of this page was measured again with the North Sea whiting survey index and with socket workers. Evaluations of the likelihood and its gradient with both AD libraries were timed again during the optimization of a fit (section 3.2). The sources of the calculations were added, together with a test that checks the sum over ages in whole-number arithmetic.

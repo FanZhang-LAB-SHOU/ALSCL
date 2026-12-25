@@ -14,6 +14,39 @@ test_that("algorithm selection is explicit and validated before fitting", {
   expect_false(.acl_length_eligible(d))
 })
 
+test_that("the numbers at length are the sum over ages in exact whole-number arithmetic", {
+  # R adds and multiplies whole numbers below 2^53 without rounding, so
+  # identical() shows that the two calculations are equal, not only close.
+  # A whole-number factor stands for exp(-Z), because the sum over ages does
+  # not depend on the size of the factors.
+  withr::local_seed(2510)
+  L <- 4L; A <- 4L; Y <- 6L
+  draw <- function(max, ...) array(sample.int(max, prod(...), replace = TRUE), ...)
+  for (i in 1:20) {
+    G <- draw(3L, c(L, L)) * lower.tri(diag(L), diag = TRUE)
+    recruits <- draw(5L, c(L, Y))
+    first <- draw(5L, c(L, A))
+    for (by_age in c(FALSE, TRUE)) {
+      survival <- draw(3L, c(L, A, Y))
+      if (!by_age) survival[] <- survival[, rep(1L, A), ]
+      # Follow every age; the plus group keeps the survivors of the last two.
+      N <- array(0, c(L, A, Y))
+      N[, , 1L] <- first
+      for (t in 2:Y) {
+        alive <- N[, , t - 1L] * survival[, , t - 1L]
+        alive <- cbind(alive[, seq_len(A - 2L)], alive[, A - 1L] + alive[, A])
+        N[, , t] <- cbind(recruits[, t], G %*% alive)
+      }
+      # Follow the sum over ages, with the factors of the first age.
+      n <- matrix(0, L, Y)
+      n[, 1L] <- rowSums(first)
+      for (t in 2:Y) n[, t] <- recruits[, t] + G %*% (n[, t - 1L] * survival[, 1L, t - 1L])
+      expect_lt(max(N, n), 2^53)
+      expect_identical(identical(apply(N, c(1L, 3L), sum), n), !by_age)
+    }
+  }
+})
+
 test_that("both objective functions have matching values and derivatives", {
   withr::local_options(list(ALSCL.framework = "CppAD", ALSCL.sd_cores = 1))
   withr::local_seed(2512)

@@ -1,3 +1,35 @@
+# ALSCL 2.5.10
+
+### Speed settings
+
+- The [speed article](https://fanzhang-lab-shou.github.io/ALSCL/articles/speed.html#sources) and `?alscl_speed` give the source of each calculation that shortens a fit. They also say which parts are our own, among them the use of the sum over ages in the `"length"` algorithm. The article shows why the two ALSCL algorithms agree, and a new test checks the sum in whole-number arithmetic, which has no rounding error.
+- The fit times were measured again with the North Sea whiting survey index added. For whiting the `"length"` algorithm made ALSCL fits 2.2 times faster and TMBad 1.3 times faster, against 2.7-2.9 and 1.7-2.3 times for the simulated cases.
+- The fit times now include the method that ALSCL uses in RStudio and on Windows. With it, four cores made fits at most 1.1 times faster than one core. The method was timed in a macOS terminal; RStudio itself and Windows were not timed.
+- The documentation said that TMBad computes the likelihood and its gradient several times faster. That factor came from evaluations at unchanged parameter values, where TMBad skips work that is already done. During the optimization of an ALSCL fit, one gradient was 3.5 times faster and one likelihood value 1.6 times faster. The texts now give these results and the gain of a whole fit.
+
+### Documentation
+
+- [Terms and their sources](https://fanzhang-lab-shou.github.io/ALSCL/articles/glossary.html#terms-computation) has a new section on computing terms, such as Laplace approximation, tape and speed-up.
+- The help pages of `alscl_speed()` and `inspect_parameters()` showed part of a sentence as a numbered list. The sentences are now printed as text.
+- In website tables with four or more columns, names such as `sd_cores` are no longer split between two lines.
+- The calculations are unchanged, and so are the estimates and standard errors.
+
+### 2.5.10 · 简体中文
+
+#### 速度设置
+
+- [速度设置](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/speed.html#sources)一文和 `?alscl_speed` 列出缩短拟合时间的各项计算的出处，并注明哪些部分是我们自己做的，其中包括在 `"length"` 算法中使用各年龄组合计尾数的做法。文中说明了两种 ALSCL 算法的结果为什么一致；新增一项测试，用没有舍入误差的整数运算核对这一合计。
+- 重新测量了拟合耗时，并加入北海牙鳕的调查丰度指数。牙鳕的 ALSCL 拟合采用 `"length"` 算法快 2.2 倍，采用 TMBad 快 1.3 倍；模拟案例分别为 2.7-2.9 倍和 1.7-2.3 倍。
+- 拟合耗时表新增 RStudio 和 Windows 所用的计算方式。采用这种方式时，4 个核最多让拟合比单核快 1.1 倍。计时在 macOS 终端中进行，没有在 RStudio 和 Windows 中实际计时。
+- 原来的说明称，TMBad 计算似然及其梯度要快几倍。这一倍数是在参数值不变时测得的，而这时 TMBad 会跳过已经做过的计算。在 ALSCL 拟合的优化过程中，TMBad 计算一次梯度快 3.5 倍，计算一次似然值快 1.6 倍。现在的说明改用这些结果，并给出整个拟合的提速。
+
+#### 文档
+
+- [术语与出处](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/glossary.html#terms-computation)新增“计算”一节，列出拉普拉斯近似、进程复制、加速比等名词。中文说明中的“分叉”改为“进程复制（fork）”，“计算带”改为“计算记录（tape）”。
+- `alscl_speed()` 和 `inspect_parameters()` 的帮助页曾把一句话的一部分排成编号列表，现已改为正常文字。
+- 网站上四列及以上的表格不再把 `sd_cores` 这类名称拆成两行。
+- 计算方法不变，估计值和标准误也不变。
+
 # ALSCL 2.5.9
 
 ### Terms

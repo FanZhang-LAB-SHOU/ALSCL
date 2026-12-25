@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.9 · 简体中文 / English**
+**ALSCL 2.5.10 · 简体中文 / English**
 
 [VB_func](#fn-vb_func) · [mat_func](#fn-mat_func) · [initialize_params](#fn-initialize_params) · [sim_cal](#fn-sim_cal) · [sim_data](#fn-sim_data) · [simulation_to_tables](#fn-simulation_to_tables) · [simulate_example_data](#fn-simulate_example_data)
 

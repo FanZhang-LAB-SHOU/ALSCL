@@ -96,6 +96,23 @@ This page lists the technical terms used on this website, in the help pages and 
 | coverage | Proportion of replicates whose interval contains the true value | [Morris et al. (2019)](https://arxiv.org/abs/1712.03198), page 15 |
 | root mean squared error (RMSE) | Square root of the mean squared difference | [Carvalho et al. (2021)](https://doi.org/10.1016/j.fishres.2021.105959), section 2.2 |
 
+<h2 id="terms-computation">Computation</h2>
+
+These terms describe how TMB and R compute a fit. The [speed settings](speed.html) use them.
+
+| Term | Meaning in ALSCL | Source |
+|---|---|---|
+| Laplace approximation | Approximation of the integral over the random effects, with which TMB computes the marginal likelihood | [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 3, equation 3 |
+| inner optimization | Search for the most likely random effects at given values of the fixed-effect parameters, repeated at every evaluation of the marginal likelihood | [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 4 |
+| automatic differentiation (AD) | Computation of the derivatives of the likelihood from the algorithm that computes it | [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 4 |
+| tape | Record of the operations of the likelihood, from which the AD library computes the derivatives | [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 4 |
+| Hessian matrix | Matrix of second derivatives of the objective function; its inverse at the estimates gives the covariance matrix of the fixed-effect parameters | [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 3, equation 2; page 4, equation 5 |
+| ADREPORT quantity | Quantity that the model reports with `ADREPORT()`, so that TMB computes its standard error by the delta method | [TMB manual, `sdreport()`](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#sdreport) |
+| parallel, sequential calculation | Calculation on several cores at the same time; calculation of one part after another on one core | [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 11; [R manual, `mclapply()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/mclapply.html) |
+| forked processes | Copies of the running R session made by the operating system; not available on Windows | [R manual, `mclapply()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/mclapply.html) |
+| socket workers | New R processes that run in parallel and exchange data with the main session over sockets | [R manual, `makeCluster()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/makeCluster.html) |
+| speed-up | Time taken with one setting divided by the time taken with another; a speed-up of 2 means twice as fast | [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 14 |
+
 <h2 id="terms-described">Quantities described in words</h2>
 
 No published name was found for the quantities below, or the name found has another meaning. The documentation therefore states what they are:

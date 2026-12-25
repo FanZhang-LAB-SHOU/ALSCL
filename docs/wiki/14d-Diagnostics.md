@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.9 · 简体中文 / English**
+**ALSCL 2.5.10 · 简体中文 / English**
 
 [check_fit](#fn-check_fit) · [diagnose_model](#fn-diagnose_model) · [diagnostic_metrics](#fn-diagnostic_metrics) · [compare_models](#fn-compare_models) · [retro_model](#fn-retro_model) · [retro_acl](#fn-retro_acl) · [retro_alscl](#fn-retro_alscl) · [plot_retro](#fn-plot_retro)
 

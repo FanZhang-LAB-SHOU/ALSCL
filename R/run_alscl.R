@@ -59,7 +59,9 @@
 #'   ALSCL sums numbers over ages before applying growth when M is the
 #'   same for all ages within each length bin and time step and
 #'   `survey_q_age` is absent. Otherwise it follows each age separately.
-#'   Use `"original"` to follow each age separately in every fit.
+#'   Use `"original"` to follow each age separately in every fit. The results
+#'   agree to rounding error; the Details of [alscl_speed()] give the source
+#'   of the sum over ages.
 #' @param len_lower,len_upper Deprecated, and will be removed. The first length
 #'   bin has no lower bound, the last has no upper bound and the other bounds
 #'   equal len_border, so these arguments cannot change a fit; leave both NULL.

@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.9 · 简体中文 / English**
+**ALSCL 2.5.10 · 简体中文 / English**
 
 [plot_CatL](#fn-plot_catl) · [plot_abundance](#fn-plot_abundance) · [plot_biomass](#fn-plot_biomass) · [plot_SSB](#fn-plot_ssb) · [plot_catch](#fn-plot_catch) · [plot_relative_catch](#fn-plot_relative_catch) · [plot_recruitment](#fn-plot_recruitment) · [plot_SSB_Rec](#fn-plot_ssb_rec)
 
