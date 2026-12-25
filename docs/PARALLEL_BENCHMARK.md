@@ -23,6 +23,10 @@ All 18 fits passed the checks of the script, and the number of workers did not c
 
 [Summary](results/parallel/260/summary.csv) · [All timed runs](results/parallel/260/runs.csv) · [Per-start PID/CPU/timing](results/parallel/260/starts.csv) · [Environment](results/parallel/260/environment.txt) · [Source hashes](results/parallel/260/source_hashes.csv)
 
+The hashes are those of the timed files. Since then only comments in `R/speed.R` have changed.
+
+校验和对应计时所用的文件。此后 `R/speed.R` 只改动过注释。
+
 ## ALSCL 2.0.0, first benchmark / 第一次测试
 
 Measured on 7 October 2026 (PDT). These are actual calls to `run_acl()` and `run_alscl()`, including real TMB optimization. The measurements demonstrate process-level parallelism across initial values; they do not demonstrate multithreading within one likelihood evaluation.

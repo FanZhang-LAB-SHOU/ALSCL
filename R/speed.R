@@ -107,7 +107,7 @@
 #' therefore limits OpenBLAS to one thread during a fit and in the R processes
 #' that it starts, and gives the threads back when the fit ends. On a Linux
 #' computer with four logical cores, four ACL fits with \code{ncores = 2} took
-#' 16 seconds with this limit and 100 seconds with four threads.
+#' 13 seconds with this limit and 138 seconds with four threads.
 #'
 #' To let OpenBLAS run several threads during a fit, set the environment
 #' variable \code{OPENBLAS_NUM_THREADS} to their number before R starts. The
@@ -399,7 +399,7 @@ print.alscl_speed_info <- function(x, ...) {
 # in every R process. The matrices of a fit are small, so the threads cost more
 # time than they save. When several processes run at once, all their threads
 # compete for the cores: on a computer with four logical cores, four ACL fits
-# with two workers took 100 s, against 36 s one after another and 16 s with one
+# with two workers took 138 s, against 28 s one after another and 13 s with one
 # thread in each worker (docs/SPEED.md). The OpenBLAS FAQ therefore recommends
 # one thread for programs that run in parallel themselves.
 #
