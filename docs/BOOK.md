@@ -6,11 +6,11 @@
 
 **调查体长数据的种群评估 · Survey catch-at-length stock assessment**
 
-**ALSCL 2.5.10 · 简体中文与英文 · 18 章 / chapters**
+**ALSCL 2.6.0 · 简体中文与英文 · 18 章 / chapters**
 
-本手册按主题整理模型原理、数据、拟合、诊断、绘图、模拟与预测验证。第一次使用可按下面的路线完成操作，再查阅需要的技术细节。本手册对应 ALSCL 2.5.10。
+本手册按主题整理模型原理、数据、拟合、诊断、绘图、模拟与预测验证。第一次使用可按下面的路线完成操作，再查阅需要的技术细节。本手册对应 ALSCL 2.6.0。
 
-This manual groups model principles, data, fitting, diagnostics, plotting, simulation and prediction checks by task. Follow a reading path below, then consult the technical sections you need. The manual describes ALSCL 2.5.10.
+This manual groups model principles, data, fitting, diagnostics, plotting, simulation and prediction checks by task. Follow a reading path below, then consult the technical sections you need. The manual describes ALSCL 2.6.0.
 
 [开始使用 · Getting started](#chapter-01) · [仓库主页 · Repository](https://github.com/FanZhang-LAB-SHOU/ALSCL/tree/main) · [单页书稿 · Single-page book](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/BOOK.md) · [Excel 示例 · Workbook](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/data/ALSCL_Data_Entry_Example.xlsx)
 
@@ -54,9 +54,9 @@ Use these task-based entry points without reading every chapter in numerical ord
 <a id="chapter-01"></a>
 ## 01 安装 ALSCL 并完成第一次拟合 · Install ALSCL and run a first fit
 
-本页带你安装软件包、确认它能加载，用内置示例拟合一个模型，检查拟合并画出一个估计值。你需要 R 4.1 或更高版本和网络连接；示例数据随软件包附带。整个过程约十五分钟，大部分时间用于安装编译器和软件包。
+本页带你安装软件包、确认它能加载，用内置示例拟合一个模型，检查拟合并画出一个估计值。你需要 R 4.1 或更高版本和网络连接；示例数据随软件包附带。整个过程约十五分钟，大部分时间用于安装编译器和软件包。如果还不确定两个模型是否适合你的数据，先读[判断 ALSCL 是否适合你的数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)。
 
-On this page you install the package, confirm that it loads, fit one model to the bundled example, check the fit and plot one estimate. You need R 4.1 or later and an internet connection; the example data are included. Allow about fifteen minutes; most of the time goes into installing the compiler and the packages.
+On this page you install the package, confirm that it loads, fit one model to the bundled example, check the fit and plot one estimate. You need R 4.1 or later and an internet connection; the example data are included. Allow about fifteen minutes; most of the time goes into installing the compiler and the packages. If you do not know yet whether the two models suit your data, read [Check whether ALSCL suits your data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start) first.
 
 | 步骤 / Step | 完成后得到什么 / What you will have afterwards |
 |---|---|
@@ -69,9 +69,9 @@ On this page you install the package, confirm that it loads, fit one model to th
 
 ### 1. 安装编译器 / Install the compiler
 
-两个模型是用 C++ 编写的 Template Model Builder（TMB）模型。在一个 R 会话中，每个模型第一次拟合时会在你的电脑上编译，该会话之后的拟合直接使用编译结果（在会话之间保留编译结果的方法见[复现结果与排除故障](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ADVANCED_WORKFLOWS.md#reproducibility-compile)）。第一次拟合前，先按系统安装编译器。
+两个模型是用 C++ 编写的 Template Model Builder（TMB）模型。每个模型第一次拟合时会在你的电脑上编译。ALSCL 保留编译好的模型，之后的拟合和以后的会话都直接使用（存放位置见[复现结果与排除故障](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ADVANCED_WORKFLOWS.md#reproducibility-compile)）。第一次拟合前，先按系统安装编译器。
 
-The two models are written in C++ for Template Model Builder (TMB). The first fit of each model in an R session compiles that model on your computer, and later fits of the session reuse the compiled files ([Reproduce results and fix problems](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ADVANCED_WORKFLOWS.md#reproducibility-compile) shows how to keep them between sessions). Install the compiler for your system before the first fit.
+The two models are written in C++ for Template Model Builder (TMB). The first fit of each model compiles that model on your computer. ALSCL keeps the compiled model, so that later fits and later sessions use it again ([Reproduce results and fix problems](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ADVANCED_WORKFLOWS.md#reproducibility-compile) says where it is kept). Install the compiler for your system before the first fit.
 
 | 系统 / System | 需要安装 / What to install |
 |---|---|
@@ -100,9 +100,9 @@ ALSCL 发布在 GitHub 而不是 CRAN，因此用 `remotes` 安装，它会一�
 
 ALSCL is published on GitHub, not on CRAN, so `remotes` installs it together with the packages it depends on, among them TMB 1.9.17 or later and ggplot2 4.0.0 or later. Run the same two lines again when a new release appears; the [changelog](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/NEWS.md) lists what changed.
 
-上面的命令从 `main` 分支安装最新正式版。如需安装本手册使用的版本，请运行 `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.10")`。如果已安装依赖包并持有源码包，可运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `.tar.gz` 文件。重启 R 后用 `packageVersion("ALSCL")` 核对版本。
+上面的命令从 `main` 分支安装最新正式版。如需安装本手册使用的版本，请运行 `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.6.0")`。如果已安装依赖包并持有源码包，可运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `.tar.gz` 文件。重启 R 后用 `packageVersion("ALSCL")` 核对版本。
 
-The command above installs the latest release from `main`. To install the version used in this manual, run `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.10")`. If you already have the dependencies and a source archive, run `install.packages(file.choose(), repos = NULL, type = "source")` and select the `.tar.gz` file. Restart R and check `packageVersion("ALSCL")`.
+The command above installs the latest release from `main`. To install the version used in this manual, run `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.6.0")`. If you already have the dependencies and a source archive, run `install.packages(file.choose(), repos = NULL, type = "source")` and select the `.tar.gz` file. Restart R and check `packageVersion("ALSCL")`.
 
 在 Windows 和 macOS 上，R 尽量安装现成的二进制包。如果它询问是否从源码安装软件包（`Do you want to install from sources the packages which need compilation?`），按下表中你的 R 版本回答：
 
@@ -155,9 +155,9 @@ str(YTF_example[c("data.CatL", "data.wgt", "data.mat")])
 
 Start every session with `library(ALSCL)`. `YTF_example` is a simulated dataset generated with the biological settings of yellowtail flounder (*Limanda ferruginea*, [species page](https://www.fisheries.noaa.gov/species/yellowtail-flounder)) stored in `YTF`. It contains the survey index table `data.CatL`, the weight table `data.wgt` and the maturity table `data.mat`, with one row per length bin.
 
-使用本手册时，请确认版本号为 2.5.10 或更高，每张表显示 `23 obs. of 21 variables`，即 23 个体长组和 21 列，第一列是体长组标签，其余各列依次是 2000 至 2019 年。这一步不编译任何东西，只确认安装可用。
+使用本手册时，请确认版本号为 2.6.0 或更高，每张表显示 `23 obs. of 21 variables`，即 23 个体长组和 21 列，第一列是体长组标签，其余各列依次是 2000 至 2019 年。这一步不编译任何东西，只确认安装可用。
 
-For this manual, check that the installed version is 2.5.10 or later, and `23 obs. of 21 variables` for each table, that is 23 length bins and 21 columns, the first for the length-bin labels and one for each year from 2000 to 2019. Nothing is compiled yet; this step only confirms that the installation works.
+For this manual, check that the installed version is 2.6.0 or later, and `23 obs. of 21 variables` for each table, that is 23 length bins and 21 columns, the first for the length-bin labels and one for each year from 2000 to 2019. Nothing is compiled yet; this step only confirms that the installation works.
 
 如果加载时出现警告，说 TMB 构建时用的是另一个 Matrix ABI 版本，说明 TMB 的二进制包与已安装的 Matrix 不匹配，之后每次拟合都可能失败，错误信息以 `The optimization failed from every set of starting values` 开头，并说明目标函数出现了 NA 或 NaN。运行 `install.packages(c("Matrix", "TMB"))` 并重启 R。如果警告仍在，用 `install.packages("TMB", type = "source")` 编译 TMB（在 macOS 上需要第 2 步提到的 GNU Fortran 编译器），重启 R 后重新加载软件包。
 
@@ -174,9 +174,9 @@ diagnose_model(x$data.CatL, a)
 plot_SSB(a, se = TRUE)
 ```
 
-`x` 是输入列表，其中有三张表和各项设置。`run_acl()` 用 `x` 中保存的生物学设置和初值，把年龄结构模型 ACL 拟合到三张表。第一次调用会编译模型，并打印编译器的命令。在 Apple M2 Pro 和 R 4.6.0 上，编译约需 15 秒，拟合本身约 5 秒；较慢的计算机需要更长时间。`silent = TRUE` 不显示拟合的进度信息，但不隐藏编译器的命令。
+`x` 是输入列表，其中有三张表和各项设置。`run_acl()` 用 `x` 中保存的生物学设置和初值，把年龄结构模型 ACL 拟合到三张表。在你的电脑上第一次调用时会编译模型，并打印编译器的命令；以后的会话直接使用编译好的模型。在 Apple M2 Pro 和 R 4.6.0 上，编译约需 15 秒，拟合本身约 5 秒；较慢的计算机需要更长时间。`silent = TRUE` 不显示拟合的进度信息，但不隐藏编译器的命令。
 
-`x` is the input list, a list that holds the three tables and the settings. `run_acl()` fits the age-structured model, ACL, to the three tables with the biological settings and starting values stored in `x`. The first call compiles the model and prints the commands of the compiler. Compiling took about 15 s and the fit itself about 5 s on an Apple M2 Pro with R 4.6.0; slower computers take longer. `silent = TRUE` hides the progress messages of the fit but not the commands of the compiler.
+`x` is the input list, a list that holds the three tables and the settings. `run_acl()` fits the age-structured model, ACL, to the three tables with the biological settings and starting values stored in `x`. The first call on your computer compiles the model and prints the commands of the compiler; later sessions use the compiled model again. Compiling took about 15 s and the fit itself about 5 s on an Apple M2 Pro with R 4.6.0; slower computers take longer. `silent = TRUE` hides the progress messages of the fit but not the commands of the compiler.
 
 `diagnose_model()` 先打印收敛诊断，再打印一张拟合统计量和检查结果的表，表下简要说明各统计量。本例的检查中有 `Optimizer convergence code: 0`、`Convergence diagnostics: TRUE`、`Parameters at their limit in practice: 0` 和 `Plausibility notes: 0`。`Convergence diagnostics: TRUE` 保存在 `a$diagnostics$numerical_ok` 中，表示梯度、Hessian、协方差和边界准则通过，并且没有实际上已到极限的参数。收敛诊断不使用优化器收敛码，也不考虑强参数相关。`a$diagnostics$issues` 列出强参数相关；非零收敛码在拟合未通过检查时列在其中，在拟合通过检查时连同 `nlminb()` 的消息记在 `a$diagnostics$notes` 中。`diagnose_model()` 在其检查结果末尾打印这条说明。拟合统计量（拟合的调查丰度指数的误差、AIC 和 BIC）留待以后比较不同拟合时使用。检查未通过时，[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#first-model-checks)说明可以尝试的办法。
 
@@ -195,6 +195,111 @@ plot_SSB(a, se = TRUE)
 | 了解拟合结果包含什么、如何判断它可用 / See what the fitted object contains and how to judge it | [理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin) / [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin) |
 | 拟合自己的调查数据 / Fit your own survey tables | [准备调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#excel) / [Prepare your survey data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#excel) |
 | 解决安装或编译问题 / Fix an installation or compilation problem | [复现结果与排除故障](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ADVANCED_WORKFLOWS.md) / [Reproduce results and fix problems](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/ADVANCED_WORKFLOWS.md) |
+
+<a id="suitable-data"></a>
+### 判断 ALSCL 是否适合你的数据 / Check whether ALSCL suits your data
+
+ACL 和 ALSCL 根据一套分体长组的调查丰度指数，估计种群的变化趋势和捕捞死亡系数，不需要年龄鉴定资料，也不需要渔获量数据。本页列出需要的数据、两个模型能回答的问题、数据不同时可以考虑的其他模型，以及已发表的应用。各表最后一列是出处。
+
+ACL and ALSCL estimate population trends and fishing mortality from one survey index by length. They need no age readings and no catch data. This page lists the data you need, the questions the two models can answer, other models for other data, and published applications. The last column of each table gives the source.
+
+<a id="suitable-data-needs"></a>
+
+#### 1. 核对手头的数据 / Check the data you have
+
+| 需要什么 / What you need | 模型怎样使用 / What the model does with it | 出处 / Source |
+|---|---|---|
+| 每个体长组、每个时间步的调查丰度指数，各次调查的做法前后一致 / A survey index for each length bin and time step, from a survey carried out in the same way over time | 模型只拟合这些数值 / The models are fitted to these values and to nothing else | [Zhang 和 Cadigan（2022）](https://doi.org/10.1111/faf.12673)，第 1124、1132 页 / [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), pages 1124 and 1132 |
+| 每个体长组、每个时间步的平均体重和性成熟比例 / Mean weight and proportion mature for each length bin and time step | 把尾数换算成生物量和产卵生物量 / Converts numbers of fish into biomass and spawning stock biomass | 同上，第 1124 页 / Same paper, page 1124 |
+| 自然死亡系数（M）的取值 / A value of natural mortality (M) | 调查数据反映总死亡系数，减去 M 得到捕捞死亡系数（F） / The survey informs total mortality. Subtracting M gives fishing mortality (F) | 同上，第 1133 页 / Same paper, page 1133 |
+| 各体长组的可捕系数 / Survey catchability by length | 把调查丰度指数与种群联系起来。只靠调查丰度指数无法估计它，应根据调查网具的选择性和调查对各体长个体的覆盖程度确定 / Links the index to the population. A survey index alone cannot determine it, so derive it from the selectivity of the survey gear and from how well the survey covers fish of each length | 同上，第 1124、1132、1133 页 / Same paper, pages 1124, 1132 and 1133 |
+
+拟合前，请对照自己的种群核对三项假设：
+
+Check three assumptions for your stock before you fit:
+
+- **各体长组的可捕系数不随时间变化**（第 1124、1132 页）。如果更换过网具，可以像原文对黄尾鲽的做法那样，只用同一种网具的年份（第 1128 页），或用 `survey_q` 按体长组和时间步给出可捕系数。
+- **生长不随时间变化。** 作者指出，许多种群并不符合这一假设（第 1133 页）。
+- **调查丰度指数中的个体共用一条生长曲线。** 如果雌雄生长不同，可以考虑只用一个性别的指数。原文只拟合了雌鱼的指数（第 1128 页）。
+
+- **Survey catchability at length stays the same over time** (pages 1124 and 1132). If the gear changed, fit the years with one gear, as the authors did for yellowtail flounder (page 1128), or supply catchability by length bin and time step with `survey_q`.
+- **Growth does not change over time.** The authors point out that this does not hold for many stocks (page 1133).
+- **One growth curve describes all fish in the index.** If males and females grow differently, consider an index for one sex. The authors fitted the index of females (page 1128).
+
+[准备调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#excel)说明怎样排列各表，以及没有调查的时间步怎样填写。
+
+[Prepare your survey data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#excel) explains how to arrange the tables and how to enter a time step without a survey.
+
+<a id="suitable-data-questions"></a>
+
+#### 2. 核对想回答的问题 / Check the question you want to answer
+
+| 问题 / Question | 能得到什么 / What you get | 出处 / Source |
+|---|---|---|
+| 丰度、产卵生物量和补充量怎样变化？ / How did abundance, spawning stock biomass and recruitment change? | 相对值序列及其标准误。要得到绝对值，指数和可捕系数都须按种群的绝对数量校准 / Relative series with standard errors. Absolute values need an index and a catchability curve calibrated to the stock | [Zhang 和 Cadigan（2022）](https://doi.org/10.1111/faf.12673)，第 1124 页 / [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), page 1124 |
+| 各年龄或各体长的 F 有多高？ / How high is F at each age or length? | 每个时间步的 F，其高低取决于给定的 M 和可捕系数 / F per time step. Its level depends on the M and the catchability curve you supply | 同上，第 1124、1133 页 / Same paper, pages 1124 and 1133 |
+| 鱼长得多快？ / How fast do the fish grow? | `Linf` 和 `vbk` 的估计值；已知时也可以固定 / Estimates of `Linf` and `vbk`, or fixed values if you know them | 同上，第 1133 页 / Same paper, page 1133 |
+| 自然死亡系数有多高？ / How high is natural mortality? | 不能估计，M 由用户给定 / No estimate. M is an input | 同上，第 1133 页 / Same paper, page 1133 |
+| 给定未来的 F，种群会怎样变化？ / What happens to the stock under a given future F? | `project_model()` 按给定的 F 和补充量算出一条轨迹，不含标准误 / One trajectory from `project_model()` for the F and recruitment you supply, without standard errors | `project_model()` 的帮助页 / Help page of `project_model()` |
+| 种群是否过度捕捞？ / Is the stock overfished? | 不能回答，本版本不计算参考点 / No answer. This version does not calculate reference points |  |
+
+[北海牙鳕案例](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-north-sea-whiting-sensitivity)显示了 F 的高低会在多大程度上受输入影响。三次拟合采用不同的 M 或可捕系数，2013 至 2025 年的平均 F 为每年 0.08 到 0.36，而另外两次拟合的产卵生物量对数序列与基准模型的相关系数为 0.97 和 0.99。报告时应以变化趋势为主；解读 F 的高低之前，先换用其他合理的输入重新拟合。
+
+The [North Sea whiting case](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-north-sea-whiting-sensitivity) shows how much the level of F can depend on the inputs. Three fits with different M or catchability gave a mean F of 0.08 to 0.36 per year for 2013-2025, although the log spawning stock biomass series of the two alternative fits had correlations of 0.97 and 0.99 with that of the base model. Report the trend and repeat the fit with other plausible inputs before you interpret the level.
+
+<a id="suitable-data-model"></a>
+
+#### 3. 选择 ACL 还是 ALSCL / Choose between ACL and ALSCL
+
+同一年龄的个体体长相差较大时，用 ALSCL；体长相近时，用 ACL 可能就够了。这是 [Zhang 和 Cadigan（2022）](https://doi.org/10.1111/faf.12673)第 1130 页的建议。在他们的模拟中，如果同一年龄组内的死亡或生长随体长变化，ALSCL 的误差较小；如果都不随体长变化，ACL 的误差较小。
+
+Use ALSCL when fish of the same age differ widely in length. ACL can be sufficient when they have similar lengths. This is the advice of [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), page 1130. In their simulations ALSCL had smaller errors when mortality or growth depended on length within an age class, and ACL had smaller errors when neither did.
+
+`run_acl()` 和 `run_alscl()` 读取同样的三张表，可以都拟合一遍，再[比较结果](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PLOT_GALLERY.md)。
+
+`run_acl()` and `run_alscl()` read the same tables. You can fit both and [compare them](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PLOT_GALLERY.md).
+
+<a id="suitable-data-other-data"></a>
+
+#### 4. 如果有其他数据 / If you have other data
+
+一次拟合只使用一张调查丰度指数表。本版本不能使用第二套调查数据、渔获量、渔获体长组成或年龄鉴定资料。Zhang 和 Cadigan（2022，第 1131 页）说明，渔获数据可以作为新的似然项加入，此时可以估计种群的绝对数量；软件包目前还没有这项功能。下面的模型使用其他数据。
+
+One fit uses one survey index table. This version cannot use a second survey, landings, catch at length or age readings. Zhang and Cadigan (2022, page 1131) explain that catch data would enter as additional likelihood terms and would make the absolute stock size estimable. The package does not offer this yet. The models below use other data.
+
+| 手头的数据 / Your data | 可以考虑的模型 / Model to consider | 出处 / Source |
+|---|---|---|
+| 总渔获量和生物量指数，没有体长数据 / Total catch and a biomass index, without lengths | SPiCT | [SPiCT 的说明文件](https://github.com/DTUAqua/spict) / [README of SPiCT](https://github.com/DTUAqua/spict) |
+| 至少一年的渔获体长组成，没有调查数据 / Lengths of the catch from at least one year, without a survey | LIME，也可以加入渔获量和丰度指数 / LIME, which can also use catch and an abundance index | [LIME 的说明文件](https://github.com/merrillrudd/LIME) / [README of LIME](https://github.com/merrillrudd/LIME) |
+| 一份有代表性的体长样本，并了解该物种的生活史 / One representative length sample and knowledge of the life history | LBSPR | [LBSPR 的说明文件](https://github.com/AdrianHordyk/LBSPR) / [README of LBSPR](https://github.com/AdrianHordyk/LBSPR) |
+| 多年的年龄组成 / Many years of age compositions | ASAP 或 SAM / ASAP or SAM | [Punt 等（2020）](https://doi.org/10.1016/j.fishres.2020.105617)，第 4 节 / [Punt et al. (2020)](https://doi.org/10.1016/j.fishres.2020.105617), section 4 |
+| 渔获体长组成和调查数据，年龄鉴定资料很少 / Catch at length together with surveys, few age readings | Stock Synthesis、CASAL 或 MULTIFAN-CL / Stock Synthesis, CASAL or MULTIFAN-CL | [Zhang 和 Cadigan（2022）](https://doi.org/10.1111/faf.12673)，第 1122 页 / [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), page 1122 |
+
+<a id="suitable-data-applications"></a>
+
+#### 5. 看看已有的应用 / See where the models have been applied
+
+| 种群 / Stock | 模型和数据 / Model and data | 结果 / Result | 出处 / Source |
+|---|---|---|---|
+| 纽芬兰大浅滩黄尾鲽雌鱼，1996-2017 年 / Female yellowtail flounder, Grand Bank off Newfoundland, 1996-2017 | ALSCL，春季调查的分体长组指数 / ALSCL, spring survey index by length | 各年龄的相对丰度和生物量、生长参数和 F。生物量的变化趋势与该种群评估所用的剩余产量模型相近，但 F 高得多 / Relative abundance and biomass by age, growth and F. The biomass trend resembled that of the surplus production model used for the stock, but F was much higher | [Zhang 和 Cadigan（2022）](https://doi.org/10.1111/faf.12673)，2.4 节和 4.4 节 / [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), sections 2.4 and 4.4 |
+| 南极磷虾 / Antarctic krill | ACL 和 ALSCL，估计总死亡系数 / ACL and ALSCL, estimating total mortality | 两个模型的产卵生物量、相对丰度、生长和总死亡系数都有差异 / The two models differed in spawning stock biomass, relative abundance, growth and total mortality | [Dong 等（2025）](https://doi.org/10.3354/meps14923)，摘要 / [Dong et al. (2025)](https://doi.org/10.3354/meps14923), abstract |
+| 大浅滩东部的平鲉（NAFO 3LN 区），1990 年起 / Redfish on the eastern Grand Bank (NAFO Divisions 3LN), from 1990 | ACL，使用渔获体长组成和三套调查 / ACL, with catch at length and three surveys | 调查与渔获的体长组成不一致，且需要很大的过程误差，因此作者不建议用这个模型提供管理建议 / The authors do not propose the model for management advice, because survey and catch lengths disagreed and large process errors were needed | [Cadigan 等（2024）](https://arxiv.org/abs/2407.04799)，第 1-2、13 页 / [Cadigan et al. (2024)](https://arxiv.org/abs/2407.04799), pages 1-2 and 13 |
+| 同一平鲉种群 / The same redfish stock | ACL，使用调查指数和上岸量 / ACL, with survey indices and landings | 各种模型设置都没有消除过大的过程方差 / No version of the model removed the very large process variances | [Perreault 和 Hatefi（2025）](https://www.nafo.int/Portals/0/PDFs/sc/2025/scr25-002.pdf)，第 2 页 / [Perreault and Hatefi (2025)](https://www.nafo.int/Portals/0/PDFs/sc/2025/scr25-002.pdf), page 2 |
+
+两个平鲉模型由作者自行编写，用到了本软件包不能使用的数据。Cadigan 等（2024，第 13 页）指出，死亡随体长变化时，ALSCL 可能更合适。
+
+The two redfish models were written by their authors and include data that this package cannot use. Cadigan et al. (2024, page 13) note that ALSCL may be more appropriate when mortality depends on length.
+
+<a id="suitable-data-next"></a>
+
+#### 下一步 / What next
+
+| 想做什么 / What you want to do | 阅读 / Read |
+|---|---|
+| 安装软件包并运行示例 / Install the package and run the example | [安装 ALSCL 并完成第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start) / [Install ALSCL and run a first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start) |
+| 整理自己的数据表和设置 / Arrange your tables and settings | [准备调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#excel) / [Prepare your survey data](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#excel) |
+| 跟着一套真实调查数据做完整分析 / Follow a complete analysis of a real survey | [真实调查数据的拟合结果，哪些可以用？](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-north-sea-whiting) / [What can a fit to a real survey be used for?](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/CASES.md#case-north-sea-whiting) |
+| 了解方程和假设 / Read the equations and assumptions | [模型原理](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#theory) / [Model principles](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#theory) |
 
 <a id="chapter-02"></a>
 ## 02 模型原理 · Model principles
@@ -1126,9 +1231,9 @@ b <- run_alscl(x, silent = TRUE)
 summary(a)
 ```
 
-本软件包对同一套调查数据拟合两个模型。ACL（`run_acl()`）追踪每个年龄的尾数，用年龄-体长转换矩阵把年龄换算成体长。ALSCL（`run_alscl()`）追踪每个体长和年龄的尾数，用生长转移矩阵（growth transition matrix）把存活个体在体长组之间推进，适合难以鉴定年龄的种群。在 Apple M2 Pro 上，本例 ACL 拟合约 5 秒，ALSCL 拟合约 25 秒，不含每个模型只做一次的编译；较慢的计算机需要更长时间。`summary(a)` 打印收敛诊断（检查梯度、Hessian 与协方差矩阵、参数边界以及是否有参数已到极限，见第 2 步）的结果和估计的参数及其 95% 置信区间。不设 `silent = TRUE` 时，每次拟合会打印进度，并提示只用了一组初值；什么时候该用多组初值，见[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-optimizer)。
+本软件包对同一套调查数据拟合两个模型。ACL（`run_acl()`）追踪每个年龄的尾数，用年龄-体长转换矩阵把年龄换算成体长。ALSCL（`run_alscl()`）追踪每个体长和年龄的尾数，用生长转移矩阵（growth transition matrix）把存活个体在体长组之间推进，适合难以鉴定年龄的种群。在 Apple M2 Pro 上，本例 ACL 拟合约 5 秒，ALSCL 拟合约 15 秒，不含每个模型只做一次的编译；较慢的计算机需要更长时间。`summary(a)` 打印收敛诊断（检查梯度、Hessian 与协方差矩阵、参数边界以及是否有参数已到极限，见第 2 步）的结果和估计的参数及其 95% 置信区间。不设 `silent = TRUE` 时，每次拟合会打印进度，并提示只用了一组初值；什么时候该用多组初值，见[选择拟合设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-optimizer)。
 
-The package fits two models to the same data. ACL (`run_acl()`) follows the number of fish at each age and converts ages to lengths with an age-length transition matrix. ALSCL (`run_alscl()`) follows the number of fish at each length and age and moves survivors between length bins with a growth transition matrix, which suits stocks that are hard to age. The ACL fit of this example took about 5 s and the ALSCL fit about 25 s on an Apple M2 Pro, after the one-time compilation of each model; slower computers take longer. `summary(a)` prints the convergence diagnostics (checks of the gradient, the Hessian and covariance matrix, the parameter bounds and parameters at their limit, explained in step 2) and the estimated parameters with their 95% confidence intervals. Without `silent = TRUE`, each fit prints its progress and a message that one set of starting values was used; [Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-optimizer) explains when to use several sets.
+The package fits two models to the same data. ACL (`run_acl()`) follows the number of fish at each age and converts ages to lengths with an age-length transition matrix. ALSCL (`run_alscl()`) follows the number of fish at each length and age and moves survivors between length bins with a growth transition matrix, which suits stocks that are hard to age. The ACL fit of this example took about 5 s and the ALSCL fit about 15 s on an Apple M2 Pro, after the one-time compilation of each model; slower computers take longer. `summary(a)` prints the convergence diagnostics (checks of the gradient, the Hessian and covariance matrix, the parameter bounds and parameters at their limit, explained in step 2) and the estimated parameters with their 95% confidence intervals. Without `silent = TRUE`, each fit prints its progress and a message that one set of starting values was used; [Choose the fitting settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#fitting-controls-optimizer) explains when to use several sets.
 
 两次调用读取同一个 `x`，其中有三张表、`x$fit_args` 中两个模型共用的生物学设置（补充年龄、年龄组数、自然死亡系数 `M`、调查可捕系数 `sel_L50` 和 `sel_L95`、体长组和时间步），以及 `x$fit_config$acl` 或 `x$fit_config$alscl` 中各模型自己的初值和 `map`。[输入列表一节](#first-model-bundle)详细说明 `x`。
 
@@ -3615,9 +3720,9 @@ plot_compare_ts(a, b, quantities = c("B", "SSB", "Rec"), se = TRUE)
 
 The operating model generates F by multiplying a shared time series by selectivity. The assessment models estimate F across groups and time, with both correlations fixed at 0.75 in these fits. At initialization, both the operating and assessment models calculate numbers at age recursively, with an independent log-scale deviation at each age increment. The simulation starts at the beginning of the burn-in period, which is discarded. The assessment starts at the first retained survey time step. See the [script for these cases](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/case_studies.R).
 
-第一次拟合还需编译模型；之后的耗时取决于机器和优化路径。收敛诊断的结果应为 `TRUE TRUE`，与脚本的[收敛记录](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/case_convergence.csv)一致。若某项检查未通过，按[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#first-model-checks)运行 `diagnose_model(x$data.CatL, a)`，并用 `nstarts` 增加初值的组数。
+在一台计算机上第一次拟合时还需编译模型；其他拟合的耗时取决于机器和优化路径。收敛诊断的结果应为 `TRUE TRUE`，与脚本的[收敛记录](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/case_convergence.csv)一致。若某项检查未通过，按[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#first-model-checks)运行 `diagnose_model(x$data.CatL, a)`，并用 `nstarts` 增加初值的组数。
 
-The first fit also compiles the model; later fitting times depend on the machine and optimization path. Expect `TRUE TRUE` from the convergence diagnostics, as in the script's [convergence record](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/case_convergence.csv). If a check fails, run `diagnose_model(x$data.CatL, a)` as on [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#first-model-checks) and use more sets of starting values with `nstarts`.
+The first fit on a computer also compiles the model; other fitting times depend on the machine and optimization path. Expect `TRUE TRUE` from the convergence diagnostics, as in the script's [convergence record](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/case_convergence.csv). If a check fails, run `diagnose_model(x$data.CatL, a)` as on [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#first-model-checks) and use more sets of starting values with `nstarts`.
 
 ![鲽鱼模拟调查 / Flatfish synthetic survey](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/cases/flatfish_data.png?raw=true&v=093d0925f80e)
 
@@ -3943,9 +4048,9 @@ Survey-fit plots, single-model and comparison, use `ylab$survey`; when it is uns
 <a id="chapter-14"></a>
 ## 14 全部函数与参数 · Complete function reference
 
-对应 ALSCL 2.5.10，覆盖 **81 个公开函数**。签名和默认值从 R 函数提取，每个参数都有中文说明和英文说明。签名中的 `c(...)` 通常列出可选值，第一项为默认值。选项参数和量的名称不区分大小写，例如 `type = "sbl"` 与 `type = "SBL"` 相同。`NULL` 的含义依函数而异，不一定表示停用。
+对应 ALSCL 2.6.0，覆盖 **81 个公开函数**。签名和默认值从 R 函数提取，每个参数都有中文说明和英文说明。签名中的 `c(...)` 通常列出可选值，第一项为默认值。选项参数和量的名称不区分大小写，例如 `type = "sbl"` 与 `type = "SBL"` 相同。`NULL` 的含义依函数而异，不一定表示停用。
 
-All **81 exported functions** of ALSCL 2.5.10 are covered. Signatures and defaults are extracted from the R functions, and each argument has a Chinese and an English description. For a choice argument, `c(...)` lists the options and the first is the default. Choice arguments and quantity names accept any letter case, so `type = "sbl"` gives the same as `type = "SBL"`. What `NULL` means depends on the function; it does not always switch a feature off.
+All **81 exported functions** of ALSCL 2.6.0 are covered. Signatures and defaults are extracted from the R functions, and each argument has a Chinese and an English description. For a choice argument, `c(...)` lists the options and the first is the default. Choice arguments and quantity names accept any letter case, so `type = "sbl"` gives the same as `type = "SBL"`. What `NULL` means depends on the function; it does not always switch a feature off.
 
 [使用指南 / Guide](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md) · [图谱 / Gallery](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PLOT_GALLERY.md)
 
@@ -4446,28 +4551,32 @@ file.exists(files)
 
 ```r
 alscl_speed (sd_cores = getOption("ALSCL.sd_cores", "auto"), framework = getOption("ALSCL.framework",
-    "CppAD"))
+    "auto"))
 ```
 
 | 参数 / Argument | 默认值 / Default | 中文说明 | English |
 |---|---|---|---|
-| `sd_cores` | `getOption("ALSCL.sd_cores", "auto")` | 单次拟合中计算标准误所用的核数，结果与顺序计算逐位相同。选择进程复制（fork）且 TMB 版本已验证时，优化结束后再做的牛顿（Newton）迭代计算 Hessian 所用的核数也受此限制。"auto" 最多使用 4 个核并保留 1 个，在 R 能区分物理核与逻辑核的系统（macOS 和 Windows）上按物理核计数，并且不超过 Slurm（`SLURM_CPUS_PER_TASK`）或 `options(mc.cores = )` 分配给任务的核数；macOS、Linux 终端中用复制出的子进程计算 Hessian 与 delta 方法，在 Windows、图形界面（R.app、RGui、RStudio、Positron）及 Apple Accelerate BLAS 下改用 socket 进程计算 delta 方法，这时提速较小（测试中最多快 1.1 倍）；BLAS 库可能使用 OpenMP 线程（以 OpenMP 构建的 OpenBLAS、BLIS、FlexiBLAS、Intel MKL）时也不复制进程，除非线程数限制为 1（例如设置环境变量 `OMP_NUM_THREADS=1`）。在并行 socket 工作进程上运行的拟合（例如 `ncores` 大于 1 的 `retro_model()`、`sim_acl()` 或 `fit_scenarios()`）各用一个核；同样的函数在 `ncores = 1` 时在主进程中拟合并使用本设置。在自己的并行循环中运行拟合时设 `sd_cores = 1`。不区分大小写。 | "auto" or a positive integer. Cores used within one fit to compute standard errors; results are identical to the sequential calculation. It also limits the workers that compute the Hessian of the additional Newton steps after `nlminb()` when forked processes and a checked TMB version are used. "auto" uses up to four cores and keeps one free. It counts physical cores where R can tell them from logical cores (macOS and Windows) and does not exceed the number of cores given to the job by Slurm (`SLURM_CPUS_PER_TASK`) or by `options(mc.cores = )`; forked processes compute the Hessian and the delta method on macOS and Linux, and socket workers compute the delta method on Windows, in GUI front-ends and with Apple's Accelerate BLAS. The gain with socket workers is smaller, at most 1.1 times in the tests. Forking is also avoided with a BLAS library that may use OpenMP threads (OpenBLAS built with OpenMP, BLIS, FlexiBLAS, Intel MKL), unless the number of threads is limited to one, for example with the environment variable `OMP_NUM_THREADS=1`. Fits that run on parallel socket workers (for example `retro_model()`, `sim_acl()` or `fit_scenarios()` with `ncores` greater than 1) use one core each. The same functions with `ncores = 1` fit in the main process and use this setting. Set `sd_cores = 1` when you run fits in your own parallel loop. Letter case does not matter. |
-| `framework` | `getOption("ALSCL.framework", "CppAD")` | TMB 编译模型所用的自动微分库。"CppAD" 为默认库；"TMBad" 计算似然的梯度快 2 到 4 倍，计算似然值的提速较小；测试中整个 ALSCL 拟合快 1.3-2.3 倍，ACL 拟合没有变快；估计值与 "CppAD" 略有差异。更改从下一次拟合起生效。不区分大小写。 | Character. Automatic-differentiation library that TMB compiles the model with. "CppAD" is the default; "TMBad" computes the gradient of the likelihood two to four times faster but gains less for the likelihood value; a whole ALSCL fit was 1.3-2.3 times faster in the tests, and an ACL fit was no faster. Its estimates differ slightly from those of "CppAD". A change takes effect at the next fit. Letter case does not matter. |
+| `sd_cores` | `getOption("ALSCL.sd_cores", "auto")` | 单次拟合中计算标准误所用的核数，结果与顺序计算逐位相同。选择进程复制（fork）时，优化结束后再做的牛顿（Newton）迭代计算 Hessian 所用的核数也受此限制。每个会话第一次并行计算之前，ALSCL 用一个小模型把并行计算与 `TMB::sdreport()` 比较；结果不逐位相同或比较失败时，该模型的标准误在本会话中改为顺序计算。"auto" 最多使用 4 个核并保留 1 个，在 R 能区分物理核与逻辑核的系统（macOS 和 Windows）上按物理核计数，并且不超过 Slurm（`SLURM_CPUS_PER_TASK`）或 `options(mc.cores = )` 分配给任务的核数；macOS、Linux 终端中用复制出的子进程计算 Hessian 与 delta 方法，在 Windows、图形界面（R.app、RGui、RStudio、Positron）及 Apple Accelerate BLAS 下改用 socket 进程计算 delta 方法，这时提速较小（测试中最多快 1.1 倍；在有两个物理核的 Windows 计算机上，两个 socket 进程几乎省不下时间）；ALSCL 在拟合期间把 OpenBLAS 限制为一个线程；使用其他可能运行 OpenMP 线程的 BLAS 库（Intel MKL、BLIS）时不复制进程，除非其线程数限制为 1（例如设置环境变量 `OMP_NUM_THREADS=1`）。在并行 socket 工作进程上运行的拟合（例如 `ncores` 大于 1 的 `retro_model()`、`sim_acl()` 或 `fit_scenarios()`）各用一个核；同样的函数在 `ncores = 1` 时在主进程中拟合并使用本设置。在自己的并行循环中运行拟合时设 `sd_cores = 1`。不区分大小写。 | "auto" or a positive integer. Cores used within one fit to compute standard errors; results are identical to the sequential calculation. It also limits the workers that compute the Hessian of the additional Newton steps after `nlminb()` when forked processes are used. Before the first parallel calculation of a session, ALSCL compares it with `TMB::sdreport()` on a small model; if the results are not identical or the comparison fails, the standard errors of that model are computed sequentially for the rest of the session. "auto" uses up to four cores and keeps one free. It counts physical cores where R can tell them from logical cores (macOS and Windows) and does not exceed the number of cores given to the job by Slurm (`SLURM_CPUS_PER_TASK`) or by `options(mc.cores = )`; forked processes compute the Hessian and the delta method on macOS and Linux, and socket workers compute the delta method on Windows, in GUI front-ends and with Apple's Accelerate BLAS. The gain with socket workers is smaller, at most 1.1 times in the tests; on Windows computers with two physical cores, two socket workers saved little or no time. ALSCL limits OpenBLAS to one thread during a fit. With another BLAS library that may run OpenMP threads (Intel MKL, BLIS), forking is avoided unless the number of its threads is limited to one, for example with the environment variable `OMP_NUM_THREADS=1`. Fits that run on parallel socket workers (for example `retro_model()`, `sim_acl()` or `fit_scenarios()` with `ncores` greater than 1) use one core each. The same functions with `ncores = 1` fit in the main process and use this setting. Set `sd_cores = 1` when you run fits in your own parallel loop. Letter case does not matter. |
+| `framework` | `getOption("ALSCL.framework", "auto")` | TMB 编译模型所用的自动微分库。"auto"（默认）对 ALSCL 用 TMBad，对 ACL 用 CppAD；"CppAD" 或 "TMBad" 对两个模型用同一个库。CppAD 是 TMB 的默认库，TMBad 是 TMB 中较新的库（见 `TMB::compile()` 的参数 `framework`）。在 Apple M2 Pro 上的五个测试案例中，TMBad 使 ALSCL 拟合比使用 CppAD 快 1.7-2.7 倍；M 或调查可捕系数随年龄变化时快 1.1-1.5 倍。提速幅度取决于处理器；在我们试过的其他计算机上，ACL 拟合用 TMBad 大多更慢（见 [SPEED.md](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md)）。两个库的结果不逐位相同：在通过收敛诊断的 ALSCL 拟合中，估计值和标准误的相对差都小于 1 × 10⁻⁸。TMB 低于 1.9.18 时，"auto" 对两个模型都用 CppAD，因为那时 `TMB::sdreport()` 与 TMBad 一起使用时很慢。更改从下一次拟合起生效；`refit_model()`、`profile_model()` 和 `self_test()` 沿用原拟合的库。不区分大小写。 | Character. Automatic-differentiation library that TMB compiles the models with. "auto" (default) uses TMBad for ALSCL and CppAD for ACL; "CppAD" and "TMBad" use the same library for both models. CppAD is the default library of TMB, and TMBad is its newer one (argument `framework` of `TMB::compile()`). On an Apple M2 Pro, TMBad made ALSCL fits 1.7-2.7 times faster than CppAD in five test cases, and 1.1-1.5 times faster when M or survey catchability varied with age. The gain depends on the processor, and ACL fits were slower with TMBad on most other computers that we tried ([SPEED.md](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md)). The results of the two libraries are not identical: in ALSCL fits that passed the convergence diagnostics, estimates and standard errors differed by less than 1 × 10⁻⁸ (relative). With TMB before 1.9.18, "auto" uses CppAD for both models, because `TMB::sdreport()` was then slow with TMBad. A change takes effect at the next fit; `refit_model()`, `profile_model()` and `self_test()` keep the library of the original fit. Letter case does not matter. |
 
 **返回 / Returns:** 不可见地返回原 `ALSCL.sd_cores` 与 `ALSCL.framework` 选项，可用 `options(old)` 恢复。
 
 The previous `ALSCL.sd_cores` and `ALSCL.framework` options, returned invisibly; `options(old)` restores them.
 
-优化结束后再做的牛顿（Newton）迭代（`polish = TRUE`）需要计算 Hessian 时，共用 `sd_cores` 的核数上限，进程数不超过自由固定效应参数的个数。只有使用进程复制（fork）且 TMB 版本已验证时才并行计算；只有一个自由参数的拟合、socket 会话和未验证的 TMB 版本顺序计算。进程复制失败时给出警告并改为顺序计算。`fit$refinement$hessian_calculations` 记录每个已计算 Hessian 的方法、核数和回退情况。空表表示没有返回 Hessian；`fit$refinement$status` 说明是没有做这些牛顿迭代还是求值失败。
+优化结束后再做的牛顿（Newton）迭代（`polish = TRUE`）需要计算 Hessian 时，共用 `sd_cores` 的核数上限，进程数不超过自由固定效应参数的个数。只有使用进程复制（fork），并且本会话与 `TMB::sdreport()` 的比较结果逐位相同时，才并行计算；只有一个自由参数的拟合和使用 socket 进程的会话顺序计算。进程复制失败时给出警告并改为顺序计算。`fit$refinement$hessian_calculations` 记录每个已计算 Hessian 的方法、核数和回退情况。空表表示没有返回 Hessian；`fit$refinement$status` 说明是没有做这些牛顿迭代还是求值失败。
 
-When the additional Newton steps after `nlminb()` (`polish = TRUE`) need a Hessian, its calculation shares the `sd_cores` limit, with at most one process per free fixed-effect parameter. It runs in parallel only with forked processes and a checked TMB version; fits with one free parameter, socket sessions and unchecked TMB versions compute it sequentially. If forking fails, a warning is given and the Hessian is computed sequentially. `fit$refinement$hessian_calculations` records the method, the cores and any fallback for each Hessian computed. An empty table means that no Hessian was returned; `fit$refinement$status` tells whether the additional Newton steps were skipped or an evaluation failed.
+When the additional Newton steps after `nlminb()` (`polish = TRUE`) need a Hessian, its calculation shares the `sd_cores` limit, with at most one process per free fixed-effect parameter. It runs in parallel only with forked processes, and only if the comparison of the session with `TMB::sdreport()` found identical results; fits with one free parameter and sessions with socket workers compute it sequentially. If forking fails, a warning is given and the Hessian is computed sequentially. `fit$refinement$hessian_calculations` records the method, the cores and any fallback for each Hessian computed. An empty table means that no Hessian was returned; `fit$refinement$status` tells whether the additional Newton steps were skipped or an evaluation failed.
+
+每个模型第一次拟合时要编译它的 C++ 代码。ALSCL 把编译好的模型保存在 R 为软件包缓存文件提供的文件夹 `tools::R_user_dir("ALSCL", "cache")` 中，以后的会话直接读取。模型代码、R、TMB、RcppEigen、编译设置或自动微分库改变时重新编译。新模型存入这个文件夹时，90 天没有用过的模型会被删除。`options(ALSCL.tmb.cache = path)` 改用另一个文件夹，`options(ALSCL.tmb.cache = tempdir())` 只保留到会话结束。文件夹无法写入时，以及运行 `R CMD check` 时，使用会话的临时文件夹。
+
+The first fit of a model compiles its C++ code. ALSCL keeps the compiled model in `tools::R_user_dir("ALSCL", "cache")`, the folder that R provides for the cache files of a package, and later sessions load it from there. A model is compiled again when its code, R, TMB, RcppEigen, the compiler settings or the automatic-differentiation library change. When a new model is added to this folder, compiled models that were not used for 90 days are removed. `options(ALSCL.tmb.cache = path)` selects another folder, and `options(ALSCL.tmb.cache = tempdir())` keeps the models only until the end of the session. The temporary folder of the session is used when the folder cannot be written and during `R CMD check`.
 
 **示例 / Example:**
 
 ```r
 # 调用示例；变量按上文创建 / Use objects defined above
 old <- alscl_speed(sd_cores = 1)
-alscl_speed(framework = "TMBad")
+alscl_speed(framework = "CppAD")
 alscl_speed_info()
 options(old)
 ```
@@ -4484,17 +4593,17 @@ alscl_speed_info ()
 | 参数 / Argument | 默认值 / Default | 中文说明 | English |
 |---|---|---|---|
 
-**返回 / Returns:** alscl_speed_info 类的两列数据框，item 为设置或说明项目，value 为其值。内容包括 sd_cores 设置、计算标准误的核数、计算方式及原因、优化结束后再做的牛顿（Newton）迭代中 Hessian 的计算方式、自动微分库、TMB 版本，以及估计值在不同软件包版本之间可能有数值精度上差异的说明。
+**返回 / Returns:** alscl_speed_info 类的两列数据框，item 为设置或说明项目，value 为其值。内容包括 sd_cores 设置、计算标准误的核数、计算方式及原因、优化结束后再做的牛顿（Newton）迭代中 Hessian 的计算方式、与 `TMB::sdreport()` 比较的结果、两个模型各用的自动微分库、存放编译好的模型的文件夹、TMB 版本，以及估计值在不同软件包版本之间可能有数值精度上差异的说明。
 
-A data frame of class alscl_speed_info with the columns item (a setting or information item) and value. It reports the sd_cores setting, the number of cores for standard errors, how they are computed and why, how the Hessian of the additional Newton steps after `nlminb()` is computed, the automatic-differentiation library, the TMB version, and a note that estimates can differ at numerical precision between package versions.
+A data frame of class alscl_speed_info with the columns item (a setting or information item) and value. It reports the sd_cores setting, the number of cores for standard errors, how they are computed and why, how the Hessian of the additional Newton steps after `nlminb()` is computed, the result of the comparison with `TMB::sdreport()`, the automatic-differentiation library of each model, the folder for compiled models, the TMB version, and a note that estimates can differ at numerical precision between package versions.
 
 拟合前调用以确认本会话能获得预期的加速，并可与结果一同记录。拟合后，`fit$sd_info` 记录实际的计算方式、核数和耗时。
 
 Call it before fitting to check that a session gets the expected speed-up, and record its output with results. After a fit, `fit$sd_info` records what was actually done (method, cores, seconds).
 
-优化结束后再做的牛顿（Newton）迭代（`polish = TRUE`）需要计算 Hessian 时，共用 `sd_cores` 的核数上限，进程数不超过自由固定效应参数的个数。只有使用进程复制（fork）且 TMB 版本已验证时才并行计算；只有一个自由参数的拟合、socket 会话和未验证的 TMB 版本顺序计算。进程复制失败时给出警告并改为顺序计算。`fit$refinement$hessian_calculations` 记录每个已计算 Hessian 的方法、核数和回退情况。空表表示没有返回 Hessian；`fit$refinement$status` 说明是没有做这些牛顿迭代还是求值失败。
+优化结束后再做的牛顿（Newton）迭代（`polish = TRUE`）需要计算 Hessian 时，共用 `sd_cores` 的核数上限，进程数不超过自由固定效应参数的个数。只有使用进程复制（fork），并且本会话与 `TMB::sdreport()` 的比较结果逐位相同时，才并行计算；只有一个自由参数的拟合和使用 socket 进程的会话顺序计算。进程复制失败时给出警告并改为顺序计算。`fit$refinement$hessian_calculations` 记录每个已计算 Hessian 的方法、核数和回退情况。空表表示没有返回 Hessian；`fit$refinement$status` 说明是没有做这些牛顿迭代还是求值失败。
 
-When the additional Newton steps after `nlminb()` (`polish = TRUE`) need a Hessian, its calculation shares the `sd_cores` limit, with at most one process per free fixed-effect parameter. It runs in parallel only with forked processes and a checked TMB version; fits with one free parameter, socket sessions and unchecked TMB versions compute it sequentially. If forking fails, a warning is given and the Hessian is computed sequentially. `fit$refinement$hessian_calculations` records the method, the cores and any fallback for each Hessian computed. An empty table means that no Hessian was returned; `fit$refinement$status` tells whether the additional Newton steps were skipped or an evaluation failed.
+When the additional Newton steps after `nlminb()` (`polish = TRUE`) need a Hessian, its calculation shares the `sd_cores` limit, with at most one process per free fixed-effect parameter. It runs in parallel only with forked processes, and only if the comparison of the session with `TMB::sdreport()` found identical results; fits with one free parameter and sessions with socket workers compute it sequentially. If forking fails, a warning is given and the Hessian is computed sequentially. `fit$refinement$hessian_calculations` records the method, the cores and any fallback for each Hessian computed. An empty table means that no Hessian was returned; `fit$refinement$status` tells whether the additional Newton steps were skipped or an evaluation failed.
 
 此处显示并行设置。请查看 `fit$sd_info` 核对实际使用的方法和核数。启动 socket 工作进程的时间阈值 `ALSCL.sd_socket_min_seconds` 必须是单个非负有限数。设为 0 仅取消适用计算的时间限制。
 
@@ -6931,7 +7040,7 @@ retro_model (nyear = 5, data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50
 | `len_upper` | `NULL` | 已弃用，将被移除。ALSCL 每组上界；末项必须为 `Inf`，其余项须等于 len_border，因此该参数不能改变拟合。 | Deprecated; it will be removed. Optional upper bin boundaries (ALSCL only). The final entry must be `Inf` and the preceding entries must match len_border, so the argument cannot change a fit. |
 | `train_times` | `1` | 从每组初值出发连续优化的次数；不增加初值的组数。 | Positive integer. Number of successive optimization passes from each set of starting values; it does not add sets of starting values. |
 | `ncores` | `1` | 使用全部数据的拟合和各轮回溯使用的 socket 工作进程数，默认 1。多于一个时，使用全部数据的拟合与各轮在同一批中运行，估计值与单进程相同。输入列表中拟合用的 ncores 不用于回溯，须在调用中给出；每次拟合内部依次从其 nstarts 组初值出发优化。 | Integer. Number of socket workers for the full model (the fit to all time steps) and the peels. Default 1. With more than one worker, the full model and the peels run in one batch, with the same estimates as with one worker. The ncores stored in an input list is not used, so give this argument in the call. Each fit runs the optimization from its nstarts sets of starting values one after another. |
-| `silent` | `FALSE` | TRUE 不显示进度信息；收敛诊断的警告仍会给出。默认 FALSE。与 `run_acl()` 相同，C++ 编译器的输出不会被屏蔽，它在某个缓存目录中第一次编译模型模板时出现。 | Logical. TRUE suppresses the progress messages; warnings about the convergence diagnostics still appear. Default FALSE. As in `run_acl()`, the output of the C++ compiler is not suppressed; it appears the first time a model template is compiled in a cache folder. |
+| `silent` | `FALSE` | TRUE 不显示进度信息；收敛诊断的警告仍会给出。默认 FALSE。与 `run_acl()` 相同，C++ 编译器的输出不会被屏蔽，它在编译模型时出现。 | Logical. TRUE suppresses the progress messages; warnings about the convergence diagnostics still appear. Default FALSE. As in `run_acl()`, the output of the C++ compiler is not suppressed; it appears when a model is compiled. |
 | `plot` | `FALSE` | TRUE 在结果中附带图；没有有限估计值时警告并返回 plot = NULL，fit_diagnostics 和 errors 仍保留。 | Logical. TRUE adds the plot to the result. When no finite estimates are available, plot is NULL and a warning is given; fit_diagnostics and errors remain available. |
 | `line_size` | `NULL` | 线宽；NULL 继承全局 line_size 设置（默认样式为 1，"classic" 为 1.5）。全局设置保持样式的值时，超过四个面板的分面图使用更细的线。 | Numeric or NULL. Line width. NULL inherits the global line_size setting (1 under the default style, 1.5 under "classic"). While that setting keeps the value of the style, facets of more than four panels draw thinner lines. |
 | `point_size` | `NULL` | 点的大小；NULL 继承全局 point_size 设置（默认 2.5）。 | Numeric or NULL. Size of the points. NULL inherits the global point_size setting (default 2.5). |
@@ -7071,7 +7180,7 @@ run_acl (data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50 = NULL, sel_L9
 | `output` | `FALSE` | TRUE 时把诊断表和图保存到 output/ 目录下。 | Save diagnostic tables and plots below output/ when TRUE. |
 | `train_times` | `1` | 从每组初值出发连续优化的次数；不增加初值的组数。 | Positive integer. Number of successive optimization passes from each set of starting values; it does not add sets of starting values. |
 | `ncores` | `1` | 并行优化所用 socket 进程数的上限，各进程从不同的初值组出发优化，实际不超过 nstarts；不是单次优化内的线程数。 | Maximum number of socket workers that run the optimization from different sets of starting values, at most nstarts; it does not set threads within one optimization run. |
-| `silent` | `FALSE` | TRUE 不显示拟合的进度信息。C++ 编译器的输出不会被屏蔽：它在某个缓存目录中第一次编译模型模板时出现（默认是 R 会话临时目录中的一个目录；`options(ALSCL.tmb.cache = )` 可设定一个持久的目录），所以每个模型和缓存目录只出现一次。 | Logical. TRUE suppresses the progress messages of the fit. It does not suppress the output of the C++ compiler, which appears the first time a model template is compiled in a cache folder (by default a folder in the temporary directory of the R session; `options(ALSCL.tmb.cache = )` sets a persistent one), so once for each model and cache folder. |
+| `silent` | `FALSE` | TRUE 不显示拟合的进度信息。C++ 编译器的输出不会被屏蔽。它在编译模型时出现，即第一次拟合时，以及 R、TMB、RcppEigen 或模型代码更新之后（见 `alscl_speed()`）。 | Logical. TRUE suppresses the progress messages of the fit. It does not suppress the output of the C++ compiler, which appears when a model is compiled: at the first fit, and again after an update of R, TMB, RcppEigen or the model code (see `alscl_speed()`). |
 | `growth_step` | `NULL` | 每个时间步包含的年数，季度为 0.25；NULL 时，rec.age 小于 1 取 rec.age，否则取 1。时间标签必须落在从第一个标签开始、间隔为该值的等间距网格上。与网格相差不超过一个时间步的百分之一的标签也被接受，并按网格值读取，因此月度标签（`growth_step = 1/12`）至少写三位小数，例如 2000.083；拟合在 `year` 中保存网格值。缺失的时间步保留为调查值为 NA 的列，并提供每个时间步的体重和成熟比例。 | Time between consecutive ages, in years; 0.25 for quarters. NULL uses rec.age when it is below one, otherwise one. The time-column labels must lie on the regular grid that starts at the first label and has this spacing. A label within one hundredth of a time step of the grid is accepted and read as the grid value, so monthly labels (`growth_step = 1/12`) need three or more decimals, for example 2000.083; the fit stores the grid values in `year`. Keep missing time steps as NA survey columns with weights and maturity for every time step. |
 | `zero_action` | `c("missing", "error")` | "missing" 把调查丰度指数的零值当作缺失排除；"error" 遇到零值时报错。NA 始终为缺失，负值或无穷值报错。不区分大小写。 | "missing" excludes zero observations as missing; "error" rejects them. NA is always missing; negative or infinite values are errors. Letter case does not matter. |
 | `control` | `list()` | 传给 `nlminb()` 的命名控制列表，例如 `list(iter.max = 3000)`。软件包改动了 `nlminb()` 的两项默认值：`iter.max = 2000` 和 `eval.max = 10000`（`nlminb()` 中为 150 和 200）。其他控制项保留 `nlminb()` 的默认值；NULL 项（例如 `list(eval.max = NULL)`）恢复该控制项在 `nlminb()` 中的默认值。 | A named list of `nlminb()` control settings, for example `list(iter.max = 3000)`. The package changes two defaults of `nlminb()`: `iter.max = 2000` and `eval.max = 10000` (150 and 200 in `nlminb()`). The other settings keep the `nlminb()` defaults, and a NULL entry, for example `list(eval.max = NULL)`, restores the `nlminb()` default of that setting. |
@@ -7120,9 +7229,9 @@ The default starting values of mean_log_R and log_init_Z, and in some cases that
 
 By default (`polish = TRUE`), `run_acl(x)` and `run_alscl(x)` take up to five additional Newton steps after `nlminb()` for the selected fit. A step is accepted only when the numerical Hessian is positive definite, the parameters stay strictly inside their bounds, the maximum absolute gradient decreases and the objective rises by at most 10⁻⁸, a tolerance for floating-point roundoff. A Newton step that fails one of the last three conditions is halved, up to 15 times, until it meets them; when none of the halved steps meets them, the step cannot be accepted. The steps stop at a step that cannot be accepted, when the Hessian is not positive definite, when a parameter is within 10⁻⁷ of a bound or when the maximum absolute gradient falls below 10⁻⁶, the gradient tolerance of these steps; `fit$refinement$status` says which. When this first pass ends at a step that cannot be accepted or after five steps, and the maximum absolute gradient is still 0.001 or more, a second pass of up to five steps keeps the other conditions and allows the objective to rise by at most its working precision, `sqrt(.Machine$double.eps)` times the larger of 1 and the absolute objective. The additional Newton steps cannot repair insufficient information or an inappropriate model. Set `polish = FALSE` to skip them. They can change estimates at numerical precision.
 
-优化结束后再做的牛顿（Newton）迭代（`polish = TRUE`）需要计算 Hessian 时，共用 `sd_cores` 的核数上限，进程数不超过自由固定效应参数的个数。只有使用进程复制（fork）且 TMB 版本已验证时才并行计算；只有一个自由参数的拟合、socket 会话和未验证的 TMB 版本顺序计算。进程复制失败时给出警告并改为顺序计算。`fit$refinement$hessian_calculations` 记录每个已计算 Hessian 的方法、核数和回退情况。空表表示没有返回 Hessian；`fit$refinement$status` 说明是没有做这些牛顿迭代还是求值失败。
+优化结束后再做的牛顿（Newton）迭代（`polish = TRUE`）需要计算 Hessian 时，共用 `sd_cores` 的核数上限，进程数不超过自由固定效应参数的个数。只有使用进程复制（fork），并且本会话与 `TMB::sdreport()` 的比较结果逐位相同时，才并行计算；只有一个自由参数的拟合和使用 socket 进程的会话顺序计算。进程复制失败时给出警告并改为顺序计算。`fit$refinement$hessian_calculations` 记录每个已计算 Hessian 的方法、核数和回退情况。空表表示没有返回 Hessian；`fit$refinement$status` 说明是没有做这些牛顿迭代还是求值失败。
 
-When the additional Newton steps after `nlminb()` (`polish = TRUE`) need a Hessian, its calculation shares the `sd_cores` limit, with at most one process per free fixed-effect parameter. It runs in parallel only with forked processes and a checked TMB version; fits with one free parameter, socket sessions and unchecked TMB versions compute it sequentially. If forking fails, a warning is given and the Hessian is computed sequentially. `fit$refinement$hessian_calculations` records the method, the cores and any fallback for each Hessian computed. An empty table means that no Hessian was returned; `fit$refinement$status` tells whether the additional Newton steps were skipped or an evaluation failed.
+When the additional Newton steps after `nlminb()` (`polish = TRUE`) need a Hessian, its calculation shares the `sd_cores` limit, with at most one process per free fixed-effect parameter. It runs in parallel only with forked processes, and only if the comparison of the session with `TMB::sdreport()` found identical results; fits with one free parameter and sessions with socket workers compute it sequentially. If forking fails, a warning is given and the Hessian is computed sequentially. `fit$refinement$hessian_calculations` records the method, the cores and any fallback for each Hessian computed. An empty table means that no Hessian was returned; `fit$refinement$status` tells whether the additional Newton steps were skipped or an evaluation failed.
 
 `parameters` 中的值只是初值，只有 map 才固定参数。`map = NULL` 或 `list()` 使用模型的默认设置。ACL 默认固定 `log_std_log_F`、`logit_log_F_y`、`logit_log_F_a` 和 `t0`；ALSCL 默认固定 `log_sigma_log_F` 和 `log_t0`。具名的 NULL 项（如 ALSCL 的 `list(log_sigma_log_F = NULL)`）释放该参数；请把列表直接作为 `map` 传入，因为 `generate_map()` 会移除 NULL 项。用单方括号赋值 `map["name"] <- list(NULL)` 保留这一项；`map$name <- NULL` 会删除该项，默认固定随之恢复。调用中给出的 map 整体替换保存的 map，因此输入列表保存了 map 时，请在该 map 的副本中释放参数：`cfg <- x$fit_config$acl; cfg$map["log_std_log_F"] <- list(NULL); run_acl(x, map = cfg$map)`。完整的输入检查表、参数表和可运行示例见[如何拟合自己的调查数据？](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/case-fit-survey.html)。
 
@@ -7180,7 +7289,7 @@ run_alscl (data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50 = NULL, sel_
 | `output` | `FALSE` | TRUE 时把诊断表和图保存到 output/ 目录下。 | Save diagnostic tables and plots below output/ when TRUE. |
 | `train_times` | `1` | 从每组初值出发连续优化的次数；不增加初值的组数。 | Positive integer. Number of successive optimization passes from each set of starting values; it does not add sets of starting values. |
 | `ncores` | `1` | 并行优化所用 socket 进程数的上限，各进程从不同的初值组出发优化，实际不超过 nstarts；不是单次优化内的线程数。 | Maximum number of socket workers that run the optimization from different sets of starting values, at most nstarts; it does not set threads within one optimization run. |
-| `silent` | `FALSE` | TRUE 不显示拟合的进度信息。C++ 编译器的输出不会被屏蔽：它在某个缓存目录中第一次编译模型模板时出现（默认是 R 会话临时目录中的一个目录；`options(ALSCL.tmb.cache = )` 可设定一个持久的目录），所以每个模型和缓存目录只出现一次。 | Logical. TRUE suppresses the progress messages of the fit. It does not suppress the output of the C++ compiler, which appears the first time a model template is compiled in a cache folder (by default a folder in the temporary directory of the R session; `options(ALSCL.tmb.cache = )` sets a persistent one), so once for each model and cache folder. |
+| `silent` | `FALSE` | TRUE 不显示拟合的进度信息。C++ 编译器的输出不会被屏蔽。它在编译模型时出现，即第一次拟合时，以及 R、TMB、RcppEigen 或模型代码更新之后（见 `alscl_speed()`）。 | Logical. TRUE suppresses the progress messages of the fit. It does not suppress the output of the C++ compiler, which appears when a model is compiled: at the first fit, and again after an update of R, TMB, RcppEigen or the model code (see `alscl_speed()`). |
 | `zero_action` | `c("missing", "error")` | "missing" 把调查丰度指数的零值当作缺失排除；"error" 遇到零值时报错。NA 始终为缺失，负值或无穷值报错。不区分大小写。 | "missing" excludes zero observations as missing; "error" rejects them. NA is always missing; negative or infinite values are errors. Letter case does not matter. |
 | `control` | `list()` | 传给 `nlminb()` 的命名控制列表，例如 `list(iter.max = 3000)`。软件包改动了 `nlminb()` 的两项默认值：`iter.max = 2000` 和 `eval.max = 10000`（`nlminb()` 中为 150 和 200）。其他控制项保留 `nlminb()` 的默认值；NULL 项（例如 `list(eval.max = NULL)`）恢复该控制项在 `nlminb()` 中的默认值。 | A named list of `nlminb()` control settings, for example `list(iter.max = 3000)`. The package changes two defaults of `nlminb()`: `iter.max = 2000` and `eval.max = 10000` (150 and 200 in `nlminb()`). The other settings keep the `nlminb()` defaults, and a NULL entry, for example `list(eval.max = NULL)`, restores the `nlminb()` default of that setting. |
 | `nstarts` | `ncores` | 初值的组数，默认等于 ncores。比较不同的并行进程数时应固定此值，使计算量相同；第二组及之后的初值只对自由参数加可重复的扰动。 | Number of sets of starting values; defaults to ncores. Fix it when comparing numbers of workers, so that the work is the same. The second and later sets perturb the free parameters only, in a reproducible way. |
@@ -7229,9 +7338,9 @@ Starting values outside their bounds are moved to the nearest bound, with a warn
 
 By default (`polish = TRUE`), `run_acl(x)` and `run_alscl(x)` take up to five additional Newton steps after `nlminb()` for the selected fit. A step is accepted only when the numerical Hessian is positive definite, the parameters stay strictly inside their bounds, the maximum absolute gradient decreases and the objective rises by at most 10⁻⁸, a tolerance for floating-point roundoff. A Newton step that fails one of the last three conditions is halved, up to 15 times, until it meets them; when none of the halved steps meets them, the step cannot be accepted. The steps stop at a step that cannot be accepted, when the Hessian is not positive definite, when a parameter is within 10⁻⁷ of a bound or when the maximum absolute gradient falls below 10⁻⁶, the gradient tolerance of these steps; `fit$refinement$status` says which. When this first pass ends at a step that cannot be accepted or after five steps, and the maximum absolute gradient is still 0.001 or more, a second pass of up to five steps keeps the other conditions and allows the objective to rise by at most its working precision, `sqrt(.Machine$double.eps)` times the larger of 1 and the absolute objective. The additional Newton steps cannot repair insufficient information or an inappropriate model. Set `polish = FALSE` to skip them. They can change estimates at numerical precision.
 
-优化结束后再做的牛顿（Newton）迭代（`polish = TRUE`）需要计算 Hessian 时，共用 `sd_cores` 的核数上限，进程数不超过自由固定效应参数的个数。只有使用进程复制（fork）且 TMB 版本已验证时才并行计算；只有一个自由参数的拟合、socket 会话和未验证的 TMB 版本顺序计算。进程复制失败时给出警告并改为顺序计算。`fit$refinement$hessian_calculations` 记录每个已计算 Hessian 的方法、核数和回退情况。空表表示没有返回 Hessian；`fit$refinement$status` 说明是没有做这些牛顿迭代还是求值失败。
+优化结束后再做的牛顿（Newton）迭代（`polish = TRUE`）需要计算 Hessian 时，共用 `sd_cores` 的核数上限，进程数不超过自由固定效应参数的个数。只有使用进程复制（fork），并且本会话与 `TMB::sdreport()` 的比较结果逐位相同时，才并行计算；只有一个自由参数的拟合和使用 socket 进程的会话顺序计算。进程复制失败时给出警告并改为顺序计算。`fit$refinement$hessian_calculations` 记录每个已计算 Hessian 的方法、核数和回退情况。空表表示没有返回 Hessian；`fit$refinement$status` 说明是没有做这些牛顿迭代还是求值失败。
 
-When the additional Newton steps after `nlminb()` (`polish = TRUE`) need a Hessian, its calculation shares the `sd_cores` limit, with at most one process per free fixed-effect parameter. It runs in parallel only with forked processes and a checked TMB version; fits with one free parameter, socket sessions and unchecked TMB versions compute it sequentially. If forking fails, a warning is given and the Hessian is computed sequentially. `fit$refinement$hessian_calculations` records the method, the cores and any fallback for each Hessian computed. An empty table means that no Hessian was returned; `fit$refinement$status` tells whether the additional Newton steps were skipped or an evaluation failed.
+When the additional Newton steps after `nlminb()` (`polish = TRUE`) need a Hessian, its calculation shares the `sd_cores` limit, with at most one process per free fixed-effect parameter. It runs in parallel only with forked processes, and only if the comparison of the session with `TMB::sdreport()` found identical results; fits with one free parameter and sessions with socket workers compute it sequentially. If forking fails, a warning is given and the Hessian is computed sequentially. `fit$refinement$hessian_calculations` records the method, the cores and any fallback for each Hessian computed. An empty table means that no Hessian was returned; `fit$refinement$status` tells whether the additional Newton steps were skipped or an evaluation failed.
 
 `parameters` 中的值只是初值，只有 map 才固定参数。`map = NULL` 或 `list()` 使用模型的默认设置。ACL 默认固定 `log_std_log_F`、`logit_log_F_y`、`logit_log_F_a` 和 `t0`；ALSCL 默认固定 `log_sigma_log_F` 和 `log_t0`。具名的 NULL 项（如 ALSCL 的 `list(log_sigma_log_F = NULL)`）释放该参数；请把列表直接作为 `map` 传入，因为 `generate_map()` 会移除 NULL 项。用单方括号赋值 `map["name"] <- list(NULL)` 保留这一项；`map$name <- NULL` 会删除该项，默认固定随之恢复。调用中给出的 map 整体替换保存的 map，因此输入列表保存了 map 时，请在该 map 的副本中释放参数：`cfg <- x$fit_config$alscl; cfg$map["log_sigma_log_F"] <- list(NULL); run_alscl(x, map = cfg$map)`。完整的输入检查表、参数表和可运行示例见[如何拟合自己的调查数据？](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/case-fit-survey.html)。
 
@@ -8428,7 +8537,7 @@ self_test (fit, nsim = 20, seed = NULL, process = c("conditional", "resample"), 
 | `conf_level` | `0.95` | 计算覆盖率的区间的名义置信水平，须在 0 和 1 之间。 | Nominal confidence level of the intervals whose coverage is reported, strictly between zero and one. |
 | `interval` | `c("lognormal", "wald")` | 时间序列区间的形式。"lognormal"（默认）为 `exp(log(estimate) +/- z * SE / estimate)`，与绘图函数和 `extract_estimates()` 相同；"wald" 为 `estimate +/- z * SE`。不区分大小写。 | Form of the interval of a time series. "lognormal" (default) is `exp(log(estimate) +/- z * SE / estimate)`, as in the plots and `extract_estimates()`; "wald" is `estimate +/- z * SE`. Letter case does not matter. |
 | `preserve_missing` | `TRUE` | 传给 `simulate_fit()`；保留原来缺失和为零的调查格。 | Passed to `simulate_fit()`; keeps missing and zero survey cells as they are. |
-| `silent` | `TRUE` | TRUE（默认）不显示重新拟合的进度信息。与 `run_acl()` 相同，C++ 编译器的输出不会被屏蔽，它在某个缓存目录中第一次编译模型模板时出现。 | Logical. TRUE (default) suppresses the progress messages of the refits. As in `run_acl()`, the output of the C++ compiler is not suppressed; it appears the first time a model template is compiled in a cache folder. |
+| `silent` | `TRUE` | TRUE（默认）不显示重新拟合的进度信息。与 `run_acl()` 相同，C++ 编译器的输出不会被屏蔽，它在编译模型时出现。 | Logical. TRUE (default) suppresses the progress messages of the refits. As in `run_acl()`, the output of the C++ compiler is not suppressed; it appears when a model is compiled. |
 | `save_fits` | `FALSE` | 是否在结果中保留各次重新拟合（不含 TMB 对象）。 | Keep the refits, without the TMB object, in the result. |
 | `mean_log_R_ci` | `c("wald", "t")` | 平均对数补充量的区间。默认用 Wald 区间，"t" 用小样本近似。选 "t" 时需设 `process = "resample"`。 | Interval for mean log recruitment. Use "wald" (default) or "t" for a small-sample approximation. The t option requires `process = "resample"`. |
 | `recruitment_rho` | `NULL` | 仅在 "resample" 下修改模拟用的补充量相关系数。默认用拟合值。取值严格介于 0 和 1 之间，对称范围下介于 −1 和 1 之间。 | Replaces the recruitment correlation used in the simulation, in "resample" mode only. NULL uses the fitted value. Supply a value strictly between 0 and 1, or −1 and 1 with a symmetric range. |
@@ -8492,7 +8601,7 @@ hindcast_model (x, model = c("acl", "alscl"), horizon = 1, nfolds = 3, min_train
 | `min_train` | `3` | 最少的训练时间步数，至少为 2。 | Minimum number of training time steps, at least two. |
 | `ncores` | `1` | 并行拟合各折的 socket 工作进程的最大数目；每折内部用一个工作进程。 | Maximum number of socket workers that fit the folds in parallel; each fold uses one worker. |
 | `nstarts` | `NULL` | 每折所用初值的组数，在折内依次从各组初值出发优化；NULL 使用输入列表中明确给出的设置，没有时为 1。 | Number of sets of starting values per fold, from which the optimization runs one after another within the fold. NULL uses the setting given in the input list, otherwise one. |
-| `silent` | `TRUE` | 不显示拟合进度信息；各折的警告仍记录在 diagnostics 中。与 `run_acl()` 相同，C++ 编译器的输出不会被屏蔽，它在某个缓存目录中第一次编译模型模板时出现。 | Suppress the progress messages of the fits; the warnings of each fold are still recorded in diagnostics. As in `run_acl()`, the output of the C++ compiler is not suppressed; it appears the first time a model template is compiled in a cache folder. |
+| `silent` | `TRUE` | 不显示拟合进度信息；各折的警告仍记录在 diagnostics 中。与 `run_acl()` 相同，C++ 编译器的输出不会被屏蔽，它在编译模型时出现。 | Suppress the progress messages of the fits; the warnings of each fold are still recorded in diagnostics. As in `run_acl()`, the output of the C++ compiler is not suppressed; it appears when a model is compiled. |
 | `save_fits` | `FALSE` | TRUE 在结果中保留各折的训练拟合（不含 TMB 对象）；recipes、训练设置和 start_diagnostics（从每组初值出发的优化结果）总会保留。 | TRUE keeps the training fit of each fold in the result, without the TMB object; recipes, training settings and start_diagnostics (the result of the optimization from every set of starting values) are kept either way. |
 | `...` | 可选 / optional | 覆盖输入列表设置的 `run_acl()` 或 `run_alscl()` 具名参数；列表参数整体替换输入列表中对应的列表。 | Named arguments of `run_acl()` or `run_alscl()` that override those of the input list; a list argument replaces the whole corresponding list. |
 
@@ -8739,9 +8848,9 @@ head(relative_catch(a, years = a$year[1:10]))
 
 ## 复现结果与排除故障 / Reproduce results and fix problems
 
-读完[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)之后，你已经有了输入列表 `x` 和拟合好的 ACL 模型 `a`。本页教你记录拟合依赖的内容、在以后的会话中重建拟合、并行运行拟合、在会话之间保留编译好的模型，以及查找常见错误。
+读完[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)之后，你已经有了输入列表 `x` 和拟合好的 ACL 模型 `a`。本页教你记录拟合依赖的内容、在以后的会话中重建拟合、并行运行拟合、选择存放编译好的模型的文件夹，以及查找常见错误。
 
-After [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin) you have the input list `x` and the fitted ACL model `a`. On this page you record what the fit depends on, rebuild it in a later session, run fits in parallel, keep the compiled models between sessions, and look up the common errors.
+After [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin) you have the input list `x` and the fitted ACL model `a`. On this page you record what the fit depends on, rebuild it in a later session, run fits in parallel, choose where the compiled models are kept, and look up the common errors.
 
 <a id="reproducibility-record"></a>
 
@@ -8819,46 +8928,60 @@ a4$workers
 | `fit_scenarios()`、`hindcast_model()` / `fit_scenarios()`, `hindcast_model()` | 各项任务：每个情景或每个训练折 / The tasks: one scenario or training fold each | 同上 / The same rule |
 | `sim_model()`、`sim_acl()`、`sim_alscl()` / `sim_model()`, `sim_acl()`, `sim_alscl()` | 各个重复 / The replicates | `nstarts`，默认为一组 / `nstarts`, default one |
 
-由于 `nstarts` 默认等于 `ncores`，比较耗时时请同时设置两者。后续各组初值由第一组加上固定的扰动得到，最后保留目标函数值最低的一次优化，因此无论 `ncores` 为多少，结果都相同；`a4$start_diagnostics` 记录每次优化。其他函数不使用输入列表中的 `ncores`，每次拟合只用一个进程。在并行工作进程上运行的拟合用一个核计算标准误；`ncores = 1` 时拟合在主会话中运行，使用会话的 `sd_cores` 设置，结果完全相同。
+由于 `nstarts` 默认等于 `ncores`，比较耗时时请同时设置两者。后续各组初值由第一组加上固定的扰动得到，最后保留目标函数值最低的一次优化，因此无论 `ncores` 为多少，结果都相同；`a4$start_diagnostics` 记录每次优化。其他函数不使用输入列表中的 `ncores`，每次拟合只用一个进程。在并行工作进程上运行的拟合用一个核计算标准误；`ncores = 1` 时拟合在主会话中运行，使用会话的 `sd_cores` 设置，结果完全相同。如果用多个进程反而更慢，可能是 BLAS 库在每个进程中都运行多个线程；ALSCL 只把 OpenBLAS 限制为一个线程，不限制其他库（见 [BLAS 库的线程](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md#speed-blas-threads)）。
 
-Because `nstarts` defaults to `ncores`, set both when you compare timings. The later sets of starting values add fixed perturbations to the first set and the run with the lowest objective is kept, so the result is the same for any `ncores`; `a4$start_diagnostics` records each run. The other functions ignore the `ncores` of an input list and give each fit one worker. Fits that run on parallel workers compute their standard errors on one core; with `ncores = 1` the fits run in the main session and use its `sd_cores` setting, with identical results.
+Because `nstarts` defaults to `ncores`, set both when you compare timings. The later sets of starting values add fixed perturbations to the first set and the run with the lowest objective is kept, so the result is the same for any `ncores`; `a4$start_diagnostics` records each run. The other functions ignore the `ncores` of an input list and give each fit one worker. Fits that run on parallel workers compute their standard errors on one core; with `ncores = 1` the fits run in the main session and use its `sd_cores` setting, with identical results. If several workers take longer than one, the BLAS library may be running several threads in each of them; ALSCL limits OpenBLAS to one thread but not other libraries ([Threads of the BLAS library](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md#speed-blas-threads)).
 
 一次拟合内部计算标准误所用的核数是另一项设置，`alscl_speed(sd_cores = ...)`，结果与顺序计算完全相同；[速度设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md)有说明。
 
 The cores used for the standard errors inside one fit are a separate setting, `alscl_speed(sd_cores = ...)`, with results identical to the sequential calculation; [Speed settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md) explains it.
 
-2026 年 10 月 7 日的基准测试（Apple M2 Pro，R 4.6.0，TMB 1.9.21）用 `YTF_example` 的前 10 年拟合两个模型，每次使用相同的四组初值，每种进程数重复三次；不计编译，计入进程启动。
+2026 年 12 月 25 日的基准测试（ALSCL 2.6.0，Apple M2 Pro，R 4.6.0，TMB 1.9.25）用 `YTF_example` 的前 10 年拟合两个模型，每次使用相同的四组初值，每种进程数重复三次；不计编译，计入进程启动。
 
-In a benchmark on 7 October 2026 (Apple M2 Pro, R 4.6.0, TMB 1.9.21), both models were fitted to the first 10 years of `YTF_example` with the same four sets of starting values, three times per number of workers; compilation was excluded and worker start-up included.
+In a benchmark on 25 December 2026 (ALSCL 2.6.0, Apple M2 Pro, R 4.6.0, TMB 1.9.25), both models were fitted to the first 10 years of `YTF_example` with the same four sets of starting values, three times per number of workers; compilation was excluded and worker start-up included.
 
 | 模型 / Model | 进程数 / Workers | 中位数（秒） / Median (s) | 范围（秒） / Range (s) | 加速比 / Speed-up |
 |---|---:|---:|---:|---:|
-| ACL | 1 | 4.23 | 4.18-4.44 | 1.00x |
-| ACL | 2 | 3.50 | 3.27-3.90 | 1.21x |
-| ACL | 4 | 3.08 | 2.93-3.14 | 1.38x |
-| ALSCL | 1 | 71.4 | 71.3-72.3 | 1.00x |
-| ALSCL | 2 | 45.0 | 44.6-51.0 | 1.59x |
-| ALSCL | 4 | 33.2 | 31.2-34.0 | 2.15x |
+| ACL | 1 | 3.52 | 3.50-3.53 | 1.00x |
+| ACL | 2 | 3.22 | 3.22-3.22 | 1.09x |
+| ACL | 4 | 2.51 | 2.50-2.53 | 1.40x |
+| ALSCL | 1 | 6.94 | 6.91-7.13 | 1.00x |
+| ALSCL | 2 | 6.35 | 6.34-6.48 | 1.09x |
+| ALSCL | 4 | 4.84 | 4.61-5.04 | 1.43x |
 
-![一、二、四个进程的拟合耗时实测 / Measured fitting times with one, two and four workers](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/parallel/timing.png?raw=true&v=ee304d28841e)
+![一、二、四个进程的拟合耗时实测 / Measured fitting times with one, two and four workers](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/parallel/260/timing.png?raw=true&v=97a2f765b99a)
 
-圆点是三次测量，折线是中位数，误差线是范围。测试时电脑与其他分析共用，结果只在该负载和该机器的条件下成立。参见[基准测试报告](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PARALLEL_BENCHMARK.md)、[原始耗时](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/parallel/runs.csv)和[基准测试脚本](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/benchmark_parallel.R)。
+圆点是三次测量，折线是中位数，误差线是范围。测试时电脑与其他分析共用，结果只在该负载和该机器的条件下成立。参见[基准测试报告](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PARALLEL_BENCHMARK.md)、[原始耗时](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/parallel/260/runs.csv)和[基准测试脚本](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/benchmark_parallel.R)。
 
-The points are the three measurements, the lines the medians and the bars the ranges. The computer was shared with other analyses, so the results are conditional on that workload and machine. See the [benchmark report](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PARALLEL_BENCHMARK.md), the [raw timings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/parallel/runs.csv) and the [benchmark script](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/benchmark_parallel.R).
+The points are the three measurements, the lines the medians and the bars the ranges. The computer was shared with other analyses, so the results are conditional on that workload and machine. See the [benchmark report](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PARALLEL_BENCHMARK.md), the [raw timings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/parallel/260/runs.csv) and the [benchmark script](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/benchmark_parallel.R).
 
 <a id="reproducibility-compile"></a>
 
-### 4. 编译与缓存 / Compilation and the cache
+### 4. 编译好的模型 / Compiled models
 
 ```r
-options(ALSCL.tmb.cache = tools::R_user_dir("ALSCL", "cache"))
+folder <- tools::R_user_dir("ALSCL", "cache")
 a <- run_acl(x, silent = TRUE)
-list.files(getOption("ALSCL.tmb.cache"))
+list.files(folder)
 ```
 
-每个模型的第一次拟合把它的 C++ 模板编译到缓存的一个文件夹中，文件夹名是一个键，由模型源文件和头文件的 MD5 值、R、TMB 和 RcppEigen 版本、`framework`、R 的构建平台以及 R 的 C++ 设置（`Makeconf` 文件中的编译器条目，以及站点和用户的 `Makevars` 文件）计算得到；键相同的拟合直接加载库，不再编译。因此，在多台计算机之间或同一台计算机的两个 R 构建之间共用的缓存文件夹，会为每一个各保留一份编译好的库。默认缓存位于 `tempdir()` 之下，R 在会话结束时删除它。在第一次拟合之前设置 `ALSCL.tmb.cache`，例如写在 `.Rprofile` 中，编译好的模型就能在会话之间保留；socket 进程加载会话编译好的库。
+每个模型第一次拟合时要编译它的 C++ 代码。ALSCL 保留编译好的模型，以后的会话直接使用。文件存放在 R 为软件包缓存文件提供的文件夹 `tools::R_user_dir("ALSCL", "cache")` 中，`alscl_speed_info()` 会打印它的路径。每个编译好的模型在其中占一个文件夹，大小为 ACL 约 13 MB，ALSCL 约 3.5 MB（macOS）。
 
-The first fit of each model compiles its C++ template into a cache folder named by a key computed from the MD5 hashes of the model source and header, the R, TMB and RcppEigen versions, the `framework`, the platform of the R build and the C++ settings of R (the compiler entries of its `Makeconf` file and the site and user `Makevars` files); a fit with the same key loads the library without compiling. A cache folder shared between computers, or between two builds of R on one computer, therefore keeps one compiled library for each. The default cache lies under `tempdir()`, which R removes at the end of the session. Set `ALSCL.tmb.cache` before the first fit, for example in `.Rprofile`, to keep the compiled models between sessions; socket workers load the library compiled by the session.
+The first fit of each model compiles its C++ code. ALSCL keeps the compiled model, and later sessions use it again. The files are in the folder that R provides for the cache files of a package, `tools::R_user_dir("ALSCL", "cache")`. `alscl_speed_info()` prints its path. Each compiled model has a folder of its own there and takes about 13 MB for ACL and 3.5 MB for ALSCL on macOS.
+
+模型所依赖的内容有变化时，ALSCL 会重新编译。文件夹的名称中有一个键，由模型源文件和头文件、R、TMB 和 RcppEigen 的版本与构建、`framework`、R 的构建平台以及 R 的 C++ 设置（`Makeconf` 文件中的编译器条目，以及站点和用户的 `Makevars` 文件）计算得到。例如更新 TMB 之后，下一次拟合会重新编译一次。多台计算机或多个 R 构建共用一个文件夹时，各自在其中保留一份编译好的模型。socket 进程加载会话编译好的模型。
+
+ALSCL compiles a model again when something that it depends on has changed. The name of its folder holds a key computed from the model source and header, the versions and builds of R, TMB and RcppEigen, the `framework`, the platform of the R build, and the C++ settings of R (the compiler entries of its `Makeconf` file and the site and user `Makevars` files). After an update of TMB, for example, the next fit compiles the model once more. Computers or builds of R that share a folder each keep a compiled model of their own in it. Socket workers load the model compiled by the session.
+
+| 想做什么 / What you want to do | 代码 / Code |
+|---|---|
+| 把模型保存在另一个文件夹 / Keep the models in another folder | 在第一次拟合之前设置 `options(ALSCL.tmb.cache = "D:/alscl-models")`，例如写在 `.Rprofile` 中 / `options(ALSCL.tmb.cache = "D:/alscl-models")` before the first fit, for example in `.Rprofile` |
+| 只保留到会话结束 / Keep them only until the end of the session | `options(ALSCL.tmb.cache = tempdir())` |
+| 删除全部编译好的模型 / Remove all compiled models | `unlink(tools::R_user_dir("ALSCL", "cache"), recursive = TRUE)` |
+
+ALSCL 向自己的文件夹添加模型时，会删除其中 90 天没有用过的模型；在你指定的文件夹中，没有用过的模型会一直保留。在这两种文件夹中，如果保留的模型无法加载，ALSCL 会重新编译；编译中断留下的文件在一天后删除。自己的文件夹无法写入时，ALSCL 只为本会话编译模型；`silent = FALSE` 的拟合会打印原因。[CRAN 软件包政策](https://cran.r-project.org/web/packages/policies.html)的 “Source packages” 一节允许软件包保留缓存文件，条件是文件不大，并由软件包负责管理，包括删除过时的文件。R 帮助页 [`R_user_dir()`](https://stat.ethz.ch/R-manual/R-devel/library/tools/html/userdir.html) 说明这个文件夹在各系统中的位置，以及怎样用环境变量 `R_USER_CACHE_DIR` 改变位置。
+
+When ALSCL adds a model to its own folder, it removes the models that were not used for 90 days. In a folder that you set, unused models stay. In both folders, ALSCL compiles a model again if the kept one does not load, and it removes the files of interrupted compilations after one day. If its own folder cannot be written, ALSCL compiles the model for the session only, and a fit with `silent = FALSE` prints the reason. The [CRAN Repository Policy](https://cran.r-project.org/web/packages/policies.html), section "Source packages", allows a package to keep cache files if they are small and the package manages them, including the removal of outdated files. The R help page of [`R_user_dir()`](https://stat.ethz.ch/R-manual/R-devel/library/tools/html/userdir.html) says where the folder is on each system and how the environment variable `R_USER_CACHE_DIR` moves it.
 
 编译需要 C++ 编译器：
 
@@ -8901,6 +9024,7 @@ Error messages are quoted as the package prints them.
 | `plot_VB()` 只画出一条线，没有区间 / `plot_VB()` draws a line without an interval | 生长参数被固定 / The growth parameters are fixed | 属于预期；用 `map` 释放 / Expected; release them with `map` |
 | 第一次拟合报错，信息中出现 `TMB::compile`、`make`、`g++` 或 `clang`，但没有下一行的提示信息 / The first fit names `TMB::compile`, `make`, `g++` or `clang`, without the message of the next row | 没有编译器，或 Rtools 对应另一个 R 版本 / No compiler, or Rtools for another R version | 安装编译器（第 4 步），重启 R / Install the compiler (step 4), restart R |
 | `TMB::compile() stopped: Compilation failed`，信息中有 `could not compile the model templates with RcppEigen`，并给出已安装的 TMB 和 RcppEigen 版本 / `TMB::compile() stopped: Compilation failed` with `could not compile the model templates with RcppEigen` and the installed versions of TMB and RcppEigen | 使用 RcppEigen 0.5.0 或更高版本时，TMB 必须是 1.9.25 或更高版本；已安装的 TMB 低于 1.9.25 / With RcppEigen 0.5.0 or later, TMB must be 1.9.25 or later; the installed TMB is older | 把 TMB 更新到 1.9.25 或更高版本；无法更新时（在 Windows 上使用 R 4.1 至 4.2.2），按[安装软件包](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#getting-started-install)的说明安装 RcppEigen 0.3.4.0.2。然后重启 R，再运行一次拟合。如果仍然编译失败，按上一行处理 / Update TMB to 1.9.25 or later; where that is not possible (Windows with R 4.1 to 4.2.2), install RcppEigen 0.3.4.0.2 as [Install the package](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#getting-started-install) says. Then restart R and fit again. If compiling still fails, follow the row above |
+| `Could not keep the compiled model in ...`，后面给出路径和原因 / `Could not keep the compiled model in ...`, with the path and the reason | 用 `options(ALSCL.tmb.cache = )` 指定的文件夹无法写入 / The folder that you set with `options(ALSCL.tmb.cache = )` cannot be written | 换一个文件夹，或设 `options(ALSCL.tmb.cache = NULL)` 恢复默认 / Set another folder, or `options(ALSCL.tmb.cache = NULL)` to return to the default |
 | `Install RcppEigen to compile model templates` 或 `Model sources are missing` / `Install RcppEigen to compile model templates` or `Model sources are missing` | 缺少 RcppEigen，或安装损坏 / RcppEigen absent, or a damaged installation | 安装 RcppEigen 或重新安装 ALSCL / Install RcppEigen or reinstall ALSCL |
 | `The optimization failed from every set of starting values`，信息中有 `NA/NaN`，且之前有警告说 TMB 构建时用的是另一个 Matrix ABI 版本 / `The optimization failed from every set of starting values` with `NA/NaN`, after a warning that TMB was built with another Matrix ABI version | TMB 的二进制包与已安装的 Matrix 不匹配 / The TMB binary does not match the installed Matrix package | 运行 `install.packages(c("Matrix", "TMB"))` 并重启 R；如果 TMB 仍给出警告，运行 `install.packages("TMB", type = "source")`。若是这个原因，报错信息会给出两个 ABI 版本 / Run `install.packages(c("Matrix", "TMB"))` and restart R; if TMB still warns, run `install.packages("TMB", type = "source")`. The error names the two ABI versions when this is the cause |
 | 安装或 `library(ALSCL)` 提示需要 TMB 1.9.17 或更高版本 / The installation or `library(ALSCL)` says that TMB 1.9.17 or later is required | CRAN 为 R 4.2 及更早版本保留的 TMB 二进制包低于 1.9.17 / The binary TMB that CRAN keeps for R 4.2 and older is older than 1.9.17 | 按[安装软件包](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#getting-started-install)中对应你的 R 版本的说明从源码安装 TMB，再重新安装 ALSCL / Install TMB from source as [Install the package](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#getting-started-install) says for your R version, then install ALSCL again |
@@ -9037,6 +9161,8 @@ This page lists the technical terms used on this website, in the help pages and 
 | 自然死亡系数（`M`） / natural mortality rate (`M`) | 捕捞以外原因引起的瞬时死亡率，是模型的输入 / Instantaneous rate of death from all other causes; an input of the models | [《水产名词》（2002）](https://www.termonline.cn/search?searchText=自然死亡系数) / [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), section 4.3 |
 | 总死亡系数（`Z`） / total mortality rate (`Z`) | F 与 M 之和 / F plus M | [《水产名词》（2002）](https://www.termonline.cn/search?searchText=总死亡系数) / [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), section 2.1 |
 | 各年龄组 F 的最大值（apical F） / apical F | 同一时间步各年龄组捕捞死亡系数中的最大值；按体长组取最大值时直接写明 / The largest F among the ages in a time step; the package describes the maximum over length bins in words | 没有查到中文文献的现成说法，这里直接描述 / [Williams and Shertzer (2015)](https://doi.org/10.7289/V57M05W6), section 2.8 |
+| 参考点（reference point） / reference point | 用来判断种群状况的捕捞死亡系数或生物量的数值；ACL 和 ALSCL 不计算参考点 / Value of fishing mortality or biomass against which the state of the stock is judged; ACL and ALSCL do not calculate any | [《水产名词》（2002）](https://www.termonline.cn/search?searchText=参考点) / [Punt et al. (2020)](https://doi.org/10.1016/j.fishres.2020.105617), section 8.1 |
+| 剩余产量模型（surplus production model） / surplus production model | 只推算总生物量的种群模型，用渔获量和丰度指数拟合，不需要年龄和体长数据 / Population model of total biomass, fitted to catches and an index without age or length data | [《水产名词》（2002）](https://www.termonline.cn/search?searchText=剩余产量模型)，列为“平衡渔获量模型”的又称 / [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), page 1127 |
 | 亲体-补充量关系 / stock-recruitment relationship | 产卵群体与其后补充量之间的关系；ACL 和 ALSCL 不估计它 / Relation between spawning stock and later recruitment; ACL and ALSCL do not estimate one | [朱江峰（2017）](https://doi.org/10.11758/yykxjz.20160210001)，1.3.1.1 节 / [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), section 2.1 |
 
 <a id="glossary-terms-growth"></a>
@@ -9138,12 +9264,15 @@ These terms describe how TMB and R compute a fit. The [speed settings](https://g
 | 拉普拉斯近似（Laplace approximation） / Laplace approximation | 对随机效应的积分做的近似，TMB 用它计算边缘似然 / Approximation of the integral over the random effects, with which TMB computes the marginal likelihood | [黄湘云（2019），《空间广义线性混合效应模型及其应用》](https://bookdown.org/xiangyun/Thesis-Template-Bookdown/algorithms.html)，4.3 节 / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 3, equation 3 |
 | 内层优化（inner optimization） / inner optimization | 在给定的固定效应参数下，求最可能的随机效应；每次计算边缘似然都要做一次 / Search for the most likely random effects at given values of the fixed-effect parameters, repeated at every evaluation of the marginal likelihood | 没有查到中文文献的现成说法，这里直接描述 / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 4 |
 | 自动微分（automatic differentiation，AD） / automatic differentiation (AD) | 由计算似然的程序直接求出似然的导数 / Computation of the derivatives of the likelihood from the algorithm that computes it | [《化工名词（十）》（2024）](https://www.termonline.cn/search?searchText=自动微分) / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 4 |
+| 自动微分库（AD library，`framework`） / AD library (`framework`) | TMB 求导所用的程序库，有 CppAD 和 TMBad 两种 / Software with which TMB computes derivatives, CppAD or TMBad | [TMB 手册的 `compile()`](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#compile)，“Selecting the AD framework” 一节 / [TMB manual, `compile()`](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#compile), section "Selecting the AD framework" |
 | 求导用的计算记录（tape） / tape | 对似然各步运算的记录，自动微分库据此求导 / Record of the operations of the likelihood, from which the AD library computes the derivatives | 没有查到中文文献的现成说法，这里直接描述 / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 4 |
 | Hessian 矩阵（黑塞矩阵） / Hessian matrix | 目标函数的二阶导数组成的矩阵；在估计值处求逆，得到固定效应参数的协方差矩阵 / Matrix of second derivatives of the objective function; its inverse at the estimates gives the covariance matrix of the fixed-effect parameters | [《数学名词》（1993）](https://www.termonline.cn/search?searchText=黑塞矩阵) / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 3, equation 2; page 4, equation 5 |
 | ADREPORT 量 / ADREPORT quantity | 模型用 `ADREPORT()` 报告的量，TMB 用 delta 方法计算其标准误 / Quantity that the model reports with `ADREPORT()`, so that TMB computes its standard error by the delta method | 没有查到中文文献的现成说法，这里直接描述 / [TMB manual, `sdreport()`](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#sdreport) |
 | 并行计算、顺序计算 / parallel, sequential calculation | 前者由多个核同时计算，后者在一个核上逐项计算 / Calculation on several cores at the same time; calculation of one part after another on one core | 《计算机科学技术名词》（2018），[并行计算](https://www.termonline.cn/search?searchText=并行计算)、[顺序计算](https://www.termonline.cn/search?searchText=顺序计算) / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 11; [R manual, `mclapply()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/mclapply.html) |
 | 进程复制（fork） / forked processes | 操作系统把正在运行的 R 会话复制成子进程；Windows 没有这一功能 / Copies of the running R session made by the operating system; not available on Windows | [《计算机科学技术名词》（2018）](https://www.termonline.cn/search?searchText=进程复制) / [R manual, `mclapply()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/mclapply.html) |
 | 套接字（socket）进程 / socket workers | 新启动的 R 进程，与主会话并行运行，并通过套接字交换数据 / New R processes that run in parallel and exchange data with the main session over sockets | [《计算机科学技术名词》（2018），套接字](https://www.termonline.cn/search?searchText=套接字) / [R manual, `makeCluster()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/makeCluster.html) |
+| BLAS 库（BLAS library） / BLAS library | R 做矩阵运算时调用的程序库（Basic Linear Algebra Subprograms），例如 OpenBLAS / Library that R calls for calculations with matrices (Basic Linear Algebra Subprograms), for example OpenBLAS | [R 安装手册（R Installation and Administration）](https://cran.r-project.org/doc/manuals/r-release/R-admin.html#Linear-algebra)，A.3 节 / [R Installation and Administration](https://cran.r-project.org/doc/manuals/r-release/R-admin.html#Linear-algebra), section A.3 |
+| 线程（thread） / thread | 进程中可以同时运行的部分，共用该进程的内存；BLAS 库可以把一次矩阵运算分给多个线程 / Part of a process that runs at the same time as its other parts and shares their memory; a BLAS library can share one matrix calculation among several threads | [《计算机科学技术名词》（2018）](https://www.termonline.cn/search?searchText=线程) / [vignette of the R package parallel](https://stat.ethz.ch/R-manual/R-devel/library/parallel/doc/parallel.pdf), page 1 |
 | 加速比 / speed-up | 一种设置的耗时除以另一种设置的耗时；加速比为 2 即速度是原来的 2 倍 / Time taken with one setting divided by the time taken with another; a speed-up of 2 means twice as fast | [《计算机科学技术名词》（2018）](https://www.termonline.cn/search?searchText=加速比) / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 14 |
 
 <a id="glossary-terms-described"></a>
@@ -10195,9 +10324,9 @@ quick$diagnostics$numerical_ok
 
 `whiting_example` is an input list. It holds the survey index table `data.CatL`, the weight table `data.wgt` and the maturity table `data.mat` for 18 length bins and 44 years, the settings in `fit_args` and `fit_config`, and the tables that steps 5 and 6 use for checks. `short` keeps the `LengthBin` column and the first 20 years, 1983-2002, with the same settings. It is a subset for speed. With it you can run the code of this page in a few minutes before you start the complete series.
 
-`check_alscl_data()` 应显示 18 个体长组、20 个时间步、360 个正观测和 13 个待估计的固定效应参数。在记录的这次运行中，三组初值得到相同的目标函数值（负对数似然）245.56，`numerical_ok` 为 `TRUE`。三组初值在三个核上并行，共用 51 秒。核数较少时减小 `ncores`，从各组初值开始的优化依次运行。后面各步的结果来自完整序列 `x`，与 `short` 的结果不同。
+`check_alscl_data()` 应显示 18 个体长组、20 个时间步、360 个正观测和 13 个待估计的固定效应参数。在记录的这次运行中，三组初值得到相同的目标函数值（负对数似然）245.56，`numerical_ok` 为 `TRUE`。三组初值在三个核上并行，共用 63 秒，其中约 25 秒用于编译模型，以后的拟合不再需要这一步。核数较少时减小 `ncores`，从各组初值开始的优化依次运行。后面各步的结果来自完整序列 `x`，与 `short` 的结果不同。
 
-`check_alscl_data()` should show 18 length bins, 20 time steps, 360 positive observations and 13 free fixed-effect parameters. In the recorded run the optimizations from the three sets of starting values ended at the same objective (the negative log-likelihood), 245.56, and `numerical_ok` was `TRUE`. The fit took 51 seconds with three sets of starting values on three cores. With fewer cores, lower `ncores`; the optimization runs then follow one another. The results in the following steps are those of the complete series `x` and differ from those of `short`.
+`check_alscl_data()` should show 18 length bins, 20 time steps, 360 positive observations and 13 free fixed-effect parameters. In the recorded run the optimizations from the three sets of starting values ended at the same objective (the negative log-likelihood), 245.56, and `numerical_ok` was `TRUE`. The fit took 63 seconds with three sets of starting values on three cores. About 25 of these seconds went into compiling the model, which later fits do not repeat. With fewer cores, lower `ncores`; the optimization runs then follow one another. The results in the following steps are those of the complete series `x` and differ from those of `short`.
 
 还可以用同一段 20 年的数据拟合 ACL。如果电脑无法启动并行进程，可将两次拟合的 `ncores` 都设为 `1`，保留三组初值。
 
@@ -10279,9 +10408,9 @@ plot_residuals(b, facet_by = "length", facet_ncol = 6)
 
 `nstarts = 5` runs the optimization from five sets of starting values, and `ncores = 5` does the five runs in parallel. `start_spread = 0.5` is the standard deviation of the normal deviates that are added to the second and later sets of starting values on the working scale (log or logit); the default is 0.15. The fit keeps the run with the lowest objective.
 
-四组初值得到的目标函数值均为 722.59。另一组停在 755.72，生长增量的变异系数 cv_grow 落在下界 0.01，这个解无法通过收敛诊断。五组初值用五个核并行计算共需 4.2 分钟。
+四组初值得到的目标函数值均为 722.59。另一组停在 755.72，生长增量的变异系数 cv_grow 落在下界 0.01，这个解无法通过收敛诊断。五组初值用五个核并行计算共需 3.9 分钟。
 
-Four runs reached 722.59. The other stopped at 755.72 with the coefficient of variation of the growth increment, cv_grow, at its lower bound of 0.01. This last solution would have failed the convergence diagnostics. The five runs took 4.2 minutes on five cores.
+Four runs reached 722.59. The other stopped at 755.72 with the coefficient of variation of the growth increment, cv_grow, at its lower bound of 0.01. This last solution would have failed the convergence diagnostics. The five runs took 3.9 minutes on five cores.
 
 `b$diagnostics$issues` 中的 “runs from different starting values reached different optima” 表示不同初值得到的解存在分歧。最终保留的解通过了收敛诊断（`numerical_ok` 为 `TRUE`）。`advice` 和 `plausibility` 均为空。
 
@@ -10508,9 +10637,9 @@ Neither sensitivity fit passed the convergence diagnostics. In both, the 95% Wal
 
 Use these two fits only to see how the estimates respond to the inputs. Before reporting such a fit, check the likelihood with `profile_model()`, or fix the correlation and refit.
 
-SSB 和补充量的对数序列与基准模型的相关系数均不低于 0.97，但均值变化较大。M 按年龄和年份变化时，平均补充量为基准模型的 1.48 倍。降低大鱼的可捕系数时，平均 SSB 为基准模型的 1.66 倍。
+SSB 和补充量的对数序列与基准模型的相关系数为 0.97 到 1.00，但均值变化较大。M 按年龄和年份变化时，平均补充量为基准模型的 1.48 倍。降低大鱼的可捕系数时，平均 SSB 为基准模型的 1.66 倍。
 
-The log series for SSB and recruitment each have correlations of at least 0.97 with the base model. Their means changed substantially. With M varying by age and year, mean recruitment was 1.48 times that of the base model. With lower catchability of large fish, mean SSB was 1.66 times that of the base model.
+The log series for SSB and recruitment have correlations of 0.97 to 1.00 with the base model. Their means changed substantially. With M varying by age and year, mean recruitment was 1.48 times that of the base model. With lower catchability of large fish, mean SSB was 1.66 times that of the base model.
 
 2013 至 2025 年，三次拟合中 2 至 5 龄平均 F 分别为每年 0.36、0.28 和 0.08，ICES 评估值为 0.18。三次拟合的 7 龄平均体长均比年龄鉴定资料的均值高 4 至 5 cm。
 
@@ -10546,8 +10675,8 @@ The table summarizes the results of the ALSCL base model. Repeat the checks befo
 
 | 输出 / Output | 用法 / Use | 本页的依据 / Basis on this page |
 |---|---|---|
-| 各年补充量 / Recruitment by year | 趋势 / Trend | 1 龄调查指数的对数值在模型拟合与年龄体长换算表推算之间的相关系数为 0.77。补充量对数值与 ICES 的相关系数为 0.67，第 7 步三次拟合之间不低于 0.99 / The log survey index at age 1 from the fit and that from the age-length key correlate at 0.77. Log recruitment correlates at 0.67 with ICES and at least 0.99 among the three fits in step 7 |
-| 产卵生物量 / SSB | 趋势，作为相对序列 / Trend, as a relative series | 与评估的相关系数为 0.74，三次拟合之间不低于 0.97 / Correlation of 0.74 with the assessment and of 0.97 or higher among the three fits |
+| 各年补充量 / Recruitment by year | 趋势 / Trend | 1 龄调查指数的对数值在模型拟合与年龄体长换算表推算之间的相关系数为 0.77。补充量对数值与 ICES 的相关系数为 0.67，基准模型与第 7 步另外两次拟合之间为 0.99 和 1.00 / The log survey index at age 1 from the fit and that from the age-length key correlate at 0.77. Log recruitment correlates at 0.67 with ICES, and at 0.99 and 1.00 between the base model and the other two fits in step 7 |
+| 产卵生物量 / SSB | 趋势，作为相对序列 / Trend, as a relative series | 与评估的相关系数为 0.74，基准模型与另外两次拟合之间为 0.97 和 0.99 / Correlation of 0.74 with the assessment, and of 0.97 and 0.99 between the base model and the other two fits |
 | 1 至 4 龄平均体长 / Mean length at ages 1 to 4 | 调查所见的值 / As the survey sees it | 与年龄鉴定资料的差别在 1.3 cm 以内 / Within 1.3 cm of the age readings |
 | 2 至 5 龄调查所见的总死亡系数 / Apparent total mortality rate from the survey, ages 2 to 5 | 作为指数的下降率，不作为种群的总死亡系数 / As a rate of decline of the index, not as the total mortality rate of the stock | 每个时期与年龄鉴定资料的差别都在每年 0.17 以内 / Within 0.17 per year of the age readings in each period |
 | F 和渔获量的水平 / Level of F and of catch | 不要使用 / Do not use | F 等于总死亡系数减去假定的 M；2013-2025 年三次拟合的 F 为每年 0.08 至 0.36 / F is total mortality minus the assumed M; 0.08 to 0.36 per year in 2013-2025 among the three fits |

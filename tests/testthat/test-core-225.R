@@ -136,7 +136,9 @@ test_that("actual multistart and retrospective workers use the loaded installati
     "serial_retro <- retro_acl(cfg$args, nyear=2, ncores=1)",
     "retro <- retro_acl(cfg$args, nyear=2, ncores=2)",
     "options(ALSCL.sd_socket_min_seconds=0)",
-    "socket_sd <- ALSCL:::.acl_sdreport(fit$obj, fit$opt$par, ncores=2, check_version=FALSE, fallback=FALSE, backend='socket')",
+    # One thread of OpenBLAS in this session too, as in a fit.
+    "end_limit <- ALSCL:::.acl_limit_openblas()",
+    "socket_sd <- ALSCL:::.acl_sdreport(fit$obj, fit$opt$par, ncores=2, compare=FALSE, fallback=FALSE, backend='socket')",
     "reference_sd <- TMB::sdreport(fit$obj, par.fixed=fit$opt$par, getReportCovariance=FALSE)",
     "untrace('clusterCall', where=asNamespace('parallel'))",
     "saveRDS(list(probes=probes, expected=expected,",

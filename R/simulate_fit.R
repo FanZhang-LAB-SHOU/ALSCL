@@ -232,7 +232,9 @@ simulate_fit <- function(fit, nsim = 1, seed = NULL,
     stop("Expected log indices must match the saved observation dimensions.", call. = FALSE)
   if (process == "resample") {
     .acl_check_implementation(setup$recipe)
-    info <- .acl_compile(model)
+    # The library of the fit, which the refits of self_test() use as well, so
+    # that only one library has to be compiled.
+    info <- .acl_compile(model, setup$recipe$settings$ALSCL.framework %||% .acl_framework(model))
     # Simulation needs population reports only, so no derivative tape is needed.
     # A Fun-only object has no $par; use TMB's C++-ordered parameter list.
     evaluator <- TMB::MakeADFun(d, parameters, random = NULL, map = NULL,

@@ -1,7 +1,7 @@
 {
  "page": "reference/alscl_speed_info",
  "environment": {
-  "ALSCL": "2.5.9",
+  "ALSCL": "2.6.0",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -29,9 +29,11 @@
       "  standard errors computed by:       forked processes on 4 cores: Hessian and delta method",
       "  Hessian, additional Newton steps:  up to 4 forked processes, limited by the number of free fixed effects",
       "  reason:                            forked processes are safe here (macOS or Linux outside a GUI front-end)",
-      "  framework:                         CppAD",
+      "  comparison with TMB::sdreport():   identical for ACL and ALSCL (forked processes)",
+      "  framework:                         auto: CppAD for ACL, TMBad for ALSCL",
+      "  folder for compiled models:        ~/Library/Caches/org.R-project.R/R/ALSCL",
       "  cross-version numerical identity:  not guaranteed across package versions (the additional Newton steps can change estimates at numerical precision)",
-      "  TMB version:                       1.9.25 (checked)"
+      "  TMB version:                       1.9.25"
      ]
     }
    ]

@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.10 · 简体中文 / English**
+**ALSCL 2.6.0 · 简体中文 / English**
 
 [acl_theme](#fn-acl_theme) · [acl_theme_set](#fn-acl_theme_set) · [acl_theme_reset](#fn-acl_theme_reset) · [theme_acl](#fn-theme_acl) · [acl_palette](#fn-acl_palette) · [acl_figure_size](#fn-acl_figure_size) · [acl_save_plot](#fn-acl_save_plot)
 

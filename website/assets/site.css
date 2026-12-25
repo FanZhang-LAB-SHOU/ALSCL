@@ -76,6 +76,8 @@ main :is(td,th) { overflow-wrap:break-word }
 main :is(td,th) code { overflow-wrap:anywhere }
 /* In the narrow columns of a table with four or more, code breaks only at spaces. */
 main table:has(tr>:nth-child(4)) :is(td,th) code { overflow-wrap:normal }
+/* The short headers of number columns do not break inside a Chinese word. */
+main th[style*="right"] { word-break:keep-all }
 body[data-language=zh] main>p { line-height:1.87 }
 :lang(zh-Hans):is(h1,h2,h3) { letter-spacing:0 }
 main strong { color:var(--ink); font-weight:620 }
@@ -138,6 +140,9 @@ main .highlight { background:var(--code); border:1px solid #dce5ea; margin:18px 
 main .highlight pre { line-height:1.62; background:transparent; color:#163b54; border-radius:9px; padding-right:84px }
 main .highlight .c1 { color:#536b78; font-style:normal }
 main .highlight .r-output { display:block; width:max-content; min-width:100%; margin:4px 0 10px; padding:7px 14px; color:#33434e; background:#fff; border-left:3px solid #9fb8c4 }
+/* Names of functions in the code link to their help pages (build.py). */
+main .highlight pre a { color:inherit; text-decoration-style:dotted; text-decoration-color:#748995 }
+main .highlight pre a:focus-visible { color:var(--link); text-decoration-style:solid; text-decoration-color:currentColor; outline-width:2px; outline-offset:1px }
 .results-note { color:var(--muted); font-size:14px }
 /* Long results and signatures show their first lines until the reader opens them (site.js). */
 .folded { max-height:var(--fold); overflow:hidden; -webkit-mask-image:linear-gradient(#000 calc(100% - 64px),#0003); mask-image:linear-gradient(#000 calc(100% - 64px),#0003) }
@@ -213,6 +218,7 @@ dialog::backdrop { background:#0b273f75; backdrop-filter:blur(3px) }
 @media (hover:hover) {
   a:hover,.articles-dropdown summary:hover, .toc a:hover { color:var(--link) }
   main a:hover,.breadcrumb a:hover,footer a:hover { text-decoration:underline; text-decoration-color:currentColor }
+  main .highlight pre a:hover { color:var(--link); text-decoration-style:solid; text-decoration-color:currentColor }
   .articles-menu a:hover,#search-results a:hover,.search-head button:hover,.copy:hover,#search-open:hover { background:var(--tint); color:var(--link) }
   .language:hover a { color:var(--link) }
   .site-nav li a:hover,.site-nav summary:hover,.fold-toggle:hover { background:var(--tint); color:var(--link) }
@@ -290,6 +296,7 @@ dialog::backdrop { background:#0b273f75; backdrop-filter:blur(3px) }
   .layout { display:block; width:100%; margin:0 }
   .highlight,pre { white-space:pre-wrap; break-inside:avoid }
   main .highlight pre, .highlight pre code { padding-right:0; white-space:pre-wrap; overflow:visible; overflow-wrap:anywhere }
+  main .highlight pre a { text-decoration:none }
   .table-scroll { overflow:visible }
   .folded { max-height:none; -webkit-mask-image:none; mask-image:none }
   .full-call>summary { display:none }

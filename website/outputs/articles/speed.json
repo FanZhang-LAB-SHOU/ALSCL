@@ -1,7 +1,7 @@
 {
  "page": "articles/speed",
  "environment": {
-  "ALSCL": "2.5.9",
+  "ALSCL": "2.6.0",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -25,8 +25,8 @@
      "after": 8,
      "text": [
       "  requested     used seconds passed",
-      "1      auto   length  30.064   TRUE",
-      "2  original original  75.917   TRUE"
+      "1      auto   length  12.721   TRUE",
+      "2  original original  56.373   TRUE"
      ]
     },
     {
@@ -71,9 +71,11 @@
       "  standard errors computed by:       forked processes on 2 cores: Hessian and delta method",
       "  Hessian, additional Newton steps:  up to 2 forked processes, limited by the number of free fixed effects",
       "  reason:                            forked processes are safe here (macOS or Linux outside a GUI front-end)",
-      "  framework:                         CppAD",
+      "  comparison with TMB::sdreport():   identical for ALSCL (forked processes)",
+      "  framework:                         auto: CppAD for ACL, TMBad for ALSCL",
+      "  folder for compiled models:        ~/Library/Caches/org.R-project.R/R/ALSCL",
       "  cross-version numerical identity:  not guaranteed across package versions (the additional Newton steps can change estimates at numerical precision)",
-      "  TMB version:                       1.9.25 (checked)"
+      "  TMB version:                       1.9.25"
      ]
     }
    ]
@@ -87,14 +89,17 @@
     "max(abs(fit_tmbad$opt$par - fit_cppad$opt$par) / abs(fit_cppad$opt$par))",
     "max(abs(fit_tmbad$est_std[, 2] - fit_cppad$est_std[, 2]) / fit_cppad$est_std[, 2],",
     "    na.rm = TRUE)",
-    "alscl_speed(framework = \"CppAD\")"
+    "alscl_speed(framework = \"auto\")"
    ],
    "results": [
     {
      "after": 2,
      "text": [
+      "Compiling the ALSCL model with CppAD. The compiled model is kept in ~/Library/Caches/org.R-project.R/R/ALSCL for later sessions.",
+      "using C++ compiler: 'Apple clang version 21.0.0 (clang-2100.4.1.1)'",
+      "using SDK: 'MacOSX27.2.sdk'",
       "Fitting ALSCL from 1 set(s) of starting values on 1 worker(s).",
-      "Standard errors: forked processes on 4 cores, 4.6 s.",
+      "Standard errors: forked processes on 4 cores, 4.0 s.",
       "One set of starting values was used (nstarts = 1). The optimization can then stop at a local optimum that passes every convergence diagnostic. For results that will be reported, use at least three sets of starting values with a wider spread, for example nstarts = 3 and start_spread = 0.5, and compare the objectives in start_diagnostics."
      ]
     },
@@ -102,7 +107,7 @@
      "after": 3,
      "text": [
       "Fitting ALSCL from 1 set(s) of starting values on 1 worker(s).",
-      "Standard errors: forked processes on 4 cores, 3.0 s.",
+      "Standard errors: forked processes on 4 cores, 2.0 s.",
       "One set of starting values was used (nstarts = 1). The optimization can then stop at a local optimum that passes every convergence diagnostic. For results that will be reported, use at least three sets of starting values with a wider spread, for example nstarts = 3 and start_spread = 0.5, and compare the objectives in start_diagnostics."
      ]
     },
@@ -116,6 +121,26 @@
      "after": 6,
      "text": [
       "[1] 0.0000000000003291827"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "6",
+   "lines": [
+    "seconds <- function(framework) {",
+    "  alscl_speed(framework = framework)",
+    "  system.time(run_alscl(args, silent = TRUE))[[\"elapsed\"]]",
+    "}",
+    "c(CppAD = seconds(\"CppAD\"), TMBad = seconds(\"TMBad\"))",
+    "alscl_speed(framework = \"auto\")"
+   ],
+   "results": [
+    {
+     "after": 5,
+     "text": [
+      " CppAD  TMBad",
+      "24.848 11.581"
      ]
     }
    ]

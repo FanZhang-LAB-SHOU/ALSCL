@@ -1,7 +1,7 @@
 {
  "page": "reference/diagnose_model",
  "environment": {
-  "ALSCL": "2.5.9",
+  "ALSCL": "2.6.0",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -28,7 +28,7 @@
      "after": 1,
      "text": [
       "Optimizer convergence code: 0",
-      "Maximum absolute gradient: 0.000000000008029",
+      "Maximum absolute gradient: 0.000000000008141",
       "Positive-definite Hessian: TRUE",
       "Parameter boundary hit: FALSE",
       "Convergence diagnostics: TRUE",
@@ -51,7 +51,7 @@
       " BIC                                              -26.53",
       " Parameter boundary hit                            FALSE",
       " Optimizer converged                                TRUE",
-      " Maximum absolute gradient             0.000000000008029",
+      " Maximum absolute gradient             0.000000000008141",
       " Positive-definite Hessian                          TRUE",
       " Convergence diagnostics passed                     TRUE",
       " Natural-scale boundary                            FALSE",

@@ -4,7 +4,7 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/16-Assessment-Workflows)
 
-**ALSCL 2.5.10 · 简体中文 / English**
+**ALSCL 2.6.0 · 简体中文 / English**
 
 [使用指南 / User guide](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md) · [首页 / Home](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/README.md)
 
@@ -12,9 +12,9 @@
 
 ## 复现结果与排除故障 / Reproduce results and fix problems
 
-读完[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)之后，你已经有了输入列表 `x` 和拟合好的 ACL 模型 `a`。本页教你记录拟合依赖的内容、在以后的会话中重建拟合、并行运行拟合、在会话之间保留编译好的模型，以及查找常见错误。
+读完[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)之后，你已经有了输入列表 `x` 和拟合好的 ACL 模型 `a`。本页教你记录拟合依赖的内容、在以后的会话中重建拟合、并行运行拟合、选择存放编译好的模型的文件夹，以及查找常见错误。
 
-After [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin) you have the input list `x` and the fitted ACL model `a`. On this page you record what the fit depends on, rebuild it in a later session, run fits in parallel, keep the compiled models between sessions, and look up the common errors.
+After [Understand your first fit](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin) you have the input list `x` and the fitted ACL model `a`. On this page you record what the fit depends on, rebuild it in a later session, run fits in parallel, choose where the compiled models are kept, and look up the common errors.
 
 <a id="reproducibility-record"></a>
 
@@ -92,46 +92,60 @@ a4$workers
 | `fit_scenarios()`、`hindcast_model()` / `fit_scenarios()`, `hindcast_model()` | 各项任务：每个情景或每个训练折 / The tasks: one scenario or training fold each | 同上 / The same rule |
 | `sim_model()`、`sim_acl()`、`sim_alscl()` / `sim_model()`, `sim_acl()`, `sim_alscl()` | 各个重复 / The replicates | `nstarts`，默认为一组 / `nstarts`, default one |
 
-由于 `nstarts` 默认等于 `ncores`，比较耗时时请同时设置两者。后续各组初值由第一组加上固定的扰动得到，最后保留目标函数值最低的一次优化，因此无论 `ncores` 为多少，结果都相同；`a4$start_diagnostics` 记录每次优化。其他函数不使用输入列表中的 `ncores`，每次拟合只用一个进程。在并行工作进程上运行的拟合用一个核计算标准误；`ncores = 1` 时拟合在主会话中运行，使用会话的 `sd_cores` 设置，结果完全相同。
+由于 `nstarts` 默认等于 `ncores`，比较耗时时请同时设置两者。后续各组初值由第一组加上固定的扰动得到，最后保留目标函数值最低的一次优化，因此无论 `ncores` 为多少，结果都相同；`a4$start_diagnostics` 记录每次优化。其他函数不使用输入列表中的 `ncores`，每次拟合只用一个进程。在并行工作进程上运行的拟合用一个核计算标准误；`ncores = 1` 时拟合在主会话中运行，使用会话的 `sd_cores` 设置，结果完全相同。如果用多个进程反而更慢，可能是 BLAS 库在每个进程中都运行多个线程；ALSCL 只把 OpenBLAS 限制为一个线程，不限制其他库（见 [BLAS 库的线程](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md#speed-blas-threads)）。
 
-Because `nstarts` defaults to `ncores`, set both when you compare timings. The later sets of starting values add fixed perturbations to the first set and the run with the lowest objective is kept, so the result is the same for any `ncores`; `a4$start_diagnostics` records each run. The other functions ignore the `ncores` of an input list and give each fit one worker. Fits that run on parallel workers compute their standard errors on one core; with `ncores = 1` the fits run in the main session and use its `sd_cores` setting, with identical results.
+Because `nstarts` defaults to `ncores`, set both when you compare timings. The later sets of starting values add fixed perturbations to the first set and the run with the lowest objective is kept, so the result is the same for any `ncores`; `a4$start_diagnostics` records each run. The other functions ignore the `ncores` of an input list and give each fit one worker. Fits that run on parallel workers compute their standard errors on one core; with `ncores = 1` the fits run in the main session and use its `sd_cores` setting, with identical results. If several workers take longer than one, the BLAS library may be running several threads in each of them; ALSCL limits OpenBLAS to one thread but not other libraries ([Threads of the BLAS library](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md#speed-blas-threads)).
 
 一次拟合内部计算标准误所用的核数是另一项设置，`alscl_speed(sd_cores = ...)`，结果与顺序计算完全相同；[速度设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md)有说明。
 
 The cores used for the standard errors inside one fit are a separate setting, `alscl_speed(sd_cores = ...)`, with results identical to the sequential calculation; [Speed settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md) explains it.
 
-2026 年 10 月 7 日的基准测试（Apple M2 Pro，R 4.6.0，TMB 1.9.21）用 `YTF_example` 的前 10 年拟合两个模型，每次使用相同的四组初值，每种进程数重复三次；不计编译，计入进程启动。
+2026 年 12 月 25 日的基准测试（ALSCL 2.6.0，Apple M2 Pro，R 4.6.0，TMB 1.9.25）用 `YTF_example` 的前 10 年拟合两个模型，每次使用相同的四组初值，每种进程数重复三次；不计编译，计入进程启动。
 
-In a benchmark on 7 October 2026 (Apple M2 Pro, R 4.6.0, TMB 1.9.21), both models were fitted to the first 10 years of `YTF_example` with the same four sets of starting values, three times per number of workers; compilation was excluded and worker start-up included.
+In a benchmark on 25 December 2026 (ALSCL 2.6.0, Apple M2 Pro, R 4.6.0, TMB 1.9.25), both models were fitted to the first 10 years of `YTF_example` with the same four sets of starting values, three times per number of workers; compilation was excluded and worker start-up included.
 
 | 模型 / Model | 进程数 / Workers | 中位数（秒） / Median (s) | 范围（秒） / Range (s) | 加速比 / Speed-up |
 |---|---:|---:|---:|---:|
-| ACL | 1 | 4.23 | 4.18-4.44 | 1.00x |
-| ACL | 2 | 3.50 | 3.27-3.90 | 1.21x |
-| ACL | 4 | 3.08 | 2.93-3.14 | 1.38x |
-| ALSCL | 1 | 71.4 | 71.3-72.3 | 1.00x |
-| ALSCL | 2 | 45.0 | 44.6-51.0 | 1.59x |
-| ALSCL | 4 | 33.2 | 31.2-34.0 | 2.15x |
+| ACL | 1 | 3.52 | 3.50-3.53 | 1.00x |
+| ACL | 2 | 3.22 | 3.22-3.22 | 1.09x |
+| ACL | 4 | 2.51 | 2.50-2.53 | 1.40x |
+| ALSCL | 1 | 6.94 | 6.91-7.13 | 1.00x |
+| ALSCL | 2 | 6.35 | 6.34-6.48 | 1.09x |
+| ALSCL | 4 | 4.84 | 4.61-5.04 | 1.43x |
 
-![一、二、四个进程的拟合耗时实测 / Measured fitting times with one, two and four workers](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/parallel/timing.png?raw=true&v=ee304d28841e)
+![一、二、四个进程的拟合耗时实测 / Measured fitting times with one, two and four workers](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/parallel/260/timing.png?raw=true&v=97a2f765b99a)
 
-圆点是三次测量，折线是中位数，误差线是范围。测试时电脑与其他分析共用，结果只在该负载和该机器的条件下成立。参见[基准测试报告](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PARALLEL_BENCHMARK.md)、[原始耗时](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/parallel/runs.csv)和[基准测试脚本](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/benchmark_parallel.R)。
+圆点是三次测量，折线是中位数，误差线是范围。测试时电脑与其他分析共用，结果只在该负载和该机器的条件下成立。参见[基准测试报告](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PARALLEL_BENCHMARK.md)、[原始耗时](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/parallel/260/runs.csv)和[基准测试脚本](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/benchmark_parallel.R)。
 
-The points are the three measurements, the lines the medians and the bars the ranges. The computer was shared with other analyses, so the results are conditional on that workload and machine. See the [benchmark report](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PARALLEL_BENCHMARK.md), the [raw timings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/parallel/runs.csv) and the [benchmark script](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/benchmark_parallel.R).
+The points are the three measurements, the lines the medians and the bars the ranges. The computer was shared with other analyses, so the results are conditional on that workload and machine. See the [benchmark report](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PARALLEL_BENCHMARK.md), the [raw timings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/parallel/260/runs.csv) and the [benchmark script](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/benchmark_parallel.R).
 
 <a id="reproducibility-compile"></a>
 
-### 4. 编译与缓存 / Compilation and the cache
+### 4. 编译好的模型 / Compiled models
 
 ```r
-options(ALSCL.tmb.cache = tools::R_user_dir("ALSCL", "cache"))
+folder <- tools::R_user_dir("ALSCL", "cache")
 a <- run_acl(x, silent = TRUE)
-list.files(getOption("ALSCL.tmb.cache"))
+list.files(folder)
 ```
 
-每个模型的第一次拟合把它的 C++ 模板编译到缓存的一个文件夹中，文件夹名是一个键，由模型源文件和头文件的 MD5 值、R、TMB 和 RcppEigen 版本、`framework`、R 的构建平台以及 R 的 C++ 设置（`Makeconf` 文件中的编译器条目，以及站点和用户的 `Makevars` 文件）计算得到；键相同的拟合直接加载库，不再编译。因此，在多台计算机之间或同一台计算机的两个 R 构建之间共用的缓存文件夹，会为每一个各保留一份编译好的库。默认缓存位于 `tempdir()` 之下，R 在会话结束时删除它。在第一次拟合之前设置 `ALSCL.tmb.cache`，例如写在 `.Rprofile` 中，编译好的模型就能在会话之间保留；socket 进程加载会话编译好的库。
+每个模型第一次拟合时要编译它的 C++ 代码。ALSCL 保留编译好的模型，以后的会话直接使用。文件存放在 R 为软件包缓存文件提供的文件夹 `tools::R_user_dir("ALSCL", "cache")` 中，`alscl_speed_info()` 会打印它的路径。每个编译好的模型在其中占一个文件夹，大小为 ACL 约 13 MB，ALSCL 约 3.5 MB（macOS）。
 
-The first fit of each model compiles its C++ template into a cache folder named by a key computed from the MD5 hashes of the model source and header, the R, TMB and RcppEigen versions, the `framework`, the platform of the R build and the C++ settings of R (the compiler entries of its `Makeconf` file and the site and user `Makevars` files); a fit with the same key loads the library without compiling. A cache folder shared between computers, or between two builds of R on one computer, therefore keeps one compiled library for each. The default cache lies under `tempdir()`, which R removes at the end of the session. Set `ALSCL.tmb.cache` before the first fit, for example in `.Rprofile`, to keep the compiled models between sessions; socket workers load the library compiled by the session.
+The first fit of each model compiles its C++ code. ALSCL keeps the compiled model, and later sessions use it again. The files are in the folder that R provides for the cache files of a package, `tools::R_user_dir("ALSCL", "cache")`. `alscl_speed_info()` prints its path. Each compiled model has a folder of its own there and takes about 13 MB for ACL and 3.5 MB for ALSCL on macOS.
+
+模型所依赖的内容有变化时，ALSCL 会重新编译。文件夹的名称中有一个键，由模型源文件和头文件、R、TMB 和 RcppEigen 的版本与构建、`framework`、R 的构建平台以及 R 的 C++ 设置（`Makeconf` 文件中的编译器条目，以及站点和用户的 `Makevars` 文件）计算得到。例如更新 TMB 之后，下一次拟合会重新编译一次。多台计算机或多个 R 构建共用一个文件夹时，各自在其中保留一份编译好的模型。socket 进程加载会话编译好的模型。
+
+ALSCL compiles a model again when something that it depends on has changed. The name of its folder holds a key computed from the model source and header, the versions and builds of R, TMB and RcppEigen, the `framework`, the platform of the R build, and the C++ settings of R (the compiler entries of its `Makeconf` file and the site and user `Makevars` files). After an update of TMB, for example, the next fit compiles the model once more. Computers or builds of R that share a folder each keep a compiled model of their own in it. Socket workers load the model compiled by the session.
+
+| 想做什么 / What you want to do | 代码 / Code |
+|---|---|
+| 把模型保存在另一个文件夹 / Keep the models in another folder | 在第一次拟合之前设置 `options(ALSCL.tmb.cache = "D:/alscl-models")`，例如写在 `.Rprofile` 中 / `options(ALSCL.tmb.cache = "D:/alscl-models")` before the first fit, for example in `.Rprofile` |
+| 只保留到会话结束 / Keep them only until the end of the session | `options(ALSCL.tmb.cache = tempdir())` |
+| 删除全部编译好的模型 / Remove all compiled models | `unlink(tools::R_user_dir("ALSCL", "cache"), recursive = TRUE)` |
+
+ALSCL 向自己的文件夹添加模型时，会删除其中 90 天没有用过的模型；在你指定的文件夹中，没有用过的模型会一直保留。在这两种文件夹中，如果保留的模型无法加载，ALSCL 会重新编译；编译中断留下的文件在一天后删除。自己的文件夹无法写入时，ALSCL 只为本会话编译模型；`silent = FALSE` 的拟合会打印原因。[CRAN 软件包政策](https://cran.r-project.org/web/packages/policies.html)的 “Source packages” 一节允许软件包保留缓存文件，条件是文件不大，并由软件包负责管理，包括删除过时的文件。R 帮助页 [`R_user_dir()`](https://stat.ethz.ch/R-manual/R-devel/library/tools/html/userdir.html) 说明这个文件夹在各系统中的位置，以及怎样用环境变量 `R_USER_CACHE_DIR` 改变位置。
+
+When ALSCL adds a model to its own folder, it removes the models that were not used for 90 days. In a folder that you set, unused models stay. In both folders, ALSCL compiles a model again if the kept one does not load, and it removes the files of interrupted compilations after one day. If its own folder cannot be written, ALSCL compiles the model for the session only, and a fit with `silent = FALSE` prints the reason. The [CRAN Repository Policy](https://cran.r-project.org/web/packages/policies.html), section "Source packages", allows a package to keep cache files if they are small and the package manages them, including the removal of outdated files. The R help page of [`R_user_dir()`](https://stat.ethz.ch/R-manual/R-devel/library/tools/html/userdir.html) says where the folder is on each system and how the environment variable `R_USER_CACHE_DIR` moves it.
 
 编译需要 C++ 编译器：
 
@@ -174,6 +188,7 @@ Error messages are quoted as the package prints them.
 | `plot_VB()` 只画出一条线，没有区间 / `plot_VB()` draws a line without an interval | 生长参数被固定 / The growth parameters are fixed | 属于预期；用 `map` 释放 / Expected; release them with `map` |
 | 第一次拟合报错，信息中出现 `TMB::compile`、`make`、`g++` 或 `clang`，但没有下一行的提示信息 / The first fit names `TMB::compile`, `make`, `g++` or `clang`, without the message of the next row | 没有编译器，或 Rtools 对应另一个 R 版本 / No compiler, or Rtools for another R version | 安装编译器（第 4 步），重启 R / Install the compiler (step 4), restart R |
 | `TMB::compile() stopped: Compilation failed`，信息中有 `could not compile the model templates with RcppEigen`，并给出已安装的 TMB 和 RcppEigen 版本 / `TMB::compile() stopped: Compilation failed` with `could not compile the model templates with RcppEigen` and the installed versions of TMB and RcppEigen | 使用 RcppEigen 0.5.0 或更高版本时，TMB 必须是 1.9.25 或更高版本；已安装的 TMB 低于 1.9.25 / With RcppEigen 0.5.0 or later, TMB must be 1.9.25 or later; the installed TMB is older | 把 TMB 更新到 1.9.25 或更高版本；无法更新时（在 Windows 上使用 R 4.1 至 4.2.2），按[安装软件包](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#getting-started-install)的说明安装 RcppEigen 0.3.4.0.2。然后重启 R，再运行一次拟合。如果仍然编译失败，按上一行处理 / Update TMB to 1.9.25 or later; where that is not possible (Windows with R 4.1 to 4.2.2), install RcppEigen 0.3.4.0.2 as [Install the package](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#getting-started-install) says. Then restart R and fit again. If compiling still fails, follow the row above |
+| `Could not keep the compiled model in ...`，后面给出路径和原因 / `Could not keep the compiled model in ...`, with the path and the reason | 用 `options(ALSCL.tmb.cache = )` 指定的文件夹无法写入 / The folder that you set with `options(ALSCL.tmb.cache = )` cannot be written | 换一个文件夹，或设 `options(ALSCL.tmb.cache = NULL)` 恢复默认 / Set another folder, or `options(ALSCL.tmb.cache = NULL)` to return to the default |
 | `Install RcppEigen to compile model templates` 或 `Model sources are missing` / `Install RcppEigen to compile model templates` or `Model sources are missing` | 缺少 RcppEigen，或安装损坏 / RcppEigen absent, or a damaged installation | 安装 RcppEigen 或重新安装 ALSCL / Install RcppEigen or reinstall ALSCL |
 | `The optimization failed from every set of starting values`，信息中有 `NA/NaN`，且之前有警告说 TMB 构建时用的是另一个 Matrix ABI 版本 / `The optimization failed from every set of starting values` with `NA/NaN`, after a warning that TMB was built with another Matrix ABI version | TMB 的二进制包与已安装的 Matrix 不匹配 / The TMB binary does not match the installed Matrix package | 运行 `install.packages(c("Matrix", "TMB"))` 并重启 R；如果 TMB 仍给出警告，运行 `install.packages("TMB", type = "source")`。若是这个原因，报错信息会给出两个 ABI 版本 / Run `install.packages(c("Matrix", "TMB"))` and restart R; if TMB still warns, run `install.packages("TMB", type = "source")`. The error names the two ABI versions when this is the cause |
 | 安装或 `library(ALSCL)` 提示需要 TMB 1.9.17 或更高版本 / The installation or `library(ALSCL)` says that TMB 1.9.17 or later is required | CRAN 为 R 4.2 及更早版本保留的 TMB 二进制包低于 1.9.17 / The binary TMB that CRAN keeps for R 4.2 and older is older than 1.9.17 | 按[安装软件包](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#getting-started-install)中对应你的 R 版本的说明从源码安装 TMB，再重新安装 ALSCL / Install TMB from source as [Install the package](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#getting-started-install) says for your R version, then install ALSCL again |
@@ -310,6 +325,8 @@ This page lists the technical terms used on this website, in the help pages and 
 | 自然死亡系数（`M`） / natural mortality rate (`M`) | 捕捞以外原因引起的瞬时死亡率，是模型的输入 / Instantaneous rate of death from all other causes; an input of the models | [《水产名词》（2002）](https://www.termonline.cn/search?searchText=自然死亡系数) / [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), section 4.3 |
 | 总死亡系数（`Z`） / total mortality rate (`Z`) | F 与 M 之和 / F plus M | [《水产名词》（2002）](https://www.termonline.cn/search?searchText=总死亡系数) / [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), section 2.1 |
 | 各年龄组 F 的最大值（apical F） / apical F | 同一时间步各年龄组捕捞死亡系数中的最大值；按体长组取最大值时直接写明 / The largest F among the ages in a time step; the package describes the maximum over length bins in words | 没有查到中文文献的现成说法，这里直接描述 / [Williams and Shertzer (2015)](https://doi.org/10.7289/V57M05W6), section 2.8 |
+| 参考点（reference point） / reference point | 用来判断种群状况的捕捞死亡系数或生物量的数值；ACL 和 ALSCL 不计算参考点 / Value of fishing mortality or biomass against which the state of the stock is judged; ACL and ALSCL do not calculate any | [《水产名词》（2002）](https://www.termonline.cn/search?searchText=参考点) / [Punt et al. (2020)](https://doi.org/10.1016/j.fishres.2020.105617), section 8.1 |
+| 剩余产量模型（surplus production model） / surplus production model | 只推算总生物量的种群模型，用渔获量和丰度指数拟合，不需要年龄和体长数据 / Population model of total biomass, fitted to catches and an index without age or length data | [《水产名词》（2002）](https://www.termonline.cn/search?searchText=剩余产量模型)，列为“平衡渔获量模型”的又称 / [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), page 1127 |
 | 亲体-补充量关系 / stock-recruitment relationship | 产卵群体与其后补充量之间的关系；ACL 和 ALSCL 不估计它 / Relation between spawning stock and later recruitment; ACL and ALSCL do not estimate one | [朱江峰（2017）](https://doi.org/10.11758/yykxjz.20160210001)，1.3.1.1 节 / [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), section 2.1 |
 
 <a id="glossary-terms-growth"></a>
@@ -411,12 +428,15 @@ These terms describe how TMB and R compute a fit. The [speed settings](https://g
 | 拉普拉斯近似（Laplace approximation） / Laplace approximation | 对随机效应的积分做的近似，TMB 用它计算边缘似然 / Approximation of the integral over the random effects, with which TMB computes the marginal likelihood | [黄湘云（2019），《空间广义线性混合效应模型及其应用》](https://bookdown.org/xiangyun/Thesis-Template-Bookdown/algorithms.html)，4.3 节 / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 3, equation 3 |
 | 内层优化（inner optimization） / inner optimization | 在给定的固定效应参数下，求最可能的随机效应；每次计算边缘似然都要做一次 / Search for the most likely random effects at given values of the fixed-effect parameters, repeated at every evaluation of the marginal likelihood | 没有查到中文文献的现成说法，这里直接描述 / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 4 |
 | 自动微分（automatic differentiation，AD） / automatic differentiation (AD) | 由计算似然的程序直接求出似然的导数 / Computation of the derivatives of the likelihood from the algorithm that computes it | [《化工名词（十）》（2024）](https://www.termonline.cn/search?searchText=自动微分) / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 4 |
+| 自动微分库（AD library，`framework`） / AD library (`framework`) | TMB 求导所用的程序库，有 CppAD 和 TMBad 两种 / Software with which TMB computes derivatives, CppAD or TMBad | [TMB 手册的 `compile()`](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#compile)，“Selecting the AD framework” 一节 / [TMB manual, `compile()`](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#compile), section "Selecting the AD framework" |
 | 求导用的计算记录（tape） / tape | 对似然各步运算的记录，自动微分库据此求导 / Record of the operations of the likelihood, from which the AD library computes the derivatives | 没有查到中文文献的现成说法，这里直接描述 / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 4 |
 | Hessian 矩阵（黑塞矩阵） / Hessian matrix | 目标函数的二阶导数组成的矩阵；在估计值处求逆，得到固定效应参数的协方差矩阵 / Matrix of second derivatives of the objective function; its inverse at the estimates gives the covariance matrix of the fixed-effect parameters | [《数学名词》（1993）](https://www.termonline.cn/search?searchText=黑塞矩阵) / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 3, equation 2; page 4, equation 5 |
 | ADREPORT 量 / ADREPORT quantity | 模型用 `ADREPORT()` 报告的量，TMB 用 delta 方法计算其标准误 / Quantity that the model reports with `ADREPORT()`, so that TMB computes its standard error by the delta method | 没有查到中文文献的现成说法，这里直接描述 / [TMB manual, `sdreport()`](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#sdreport) |
 | 并行计算、顺序计算 / parallel, sequential calculation | 前者由多个核同时计算，后者在一个核上逐项计算 / Calculation on several cores at the same time; calculation of one part after another on one core | 《计算机科学技术名词》（2018），[并行计算](https://www.termonline.cn/search?searchText=并行计算)、[顺序计算](https://www.termonline.cn/search?searchText=顺序计算) / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 11; [R manual, `mclapply()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/mclapply.html) |
 | 进程复制（fork） / forked processes | 操作系统把正在运行的 R 会话复制成子进程；Windows 没有这一功能 / Copies of the running R session made by the operating system; not available on Windows | [《计算机科学技术名词》（2018）](https://www.termonline.cn/search?searchText=进程复制) / [R manual, `mclapply()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/mclapply.html) |
 | 套接字（socket）进程 / socket workers | 新启动的 R 进程，与主会话并行运行，并通过套接字交换数据 / New R processes that run in parallel and exchange data with the main session over sockets | [《计算机科学技术名词》（2018），套接字](https://www.termonline.cn/search?searchText=套接字) / [R manual, `makeCluster()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/makeCluster.html) |
+| BLAS 库（BLAS library） / BLAS library | R 做矩阵运算时调用的程序库（Basic Linear Algebra Subprograms），例如 OpenBLAS / Library that R calls for calculations with matrices (Basic Linear Algebra Subprograms), for example OpenBLAS | [R 安装手册（R Installation and Administration）](https://cran.r-project.org/doc/manuals/r-release/R-admin.html#Linear-algebra)，A.3 节 / [R Installation and Administration](https://cran.r-project.org/doc/manuals/r-release/R-admin.html#Linear-algebra), section A.3 |
+| 线程（thread） / thread | 进程中可以同时运行的部分，共用该进程的内存；BLAS 库可以把一次矩阵运算分给多个线程 / Part of a process that runs at the same time as its other parts and shares their memory; a BLAS library can share one matrix calculation among several threads | [《计算机科学技术名词》（2018）](https://www.termonline.cn/search?searchText=线程) / [vignette of the R package parallel](https://stat.ethz.ch/R-manual/R-devel/library/parallel/doc/parallel.pdf), page 1 |
 | 加速比 / speed-up | 一种设置的耗时除以另一种设置的耗时；加速比为 2 即速度是原来的 2 倍 / Time taken with one setting divided by the time taken with another; a speed-up of 2 means twice as fast | [《计算机科学技术名词》（2018）](https://www.termonline.cn/search?searchText=加速比) / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 14 |
 
 <a id="glossary-terms-described"></a>

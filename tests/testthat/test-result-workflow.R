@@ -108,6 +108,13 @@ test_that("archives preserve recipes, refit settings and leave live inputs uncha
     expect_error(save_assessment(legacy, path, overwrite = TRUE), "complete fit recipe")
     save_assessment(legacy, path, x = fit$recipe$args, overwrite = TRUE)
     expect_match(read_assessment(path)$recipe$provenance, "unverified")
+    # The versions that stored no recipe used CppAD by default.
+    for (setting in c("auto", "TMBad")) {
+      withr::with_options(list(ALSCL.framework = setting),
+                          save_assessment(legacy, path, x = fit$recipe$args, overwrite = TRUE))
+      expect_identical(read_assessment(path)$recipe$settings$ALSCL.framework,
+                       if (setting == "auto") "CppAD" else setting)
+    }
   }
   path <- tempfile(); on.exit(unlink(path), add = TRUE)
   saveRDS(list(schema_version = 999L), path)

@@ -135,7 +135,7 @@ worker, so that workers do not start workers.}
 the convergence diagnostics (gradient, Hessian and covariance matrix,
 bounds and parameters at their limit) are still given. Default FALSE. As
 in \code{\link[=run_acl]{run_acl()}}, the output of the C++ compiler is not suppressed; it
-appears the first time a model template is compiled in a cache folder.}
+appears when a model is compiled.}
 
 \item{plot}{Logical. TRUE adds the plot to the result (default FALSE).
 When no fit has finite estimates, \code{plot} is NULL with a warning, and

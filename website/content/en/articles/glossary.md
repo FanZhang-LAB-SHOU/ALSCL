@@ -18,6 +18,8 @@ This page lists the technical terms used on this website, in the help pages and 
 | natural mortality rate (`M`) | Instantaneous rate of death from all other causes; an input of the models | [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), section 4.3 |
 | total mortality rate (`Z`) | F plus M | [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), section 2.1 |
 | apical F | The largest F among the ages in a time step; the package describes the maximum over length bins in words | [Williams and Shertzer (2015)](https://doi.org/10.7289/V57M05W6), section 2.8 |
+| reference point | Value of fishing mortality or biomass against which the state of the stock is judged; ACL and ALSCL do not calculate any | [Punt et al. (2020)](https://doi.org/10.1016/j.fishres.2020.105617), section 8.1 |
+| surplus production model | Population model of total biomass, fitted to catches and an index without age or length data | [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), page 1127 |
 | stock-recruitment relationship | Relation between spawning stock and later recruitment; ACL and ALSCL do not estimate one | [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), section 2.1 |
 
 <h2 id="terms-growth">Growth, length and age</h2>
@@ -105,12 +107,15 @@ These terms describe how TMB and R compute a fit. The [speed settings](speed.htm
 | Laplace approximation | Approximation of the integral over the random effects, with which TMB computes the marginal likelihood | [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 3, equation 3 |
 | inner optimization | Search for the most likely random effects at given values of the fixed-effect parameters, repeated at every evaluation of the marginal likelihood | [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 4 |
 | automatic differentiation (AD) | Computation of the derivatives of the likelihood from the algorithm that computes it | [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 4 |
+| AD library (`framework`) | Software with which TMB computes derivatives, CppAD or TMBad | [TMB manual, `compile()`](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#compile), section "Selecting the AD framework" |
 | tape | Record of the operations of the likelihood, from which the AD library computes the derivatives | [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 4 |
 | Hessian matrix | Matrix of second derivatives of the objective function; its inverse at the estimates gives the covariance matrix of the fixed-effect parameters | [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 3, equation 2; page 4, equation 5 |
 | ADREPORT quantity | Quantity that the model reports with `ADREPORT()`, so that TMB computes its standard error by the delta method | [TMB manual, `sdreport()`](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#sdreport) |
 | parallel, sequential calculation | Calculation on several cores at the same time; calculation of one part after another on one core | [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 11; [R manual, `mclapply()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/mclapply.html) |
 | forked processes | Copies of the running R session made by the operating system; not available on Windows | [R manual, `mclapply()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/mclapply.html) |
 | socket workers | New R processes that run in parallel and exchange data with the main session over sockets | [R manual, `makeCluster()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/makeCluster.html) |
+| BLAS library | Library that R calls for calculations with matrices (Basic Linear Algebra Subprograms), for example OpenBLAS | [R Installation and Administration](https://cran.r-project.org/doc/manuals/r-release/R-admin.html#Linear-algebra), section A.3 |
+| thread | Part of a process that runs at the same time as its other parts and shares their memory; a BLAS library can share one matrix calculation among several threads | [vignette of the R package parallel](https://stat.ethz.ch/R-manual/R-devel/library/parallel/doc/parallel.pdf), page 1 |
 | speed-up | Time taken with one setting divided by the time taken with another; a speed-up of 2 means twice as fast | [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 14 |
 
 <h2 id="terms-described">Quantities described in words</h2>

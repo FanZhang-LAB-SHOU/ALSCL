@@ -26,11 +26,12 @@ p <- ggplot(s, aes(ncores, median_seconds, colour = model)) +
   geom_point(data = r, aes(ncores, elapsed_seconds), shape = 1, size = 2, alpha = .6) +
   geom_errorbar(aes(ymin = min_seconds, ymax = max_seconds), width = .12) +
   geom_line(linewidth = .8) + geom_point(size = 2.6) +
-  geom_text(aes(y = max_seconds, label = label), vjust = -.35, size = 3, lineheight = .9,
+  # The lines fall to the right, so the space to the right above each point is free.
+  geom_text(aes(y = max_seconds, label = label), hjust = 0, vjust = -.1, nudge_x = .1, size = 3, lineheight = .9,
             colour = 'black', show.legend = FALSE) +
   facet_wrap(~model, scales = 'free_y') +
   scale_colour_manual(values = cols, guide = 'none') +
-  scale_x_continuous(breaks = c(1, 2, 4), limits = c(.6, 4.4)) +
+  scale_x_continuous(breaks = c(1, 2, 4), limits = c(.6, 4.9)) +
   scale_y_continuous(expand = expansion(mult = c(0, .3))) + expand_limits(y = 0) +
   labs(x = 'Number of worker processes (ncores)', y = 'Total fit time (seconds)',
        title = 'Total fit time with one, two and four worker processes',
@@ -62,6 +63,6 @@ p <- ggplot(z, aes(y = start, colour = model)) +
        title = 'Four fitting processes run at the same time',
        caption = paste('First run with four workers. The bars cover building the TMB objective',
                        'and the optimization only.')) +
-  theme_acl()
+  theme_acl() + theme(panel.spacing.x = unit(20, 'pt'))  # keep the axis labels of the panels apart
 save_grid_free_plot(file.path(figures, 'worker-timeline.png'), p, height = 4.2)
 cat('Figures written to', figures, '\n')

@@ -36,7 +36,8 @@ test_that("a local block error recovers the exact estimates and covariance in bo
   withr::local_options(list(ALSCL.sd_cores = 1L, ALSCL.sd_backend = "socket",
                             ALSCL.se_level = "full", ALSCL.delta_method = "exact"))
   attempts <- 0L
-  local_mocked_bindings(.acl_tmb_supported = function() TRUE, .acl_delta_block = function(...) {
+  # The comparison on the small model would fail with the same error.
+  local_mocked_bindings(.acl_sdreport_comparison = function(...) list(ok = TRUE, note = ""), .acl_delta_block = function(...) {
     attempts <<- attempts + 1L
     stop("injected block solve failure")
   })
@@ -61,7 +62,7 @@ test_that("blocked fallback covers setup and incomplete output without catching 
   fit <- fit_fixture("ACL")$result
   blocked <- function(fallback = TRUE) {
     fit$obj$fn(fit$opt$par)
-    .acl_sdreport(fit$obj, fit$opt$par, ncores = 1L, check_version = FALSE,
+    .acl_sdreport(fit$obj, fit$opt$par, ncores = 1L, compare = FALSE,
                   fallback = fallback, delta = "blocked")
   }
   state <- .acl_delta_state

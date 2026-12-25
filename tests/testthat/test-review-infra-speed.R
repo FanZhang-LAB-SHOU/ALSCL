@@ -32,7 +32,7 @@ test_that("the hessian level equals sdreport without the delta method and the fu
     cores <- if (.Platform$OS.type == "unix") c(1L, 2L) else 1L
     for (ncores in cores) {
       obj <- review_random_fixture(model)
-      reduced <- review_quiet_nan(ALSCL:::.acl_sdreport(obj, obj$par, ncores = ncores, check_version = FALSE,
+      reduced <- review_quiet_nan(ALSCL:::.acl_sdreport(obj, obj$par, ncores = ncores, compare = FALSE,
         fallback = FALSE, backend = "fork", level = "hessian"))
       for (nm in setdiff(names(reference), "env"))
         expect_identical(reduced[[nm]], reference[[nm]], label = paste(model, ncores, nm))
@@ -45,7 +45,7 @@ test_that("the hessian level equals sdreport without the delta method and the fu
       expect_match(ALSCL:::.acl_sd_message(info), "Covariance of the fixed effects only")
     }
     obj <- review_random_fixture(model)
-    socket <- review_quiet_nan(ALSCL:::.acl_sdreport(obj, obj$par, ncores = 2L, check_version = FALSE,
+    socket <- review_quiet_nan(ALSCL:::.acl_sdreport(obj, obj$par, ncores = 2L, compare = FALSE,
       fallback = FALSE, backend = "socket", level = "hessian"))
     expect_identical(socket$cov.fixed, reference$cov.fixed)
     expect_identical(attr(socket, "acl_sd_info")$method, "sequential")
@@ -132,7 +132,7 @@ test_that("the blocked delta method agrees with TMB::sdreport to rounding error 
     for (ncores in cores) for (chunk in c(500L, 7L)) {
       obj$fn(par)
       blocked <- if (chunk == 500L)
-        ALSCL:::.acl_sdreport(obj, par, ncores = ncores, check_version = FALSE, fallback = FALSE,
+        ALSCL:::.acl_sdreport(obj, par, ncores = ncores, compare = FALSE, fallback = FALSE,
                               backend = "fork", delta = "blocked")
       else {
         # Small chunks exercise the chunk boundaries of the same calculation.

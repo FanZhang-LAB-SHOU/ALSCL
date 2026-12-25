@@ -26,7 +26,7 @@ library(ALSCL)
 
 Fitting compiles the bundled TMB models, so an R-compatible C++ toolchain is required. See [installation and compilation](articles/getting-started.html) for platform-specific guidance.
 
-The website describes ALSCL 2.5.10; see [News](news/index.html) for the changes in each release.
+The website describes ALSCL 2.6.0; see [News](news/index.html) for the changes in each release.
 
 <h2 id="models">Two model structures</h2>
 
@@ -39,7 +39,7 @@ ALSCL uses [TMB](https://github.com/kaskr/adcomp) to fit both models. See [Zhang
 | Fishing mortality | Estimated by age | Estimated by length; F at age is derived |
 | Fitting function | `run_acl()` | `run_alscl()` |
 
-Both models read the same three tables: the survey index table (survey numbers at length), the weight table (mean weight at length) and the maturity table (proportion mature at length). Each table has one row per length bin and one column per time step (years, or shorter steps such as quarters or months). Natural mortality and survey catchability are supplied as fixed inputs. These assumptions affect the scale and interpretation of the estimates; see [Model principles](articles/model-theory.html).
+Both models read the same three tables: the survey index table (survey numbers at length), the weight table (mean weight at length) and the maturity table (proportion mature at length). Each table has one row per length bin and one column per time step (years, or shorter steps such as quarters or months). Natural mortality and survey catchability are supplied as fixed inputs. These assumptions affect the scale and interpretation of the estimates; see [Model principles](articles/model-theory.html). [Check whether ALSCL suits your data](articles/suitable-data.html) lists the questions the models can answer, models for other data, and published applications.
 
 <h2 id="basic-use">Basic use</h2>
 
@@ -48,8 +48,8 @@ The bundled `YTF_example` contains survey data simulated using the biological pa
 ```r
 data("YTF_example")
 x <- YTF_example
-a <- run_acl(x, silent = TRUE)    # age-structured model; the first call compiles it
-b <- run_alscl(x, silent = TRUE)  # age- and length-structured model; about 25 s
+a <- run_acl(x, silent = TRUE)    # age-structured model; the first fit compiles it
+b <- run_alscl(x, silent = TRUE)  # age- and length-structured model; about 15 s
 diagnose_model(x$data.CatL, a)    # check first; expect Convergence diagnostics: TRUE
 diagnose_model(x$data.CatL, b)
 plot_compare_ts(a, b, se = TRUE)

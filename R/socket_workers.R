@@ -7,7 +7,7 @@
   # An unresponsive worker may also fail to stop. Keep the startup error.
   on.exit(if (!ready && !is.null(cl)) try(parallel::stopCluster(cl), silent = TRUE))
   tryCatch({
-    cl <- parallel::makeCluster(ncores, type = "PSOCK")
+    cl <- .acl_start_processes(ncores)
     .acl_initialize_workers(cl, ...)
     ready <- TRUE
     cl
@@ -29,11 +29,17 @@
   package_path <- normalizePath(getNamespaceInfo(asNamespace("ALSCL"), "path"),
                                 winslash = "/", mustWork = TRUE)
   source_mode <- !file.exists(file.path(package_path, "Meta", "package.rds"))
-  initialize <- function(paths, package_path, source_mode, cache, dll_path, settings, tmb_version) {
+  # Libraries of the TMB and RcppEigen that the main process uses.
+  libraries <- .acl_package_libraries(c("TMB", "RcppEigen"))
+  initialize <- function(paths, package_path, source_mode, cache, dll_path, settings, tmb_version, libraries) {
     # An installed ALSCL is found in the library that holds it. The parent
     # folder of a source checkout is not a library: a sibling folder named
     # after a dependency would shadow the installed package.
     .libPaths(c(if (!source_mode) dirname(package_path), paths))
+    # Another installation of the same version, for example beside ALSCL, can
+    # be a different build. The worker would then compile a model of its own,
+    # because the name of a compiled model depends on these builds.
+    for (package in names(libraries)) loadNamespace(package, lib.loc = libraries[[package]])
     if (!is.null(cache)) options(ALSCL.tmb.cache = cache)
     options(settings)
     if (source_mode) {
@@ -62,6 +68,15 @@
   initialize <- utils::removeSource(initialize)
   environment(initialize) <- baseenv()
   parallel::clusterCall(cl, initialize, .acl_dependency_paths("TMB"), package_path,
-                        source_mode, cache, dll_path, settings, tmb_version)
+                        source_mode, cache, dll_path, settings, tmb_version, libraries)
   invisible(NULL)
+}
+
+# The library that holds each installed package, by the name of the package. A
+# loaded package counts before the search path. Packages that are not installed
+# or were loaded from source files are left out.
+.acl_package_libraries <- function(packages) {
+  paths <- vapply(packages, function(package) find.package(package, quiet = TRUE)[1L], character(1))
+  paths <- paths[file.exists(file.path(paths, "Meta", "package.rds"))]
+  stats::setNames(dirname(paths), names(paths))
 }

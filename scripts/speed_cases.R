@@ -1,5 +1,5 @@
-# Fit arguments of the benchmark cases, used by scripts/benchmark_speed.R and
-# scripts/benchmark_algorithms.R. YTF_example uses the conditional
+# Fit arguments of the benchmark cases and the name of the processor, used by
+# the scripts that time fits. YTF_example uses the conditional
 # configuration bundled with this checkout; flatfish and tuna follow
 # scripts/case_studies.R. YTF10 is YTF_example with five more fixed-effect
 # parameters estimated, ten in all. These cases are simulated. whiting is the
@@ -41,3 +41,11 @@ speed_case_args <- function(case, model, repo = ".") {
   }
   fit_args
 }
+
+# The name of the processor, NA when it cannot be read.
+processor_name <- function() tryCatch(trimws(switch(Sys.info()[["sysname"]],
+  Linux = sub("^[^:]*: *", "", grep("^model name", readLines("/proc/cpuinfo"), value = TRUE)[1L]),
+  Darwin = system2("sysctl", c("-n", "machdep.cpu.brand_string"), stdout = TRUE),
+  # readRegistry() warns about values of other types in the same key.
+  Windows = suppressWarnings(utils::readRegistry("HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0"))$ProcessorNameString,
+  NA_character_)), error = function(e) NA_character_)

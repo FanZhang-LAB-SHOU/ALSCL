@@ -116,11 +116,10 @@ from different sets of starting values at the same time; at most \code{nstarts}
 are used. One set runs in one worker.}
 
 \item{silent}{Logical. TRUE suppresses the progress messages of the fit.
-It does not suppress the output of the C++ compiler, which appears the
-first time a model template is compiled in a cache folder (by default a
-folder in the temporary directory of the R session;
-\code{options(ALSCL.tmb.cache = )} sets a persistent one), so once for each
-model and cache folder.}
+It does not suppress the output of the C++ compiler, which appears when
+a model is compiled: at the first fit, and again after an update of R,
+TMB, RcppEigen or the model code (see "Compiled models" in the Details of
+\code{\link[=alscl_speed]{alscl_speed()}}).}
 
 \item{growth_step}{Time between consecutive ages in years, for example
 0.25 for quarterly time steps. NULL uses rec.age when it is below one,
@@ -253,8 +252,8 @@ other functions of the package take it as input.
 \details{
 M and F are rates per time step, and vbk is a rate per year. The
 first and last length bins take in the tails of the length
-distribution. The model template is compiled into a writable cache of
-the session.
+distribution. The first fit compiles the model, and later sessions use
+the compiled model again; see the Details of \code{\link[=alscl_speed]{alscl_speed()}}.
 \href{https://fanzhang-lab-shou.github.io/ALSCL/articles/fitting-controls.html}{Choose the fitting settings}
 explains the settings.
 \subsection{Input lists}{

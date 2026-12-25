@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.10 · 简体中文 / English**
+**ALSCL 2.6.0 · 简体中文 / English**
 
 [simulate_fit](#fn-simulate_fit) · [self_test](#fn-self_test) · [plot_self_test](#fn-plot_self_test) · [hindcast_model](#fn-hindcast_model) · [sim_model](#fn-sim_model) · [sim_acl](#fn-sim_acl) · [sim_alscl](#fn-sim_alscl) · [summarize_simulations](#fn-summarize_simulations)
 
@@ -110,7 +110,7 @@ self_test (fit, nsim = 20, seed = NULL, process = c("conditional", "resample"), 
 | `conf_level` | `0.95` | 计算覆盖率的区间的名义置信水平，须在 0 和 1 之间。 | Nominal confidence level of the intervals whose coverage is reported, strictly between zero and one. |
 | `interval` | `c("lognormal", "wald")` | 时间序列区间的形式。"lognormal"（默认）为 `exp(log(estimate) +/- z * SE / estimate)`，与绘图函数和 `extract_estimates()` 相同；"wald" 为 `estimate +/- z * SE`。不区分大小写。 | Form of the interval of a time series. "lognormal" (default) is `exp(log(estimate) +/- z * SE / estimate)`, as in the plots and `extract_estimates()`; "wald" is `estimate +/- z * SE`. Letter case does not matter. |
 | `preserve_missing` | `TRUE` | 传给 `simulate_fit()`；保留原来缺失和为零的调查格。 | Passed to `simulate_fit()`; keeps missing and zero survey cells as they are. |
-| `silent` | `TRUE` | TRUE（默认）不显示重新拟合的进度信息。与 `run_acl()` 相同，C++ 编译器的输出不会被屏蔽，它在某个缓存目录中第一次编译模型模板时出现。 | Logical. TRUE (default) suppresses the progress messages of the refits. As in `run_acl()`, the output of the C++ compiler is not suppressed; it appears the first time a model template is compiled in a cache folder. |
+| `silent` | `TRUE` | TRUE（默认）不显示重新拟合的进度信息。与 `run_acl()` 相同，C++ 编译器的输出不会被屏蔽，它在编译模型时出现。 | Logical. TRUE (default) suppresses the progress messages of the refits. As in `run_acl()`, the output of the C++ compiler is not suppressed; it appears when a model is compiled. |
 | `save_fits` | `FALSE` | 是否在结果中保留各次重新拟合（不含 TMB 对象）。 | Keep the refits, without the TMB object, in the result. |
 | `mean_log_R_ci` | `c("wald", "t")` | 平均对数补充量的区间。默认用 Wald 区间，"t" 用小样本近似。选 "t" 时需设 `process = "resample"`。 | Interval for mean log recruitment. Use "wald" (default) or "t" for a small-sample approximation. The t option requires `process = "resample"`. |
 | `recruitment_rho` | `NULL` | 仅在 "resample" 下修改模拟用的补充量相关系数。默认用拟合值。取值严格介于 0 和 1 之间，对称范围下介于 −1 和 1 之间。 | Replaces the recruitment correlation used in the simulation, in "resample" mode only. NULL uses the fitted value. Supply a value strictly between 0 and 1, or −1 and 1 with a symmetric range. |
@@ -233,7 +233,7 @@ hindcast_model (x, model = c("acl", "alscl"), horizon = 1, nfolds = 3, min_train
 | `min_train` | `3` | 最少的训练时间步数，至少为 2。 | Minimum number of training time steps, at least two. |
 | `ncores` | `1` | 并行拟合各折的 socket 工作进程的最大数目；每折内部用一个工作进程。 | Maximum number of socket workers that fit the folds in parallel; each fold uses one worker. |
 | `nstarts` | `NULL` | 每折所用初值的组数，在折内依次从各组初值出发优化；NULL 使用输入列表中明确给出的设置，没有时为 1。 | Number of sets of starting values per fold, from which the optimization runs one after another within the fold. NULL uses the setting given in the input list, otherwise one. |
-| `silent` | `TRUE` | 不显示拟合进度信息；各折的警告仍记录在 diagnostics 中。与 `run_acl()` 相同，C++ 编译器的输出不会被屏蔽，它在某个缓存目录中第一次编译模型模板时出现。 | Suppress the progress messages of the fits; the warnings of each fold are still recorded in diagnostics. As in `run_acl()`, the output of the C++ compiler is not suppressed; it appears the first time a model template is compiled in a cache folder. |
+| `silent` | `TRUE` | 不显示拟合进度信息；各折的警告仍记录在 diagnostics 中。与 `run_acl()` 相同，C++ 编译器的输出不会被屏蔽，它在编译模型时出现。 | Suppress the progress messages of the fits; the warnings of each fold are still recorded in diagnostics. As in `run_acl()`, the output of the C++ compiler is not suppressed; it appears when a model is compiled. |
 | `save_fits` | `FALSE` | TRUE 在结果中保留各折的训练拟合（不含 TMB 对象）；recipes、训练设置和 start_diagnostics（从每组初值出发的优化结果）总会保留。 | TRUE keeps the training fit of each fold in the result, without the TMB object; recipes, training settings and start_diagnostics (the result of the optimization from every set of starting values) are kept either way. |
 | `...` | 可选 / optional | 覆盖输入列表设置的 `run_acl()` 或 `run_alscl()` 具名参数；列表参数整体替换输入列表中对应的列表。 | Named arguments of `run_acl()` or `run_alscl()` that override those of the input list; a list argument replaces the whole corresponding list. |
 

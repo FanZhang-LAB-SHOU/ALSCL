@@ -33,6 +33,12 @@ function verifyDownload(text) {
   assert.equal(Object.keys(source).length, 0);
 }
 
+// The first R block in the Markdown source of an article.
+function firstCode(lang, slug) {
+  const file = resolve(__dirname,'content',lang ? 'zh' : 'en','articles',slug+'.md');
+  return readFileSync(file,'utf8').match(/^```r[ \t]*\r?\n([^]*?)^```/m)[1].replaceAll('\r','').trim();
+}
+
 async function run(browser, lang, width, js=true) {
   const url = file => new URL(lang+file,base).href;
   const errors = [];
@@ -147,6 +153,19 @@ async function run(browser, lang, width, js=true) {
     assert.equal(await find('.site-nav a[aria-current=page]').count(),1);
     assert.equal(await find('.breadcrumb a').count(),3);
     await checkSize();
+    // Copying gives the code of the article, without links and results.
+    await page.goto(url('articles/first-model.html'));
+    const block = find('main .highlight').first();
+    assert(await block.locator('pre a').count() && await block.locator('.r-output').count());
+    await page.evaluate(() => { navigator.clipboard.writeText = async text => { window.copied = text; }; });
+    await block.locator('.copy').click();
+    assert.equal((await page.evaluate(() => window.copied)).trim(),firstCode(lang,'first-model'));
+    // A function name in the code opens its help page in the same language.
+    const call = block.locator('pre a').first();
+    const name = await call.textContent();
+    await Promise.all([page.waitForURL('**/'+lang+'reference/'+name+'.html'),call.click()]);
+    assert.equal(await find('h1').textContent(),name+'()');
+    assert.equal(await find('html').getAttribute('lang'),lang ? 'zh-Hans' : 'en');
   } else {
     assert(await find('.chart-static img').isVisible());
     assert(await find('#navigation').isVisible());

@@ -252,7 +252,11 @@ test_that("choice arguments of the model and workflow functions accept any lette
   expect_identical(getOption("ALSCL.framework"), "TMBad")
   alscl_speed(framework = "cppad")
   expect_identical(getOption("ALSCL.framework"), "CppAD")
-  expect_error(alscl_speed(framework = "other"), "framework must be one of \"CppAD\", \"TMBad\"")
+  alscl_speed(framework = "AUTO")
+  expect_identical(getOption("ALSCL.framework"), "auto")
+  options(ALSCL.framework = "tmbad")  # set without alscl_speed()
+  expect_identical(ALSCL:::.acl_framework("ACL"), "TMBad")
+  expect_error(alscl_speed(framework = "other"), "framework must be one of \"auto\", \"CppAD\", \"TMBad\"")
 })
 
 test_that("fits, refits and studies store the values of the package for choices in any letter case", {

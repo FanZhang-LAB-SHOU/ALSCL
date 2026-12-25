@@ -1,7 +1,7 @@
 {
  "page": "reference/summarize_simulations",
  "environment": {
-  "ALSCL": "2.5.9",
+  "ALSCL": "2.6.0",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -38,15 +38,15 @@
       "1               20          20 0.3759185   0.007872942  1.242479     0.95",
       "2               20          20 4.9645227   0.011279248 20.534521     0.80",
       "  mean_elapsed",
-      "1         5.63",
-      "2         5.63"
+      "1        5.901",
+      "2        5.901"
      ]
     },
     {
      "after": 8,
      "text": [
       "  replicate elapsed error convergence_code  max_abs_gradient pdHess bound_hit",
-      "1   example    5.63                      0 0.000000005605599   TRUE     FALSE",
+      "1   example   5.901                      0 0.000000005605599   TRUE     FALSE",
       "  natural_boundary numerical_ok issues converged failure_reasons",
       "1            FALSE         TRUE             TRUE"
      ]

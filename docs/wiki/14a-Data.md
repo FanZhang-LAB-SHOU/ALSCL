@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.10 · 简体中文 / English**
+**ALSCL 2.6.0 · 简体中文 / English**
 
 [read_survey_csv](#fn-read_survey_csv) · [read_survey_excel](#fn-read_survey_excel) · [prepare_alscl_data](#fn-prepare_alscl_data) · [check_alscl_data](#fn-check_alscl_data) · [inspect_parameters](#fn-inspect_parameters)
 

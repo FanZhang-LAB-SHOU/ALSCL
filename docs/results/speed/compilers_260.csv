@@ -1,0 +1,253 @@
+"computer","processor","compiler","model","case","library","flags","processor_seconds"
+"GitHub Actions, Windows, job 1","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",15.1
+"GitHub Actions, Windows, job 1","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",15.0
+"GitHub Actions, Windows, job 1","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",15.1
+"GitHub Actions, Windows, job 1","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",15.1
+"GitHub Actions, Windows, job 1","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",15.0
+"GitHub Actions, Windows, job 1","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",41.0
+"GitHub Actions, Windows, job 1","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize",75.7
+"GitHub Actions, Windows, job 1","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",41.0
+"GitHub Actions, Windows, job 1","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",75.4
+"GitHub Actions, Windows, job 1","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",41.2
+"GitHub Actions, Windows, job 1","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",76.4
+"GitHub Actions, Windows, job 1","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",41.8
+"GitHub Actions, Windows, job 1","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",77.1
+"GitHub Actions, Windows, job 1","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",41.7
+"GitHub Actions, Windows, job 1","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",76.8
+"GitHub Actions, Windows, job 1","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",8.4
+"GitHub Actions, Windows, job 1","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",50.0
+"GitHub Actions, Windows, job 1","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","CppAD","-O2 -fno-tree-slp-vectorize",62.4
+"GitHub Actions, Ubuntu, job 1","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",11.7
+"GitHub Actions, Ubuntu, job 1","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",10.6
+"GitHub Actions, Ubuntu, job 1","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",10.6
+"GitHub Actions, Ubuntu, job 1","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",8.0
+"GitHub Actions, Ubuntu, job 1","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",6.3
+"GitHub Actions, Ubuntu, job 1","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",31.5
+"GitHub Actions, Ubuntu, job 1","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize",59.6
+"GitHub Actions, Ubuntu, job 1","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",26.4
+"GitHub Actions, Ubuntu, job 1","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",27.6
+"GitHub Actions, Ubuntu, job 1","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",26.8
+"GitHub Actions, Ubuntu, job 1","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",32.7
+"GitHub Actions, Ubuntu, job 1","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",19.4
+"GitHub Actions, Ubuntu, job 1","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",28.4
+"GitHub Actions, Ubuntu, job 1","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",19.0
+"GitHub Actions, Ubuntu, job 1","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",27.5
+"GitHub Actions, Ubuntu, job 1","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ACL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",6.1
+"GitHub Actions, Ubuntu, job 1","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",32.7
+"GitHub Actions, Ubuntu, job 1","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","whiting","CppAD","-O2 -fno-tree-slp-vectorize",39.0
+"GitHub Actions, Windows, job 2","INTEL(R) XEON(R) PLATINUM 8573C","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",8.1
+"GitHub Actions, Windows, job 2","INTEL(R) XEON(R) PLATINUM 8573C","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",8.3
+"GitHub Actions, Windows, job 2","INTEL(R) XEON(R) PLATINUM 8573C","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",8.1
+"GitHub Actions, Windows, job 2","INTEL(R) XEON(R) PLATINUM 8573C","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",8.2
+"GitHub Actions, Windows, job 2","INTEL(R) XEON(R) PLATINUM 8573C","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",8.1
+"GitHub Actions, Windows, job 2","INTEL(R) XEON(R) PLATINUM 8573C","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",25.0
+"GitHub Actions, Windows, job 2","INTEL(R) XEON(R) PLATINUM 8573C","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize",38.1
+"GitHub Actions, Windows, job 2","INTEL(R) XEON(R) PLATINUM 8573C","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",25.3
+"GitHub Actions, Windows, job 2","INTEL(R) XEON(R) PLATINUM 8573C","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",38.1
+"GitHub Actions, Windows, job 2","INTEL(R) XEON(R) PLATINUM 8573C","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",27.2
+"GitHub Actions, Windows, job 2","INTEL(R) XEON(R) PLATINUM 8573C","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",38.2
+"GitHub Actions, Windows, job 2","INTEL(R) XEON(R) PLATINUM 8573C","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",24.9
+"GitHub Actions, Windows, job 2","INTEL(R) XEON(R) PLATINUM 8573C","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",38.4
+"GitHub Actions, Windows, job 2","INTEL(R) XEON(R) PLATINUM 8573C","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",25.2
+"GitHub Actions, Windows, job 2","INTEL(R) XEON(R) PLATINUM 8573C","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",38.9
+"GitHub Actions, Windows, job 2","INTEL(R) XEON(R) PLATINUM 8573C","GCC 14.3.0","ACL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",7.7
+"GitHub Actions, Windows, job 2","INTEL(R) XEON(R) PLATINUM 8573C","GCC 14.3.0","ALSCL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",44.4
+"GitHub Actions, Windows, job 2","INTEL(R) XEON(R) PLATINUM 8573C","GCC 14.3.0","ALSCL","whiting","CppAD","-O2 -fno-tree-slp-vectorize",59.1
+"GitHub Actions, Windows, job 3","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",15.0
+"GitHub Actions, Windows, job 3","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",15.0
+"GitHub Actions, Windows, job 3","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",15.2
+"GitHub Actions, Windows, job 3","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",15.2
+"GitHub Actions, Windows, job 3","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",14.9
+"GitHub Actions, Windows, job 3","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",41.4
+"GitHub Actions, Windows, job 3","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize",76.1
+"GitHub Actions, Windows, job 3","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",41.1
+"GitHub Actions, Windows, job 3","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",75.8
+"GitHub Actions, Windows, job 3","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",41.4
+"GitHub Actions, Windows, job 3","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",76.2
+"GitHub Actions, Windows, job 3","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",41.7
+"GitHub Actions, Windows, job 3","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",77.4
+"GitHub Actions, Windows, job 3","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",41.5
+"GitHub Actions, Windows, job 3","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",76.5
+"GitHub Actions, Windows, job 3","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",8.5
+"GitHub Actions, Windows, job 3","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",50.1
+"GitHub Actions, Windows, job 3","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","CppAD","-O2 -fno-tree-slp-vectorize",62.9
+"GitHub Actions, Ubuntu, job 2","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",13.9
+"GitHub Actions, Ubuntu, job 2","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",13.5
+"GitHub Actions, Ubuntu, job 2","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",12.2
+"GitHub Actions, Ubuntu, job 2","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",12.1
+"GitHub Actions, Ubuntu, job 2","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",12.1
+"GitHub Actions, Ubuntu, job 2","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",37.6
+"GitHub Actions, Ubuntu, job 2","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize",73.3
+"GitHub Actions, Ubuntu, job 2","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",43.6
+"GitHub Actions, Ubuntu, job 2","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",29.6
+"GitHub Actions, Ubuntu, job 2","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",35.4
+"GitHub Actions, Ubuntu, job 2","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",31.2
+"GitHub Actions, Ubuntu, job 2","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",35.2
+"GitHub Actions, Ubuntu, job 2","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",30.2
+"GitHub Actions, Ubuntu, job 2","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",35.4
+"GitHub Actions, Ubuntu, job 2","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",34.9
+"GitHub Actions, Ubuntu, job 2","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",7.2
+"GitHub Actions, Ubuntu, job 2","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",40.8
+"GitHub Actions, Ubuntu, job 2","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","CppAD","-O2 -fno-tree-slp-vectorize",48.7
+"GitHub Actions, Ubuntu, job 3","AMD EPYC 9V74 80-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",11.8
+"GitHub Actions, Ubuntu, job 3","AMD EPYC 9V74 80-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",11.9
+"GitHub Actions, Ubuntu, job 3","AMD EPYC 9V74 80-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",10.3
+"GitHub Actions, Ubuntu, job 3","AMD EPYC 9V74 80-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",10.3
+"GitHub Actions, Ubuntu, job 3","AMD EPYC 9V74 80-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",10.6
+"GitHub Actions, Ubuntu, job 3","AMD EPYC 9V74 80-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",31.7
+"GitHub Actions, Ubuntu, job 3","AMD EPYC 9V74 80-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize",62.3
+"GitHub Actions, Ubuntu, job 3","AMD EPYC 9V74 80-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",38.2
+"GitHub Actions, Ubuntu, job 3","AMD EPYC 9V74 80-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",26.5
+"GitHub Actions, Ubuntu, job 3","AMD EPYC 9V74 80-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",29.4
+"GitHub Actions, Ubuntu, job 3","AMD EPYC 9V74 80-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",28.2
+"GitHub Actions, Ubuntu, job 3","AMD EPYC 9V74 80-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",29.6
+"GitHub Actions, Ubuntu, job 3","AMD EPYC 9V74 80-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",27.8
+"GitHub Actions, Ubuntu, job 3","AMD EPYC 9V74 80-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",30.5
+"GitHub Actions, Ubuntu, job 3","AMD EPYC 9V74 80-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",30.8
+"GitHub Actions, Ubuntu, job 3","AMD EPYC 9V74 80-Core Processor","GCC 14.3.0","ACL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",5.7
+"GitHub Actions, Ubuntu, job 3","AMD EPYC 9V74 80-Core Processor","GCC 14.3.0","ALSCL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",31.9
+"GitHub Actions, Ubuntu, job 3","AMD EPYC 9V74 80-Core Processor","GCC 14.3.0","ALSCL","whiting","CppAD","-O2 -fno-tree-slp-vectorize",38.6
+"GitHub Actions, Ubuntu, job 4","AMD EPYC 7763 64-Core Processor","GCC 13.4.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",13.7
+"GitHub Actions, Ubuntu, job 4","AMD EPYC 7763 64-Core Processor","GCC 13.4.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",12.1
+"GitHub Actions, Ubuntu, job 4","AMD EPYC 7763 64-Core Processor","GCC 13.4.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",12.1
+"GitHub Actions, Ubuntu, job 4","AMD EPYC 7763 64-Core Processor","GCC 13.4.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",9.0
+"GitHub Actions, Ubuntu, job 4","AMD EPYC 7763 64-Core Processor","GCC 13.4.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",7.3
+"GitHub Actions, Ubuntu, job 4","AMD EPYC 7763 64-Core Processor","GCC 13.4.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",37.4
+"GitHub Actions, Ubuntu, job 4","AMD EPYC 7763 64-Core Processor","GCC 13.4.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize",68.1
+"GitHub Actions, Ubuntu, job 4","AMD EPYC 7763 64-Core Processor","GCC 13.4.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",31.1
+"GitHub Actions, Ubuntu, job 4","AMD EPYC 7763 64-Core Processor","GCC 13.4.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",30.0
+"GitHub Actions, Ubuntu, job 4","AMD EPYC 7763 64-Core Processor","GCC 13.4.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",31.2
+"GitHub Actions, Ubuntu, job 4","AMD EPYC 7763 64-Core Processor","GCC 13.4.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",36.3
+"GitHub Actions, Ubuntu, job 4","AMD EPYC 7763 64-Core Processor","GCC 13.4.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",22.5
+"GitHub Actions, Ubuntu, job 4","AMD EPYC 7763 64-Core Processor","GCC 13.4.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",31.1
+"GitHub Actions, Ubuntu, job 4","AMD EPYC 7763 64-Core Processor","GCC 13.4.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",22.0
+"GitHub Actions, Ubuntu, job 4","AMD EPYC 7763 64-Core Processor","GCC 13.4.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",30.5
+"GitHub Actions, Ubuntu, job 4","AMD EPYC 7763 64-Core Processor","GCC 13.4.0","ACL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",7.4
+"GitHub Actions, Ubuntu, job 4","AMD EPYC 7763 64-Core Processor","GCC 13.4.0","ALSCL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",41.3
+"GitHub Actions, Ubuntu, job 4","AMD EPYC 7763 64-Core Processor","GCC 13.4.0","ALSCL","whiting","CppAD","-O2 -fno-tree-slp-vectorize",47.3
+"GitHub Actions, Ubuntu, job 5","AMD EPYC 9V74 80-Core Processor","Ubuntu clang version 21.1.8 (6ubuntu1)","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",14.4
+"GitHub Actions, Ubuntu, job 5","AMD EPYC 9V74 80-Core Processor","Ubuntu clang version 21.1.8 (6ubuntu1)","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",14.4
+"GitHub Actions, Ubuntu, job 5","AMD EPYC 9V74 80-Core Processor","Ubuntu clang version 21.1.8 (6ubuntu1)","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",14.4
+"GitHub Actions, Ubuntu, job 5","AMD EPYC 9V74 80-Core Processor","Ubuntu clang version 21.1.8 (6ubuntu1)","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",14.4
+"GitHub Actions, Ubuntu, job 5","AMD EPYC 9V74 80-Core Processor","Ubuntu clang version 21.1.8 (6ubuntu1)","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",14.3
+"GitHub Actions, Ubuntu, job 5","AMD EPYC 9V74 80-Core Processor","Ubuntu clang version 21.1.8 (6ubuntu1)","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",38.2
+"GitHub Actions, Ubuntu, job 5","AMD EPYC 9V74 80-Core Processor","Ubuntu clang version 21.1.8 (6ubuntu1)","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize",76.7
+"GitHub Actions, Ubuntu, job 5","AMD EPYC 9V74 80-Core Processor","Ubuntu clang version 21.1.8 (6ubuntu1)","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",38.0
+"GitHub Actions, Ubuntu, job 5","AMD EPYC 9V74 80-Core Processor","Ubuntu clang version 21.1.8 (6ubuntu1)","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",76.7
+"GitHub Actions, Ubuntu, job 5","AMD EPYC 9V74 80-Core Processor","Ubuntu clang version 21.1.8 (6ubuntu1)","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",38.2
+"GitHub Actions, Ubuntu, job 5","AMD EPYC 9V74 80-Core Processor","Ubuntu clang version 21.1.8 (6ubuntu1)","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",77.0
+"GitHub Actions, Ubuntu, job 5","AMD EPYC 9V74 80-Core Processor","Ubuntu clang version 21.1.8 (6ubuntu1)","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",38.2
+"GitHub Actions, Ubuntu, job 5","AMD EPYC 9V74 80-Core Processor","Ubuntu clang version 21.1.8 (6ubuntu1)","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",77.1
+"GitHub Actions, Ubuntu, job 5","AMD EPYC 9V74 80-Core Processor","Ubuntu clang version 21.1.8 (6ubuntu1)","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",38.0
+"GitHub Actions, Ubuntu, job 5","AMD EPYC 9V74 80-Core Processor","Ubuntu clang version 21.1.8 (6ubuntu1)","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",77.2
+"GitHub Actions, Ubuntu, job 5","AMD EPYC 9V74 80-Core Processor","Ubuntu clang version 21.1.8 (6ubuntu1)","ACL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",7.3
+"GitHub Actions, Ubuntu, job 5","AMD EPYC 9V74 80-Core Processor","Ubuntu clang version 21.1.8 (6ubuntu1)","ALSCL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",42.8
+"GitHub Actions, Ubuntu, job 5","AMD EPYC 9V74 80-Core Processor","Ubuntu clang version 21.1.8 (6ubuntu1)","ALSCL","whiting","CppAD","-O2 -fno-tree-slp-vectorize",49.1
+"GitHub Actions, Ubuntu, job 6","AMD EPYC 9V74 80-Core Processor","GCC 15.2.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",12.0
+"GitHub Actions, Ubuntu, job 6","AMD EPYC 9V74 80-Core Processor","GCC 15.2.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",10.6
+"GitHub Actions, Ubuntu, job 6","AMD EPYC 9V74 80-Core Processor","GCC 15.2.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",6.2
+"GitHub Actions, Ubuntu, job 6","AMD EPYC 9V74 80-Core Processor","GCC 15.2.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",6.6
+"GitHub Actions, Ubuntu, job 6","AMD EPYC 9V74 80-Core Processor","GCC 15.2.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",10.6
+"GitHub Actions, Ubuntu, job 6","AMD EPYC 9V74 80-Core Processor","GCC 15.2.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",31.8
+"GitHub Actions, Ubuntu, job 6","AMD EPYC 9V74 80-Core Processor","GCC 15.2.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize",63.2
+"GitHub Actions, Ubuntu, job 6","AMD EPYC 9V74 80-Core Processor","GCC 15.2.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",30.3
+"GitHub Actions, Ubuntu, job 6","AMD EPYC 9V74 80-Core Processor","GCC 15.2.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",29.1
+"GitHub Actions, Ubuntu, job 6","AMD EPYC 9V74 80-Core Processor","GCC 15.2.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",19.1
+"GitHub Actions, Ubuntu, job 6","AMD EPYC 9V74 80-Core Processor","GCC 15.2.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",28.2
+"GitHub Actions, Ubuntu, job 6","AMD EPYC 9V74 80-Core Processor","GCC 15.2.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",19.3
+"GitHub Actions, Ubuntu, job 6","AMD EPYC 9V74 80-Core Processor","GCC 15.2.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",29.0
+"GitHub Actions, Ubuntu, job 6","AMD EPYC 9V74 80-Core Processor","GCC 15.2.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",29.9
+"GitHub Actions, Ubuntu, job 6","AMD EPYC 9V74 80-Core Processor","GCC 15.2.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",27.7
+"GitHub Actions, Ubuntu, job 6","AMD EPYC 9V74 80-Core Processor","GCC 15.2.0","ACL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",5.4
+"GitHub Actions, Ubuntu, job 6","AMD EPYC 9V74 80-Core Processor","GCC 15.2.0","ALSCL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",31.1
+"GitHub Actions, Ubuntu, job 6","AMD EPYC 9V74 80-Core Processor","GCC 15.2.0","ALSCL","whiting","CppAD","-O2 -fno-tree-slp-vectorize",37.1
+"GitHub Actions, Ubuntu, job 7","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",13.9
+"GitHub Actions, Ubuntu, job 7","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",13.5
+"GitHub Actions, Ubuntu, job 7","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",12.2
+"GitHub Actions, Ubuntu, job 7","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",12.1
+"GitHub Actions, Ubuntu, job 7","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",12.1
+"GitHub Actions, Ubuntu, job 7","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",37.6
+"GitHub Actions, Ubuntu, job 7","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize",73.5
+"GitHub Actions, Ubuntu, job 7","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",43.7
+"GitHub Actions, Ubuntu, job 7","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",29.5
+"GitHub Actions, Ubuntu, job 7","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",35.5
+"GitHub Actions, Ubuntu, job 7","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",31.6
+"GitHub Actions, Ubuntu, job 7","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",35.1
+"GitHub Actions, Ubuntu, job 7","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",30.1
+"GitHub Actions, Ubuntu, job 7","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",35.2
+"GitHub Actions, Ubuntu, job 7","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",34.8
+"GitHub Actions, Ubuntu, job 7","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",7.1
+"GitHub Actions, Ubuntu, job 7","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",41.8
+"GitHub Actions, Ubuntu, job 7","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","CppAD","-O2 -fno-tree-slp-vectorize",50.0
+"GitHub Actions, Ubuntu, job 8","AMD EPYC 7763 64-Core Processor","GCC 15.2.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",14.0
+"GitHub Actions, Ubuntu, job 8","AMD EPYC 7763 64-Core Processor","GCC 15.2.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",12.2
+"GitHub Actions, Ubuntu, job 8","AMD EPYC 7763 64-Core Processor","GCC 15.2.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",7.1
+"GitHub Actions, Ubuntu, job 8","AMD EPYC 7763 64-Core Processor","GCC 15.2.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",7.5
+"GitHub Actions, Ubuntu, job 8","AMD EPYC 7763 64-Core Processor","GCC 15.2.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",12.4
+"GitHub Actions, Ubuntu, job 8","AMD EPYC 7763 64-Core Processor","GCC 15.2.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",37.8
+"GitHub Actions, Ubuntu, job 8","AMD EPYC 7763 64-Core Processor","GCC 15.2.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize",73.7
+"GitHub Actions, Ubuntu, job 8","AMD EPYC 7763 64-Core Processor","GCC 15.2.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",35.6
+"GitHub Actions, Ubuntu, job 8","AMD EPYC 7763 64-Core Processor","GCC 15.2.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",30.9
+"GitHub Actions, Ubuntu, job 8","AMD EPYC 7763 64-Core Processor","GCC 15.2.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",22.1
+"GitHub Actions, Ubuntu, job 8","AMD EPYC 7763 64-Core Processor","GCC 15.2.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",30.7
+"GitHub Actions, Ubuntu, job 8","AMD EPYC 7763 64-Core Processor","GCC 15.2.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",22.7
+"GitHub Actions, Ubuntu, job 8","AMD EPYC 7763 64-Core Processor","GCC 15.2.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",30.9
+"GitHub Actions, Ubuntu, job 8","AMD EPYC 7763 64-Core Processor","GCC 15.2.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",35.5
+"GitHub Actions, Ubuntu, job 8","AMD EPYC 7763 64-Core Processor","GCC 15.2.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",30.3
+"GitHub Actions, Ubuntu, job 8","AMD EPYC 7763 64-Core Processor","GCC 15.2.0","ACL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",6.7
+"GitHub Actions, Ubuntu, job 8","AMD EPYC 7763 64-Core Processor","GCC 15.2.0","ALSCL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",39.2
+"GitHub Actions, Ubuntu, job 8","AMD EPYC 7763 64-Core Processor","GCC 15.2.0","ALSCL","whiting","CppAD","-O2 -fno-tree-slp-vectorize",44.1
+"GitHub Actions, Ubuntu, job 9","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",14.2
+"GitHub Actions, Ubuntu, job 9","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",13.5
+"GitHub Actions, Ubuntu, job 9","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",12.2
+"GitHub Actions, Ubuntu, job 9","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",12.2
+"GitHub Actions, Ubuntu, job 9","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",12.3
+"GitHub Actions, Ubuntu, job 9","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",37.8
+"GitHub Actions, Ubuntu, job 9","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize",74.3
+"GitHub Actions, Ubuntu, job 9","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",44.0
+"GitHub Actions, Ubuntu, job 9","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",29.8
+"GitHub Actions, Ubuntu, job 9","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",35.6
+"GitHub Actions, Ubuntu, job 9","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",31.5
+"GitHub Actions, Ubuntu, job 9","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",35.7
+"GitHub Actions, Ubuntu, job 9","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",30.4
+"GitHub Actions, Ubuntu, job 9","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",35.8
+"GitHub Actions, Ubuntu, job 9","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",35.1
+"GitHub Actions, Ubuntu, job 9","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ACL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",7.3
+"GitHub Actions, Ubuntu, job 9","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",42.0
+"GitHub Actions, Ubuntu, job 9","AMD EPYC 7763 64-Core Processor","GCC 14.3.0","ALSCL","whiting","CppAD","-O2 -fno-tree-slp-vectorize",51.1
+"GitHub Actions, Ubuntu, job 10","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",11.7
+"GitHub Actions, Ubuntu, job 10","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",10.6
+"GitHub Actions, Ubuntu, job 10","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",10.6
+"GitHub Actions, Ubuntu, job 10","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",8.0
+"GitHub Actions, Ubuntu, job 10","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",6.3
+"GitHub Actions, Ubuntu, job 10","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",31.6
+"GitHub Actions, Ubuntu, job 10","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize",58.7
+"GitHub Actions, Ubuntu, job 10","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",26.4
+"GitHub Actions, Ubuntu, job 10","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",27.6
+"GitHub Actions, Ubuntu, job 10","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",26.8
+"GitHub Actions, Ubuntu, job 10","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",32.7
+"GitHub Actions, Ubuntu, job 10","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",19.2
+"GitHub Actions, Ubuntu, job 10","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",28.5
+"GitHub Actions, Ubuntu, job 10","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",19.0
+"GitHub Actions, Ubuntu, job 10","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",27.5
+"GitHub Actions, Ubuntu, job 10","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ACL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",6.1
+"GitHub Actions, Ubuntu, job 10","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",32.4
+"GitHub Actions, Ubuntu, job 10","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","whiting","CppAD","-O2 -fno-tree-slp-vectorize",39.0
+"GitHub Actions, Ubuntu, job 11","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",14.9
+"GitHub Actions, Ubuntu, job 11","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",13.5
+"GitHub Actions, Ubuntu, job 11","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",13.4
+"GitHub Actions, Ubuntu, job 11","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",10.1
+"GitHub Actions, Ubuntu, job 11","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ACL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",8.0
+"GitHub Actions, Ubuntu, job 11","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize",40.8
+"GitHub Actions, Ubuntu, job 11","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize",75.4
+"GitHub Actions, Ubuntu, job 11","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",33.8
+"GitHub Actions, Ubuntu, job 11","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions",34.7
+"GitHub Actions, Ubuntu, job 11","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",34.8
+"GitHub Actions, Ubuntu, job 11","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -falign-functions=4",41.6
+"GitHub Actions, Ubuntu, job 11","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",24.8
+"GitHub Actions, Ubuntu, job 11","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels",36.2
+"GitHub Actions, Ubuntu, job 11","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","YTF","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",23.9
+"GitHub Actions, Ubuntu, job 11","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","whiting","TMBad","-O2 -fno-tree-slp-vectorize -fno-align-functions -fno-align-loops",34.8
+"GitHub Actions, Ubuntu, job 11","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ACL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",7.7
+"GitHub Actions, Ubuntu, job 11","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","YTF","CppAD","-O2 -fno-tree-slp-vectorize",41.7
+"GitHub Actions, Ubuntu, job 11","AMD EPYC 9V74 80-Core Processor","GCC 13.4.0","ALSCL","whiting","CppAD","-O2 -fno-tree-slp-vectorize",50.5

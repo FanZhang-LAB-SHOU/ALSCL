@@ -83,8 +83,7 @@ keeps missing and zero survey cells as they are in the observations.}
 
 \item{silent}{Logical. Suppress the progress messages of the refits;
 default TRUE. As in \code{\link[=run_acl]{run_acl()}}, the output of the C++ compiler is not
-suppressed; it appears the first time a model template is compiled in a
-cache folder.}
+suppressed; it appears when a model is compiled.}
 
 \item{save_fits}{Logical; keep the refits (without the TMB object) in the
 result. Default FALSE.}

@@ -4,7 +4,7 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/17-Model-Validation) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.10 · 简体中文 / English**
+**ALSCL 2.6.0 · 简体中文 / English**
 
 [使用指南 / User guide](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md) · [首页 / Home](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/README.md)
 
@@ -414,9 +414,9 @@ quick$diagnostics$numerical_ok
 
 `whiting_example` is an input list. It holds the survey index table `data.CatL`, the weight table `data.wgt` and the maturity table `data.mat` for 18 length bins and 44 years, the settings in `fit_args` and `fit_config`, and the tables that steps 5 and 6 use for checks. `short` keeps the `LengthBin` column and the first 20 years, 1983-2002, with the same settings. It is a subset for speed. With it you can run the code of this page in a few minutes before you start the complete series.
 
-`check_alscl_data()` 应显示 18 个体长组、20 个时间步、360 个正观测和 13 个待估计的固定效应参数。在记录的这次运行中，三组初值得到相同的目标函数值（负对数似然）245.56，`numerical_ok` 为 `TRUE`。三组初值在三个核上并行，共用 51 秒。核数较少时减小 `ncores`，从各组初值开始的优化依次运行。后面各步的结果来自完整序列 `x`，与 `short` 的结果不同。
+`check_alscl_data()` 应显示 18 个体长组、20 个时间步、360 个正观测和 13 个待估计的固定效应参数。在记录的这次运行中，三组初值得到相同的目标函数值（负对数似然）245.56，`numerical_ok` 为 `TRUE`。三组初值在三个核上并行，共用 63 秒，其中约 25 秒用于编译模型，以后的拟合不再需要这一步。核数较少时减小 `ncores`，从各组初值开始的优化依次运行。后面各步的结果来自完整序列 `x`，与 `short` 的结果不同。
 
-`check_alscl_data()` should show 18 length bins, 20 time steps, 360 positive observations and 13 free fixed-effect parameters. In the recorded run the optimizations from the three sets of starting values ended at the same objective (the negative log-likelihood), 245.56, and `numerical_ok` was `TRUE`. The fit took 51 seconds with three sets of starting values on three cores. With fewer cores, lower `ncores`; the optimization runs then follow one another. The results in the following steps are those of the complete series `x` and differ from those of `short`.
+`check_alscl_data()` should show 18 length bins, 20 time steps, 360 positive observations and 13 free fixed-effect parameters. In the recorded run the optimizations from the three sets of starting values ended at the same objective (the negative log-likelihood), 245.56, and `numerical_ok` was `TRUE`. The fit took 63 seconds with three sets of starting values on three cores. About 25 of these seconds went into compiling the model, which later fits do not repeat. With fewer cores, lower `ncores`; the optimization runs then follow one another. The results in the following steps are those of the complete series `x` and differ from those of `short`.
 
 还可以用同一段 20 年的数据拟合 ACL。如果电脑无法启动并行进程，可将两次拟合的 `ncores` 都设为 `1`，保留三组初值。
 
@@ -498,9 +498,9 @@ plot_residuals(b, facet_by = "length", facet_ncol = 6)
 
 `nstarts = 5` runs the optimization from five sets of starting values, and `ncores = 5` does the five runs in parallel. `start_spread = 0.5` is the standard deviation of the normal deviates that are added to the second and later sets of starting values on the working scale (log or logit); the default is 0.15. The fit keeps the run with the lowest objective.
 
-四组初值得到的目标函数值均为 722.59。另一组停在 755.72，生长增量的变异系数 cv_grow 落在下界 0.01，这个解无法通过收敛诊断。五组初值用五个核并行计算共需 4.2 分钟。
+四组初值得到的目标函数值均为 722.59。另一组停在 755.72，生长增量的变异系数 cv_grow 落在下界 0.01，这个解无法通过收敛诊断。五组初值用五个核并行计算共需 3.9 分钟。
 
-Four runs reached 722.59. The other stopped at 755.72 with the coefficient of variation of the growth increment, cv_grow, at its lower bound of 0.01. This last solution would have failed the convergence diagnostics. The five runs took 4.2 minutes on five cores.
+Four runs reached 722.59. The other stopped at 755.72 with the coefficient of variation of the growth increment, cv_grow, at its lower bound of 0.01. This last solution would have failed the convergence diagnostics. The five runs took 3.9 minutes on five cores.
 
 `b$diagnostics$issues` 中的 “runs from different starting values reached different optima” 表示不同初值得到的解存在分歧。最终保留的解通过了收敛诊断（`numerical_ok` 为 `TRUE`）。`advice` 和 `plausibility` 均为空。
 
@@ -727,9 +727,9 @@ Neither sensitivity fit passed the convergence diagnostics. In both, the 95% Wal
 
 Use these two fits only to see how the estimates respond to the inputs. Before reporting such a fit, check the likelihood with `profile_model()`, or fix the correlation and refit.
 
-SSB 和补充量的对数序列与基准模型的相关系数均不低于 0.97，但均值变化较大。M 按年龄和年份变化时，平均补充量为基准模型的 1.48 倍。降低大鱼的可捕系数时，平均 SSB 为基准模型的 1.66 倍。
+SSB 和补充量的对数序列与基准模型的相关系数为 0.97 到 1.00，但均值变化较大。M 按年龄和年份变化时，平均补充量为基准模型的 1.48 倍。降低大鱼的可捕系数时，平均 SSB 为基准模型的 1.66 倍。
 
-The log series for SSB and recruitment each have correlations of at least 0.97 with the base model. Their means changed substantially. With M varying by age and year, mean recruitment was 1.48 times that of the base model. With lower catchability of large fish, mean SSB was 1.66 times that of the base model.
+The log series for SSB and recruitment have correlations of 0.97 to 1.00 with the base model. Their means changed substantially. With M varying by age and year, mean recruitment was 1.48 times that of the base model. With lower catchability of large fish, mean SSB was 1.66 times that of the base model.
 
 2013 至 2025 年，三次拟合中 2 至 5 龄平均 F 分别为每年 0.36、0.28 和 0.08，ICES 评估值为 0.18。三次拟合的 7 龄平均体长均比年龄鉴定资料的均值高 4 至 5 cm。
 
@@ -765,8 +765,8 @@ The table summarizes the results of the ALSCL base model. Repeat the checks befo
 
 | 输出 / Output | 用法 / Use | 本页的依据 / Basis on this page |
 |---|---|---|
-| 各年补充量 / Recruitment by year | 趋势 / Trend | 1 龄调查指数的对数值在模型拟合与年龄体长换算表推算之间的相关系数为 0.77。补充量对数值与 ICES 的相关系数为 0.67，第 7 步三次拟合之间不低于 0.99 / The log survey index at age 1 from the fit and that from the age-length key correlate at 0.77. Log recruitment correlates at 0.67 with ICES and at least 0.99 among the three fits in step 7 |
-| 产卵生物量 / SSB | 趋势，作为相对序列 / Trend, as a relative series | 与评估的相关系数为 0.74，三次拟合之间不低于 0.97 / Correlation of 0.74 with the assessment and of 0.97 or higher among the three fits |
+| 各年补充量 / Recruitment by year | 趋势 / Trend | 1 龄调查指数的对数值在模型拟合与年龄体长换算表推算之间的相关系数为 0.77。补充量对数值与 ICES 的相关系数为 0.67，基准模型与第 7 步另外两次拟合之间为 0.99 和 1.00 / The log survey index at age 1 from the fit and that from the age-length key correlate at 0.77. Log recruitment correlates at 0.67 with ICES, and at 0.99 and 1.00 between the base model and the other two fits in step 7 |
+| 产卵生物量 / SSB | 趋势，作为相对序列 / Trend, as a relative series | 与评估的相关系数为 0.74，基准模型与另外两次拟合之间为 0.97 和 0.99 / Correlation of 0.74 with the assessment, and of 0.97 and 0.99 between the base model and the other two fits |
 | 1 至 4 龄平均体长 / Mean length at ages 1 to 4 | 调查所见的值 / As the survey sees it | 与年龄鉴定资料的差别在 1.3 cm 以内 / Within 1.3 cm of the age readings |
 | 2 至 5 龄调查所见的总死亡系数 / Apparent total mortality rate from the survey, ages 2 to 5 | 作为指数的下降率，不作为种群的总死亡系数 / As a rate of decline of the index, not as the total mortality rate of the stock | 每个时期与年龄鉴定资料的差别都在每年 0.17 以内 / Within 0.17 per year of the age readings in each period |
 | F 和渔获量的水平 / Level of F and of catch | 不要使用 / Do not use | F 等于总死亡系数减去假定的 M；2013-2025 年三次拟合的 F 为每年 0.08 至 0.36 / F is total mortality minus the assumed M; 0.08 to 0.36 per year in 2013-2025 among the three fits |

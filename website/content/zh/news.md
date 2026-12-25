@@ -1,3 +1,22 @@
+## ALSCL 2.6.0
+
+### 速度
+
+- ALSCL 模型现在默认用 TMBad 编译，它是 TMB 两种自动微分库中较新的一种。能省多少时间取决于数据和处理器。在 Apple M2 Pro 上，基准测试的四个模拟案例比使用 CppAD 快 1.9-2.7 倍，北海牙鳕快 1.7 倍。在另外 7 种处理器上，`YTF_example` 的拟合快 1.1-2.5 倍。牙鳕拟合在多数处理器上快 1.4-1.9 倍，但在装有 Windows 或 Rocky Linux 9 的 AMD EPYC 7763 和装有 Windows 的 EPYC 9V74 上，用 TMBad 的耗时是用 CppAD 的 1.2-1.4 倍。ACL 仍用 CppAD，因为在其中多数处理器上，ACL 改用 TMBad 后反而更慢。在 53 组通过收敛诊断的 ALSCL 配对拟合中，估计值和标准误的相对差都小于 1 × 10⁻⁸。`alscl_speed(framework = "CppAD")` 可以改回 CppAD；旧版本保存的拟合沿用原来的库。
+- 编译模型时增加几个选项，缩短用 TMBad 拟合的时间。`-fno-tree-slp-vectorize` 使这类拟合在 Apple M2 Pro 上快 1.2-1.4 倍。在 Linux 上用 GCC 编译时，另外四个选项去掉函数之间的空隙。用 GCC 13、14 和 15 时，它们使 TMBad 拟合在 AMD EPYC 7763 和 9V74 处理器上快 1.1-2.4 倍。加不加这些选项，结果都相同。
+- 在 Linux 上，R 通常调用 OpenBLAS 库，它在每个 R 进程中按核数启动线程，每个核一个。现在拟合期间 OpenBLAS 只用一个线程，这也是 OpenBLAS 的文档对自身并行运行的程序的建议。在一台有四个逻辑核的计算机上，用两个工作进程（`ncores = 2`）做四次 ACL 拟合，限制线程时用 13 秒，不限制时用 138 秒。[BLAS 库的线程](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/speed.html#blas-threads)一节给出耗时，并说明怎样更改这一限制。
+- 编译好的模型在会话之间保留，存放在 R 为软件包缓存文件提供的文件夹中。在新会话中第一次拟合 `YTF_example`，ACL 用 5 秒，ALSCL 用 12 秒；ALSCL 2.5.10 在每个会话中都要编译模型，分别需要 19 秒和 41 秒。[编译好的模型](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/reproducibility.html#compile)一节说明何时重新编译、怎样改用其他文件夹、怎样删除这些文件。
+- 并行计算标准误不再依赖核对过的 TMB 版本清单，TMB 出新版本时不会因此停用。每个会话第一次并行计算之前，ALSCL 用一个小模型与 `TMB::sdreport()` 比较，只有结果逐位相同才并行计算。
+- 复制出的子进程崩溃时，R 会删除会话的临时文件夹，之后的编译都会失败。现在 ALSCL 会重新建立这个文件夹。
+- 每周自动用最新版本的 TMB 在 Linux、macOS 和 Windows 上拟合两个模型，并比较结果和耗时。
+- `alscl_speed_info()` 显示两个模型各用哪个库、存放编译好的模型的文件夹，以及与 `TMB::sdreport()` 比较的结果。“TMB version” 一行不再注明版本是否核对过。
+
+### 文档
+
+- [速度设置](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/speed.html#sources)一文列出以上各项改动的出处，包括 TMB 的手册和更新记录、CRAN 软件包政策、R 帮助页和已发表的论文，并注明哪些部分是我们自己做的。
+- 新增[判断 ALSCL 是否适合你的数据](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/suitable-data.html)一页，列出两个模型需要的数据、能回答的问题、数据不同时可以考虑的其他模型，以及已发表的应用，各项都注明出处。
+- 网站代码中的函数名可以点击，直接打开该函数的帮助页。
+
 ## ALSCL 2.5.10
 
 ### 速度设置

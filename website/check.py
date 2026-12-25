@@ -131,6 +131,29 @@ for path,soup in pages.items():
         if re.search('[\u3400-\u9fff]',main.get_text()):errors.append(f'{name}: untranslated Chinese in English content')
         if re.search('[\u3000-\u303f\uff00-\uffef]',main.get_text()):errors.append(f'{name}: full-width punctuation in English content')
         if re.search('[\u2013\u2014]',main.get_text()):errors.append(f'{name}: en or em dash in English content; use a hyphen for ranges and compounds')
+# Links in code blocks: each one stands on the name of a called function, outside
+# comments, strings and recorded results, and opens the help page of that function
+# in the language of the page. Both languages link the same names in each block.
+linked={}
+for path,soup in pages.items():
+    name=path.relative_to(SITE).as_posix()
+    help_pages=SITE/('zh/reference' if name.startswith('zh/') else 'reference')
+    linked[name]=[[a.get_text() for a in pre.select('a')] for pre in soup.select('.highlight pre')]
+    for a in soup.select('.highlight pre a'):
+        function=a.get_text()
+        if (path.parent/a['href']).resolve()!=help_pages/(function+'.html'):
+            errors.append(f'{name}: the link on {function} in a code block opens {a["href"]}')
+        # The name, white space in up to three pieces (a line break splits it) and the bracket.
+        call=''.join(a.find_all_next(string=True,limit=5))
+        if a.find_parent(class_=['c1','s','r-output']) or not re.match(r'[\w.]+\s*\(',call):
+            errors.append(f'{name}: the link on {function} in a code block is not on the name of a called function')
+for name,names in linked.items():
+    if not name.startswith('zh/') and linked.get('zh/'+name)!=names:
+        errors.append(f'{name}: the code blocks of the two languages link different functions')
+for page in ('index.html','articles/speed.html','articles/first-model.html'):
+    for name in (page,'zh/'+page):
+        if not any(linked.get(name,[])):errors.append(f'{name}: no code block links a function to its help page')
+n_linked=sum(len(block) for names in linked.values() for block in names)
 # A guide in the home index must open the article directly. Keep the
 # short call visible before the optional full signature in both languages.
 guide_slugs = {row['slug'] for row in json.loads((ROOT/'website/articles.json').read_text(encoding='utf-8'))}
@@ -506,4 +529,4 @@ for md in markdown:
             errors.append(f'{md.relative_to(ROOT)}: missing anchor {target}')
 if errors:
     print('\n'.join(errors));raise SystemExit(f'{len(errors)} documentation check(s) failed')
-print(f'PASS: {len(pages)} pages; bilingual counterparts; local links/assets/anchors; {n_tables} data tables match their CSV files; {len(functions)} functions and all arguments per language; {len(reference_examples)} example setups checked; {len(blocks)} R code blocks parsed (site and Markdown manuals) and {len(inline)} calls quoted in text screened, direct named calls and former names checked; {link_count} Markdown manual links resolved; reference index, quoted counts and version strings verified.')
+print(f'PASS: {len(pages)} pages; bilingual counterparts; local links/assets/anchors; {n_tables} data tables match their CSV files; {len(functions)} functions and all arguments per language; {len(reference_examples)} example setups checked; {len(blocks)} R code blocks parsed (site and Markdown manuals) and {len(inline)} calls quoted in text screened, direct named calls and former names checked; {n_linked} links from code blocks to help pages; {link_count} Markdown manual links resolved; reference index, quoted counts and version strings verified.')

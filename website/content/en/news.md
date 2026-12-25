@@ -1,3 +1,22 @@
+## ALSCL 2.6.0
+
+### Speed
+
+- ALSCL models are now compiled with TMBad, the newer of the two automatic-differentiation libraries of TMB. The time that this saves depends on the data and on the processor. On an Apple M2 Pro, ALSCL fits were 1.9-2.7 times faster than with CppAD in the four simulated cases of our benchmark and 1.7 times faster for North Sea whiting. On seven other processors the fit to `YTF_example` was 1.1-2.5 times faster. The whiting fit was 1.4-1.9 times faster on most of them, but took 1.2-1.4 times as long on the AMD EPYC 7763 with Windows or Rocky Linux 9 and on the EPYC 9V74 with Windows. ACL stays with CppAD, because its fits took longer with TMBad on most of these processors. In 53 pairs of ALSCL fits that passed the convergence diagnostics, estimates and standard errors differed by less than 1 × 10⁻⁸ (relative). `alscl_speed(framework = "CppAD")` returns to CppAD, and fits saved with earlier versions keep the library they were made with.
+- The models are compiled with options that shorten fits with TMBad. `-fno-tree-slp-vectorize` made these fits 1.2-1.4 times faster on the Apple M2 Pro. With GCC on Linux, four more options leave out the gaps between functions. With GCC 13, 14 and 15 they made fits with TMBad 1.1-2.4 times faster on AMD EPYC 7763 and 9V74 processors. The results are identical with and without the options.
+- On Linux, R usually calls the library OpenBLAS, which starts one thread for each core in every R process. A fit now limits OpenBLAS to one thread, as the documentation of OpenBLAS advises for programs that run in parallel themselves. On a computer with four logical cores, four ACL fits with two workers (`ncores = 2`) took 13 s with this limit and 138 s without it. [Threads of the BLAS library](https://fanzhang-lab-shou.github.io/ALSCL/articles/speed.html#blas-threads) gives the times and explains how to change the limit.
+- Compiled models are kept between sessions, in the folder that R provides for the cache files of a package. The first fit to `YTF_example` in a new session took 5 s for ACL and 12 s for ALSCL, against 19 s and 41 s with ALSCL 2.5.10, which compiled the models in every session. [Compiled models](https://fanzhang-lab-shou.github.io/ALSCL/articles/reproducibility.html#compile) explains when a model is compiled again, how to choose another folder and how to remove the files.
+- Parallel standard errors no longer depend on a list of checked TMB versions, so a new version of TMB does not switch them off. Before the first parallel calculation of a session, ALSCL compares it with `TMB::sdreport()` on a small model and continues in parallel only if the results are identical.
+- When a forked process crashed, R deleted the temporary folder of the session, and later compilations failed. ALSCL now creates the folder again.
+- A weekly automatic check fits both models with the newest version of TMB on Linux, macOS and Windows. It compares the results and the fit times.
+- `alscl_speed_info()` shows the library of each model, the folder for compiled models and the result of the comparison with `TMB::sdreport()`. The row "TMB version" no longer says whether the version was checked.
+
+### Documentation
+
+- [Speed settings](https://fanzhang-lab-shou.github.io/ALSCL/articles/speed.html#sources) gives the source of each of these changes, from the manual and the news of TMB, the CRAN Repository Policy, the help pages of R and published papers, and says which parts are our own.
+- The new page [Check whether ALSCL suits your data](https://fanzhang-lab-shou.github.io/ALSCL/articles/suitable-data.html) lists the data the two models need, the questions they can answer, models for other data, and published applications, each with its source.
+- In the code on the website, the name of a function links to its help page.
+
 ## ALSCL 2.5.10
 
 ### Speed settings

@@ -5,8 +5,9 @@
   sequential <- function(note) list(value = .acl_sequential_hessian(obj, par),
     method = "sequential", cores = 1L, note = note)
   if (cores <= 1L) return(sequential("one Hessian column or one core"))
-  if (!.acl_tmb_supported()) return(sequential("TMB version not checked"))
   if (.acl_sd_backend() != "fork") return(sequential("forked processes not selected"))
+  comparison <- .acl_sdreport_comparison(obj$env$DLL, "fork")
+  if (!comparison$ok) return(sequential(comparison$note))
   tryCatch(list(value = .acl_optimhess(obj, par, cores),
     method = "forked processes", cores = as.integer(cores), note = ""),
     acl_parallel_error = function(e) {

@@ -5,7 +5,7 @@ On this page you draw the fit to the survey and the estimated population of one 
 ```r
 library(ALSCL)
 x <- YTF_example
-b <- run_alscl(x, silent = TRUE)  # about 25 s; skip it when b is in your session
+b <- run_alscl(x, silent = TRUE)  # about 15 s; skip it when b is in your session
 b$diagnostics$numerical_ok
 ```
 

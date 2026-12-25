@@ -12,7 +12,7 @@ Run one group with, for example, `devtools::test(filter = "retro")`.
 | Monthly survey data, open length bins and model comparisons | `audit-plots` |
 | Model equations of the TMB templates, checked against independent R code | `model-core`, `review-tests-reference-likelihood`, `review-tests-growth-matrix`, `review-tests-stationarity`, `review-core-structure`, `review-core-structure-sets`, `review-core-options`, `ns-structure-names` (names of the structure sets, their earlier names, and the message for a part of a set), `ns-initial-deviations` (deviations of the initial numbers at age, cumulative or independent by age) |
 | Fitting: starts, bounds, maps, refinement, multistart, parallel starts | `fit`, `review-core-fitting`, `map-controls-followup`, `refinement`, `parallel`, `parallel-startup-254`, `parallel-refinement`, `fit-state-review`, `core-225`, `core-performance`, `review-tests-estimation` |
-| Standard errors, speed settings, compile cache, workers | `speed`, `speed-single-quantity`, `review-infra-speed`, `review-infra-compile`, `review-infra-workers`, `review-infra-diagnostics`, `eigen5-254` (the message when compiling a template fails with TMB older than 1.9.25 and RcppEigen 0.5.0 or later) |
+| Standard errors, speed settings, compiled models, workers | `speed`, `speed-single-quantity`, `sdreport-comparison` (comparison of the parallel standard errors with `TMB::sdreport()` on a small model in each session), `compiled-models` (compiled models kept between sessions: the folder, loading without compiling, libraries that do not load or come from another process, incomplete copies, removal of old models), `review-infra-speed`, `review-infra-compile`, `review-infra-workers`, `review-infra-diagnostics`, `eigen5-254` (the message when compiling a template fails with TMB older than 1.9.25 and RcppEigen 0.5.0 or later) |
 | Natural mortality by age and time step or by length, survey catchability supplied as `survey_q` and `survey_q_age`, `lorenzen_M()` and `survey_catchability()`: validation, the templates, retrospectives, hindcasts and projections | `ns-mortality-catchability`, `input-guards` (time labels) |
 | Input reading and checks (tables, CSV, Excel, bundles, length bins) | `input`, `input-precision`, `input-workflow`, `survey-csv-shape`, `reader-edge-254` (Excel XML attributes), `bin-bounds-227`, `fit-bundle`, `review-workflows-bundle`, `review-workflows-excel` |
 | Results: summaries, parameter and estimate tables, archives, S3 methods | `result-workflow`, `assessment-provenance`, `assessment-regression`, `review-workflows-archive`, `review-workflows-s3-methods`, `ytf-example`, `whiting-example` |
@@ -44,7 +44,10 @@ Shared helpers:
 Notes for new tests:
 
 - The suite runs with `stop_on_warning = TRUE`.
-- Set `ALSCL_TEST_CACHE` to a folder to reuse compiled templates between runs.
+- A test run compiles the models into the temporary folder of its session. Set `ALSCL_TEST_CACHE` to a
+  folder to keep the compiled models between runs. `helper-fixtures.R` also moves the folder for the user's
+  cache files (`R_USER_CACHE_DIR`) into the temporary folder, so tests never write into the user's folder
+  for compiled models.
 - Many tests fit the small fixtures of `helper-fixtures.R` (`fit_fixture()`) without `skip_on_cran()`, so these
   fits also run when `NOT_CRAN` is unset. A new test that fits a bundled data set or runs many fits should
   call `skip_on_cran()`.

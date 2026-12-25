@@ -14,7 +14,7 @@
 
 ALSCL is an R package for stock assessment from fishery-independent survey data at length. It fits two population models written in [TMB](https://github.com/kaskr/adcomp): the age-structured catch-at-length model **ACL** and the age- and length-structured statistical catch-at-length model **ALSCL** of [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673). Both models can fit length observations without individual ages. If you use age data to set biological inputs, record which values you fixed or used as starting values.
 
-**Package version 2.5.10** · [What changed](NEWS.md) · [Website](https://fanzhang-lab-shou.github.io/ALSCL/) · [Wiki](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [Function reference](docs/FUNCTION_REFERENCE.md) · [Plot gallery](docs/PLOT_GALLERY.md)
+**Package version 2.6.0** · [What changed](NEWS.md) · [Website](https://fanzhang-lab-shou.github.io/ALSCL/) · [Wiki](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [Function reference](docs/FUNCTION_REFERENCE.md) · [Plot gallery](docs/PLOT_GALLERY.md)
 
 ## What you can do
 
@@ -62,13 +62,15 @@ The models use the survey index alone and need neither age readings nor catch da
 
 ACL gives all fish of one age the same mortality. ALSCL lets mortality depend on length within an age and moves survivors between length bins with a growth transition matrix. Fit both and compare them with `compare_models()` (see the quick start below). Interpret the AIC difference only when `cmp$comparison$eligible` is `TRUE`. Whether the structure suits the stock is a biological decision ([Do ACL and ALSCL give different answers?](https://fanzhang-lab-shou.github.io/ALSCL/articles/case-compare-assessments.html)).
 
+[Check whether ALSCL suits your data](https://fanzhang-lab-shou.github.io/ALSCL/articles/suitable-data.html) lists the questions the models can answer, models for other data, and published applications, each with its source.
+
 ## Installation
 
 ```r
 install.packages("remotes")
 remotes::install_github("FanZhang-LAB-SHOU/ALSCL")  # main branch
 # To install this exact release instead
-# remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.5.10")
+# remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.6.0")
 ```
 
 If you already have the dependencies and a source archive, run `install.packages(file.choose(), repos = NULL, type = "source")` and select the `.tar.gz` file. Restart R and check `packageVersion("ALSCL")`.
@@ -91,7 +93,7 @@ plot_compare_ts(a, b, se = TRUE)   # estimates of the two models
 save_assessment(a, file.path(tempdir(), "ytf_acl.rds"), overwrite = TRUE)
 ```
 
-The first `run_acl()` and `run_alscl()` calls of an R session compile the models and print the commands of the compiler. Compiling took about 15 s for each model on an Apple M2 Pro with R 4.6.0, and the fits of the example then took about 5 s for ACL and 25 s for ALSCL. `options(ALSCL.tmb.cache = "~/ALSCL-cache")` keeps the compiled models between sessions. The last line saves the ACL fit with its settings in the temporary folder of the R session. To keep the file, give a folder of your own.
+The first `run_acl()` and `run_alscl()` calls on a computer compile the models and print the commands of the compiler. ALSCL keeps the compiled models, and later sessions use them again ([where they are kept](https://fanzhang-lab-shou.github.io/ALSCL/articles/reproducibility.html#compile)). On an Apple M2 Pro with R 4.6.0, compiling took about 15 s for ACL and 27 s for ALSCL, and the fits of the example about 5 s and 15 s. The last line saves the ACL fit with its settings in the temporary folder of the R session. To keep the file, give a folder of your own.
 
 ![Spawning stock biomass, recruitment, total biomass, total abundance and catch in numbers estimated by ACL and ALSCL](docs/figures/ytf/compare_ts.png)
 
@@ -155,7 +157,7 @@ Cite the model paper and the package. `citation("ALSCL")` prints both references
 
 Zhang, F. and Cadigan, N. G. (2022). An age- and length-structured statistical catch-at-length model for hard-to-age fisheries stocks. *Fish and Fisheries*, 23(5), 1121-1135. [doi:10.1111/faf.12673](https://doi.org/10.1111/faf.12673)
 
-Lin, H., Zhang, F. and Dong, S. (2026). *ALSCL: Age- and Length-Structured Statistical Catch-at-Length Models*. R package version 2.5.10. [https://github.com/FanZhang-LAB-SHOU/ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL)
+Lin, H., Zhang, F. and Dong, S. (2026). *ALSCL: Age- and Length-Structured Statistical Catch-at-Length Models*. R package version 2.6.0. [https://github.com/FanZhang-LAB-SHOU/ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL)
 
 Dong et al. (2025) estimated total mortality (Z) for Antarctic krill, assuming negligible fishing mortality. In this package you supply natural mortality (M) and the model estimates fishing mortality (F). The two analyses therefore estimate different quantities. [Methods and data sources](docs/ADVANCED_WORKFLOWS.md#sources).
 
@@ -175,7 +177,7 @@ Dong, S., Zhang, F. and Zhu, G. (2025). Length-dependent growth and mortality wi
 @Manual{lin2026alscl,
   title={{ALSCL}: Age- and Length-Structured Statistical Catch-at-Length Models},
   author={Lin, Hongyu and Zhang, Fan and Dong, Sisong},
-  note={R package version 2.5.10}, year={2026},
+  note={R package version 2.6.0}, year={2026},
   url={https://github.com/FanZhang-LAB-SHOU/ALSCL}
 }
 

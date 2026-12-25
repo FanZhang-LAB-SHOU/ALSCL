@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.10 · 简体中文 / English**
+**ALSCL 2.6.0 · 简体中文 / English**
 
 [plot_compare_ts](#fn-plot_compare_ts) · [plot_compare_CatL](#fn-plot_compare_catl) · [plot_compare_F](#fn-plot_compare_f) · [plot_compare_F_ts](#fn-plot_compare_f_ts) · [plot_compare_growth](#fn-plot_compare_growth) · [plot_compare_selectivity](#fn-plot_compare_selectivity) · [plot_compare_residuals](#fn-plot_compare_residuals) · [plot_compare_metrics](#fn-plot_compare_metrics) · [plot_compare_annual_F](#fn-plot_compare_annual_f)
 

@@ -139,11 +139,10 @@ from different sets of starting values at the same time; at most \code{nstarts}
 are used. One set runs in one worker.}
 
 \item{silent}{Logical. TRUE suppresses the progress messages of the fit.
-It does not suppress the output of the C++ compiler, which appears the
-first time a model template is compiled in a cache folder (by default a
-folder in the temporary directory of the R session;
-\code{options(ALSCL.tmb.cache = )} sets a persistent one), so once for each
-model and cache folder.}
+It does not suppress the output of the C++ compiler, which appears when
+a model is compiled: at the first fit, and again after an update of R,
+TMB, RcppEigen or the model code (see "Compiled models" in the Details of
+\code{\link[=alscl_speed]{alscl_speed()}}).}
 
 \item{zero_action}{\code{"missing"} (default) treats zero observations as
 missing; \code{"error"} stops at them. NA is always missing, and negative or

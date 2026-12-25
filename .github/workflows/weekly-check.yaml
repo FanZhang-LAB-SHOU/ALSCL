@@ -1,0 +1,72 @@
+name: weekly-check
+# A new release of TMB, Matrix or RcppEigen on CRAN reaches the users of ALSCL
+# without any change in this repository. Once a week this workflow installs the
+# newest versions and fits the example data with every speed setting. It fails
+# when parallel results differ from those of one core, when the default ALSCL
+# fit is no longer clearly faster than the original settings or when several
+# workers save no time, and it keeps the fit times for 90 days.
+#
+# R on Linux usually calls OpenBLAS, which starts one thread for each core. ALSCL
+# limits it to one thread during a fit. Ubuntu installs a build of OpenBLAS with
+# threads of its own (pthreads). A second job on Ubuntu tests the build with
+# OpenMP threads, the usual one on Fedora and Red Hat Enterprise Linux.
+#
+# GitHub runs scheduled workflows on the default branch only and disables them
+# after 60 days without activity in a public repository. Enable this one again
+# on the Actions page or with: gh workflow enable weekly-check.yaml
+on:
+  schedule:
+    - cron: '23 4 * * 1'  # Mondays at 04:23 UTC
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/weekly-check.yaml', 'scripts/check_speed.R', 'scripts/speed_cases.R']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  speed:
+    name: speed (${{ matrix.os }}, TMB from ${{ matrix.tmb }}${{ matrix.blas == 'OpenMP' && ', OpenBLAS with OpenMP' || '' }})
+    runs-on: ${{ matrix.os }}
+    # The development version of TMB shows changes before their release. Its
+    # result is reported but does not fail the run.
+    continue-on-error: ${{ matrix.tmb == 'GitHub' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        tmb: [CRAN]
+        blas: [default]
+        include:
+          - os: ubuntu-latest
+            tmb: CRAN
+            blas: OpenMP
+          - os: ubuntu-latest
+            tmb: GitHub
+            blas: default
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: local::.${{ matrix.tmb == 'GitHub' && ', github::kaskr/adcomp/TMB' || '' }}
+          dependencies: '"hard"'
+      - name: Use the OpenMP build of OpenBLAS
+        if: matrix.blas == 'OpenMP'
+        run: |
+          sudo apt-get install -y libopenblas0-openmp
+          for name in openblas.so.0 blas.so.3 lapack.so.3; do
+            sudo update-alternatives --set "lib$name-x86_64-linux-gnu" "/usr/lib/x86_64-linux-gnu/openblas-openmp/lib$name"
+          done
+      - name: Compare results and record fit times
+        run: Rscript scripts/check_speed.R speed-check.csv
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: speed-${{ matrix.os }}-${{ matrix.tmb }}-${{ matrix.blas }}
+          path: speed-check.csv
+          if-no-files-found: ignore
+          retention-days: 90

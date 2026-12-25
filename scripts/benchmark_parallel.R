@@ -21,7 +21,7 @@ inputs <- lapply(x[c('data.CatL','data.wgt','data.mat')], function(d) d[, seq_le
 workers <- c(1L, 2L, 4L)
 nstarts <- 4L
 train_times <- 2L
-sources <- c('R/model_fit.R','R/run_acl.R','R/run_alscl.R',
+sources <- c('R/model_fit.R','R/run_acl.R','R/run_alscl.R','R/compile_acl.R','R/speed.R',
              'inst/extdata/ACL.cpp','inst/extdata/ALSCL.cpp','inst/extdata/model_math.hpp',
              'data/YTF_example.rda','scripts/benchmark_parallel.R')
 write_decimal_csv(data.frame(path = sources, md5 = unname(tools::md5sum(sources))),
@@ -42,8 +42,11 @@ if (Sys.info()[['sysname']] == 'Darwin') metadata <- c(metadata,
  paste('CPU:', system2('sysctl', c('-n', 'machdep.cpu.brand_string'), stdout = TRUE)),
  paste('RAM bytes:', system2('sysctl', c('-n', 'hw.memsize'), stdout = TRUE)))
 writeLines(metadata, file.path(out, 'environment.txt'))
-# Avoid personal library paths in published metadata.
-versions <- installed.packages()[, c('Package','Version')]
+# Versions of ALSCL and of the packages that it needs. The other packages and the
+# library paths of this computer are not recorded.
+needed <- c('ALSCL', sort(tools::package_dependencies('ALSCL', installed.packages(), recursive = TRUE)[[1]]))
+versions <- data.frame(Package = needed,
+                       Version = vapply(needed, function(p) as.character(packageVersion(p)), ''))
 write_decimal_csv(versions, file.path(out, 'package_versions.csv'), row.names = FALSE)
 
 peak_overlap <- function(d) {

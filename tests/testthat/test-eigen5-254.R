@@ -3,8 +3,8 @@
 # compile the model templates with Eigen 5. The error then names the two
 # versions and what to do (.acl_eigen5_message()); any other error of
 # TMB::compile() passes unchanged. No test here compiles or loads a template:
-# TMB::compile() is replaced by a function that fails, and the cache folder is
-# a temporary one.
+# TMB::compile() is replaced by a function that fails, and the folder for
+# compiled models is a temporary one.
 
 # The message for TMB 1.9.17 and RcppEigen 0.5.0.1-1, written out in full.
 eigen5_expected <- paste0(
@@ -22,18 +22,18 @@ eigen5_local_failure <- function(error, tmb, rcppeigen, env = parent.frame()) {
                                   .package = "ALSCL", .env = env)
 }
 
-# Arguments of .acl_build() for the ACL template with a new, empty cache
-# folder, which is removed when the calling test ends.
-eigen5_build_args <- function(env = parent.frame()) {
-  root <- tempfile("eigen5-cache-"); dir.create(root)
-  withr::defer(unlink(root, recursive = TRUE), envir = env)
+# Arguments of .acl_build() for the ACL template.
+eigen5_build_args <- function() {
   list(src = system.file("extdata", "ACL.cpp", package = "ALSCL"),
        header = system.file("extdata", "model_math.hpp", package = "ALSCL"),
-       root = root, dll = "ACL_eigen5test", framework = "CppAD")
+       dll = "ACL_eigen5test", framework = "CppAD")
 }
 
 # Files and folders in a folder, hidden ones included.
 eigen5_entries <- function(folder) list.files(folder, all.files = TRUE, no.. = TRUE)
+
+# Build folders of a model in the temporary folder of the session.
+eigen5_builds <- function(dll) grep(paste0("^build-", dll), eigen5_entries(tempdir()), value = TRUE)
 
 test_that("the message names TMB older than 1.9.25 with RcppEigen 0.5.0 or later", {
   eigen5_message <- ALSCL:::.acl_eigen5_message
@@ -77,8 +77,8 @@ test_that("a failed compile with TMB 1.9.17 and RcppEigen 0.5.0.1-1 names the ca
   expect_identical(conditionMessage(error),
                    paste0("TMB::compile() stopped: Compilation failed\n", eigen5_expected))
   expect_null(conditionCall(error))
-  # The build folder is removed and no cache entry is left.
-  expect_length(eigen5_entries(args$root), 0L)
+  # The build folder is removed.
+  expect_length(eigen5_builds(args$dll), 0L)
 })
 
 test_that("the message keeps only the first line of the error of TMB::compile()", {
@@ -88,7 +88,7 @@ test_that("the message keeps only the first line of the error of TMB::compile()"
   expect_identical(conditionMessage(error),
                    paste0("TMB::compile() stopped: Compilation failed\n",
                           ALSCL:::.acl_eigen5_message("1.9.21", "0.5.0.1-1")))
-  expect_length(eigen5_entries(args$root), 0L)
+  expect_length(eigen5_builds(args$dll), 0L)
 })
 
 test_that("other versions let the error of TMB::compile() through unchanged", {
@@ -99,11 +99,11 @@ test_that("other versions let the error of TMB::compile() through unchanged", {
     eigen5_local_failure(original, tmb = versions[[1]], rcppeigen = versions[[2]])
     error <- tryCatch(do.call(ALSCL:::.acl_build, args), error = identity)
     expect_identical(error, original)
-    expect_length(eigen5_entries(args$root), 0L)
+    expect_length(eigen5_builds(args$dll), 0L)
   }
 })
 
-test_that("the first fit stops with the message and leaves the cache folder empty", {
+test_that("the first fit stops with the message and leaves the folder for compiled models empty", {
   cache <- tempfile("eigen5-cache-")
   withr::defer(unlink(cache, recursive = TRUE))
   withr::local_options(ALSCL.tmb.cache = cache)
@@ -112,5 +112,6 @@ test_that("the first fit stops with the message and leaves the cache folder empt
   expect_error(ALSCL:::.acl_compile("ACL"),
                paste0("TMB::compile() stopped: Compilation failed\n", eigen5_expected), fixed = TRUE)
   expect_length(eigen5_entries(cache), 0L)
+  expect_length(eigen5_builds("ACL_[0-9a-f]+-"), 0L)
   expect_identical(names(getLoadedDLLs()), loaded)
 })
