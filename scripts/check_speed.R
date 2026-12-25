@@ -10,7 +10,9 @@
 #   - the objective differs from the value recorded below,
 #   - the default ALSCL fit is not at least twice as fast as a fit with the
 #     original algorithm on one core with CppAD,
-#   - the default ALSCL fit takes much longer than the same fit on one core.
+#   - the default ALSCL fit takes much longer than the same fit on one core,
+#   - fits with the default library of a model (TMBad for ALSCL, CppAD for ACL)
+#     take much longer than with the other library.
 # The times that are compared come from the same computer and the same run.
 # Their ratios can be compared between computers, the times themselves cannot.
 #
@@ -24,7 +26,7 @@ suppressPackageStartupMessages(library(ALSCL))
 # library gives the same value to rounding.
 recorded <- c(ACL = -335.1356038139, ALSCL = -28.5929886361)
 smallest_ratio <- 2
-largest_ratio_to_one_core <- 1.3
+largest_ratio <- 1.3  # of a default to one core or to the other library
 
 x <- YTF_example
 fit_with <- function(model, sd_cores = "auto", framework = "auto", backend = NULL, algorithm = "auto") {
@@ -59,10 +61,10 @@ if (!"fork" %in% backends) message("Forked processes are not tested. ", ALSCL:::
 settings <- rbind(
   expand.grid(framework = c("CppAD", "TMBad"), backend = c("one core", backends),
               model = c("ACL", "ALSCL"), algorithm = "auto", stringsAsFactors = FALSE),
-  data.frame(framework = c("auto", "CppAD"), backend = c("default", "one core"), model = "ALSCL",
-             algorithm = c("auto", "original")))
+  data.frame(framework = c("auto", "CppAD", "TMBad"), backend = c("default", "one core", "one core"),
+             model = "ALSCL", algorithm = c("auto", "original", "original")))
 alscl_speed(framework = "auto")
-default_library <- ALSCL:::.acl_framework("ALSCL")
+default_library <- c(ACL = ALSCL:::.acl_framework("ACL"), ALSCL = ALSCL:::.acl_framework("ALSCL"))
 problems <- character()
 note <- function(...) problems <<- c(problems, paste0(...))
 rows <- list(); one_core <- list()
@@ -92,15 +94,25 @@ for (i in seq_len(nrow(settings))) {
                   fit$sd_info$method))
 }
 result <- do.call(rbind, rows)
-ratio <- result$seconds[result$algorithm == "original"] / result$seconds[result$backend == "default"]
+seconds_with <- function(model, framework, backend = "one core", algorithm = "auto")
+  result$seconds[result$model == model & result$framework == framework & result$backend == backend &
+                 result$algorithm == algorithm]
+default_seconds <- seconds_with("ALSCL", "auto", "default")
+ratio <- seconds_with("ALSCL", "CppAD", algorithm = "original") / default_seconds
 if (ratio < smallest_ratio)
   note("The default ALSCL fit was only ", sprintf("%.2f", ratio), " times faster than the original algorithm on one core.")
-default <- result[result$backend == "default", ]
-same <- result$model == "ALSCL" & result$backend == "one core" & result$algorithm == "auto" &
-  result$framework == default_library
-to_one_core <- default$seconds / result$seconds[same]
-if (to_one_core > largest_ratio_to_one_core)
+to_one_core <- default_seconds / seconds_with("ALSCL", default_library[["ALSCL"]])
+if (to_one_core > largest_ratio)
   note("The default ALSCL fit took ", sprintf("%.2f", to_one_core), " times as long as the same fit on one core.")
+for (case in list(c("ACL", "auto"), c("ALSCL", "auto"), c("ALSCL", "original"))) {
+  library_name <- default_library[[case[1L]]]
+  other <- setdiff(c("CppAD", "TMBad"), library_name)
+  to_other <- seconds_with(case[1L], library_name, algorithm = case[2L]) /
+    seconds_with(case[1L], other, algorithm = case[2L])
+  if (to_other > largest_ratio)
+    note(case[1L], if (case[2L] == "original") " with the original algorithm", ": a fit with ", library_name,
+         ", the default library, took ", sprintf("%.2f", to_other), " times as long as with ", other, ".")
+}
 versions <- vapply(c("ALSCL", "TMB", "Matrix", "RcppEigen"), function(p) as.character(utils::packageVersion(p)), "")
 result <- cbind(result, ratio = round(ratio, 2), R = as.character(getRversion()), t(versions),
                 platform = R.version$platform, processor = processor, logical_cores = parallel::detectCores(),
