@@ -12,11 +12,13 @@ A data frame with columns \code{item} and \code{value}, of class
 }
 \description{
 Reports the speed settings of \code{\link{alscl_speed}} and what they mean
-in this R session, including the maximum core count for standard errors,
-how the work is shared and which automatic-differentiation library is used. Use
-it to check that a session gets the expected speed-up, and to record the
-settings together with results. After a fit, \code{fit$sd_info} records
-what was actually done for standard errors;
+in this R session: the maximum core count for standard errors, how the work
+is shared, the outcome of the comparison with \code{TMB::sdreport()}, the
+automatic-differentiation library of each model and the folder for compiled
+models. The function only reports; it compiles no model and starts no
+workers. Use it to check that a session gets the expected speed-up, and to
+record the settings together with results. After a fit,
+\code{fit$sd_info} records what was actually done for standard errors;
 \code{fit$refinement$hessian_calculations} records each Hessian of the
 additional Newton steps.
 }

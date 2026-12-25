@@ -29,18 +29,21 @@ test_that("sequential uncertainty leaves the live objective at the fitted mode",
   }
 })
 
-test_that("unchecked versions restore the final objective without starting workers", {
-  old <- options(ALSCL.sd_cores = 2, ALSCL.framework = "CppAD")
+test_that("a difference from TMB::sdreport() restores the final objective without starting workers", {
+  old <- options(ALSCL.sd_cores = 2, ALSCL.sd_backend = NULL,
+                 ALSCL.sd_socket_min_seconds = 0, ALSCL.framework = "CppAD")
   on.exit(options(old), add = TRUE)
-  testthat::local_mocked_bindings(.acl_tmb_supported = function(...) FALSE)
+  testthat::local_mocked_bindings(.acl_sdreport_comparison = function(...)
+    list(ok = FALSE, note = "the parallel calculation was not identical"))
   testthat::local_mocked_bindings(
     mclapply = function(...) stop("must not start fork workers"),
     makePSOCKcluster = function(...) stop("must not start socket workers"),
     .package = "parallel")
-  for (model in c("ACL", "ALSCL")) {
+  for (model in c("ACL", "ALSCL")) for (backend in c("fork", "socket")) {
+    options(ALSCL.sd_backend = backend)
     expect_no_warning(fit <- fit_fixture(model)$result)
     expect_identical(fit$sd_info$method, "sequential")
-    expect_match(fit$sd_info$note, "not checked")
+    expect_match(fit$sd_info$note, "not identical")
     expect_final_tmb_state(fit)
   }
 })
@@ -49,7 +52,7 @@ test_that("a failed parallel calculation restores the fitted state after fallbac
   old <- options(ALSCL.sd_cores = 2, ALSCL.sd_backend = "socket",
                  ALSCL.sd_socket_min_seconds = 0, ALSCL.framework = "CppAD")
   on.exit(options(old), add = TRUE)
-  testthat::local_mocked_bindings(.acl_tmb_supported = function(...) TRUE)
+  testthat::local_mocked_bindings(.acl_sdreport_comparison = function(...) list(ok = TRUE, note = ""))
   testthat::local_mocked_bindings(
     makePSOCKcluster = function(...) stop("deliberate worker startup failure"),
     .package = "parallel")

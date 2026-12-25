@@ -1,7 +1,7 @@
 {
  "page": "index",
  "environment": {
-  "ALSCL": "2.5.9",
+  "ALSCL": "2.6.0",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -78,7 +78,7 @@
      "after": 6,
      "text": [
       "Optimizer convergence code: 0",
-      "Maximum absolute gradient: 0.000000000008029",
+      "Maximum absolute gradient: 0.000000000008141",
       "Positive-definite Hessian: TRUE",
       "Parameter boundary hit: FALSE",
       "Convergence diagnostics: TRUE",
@@ -101,7 +101,7 @@
       " BIC                                              -26.53",
       " Parameter boundary hit                            FALSE",
       " Optimizer converged                                TRUE",
-      " Maximum absolute gradient             0.000000000008029",
+      " Maximum absolute gradient             0.000000000008141",
       " Positive-definite Hessian                          TRUE",
       " Convergence diagnostics passed                     TRUE",
       " Natural-scale boundary                            FALSE",
@@ -135,7 +135,7 @@
      "after": 1,
      "text": [
       "Optimizer convergence code: 0",
-      "Maximum absolute gradient: 0.000000000008029",
+      "Maximum absolute gradient: 0.000000000008141",
       "Positive-definite Hessian: TRUE",
       "Parameter boundary hit: FALSE",
       "Convergence diagnostics: TRUE",
@@ -158,7 +158,7 @@
       " BIC                                              -26.53",
       " Parameter boundary hit                            FALSE",
       " Optimizer converged                                TRUE",
-      " Maximum absolute gradient             0.000000000008029",
+      " Maximum absolute gradient             0.000000000008141",
       " Positive-definite Hessian                          TRUE",
       " Convergence diagnostics passed                     TRUE",
       " Natural-scale boundary                            FALSE",
@@ -201,8 +201,8 @@
       "             BIC                      -639.62                       -26.53",
       "       Delta AIC                      0 (ref)                       613.09",
       "       Delta BIC                      0 (ref)                       613.09",
-      "  Max |Gradient|               0.000000005606            0.000000000008029",
-      "  Run Time Ratio                    1.0 (ref)                       4.4111",
+      "  Max |Gradient|               0.000000005606            0.000000000008141",
+      "  Run Time Ratio                    1.0 (ref)                       2.6902",
       "",
       "--- Growth and observation error parameters, by model ---",
       "ACL:",
@@ -243,8 +243,8 @@
       "8              BIC                      -639.62                       -26.53",
       "9        Delta AIC                      0 (ref)                       613.09",
       "10       Delta BIC                      0 (ref)                       613.09",
-      "11  Max |Gradient|               0.000000005606            0.000000000008029",
-      "12  Run Time Ratio                    1.0 (ref)                       4.4111"
+      "11  Max |Gradient|               0.000000005606            0.000000000008141",
+      "12  Run Time Ratio                    1.0 (ref)                       2.6902"
      ]
     },
     {

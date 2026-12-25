@@ -149,7 +149,7 @@
 #'   short[[tab]] <- short[[tab]][, 1:21]
 #' check_alscl_data(short, "alscl")$summary
 #' \dontrun{
-#' # About 40 seconds per set of starting values; the complete series takes
+#' # About 30 seconds per set of starting values; the complete series takes
 #' # about 3 minutes
 #' fit <- run_alscl(short, nstarts = 3, ncores = 3, start_spread = 0.5)
 #' fit$start_diagnostics[, c("start_id", "objective", "convergence")]

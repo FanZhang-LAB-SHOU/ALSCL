@@ -1,7 +1,7 @@
 {
  "page": "reference/retro_model",
  "environment": {
-  "ALSCL": "2.5.9",
+  "ALSCL": "2.6.0",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -29,22 +29,22 @@
      "after": 1,
      "text": [
       "Fitting full ALSCL model...",
-      "  Full model: 24.1 sec",
+      "  Full model: 13.9 sec",
       "Running 3 retrospective peels sequentially...",
-      "  Peel 1: 22.3 sec",
-      "  Peel 2: 21.1 sec",
-      "  Peel 3: 18.3 sec",
-      "Retrospective analysis complete: 85.8 sec."
+      "  Peel 1: 12.5 sec",
+      "  Peel 2: 11.4 sec",
+      "  Peel 3: 10.1 sec",
+      "Retrospective analysis complete: 47.9 sec."
      ]
     },
     {
      "after": 2,
      "text": [
       "  Peel RetrospectiveYear elapsed error convergence_code     max_abs_gradient",
-      "1    0              2019  24.074                      0 0.000000000008029133",
-      "2    1              2018  22.294                      0 0.000000000005106360",
-      "3    2              2017  21.096                      0 0.000000000009814816",
-      "4    3              2016  18.276                      0 0.000000000007144507",
+      "1    0              2019  13.891                      0 0.000000000008141043",
+      "2    1              2018  12.504                      0 0.000000000014473200",
+      "3    2              2017  11.370                      0 0.000000000009254930",
+      "4    3              2016  10.065                      0 0.000000000007124967",
       "  pdHess bound_hit natural_boundary numerical_ok issues",
       "1   TRUE     FALSE            FALSE         TRUE",
       "2   TRUE     FALSE            FALSE         TRUE",
@@ -61,9 +61,9 @@
       "3 relative convergence (4) gradient_tolerance                1",
       "4 relative convergence (4) gradient_tolerance                1",
       "  pre_refinement_max_gradient warnings positive_removed positive_removed_total",
-      "1              0.000160772710                         0                      0",
-      "2              0.000002081389                        23                     23",
-      "3              0.000002596944                        23                     46",
+      "1              0.000160549642                         0                      0",
+      "2              0.000034964769                        23                     23",
+      "3              0.000002596948                        23                     46",
       "4              0.000015263832                        23                     69",
       "  last_observed",
       "1          2019",

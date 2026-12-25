@@ -52,8 +52,8 @@ test_that("fork failures report the worker's reason without a second warning fro
 })
 
 test_that("a fork wrapper failure completes the Hessian of the additional Newton steps sequentially", {
-  local_mocked_bindings(.acl_cores = function() 2L, .acl_tmb_supported = function() TRUE,
-                        .acl_sd_backend = function() "fork", .package = "ALSCL")
+  local_mocked_bindings(.acl_cores = function() 2L, .acl_sd_backend = function() "fork",
+                        .acl_sdreport_comparison = function(...) list(ok = TRUE, note = ""), .package = "ALSCL")
   local_mocked_bindings(mclapply = function(...) list(
     structure("fatal error in wrapper code", class = "try-error")), .package = "parallel")
   obj <- list(fn = function(x) sum(x^2), gr = function(x) 2 * x)

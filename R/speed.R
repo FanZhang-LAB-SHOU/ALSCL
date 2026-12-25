@@ -9,30 +9,31 @@
 #' @param sd_cores \code{"auto"} or a positive integer, the number of cores
 #'   used within one fit to compute standard errors. It also limits the Hessian
 #'   workers of the additional Newton steps after `nlminb()` when forked
-#'   processes are selected and the TMB version is checked. These steps use at
-#'   most one worker per estimated fixed-effect parameter and stay sequential
-#'   with one such parameter or in socket sessions. The results are identical
-#'   to those of the sequential calculation. Where forked processes are safe
-#'   (macOS and Linux outside GUI front-ends), the Hessian of the fixed effects
-#'   (one column per task) and the delta-method variance of each ADREPORT
-#'   quantity are computed in forked processes. Where forking is unavailable or
+#'   processes are selected and the comparison with \code{TMB::sdreport()}
+#'   described below found identical results. These steps use at most one
+#'   worker per estimated fixed-effect parameter and stay sequential with one
+#'   such parameter or in socket sessions. The results are identical to those
+#'   of the sequential calculation. Where forked processes are safe (macOS and
+#'   Linux outside GUI front-ends), the Hessian of the fixed effects (one
+#'   column per task) and the delta-method variance of each ADREPORT quantity
+#'   are computed in forked processes. Where forking is unavailable or
 #'   discouraged (see \code{\link[parallel]{mclapply}}), on Windows, in GUI or
 #'   embedded front-ends (R.app, RGui, RStudio, Positron) and with Apple's
 #'   Accelerate BLAS, the delta method runs on socket workers when it would
 #'   take more than about 3 seconds, and the Hessian is computed in the main
 #'   process, because each new R process would first have to rebuild TMB's
 #'   derivative tapes. The gain is then smaller. In tests in a macOS terminal,
-#'   four cores made fits 1.1 to 1.4 times faster than one core with forked
-#'   processes and at most 1.1 times faster with socket workers; RStudio
-#'   itself and Windows were not timed. Forking is also avoided with a BLAS
-#'   library that may use OpenMP threads (OpenBLAS built with OpenMP, BLIS,
-#'   FlexiBLAS, Intel MKL) unless the thread settings for that library indicate
-#'   one thread. Set thread limits before starting R. Only the full,
-#'   per-quantity delta method uses socket workers. The optional blocked delta
-#'   method runs in the main process in socket sessions. \code{"auto"} uses up
-#'   to four cores and keeps one free. It counts physical cores where R can
-#'   tell them from logical cores (macOS and Windows). It does not exceed the
-#'   number of cores given to the job by Slurm (\code{SLURM_CPUS_PER_TASK}) or by
+#'   four cores made fits 1.1 to 1.3 times faster than one core with forked
+#'   processes and at most 1.1 times faster with socket workers; RStudio itself
+#'   and Windows were not timed. Forking is also avoided with a BLAS library
+#'   that may use OpenMP threads (OpenBLAS built with OpenMP, BLIS, FlexiBLAS,
+#'   Intel MKL) unless the thread settings for that library indicate one
+#'   thread. Set thread limits before starting R. Only the full, per-quantity
+#'   delta method uses socket workers. The optional blocked delta method runs
+#'   in the main process in socket sessions. \code{"auto"} uses up to four
+#'   cores and keeps one free. It counts physical cores where R can tell them
+#'   from logical cores (macOS and Windows). It does not exceed the number of
+#'   cores given to the job by Slurm (\code{SLURM_CPUS_PER_TASK}) or by
 #'   \code{options(mc.cores = )}. This setting is separate from the
 #'   \code{ncores} argument of \code{run_acl()} and \code{run_alscl()}, which
 #'   sets the number of workers for several sets of starting values. When
@@ -40,24 +41,35 @@
 #'   fits on several workers (\code{ncores = 2} or more), each fit uses one
 #'   core. With \code{ncores = 1} they fit in the main process and use this
 #'   setting. Set \code{sd_cores = 1} when you run fits in your own parallel
-#'   loop. Parallel standard errors are enabled for checked TMB versions
-#'   1.9.21, 1.9.25 and 1.9.27; other versions use sequential standard errors
-#'   until validated. Letter case does not matter.
+#'   loop. Before the first parallel calculation of a session, ALSCL compares
+#'   it with \code{TMB::sdreport()} on a small model (8 length bins, 4 ages, 4
+#'   time steps), separately for ACL and ALSCL and for forked processes and
+#'   socket workers. If the results are not identical or the comparison fails,
+#'   the standard errors of that model are computed sequentially for the rest
+#'   of the session. The comparison took about 0.1 seconds with forked
+#'   processes and 0.6 seconds with socket workers in our tests. Letter case
+#'   does not matter.
 #' @param framework Automatic-differentiation library that TMB compiles the
-#'   model with. \code{"CppAD"} (default) is the default library of TMB, and
-#'   with it parallel standard errors match the sequential calculation at the
-#'   same parameters. \code{"TMBad"} computes the gradient of the marginal
-#'   likelihood two to four times faster but gains less for the likelihood
-#'   value. In the tests, whole ALSCL fits were 1.3 to 2.3 times faster than
-#'   with \code{"CppAD"} and ACL fits were not faster. The results of the two
-#'   libraries are not identical. In the tests in
-#'   \url{https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md},
-#'   with 5 to 13 fixed-effect parameters estimated and the default additional
-#'   Newton steps, parameter estimates differed by less than 1 x 10^-11 and
-#'   standard errors by less than 1 x 10^-9 (relative). Without these steps
-#'   (\code{polish = FALSE}) estimates differed by up to 3 x 10^-8. A change
-#'   takes effect at the next fit, which compiles the model once for each
-#'   library. Letter case does not matter.
+#'   model with: \code{"auto"} (default), \code{"CppAD"} or \code{"TMBad"}.
+#'   \code{"auto"} uses TMBad for ALSCL and CppAD for ACL. CppAD is the default
+#'   library of TMB, and TMBad is the newer one, added in TMB 1.8.0 (argument
+#'   \code{framework} of \code{\link[TMB]{compile}}). TMBad made whole ALSCL
+#'   fits 1.2 to 2.3 times faster than CppAD in five test cases. It made little
+#'   difference to ACL fits and to ALSCL fits in which M or survey catchability
+#'   varies with age. The results of the two libraries are not identical. We
+#'   fitted ALSCL with both libraries to 62 data sets and model settings
+#'   (\url{https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md}).
+#'   In the fits that passed the convergence diagnostics, estimates and standard
+#'   errors differed by less than 1 x 10^-8 (relative). Without the additional
+#'   Newton steps (\code{polish = FALSE}) estimates differed by up to
+#'   3 x 10^-8.
+#'   \code{"auto"} uses CppAD for both models with TMB before version 1.9.18,
+#'   because \code{TMB::sdreport()} was very slow with TMBad (news of TMB
+#'   1.9.18). A change takes effect at the next fit, which compiles the model
+#'   if it was not compiled with that library before. A fit keeps its library:
+#'   \code{\link{refit_model}}, \code{\link{profile_model}} and
+#'   \code{\link{self_test}} use the library of the original fit. Letter case
+#'   does not matter.
 #' @details
 #' TMB computes the Laplace approximation, its gradient and the delta-method
 #' standard errors (Kristensen et al. 2016). Each column of the Hessian of the
@@ -66,7 +78,10 @@
 #' on several cores, as in the assessment of yellowfin tuna by Magnusson et
 #' al. (2023). The code that shares the delta method among several processes
 #' was written for this package, and the package tests require its results to
-#' be identical to those of \code{TMB::sdreport()}.
+#' be identical to those of \code{TMB::sdreport()}. Each session repeats this
+#' comparison on a small model (see \code{sd_cores}). Punt et al. (2020,
+#' section 8.5) recommend automated tests that show whether a change of the
+#' software changes its results.
 #'
 #' The \code{algorithm} argument of \code{\link{run_alscl}} is a separate
 #' setting. By default ALSCL sums the numbers over ages before it applies
@@ -76,6 +91,27 @@
 #' size-structured model without ages. This use of the sum to shorten a fit was
 #' developed for this package; no publication that describes it was found. The
 #' speed article gives the derivation, and the package tests check it.
+#'
+#' ## Compiled models
+#'
+#' The first fit of a model compiles its C++ code. ALSCL keeps the compiled
+#' model in the folder that R provides for the cache files of a package,
+#' \code{\link[tools:userdir]{tools::R_user_dir}("ALSCL", "cache")}, so later
+#' sessions load it without compiling. The CRAN Repository Policy
+#' (\url{https://cran.r-project.org/web/packages/policies.html}, section
+#' "Source packages") allows such files if they are small and the package
+#' manages them. A model is compiled again when its code, the version of R, TMB
+#' or RcppEigen, the compiler settings or the automatic-differentiation library
+#' changes. ALSCL removes the compiled models that were not used for 90 days
+#' when it adds a new one to this folder.
+#' \code{options(ALSCL.tmb.cache = path)} keeps the models in another folder,
+#' where ALSCL does not remove unused models, and
+#' \code{options(ALSCL.tmb.cache = tempdir())} keeps them only until the end of
+#' the session.
+#' \code{unlink(tools::R_user_dir("ALSCL", "cache"), recursive = TRUE)} removes
+#' all compiled models of the default folder. ALSCL uses the temporary folder
+#' of the session when the default folder cannot be used and during
+#' \code{R CMD check}.
 #' @return The previous settings, invisibly, so that \code{options(old)}
 #'   restores them.
 #' @references
@@ -96,6 +132,11 @@
 #' Pacific Ocean: 2023. WCPFC-SC19-2023/SA-WP-04.
 #' \url{https://meetings.wcpfc.int/node/19352}
 #'
+#' Punt, A. E., Dunn, A., Elvarsson, B., Hampton, J., Hoyle, S. D. et al.
+#' (2020). Essential features of the next-generation integrated fisheries stock
+#' assessment package: A perspective. Fisheries Research, 229, 105617.
+#' \doi{10.1016/j.fishres.2020.105617}
+#'
 #' Zhang, F. and Cadigan, N. G. (2022). An age- and length-structured
 #' statistical catch-at-length model for hard-to-age fisheries stocks. Fish
 #' and Fisheries, 23(5), 1121-1135. \doi{10.1111/faf.12673}
@@ -103,25 +144,27 @@
 #'   \url{https://fanzhang-lab-shou.github.io/ALSCL/articles/speed.html}.
 #' @examples
 #' old <- alscl_speed(sd_cores = 1)  # sequential standard errors
-#' alscl_speed(framework = "TMBad")  # faster, results not identical
+#' alscl_speed(framework = "CppAD")  # the default library of TMB for both models
 #' options(old)
 #' @export
 alscl_speed <- function(sd_cores = getOption("ALSCL.sd_cores", "auto"),
-                        framework = getOption("ALSCL.framework", "CppAD")) {
+                        framework = getOption("ALSCL.framework", "auto")) {
   sd_cores <- .acl_canonical(sd_cores, "auto")
   .acl_check_cores(sd_cores, "sd_cores")
-  framework <- .acl_match_choice(framework, c("CppAD", "TMBad"), "framework", partial = TRUE)
+  framework <- .acl_match_choice(framework, c("auto", "CppAD", "TMBad"), "framework", partial = TRUE)
   invisible(options(ALSCL.sd_cores = sd_cores, ALSCL.framework = framework))
 }
 
 #' Show how fits will use the speed settings
 #'
 #' Reports the speed settings of \code{\link{alscl_speed}} and what they mean
-#' in this R session, including the maximum core count for standard errors,
-#' how the work is shared and which automatic-differentiation library is used. Use
-#' it to check that a session gets the expected speed-up, and to record the
-#' settings together with results. After a fit, \code{fit$sd_info} records
-#' what was actually done for standard errors;
+#' in this R session: the maximum core count for standard errors, how the work
+#' is shared, the outcome of the comparison with \code{TMB::sdreport()}, the
+#' automatic-differentiation library of each model and the folder for compiled
+#' models. The function only reports; it compiles no model and starts no
+#' workers. Use it to check that a session gets the expected speed-up, and to
+#' record the settings together with results. After a fit,
+#' \code{fit$sd_info} records what was actually done for standard errors;
 #' \code{fit$refinement$hessian_calculations} records each Hessian of the
 #' additional Newton steps.
 #'
@@ -137,12 +180,14 @@ alscl_speed_info <- function() {
   min_seconds <- .acl_socket_threshold()
   level <- .acl_se_level()
   delta <- .acl_delta_method()
-  checked <- .acl_tmb_supported()
+  # A calculation that the comparison did not confirm in this session is not used.
+  problem <- .acl_unconfirmed(.acl_compared_methods(cores, backend, level, delta))
+  confirmed <- is.null(problem)
   work <- if (level == "hessian") "fixed-effect Hessian only"
-    else if (delta == "blocked" && checked) "Hessian and blocked delta method"
+    else if (delta == "blocked" && confirmed) "Hessian and blocked delta method"
     else "Hessian and delta method"
-  reason <- .acl_sd_reason(cores, backend, supported = checked)
-  sd_cores <- if (checked) cores else 1L
+  reason <- .acl_sd_reason(cores, backend, problem = problem)
+  sd_cores <- if (confirmed) cores else 1L
   if (level == "none") {
     sd_cores <- 0L
     method <- "skipped"
@@ -160,17 +205,23 @@ alscl_speed_info <- function() {
                              "for at least two remaining quantities and an estimated time of at least %s s"),
                       cores, format(min_seconds))
   }
-  framework <- .acl_framework()
-  refinement <- if (cores > 1L && checked && backend == "fork")
+  framework <- .acl_framework_setting()
+  if (framework == "auto")
+    framework <- sprintf("auto: %s for ACL, %s for ALSCL", .acl_framework("ACL"), .acl_framework("ALSCL"))
+  refinement <- if (cores > 1L && backend == "fork" && is.null(.acl_unconfirmed("fork")))
     sprintf("up to %d forked processes, limited by the number of free fixed effects", cores)
     else "sequential"
+  comparison <- if (cores <= 1L && delta != "blocked") "not needed with one core" else .acl_comparison_text()
+  folder <- .acl_cache_folder()
+  if (folder$default && isTRUE(.acl_default_folder$failed)) folder$path <- .acl_session_folder()
   info <- data.frame(stringsAsFactors = FALSE,
     item = c("sd_cores setting", "cores for standard errors", "standard errors computed by",
-             "Hessian, additional Newton steps", "reason", "framework", "cross-version numerical identity", "TMB version"),
-    value = c(format(setting), sd_cores, method, refinement, reason, framework,
+             "Hessian, additional Newton steps", "reason", "comparison with TMB::sdreport()", "framework",
+             "folder for compiled models", "cross-version numerical identity", "TMB version"),
+    value = c(format(setting), sd_cores, method, refinement, reason, comparison, framework,
+              paste0(.acl_short_path(folder$path), if (.acl_session_only(folder$path)) " (this session only)"),
               "not guaranteed across package versions (the additional Newton steps can change estimates at numerical precision)",
-              paste0(utils::packageVersion("TMB"),
-                     if (checked) " (checked)" else " (not checked: parallel standard errors disabled)")))
+              as.character(utils::packageVersion("TMB"))))
   class(info) <- c("alscl_speed_info", class(info))
   info
 }
@@ -182,18 +233,31 @@ print.alscl_speed_info <- function(x, ...) {
   invisible(x)
 }
 
-.acl_framework <- function() {
-  choice <- getOption("ALSCL.framework", "CppAD")
-  position <- .acl_choice_position(choice, c("CppAD", "TMBad"), partial = TRUE)
+# The setting of the automatic-differentiation library, read from
+# options(ALSCL.framework = ).
+.acl_framework_setting <- function() {
+  choice <- getOption("ALSCL.framework", "auto")
+  position <- .acl_choice_position(choice, c("auto", "CppAD", "TMBad"), partial = TRUE)
   if (!is.character(choice) || length(choice) != 1L || is.na(choice) || position == 0L)
-    stop("options(ALSCL.framework = ) must be \"CppAD\" or \"TMBad\".", call. = FALSE)
-  c("CppAD", "TMBad")[position]
+    stop("options(ALSCL.framework = ) must be \"auto\", \"CppAD\" or \"TMBad\".", call. = FALSE)
+  c("auto", "CppAD", "TMBad")[position]
+}
+
+# The automatic-differentiation library that a model is compiled with. "auto"
+# is TMBad for ALSCL, whose fits it makes faster, and CppAD for ACL, whose fits
+# take about as long with either library. Before version 1.9.18 of TMB,
+# TMB::sdreport() computed the variances of the random effects very slowly with
+# TMBad (news of TMB 1.9.18), so "auto" is then CppAD for both models.
+.acl_framework <- function(model, tmb = utils::packageVersion("TMB")) {
+  setting <- .acl_framework_setting()
+  if (setting != "auto") return(setting)
+  if (toupper(model) == "ALSCL" && tmb >= "1.9.18") "TMBad" else "CppAD"
 }
 
 # Settings for socket workers that fit models themselves: the same AD
 # library as the main process, and sequential standard errors, because the
 # workers already run in parallel.
-.acl_worker_options <- function() list(ALSCL.framework = .acl_framework(), ALSCL.sd_cores = 1L)
+.acl_worker_options <- function() list(ALSCL.framework = .acl_framework_setting(), ALSCL.sd_cores = 1L)
 
 # How much of the standard-error step a fit runs. Internal setting, read from
 # options(ALSCL.se_level = ):
@@ -234,7 +298,7 @@ print.alscl_speed_info <- function(x, ...) {
 # A fit calls this before the additional Newton steps, whose Hessian step would
 # otherwise report a malformed option as an unusable Hessian.
 .acl_check_speed_options <- function() {
-  .acl_framework()
+  .acl_framework_setting()
   .acl_cores()
   choice <- getOption("ALSCL.sd_backend", "auto")
   # Unambiguous abbreviations in any letter case are accepted, as by
@@ -322,11 +386,12 @@ print.alscl_speed_info <- function(x, ...) {
 # The reason shown by alscl_speed_info(), for the backend that fits will use.
 # `automatic` is the reason for the automatic choice; an override through
 # options(ALSCL.sd_backend = ) is named when it changes that choice.
+# `problem` is the value of .acl_unconfirmed(): NULL, or why the comparison
+# with TMB::sdreport() in this session did not confirm the calculation.
 .acl_sd_reason <- function(cores, backend, choice = getOption("ALSCL.sd_backend", "auto"),
-                           supported = .acl_tmb_supported(), automatic = .acl_fork_reason()) {
+                           problem = NULL, automatic = .acl_fork_reason()) {
   if (cores <= 1L) return("one core for standard errors, so no parallel workers are started")
-  if (!supported)
-    return("this TMB version was not checked against the parallel calculation, so TMB::sdreport() is used")
+  if (!is.null(problem)) return(paste0(problem, ", so TMB::sdreport() is used"))
   fork_auto <- identical(automatic, .acl_fork_ok)
   if (identical(choice, "auto") || (backend == "fork") == fork_auto) return(automatic)
   if (backend == "fork")
@@ -389,13 +454,150 @@ print.alscl_speed_info <- function(x, ...) {
   if (fork_safe) "fork" else "socket"
 }
 
-# TMB versions whose sdreport() the parallel delta method was checked
-# against; tests/testthat/test-speed.R compares the two with identical().
-# Other versions use TMB::sdreport() itself. To add a version, run the tests
-# with it installed.
-.acl_tmb_checked <- c("1.9.21", "1.9.25", "1.9.27")
-.acl_tmb_supported <- function(version = utils::packageVersion("TMB"))
-  as.character(version) %in% .acl_tmb_checked
+# Outcomes of .acl_compare_sdreport() in this session, by compiled model and
+# method: "identical", "different", or "failed: " with the reason.
+.acl_comparisons <- new.env(parent = emptyenv())
+
+# The calculations that a fit uses only after a comparison with
+# TMB::sdreport(). The blocked delta method runs in the main process where
+# forked processes are not used, so it needs no socket workers.
+.acl_compared_methods <- function(ncores, backend, level, delta) {
+  blocked <- level == "full" && delta == "blocked"
+  c(if (blocked) "blocked",
+    if (ncores > 1L && (backend == "fork" || (level == "full" && !blocked))) backend)
+}
+
+# Whether the calculation of standard errors by `method` gives the results of
+# TMB::sdreport() on this computer: "fork" (forked processes), "socket" (socket
+# workers) or "blocked" (the blocked delta method). The calculation follows the
+# steps of sdreport() and uses functions internal to TMB, which a TMB release
+# can change. The two are therefore compared on a small model before the first
+# use in a session, once for each compiled model and method. An error, for
+# example when socket workers do not start, gives a warning and also counts for
+# the rest of the session: waiting for workers can take two minutes, which
+# every fit would repeat. Returns list(ok, note); the note says why a
+# calculation cannot be used.
+.acl_sdreport_comparison <- function(dll, method = c("fork", "socket", "blocked")) {
+  method <- match.arg(method)
+  key <- paste(dll, method)
+  if (is.null(.acl_comparisons[[key]]))
+    .acl_comparisons[[key]] <- tryCatch(.acl_compare_sdreport(dll, method), error = function(e) {
+      warning("The comparison with TMB::sdreport() on a small model failed (", conditionMessage(e),
+              "); computing standard errors sequentially in this session.", call. = FALSE)
+      paste("failed:", conditionMessage(e))
+    })
+  outcome <- .acl_comparisons[[key]]
+  if (outcome == "identical") return(list(ok = TRUE, note = ""))
+  list(ok = FALSE, note =
+    if (outcome != "different") paste("the comparison with TMB::sdreport()", outcome)
+    else paste(if (method == "blocked") "the blocked delta method did not agree with TMB::sdreport()"
+               else "the parallel calculation was not identical to TMB::sdreport()",
+               "in the comparison on this computer"))
+}
+
+# Comparisons of this session, for alscl_speed_info(): model, method, outcome.
+.acl_comparison_table <- function() {
+  keys <- sort(ls(.acl_comparisons))
+  data.frame(model = sub("_.*$", "", keys), method = sub("^.* ", "", keys),
+             outcome = vapply(keys, function(key) .acl_comparisons[[key]], character(1), USE.NAMES = FALSE))
+}
+
+# Why this session does not use one of the calculations in `methods`: the
+# comparison did not confirm it for any of the models that were compared. NULL
+# when a comparison confirmed each calculation or has not run yet.
+.acl_unconfirmed <- function(methods, done = .acl_comparison_table()) {
+  for (method in methods) {
+    outcomes <- done$outcome[done$method == method]
+    if (!length(outcomes) || "identical" %in% outcomes) next
+    failed <- setdiff(outcomes, "different")
+    return(paste("the comparison with TMB::sdreport()",
+                 if (length(failed)) failed[1L] else "found different results on this computer"))
+  }
+  NULL
+}
+
+# The comparisons of this session in words.
+.acl_comparison_text <- function(done = .acl_comparison_table()) {
+  if (!nrow(done)) return("runs before the first parallel calculation of a session")
+  labels <- c(fork = "forked processes", socket = "socket workers", blocked = "blocked delta method")
+  done$outcome <- sub(":.*$", "", done$outcome) # The row "reason" gives the reason of a failure.
+  text <- character()
+  for (outcome in c("identical", "different", "failed")) for (method in names(labels)) {
+    models <- unique(done$model[done$method == method & done$outcome == outcome])
+    if (!length(models)) next
+    text <- c(text, paste0(
+      if (method == "blocked" && outcome == "identical") "equal to rounding" else outcome,
+      " for ", paste(models, collapse = " and "), " (", labels[[method]], ")",
+      if (outcome != "identical") paste0(", so ", if (length(models) > 1L) "their" else "its",
+                                         " standard errors are sequential")))
+  }
+  paste(text, collapse = "; ")
+}
+
+# Compute the standard errors of the small model with TMB::sdreport() and by
+# `method`. Returns "identical" when all results are identical and otherwise
+# "different". The blocked delta method changes the order of the floating-point
+# operations, so for it the reported values and standard errors may differ by
+# 1e-8 (relative). Starting socket workers draws random numbers; the random
+# number state of the session is restored.
+.acl_compare_sdreport <- function(dll, method) {
+  restore_rng <- .acl_preserve_rng()
+  on.exit(restore_rng(), add = TRUE)
+  # Start socket workers although the small model needs only a moment.
+  old <- options(ALSCL.sd_socket_min_seconds = 0)
+  on.exit(options(old), add = TRUE)
+  quiet <- function(x) withCallingHandlers(x, warning = function(w)
+    if (grepl("NaNs produced", conditionMessage(w), fixed = TRUE)) invokeRestart("muffleWarning"))
+  blocked <- method == "blocked"
+  obj <- .acl_small_model(dll)
+  reference <- quiet(TMB::sdreport(obj, par.fixed = obj$par, getReportCovariance = FALSE))
+  obj <- .acl_small_model(dll)
+  result <- quiet(.acl_sdreport(obj, obj$par, ncores = if (blocked) 1L else 2L, compare = FALSE,
+    fallback = FALSE, backend = if (method == "socket") "socket" else "fork", level = "full",
+    delta = if (blocked) "blocked" else "exact"))
+  agree <- function(part) {
+    x <- reference[[part]]; y <- result[[part]]
+    if (blocked && part %in% c("value", "sd"))
+      return(length(x) == length(y) && isTRUE(all(abs(x - y) <= 1e-8 * abs(x))))
+    identical(x, y)
+  }
+  same <- identical(names(reference), names(result)) &&
+    all(vapply(setdiff(names(reference), "env"), agree, logical(1)))
+  if (same) "identical" else "different"
+}
+
+# The small model of .acl_compare_sdreport() for the compiled template `dll`:
+# 8 length bins, 4 ages, 4 time steps, four estimated fixed effects and the
+# random effects. Every value is given here, so the comparison does not depend
+# on the defaults of create_parameters(). The observations are the expected
+# index at these values plus small deviations, so that the Hessian is positive
+# definite and every standard error is finite.
+.acl_small_model <- function(dll) {
+  acl <- startsWith(dll, "ACL_")
+  L <- 8L; A <- 4L; Y <- 4L
+  data <- list(logN_at_len = matrix(0, L, Y), na_matrix = matrix(1, L, Y), log_q = numeric(L),
+    len_mid = seq(10, 45, by = 5), len_border = seq(12.5, 42.5, by = 5), age = seq_len(A),
+    Y = Y, A = A, L = L, weight = matrix(seq_len(L) / 10, L, Y), mat = matrix(0.5, L, Y),
+    M = 0.2, growth_step = 1)
+  parameters <- c(
+    list(log_init_Z = log(0.6), mean_log_R = log(100), logit_log_R = 0, mean_log_F = log(0.3),
+         logit_log_F_y = 0, log_vbk = log(0.3), log_Linf = log(50), log_cv_len = log(0.15)),
+    if (acl) list(log_std_log_N0 = log(0.3), log_std_log_R = log(0.3), log_std_log_F = log(0.3),
+                  logit_log_F_a = 0, t0 = 0, log_std_index = log(0.3))
+    else list(log_sigma_log_N0 = log(0.3), log_sigma_log_R = log(0.3), log_sigma_log_F = log(0.3),
+              logit_log_F_l = 0, log_t0 = log(0.01), log_cv_grow = log(0.3), log_sigma_index = log(0.3)),
+    list(dev_log_R = numeric(Y), dev_log_F = matrix(0, if (acl) A else L, Y), dev_log_N0 = numeric(A - 1L)))
+  expected <- TMB::MakeADFun(data, parameters, DLL = dll, type = "Fun", silent = TRUE)
+  data$logN_at_len <- expected$report(unlist(expected$env$parameters))$Elog_index +
+    0.1 * outer(seq_len(L), seq_len(Y), function(i, j) sin(3 * i + 5 * j))
+  estimated <- c("log_init_Z", "mean_log_R", "mean_log_F", if (acl) "log_std_index" else "log_sigma_index")
+  random <- c("dev_log_R", "dev_log_F", "dev_log_N0")
+  fixed <- setdiff(names(parameters), c(estimated, random))
+  obj <- TMB::MakeADFun(data, parameters, random = random, DLL = dll, silent = TRUE,
+                        map = stats::setNames(rep(list(factor(NA)), length(fixed)), fixed))
+  obj$fn(obj$par)
+  obj
+}
 
 .acl_parallel_error <- function(message)
   structure(class = c("acl_parallel_error", "error", "condition"),
@@ -495,11 +697,12 @@ print.alscl_speed_info <- function(x, ...) {
 
 # Delta-method variance of ADREPORT quantity `chunk`, step by step as
 # TMB::sdreport(..., getReportCovariance = FALSE) computes it (TMB 1.9.21,
-# doDeltaMethod(chunk = i)). `s` holds the ADREPORT object (obj2), the
-# objective's evaluation function (f), the random-effect indices (r), the
-# joint mode (par), the ADREPORT values (phi), the fixed-effect covariance
-# (Vtheta) and the random-effect Hessian. It uses only its arguments, base R
-# and Matrix, so socket workers can run it without ALSCL.
+# doDeltaMethod(chunk = i); unchanged from TMB 1.9.18 to 1.9.27). `s` holds the
+# ADREPORT object (obj2), the objective's evaluation function (f), the
+# random-effect indices (r), the joint mode (par), the ADREPORT values (phi),
+# the fixed-effect covariance (Vtheta) and the random-effect Hessian. It uses
+# only its arguments, base R and Matrix, so socket workers can run it without
+# ALSCL.
 .acl_delta_one <- function(chunk, s) {
   phi <- s$phi; r <- s$r; par <- s$par; Vtheta <- s$Vtheta; obj2 <- s$obj2; f <- s$f
   hessian.random <- s$hessian.random
@@ -561,14 +764,15 @@ print.alscl_speed_info <- function(x, ...) {
 # task. Must be called right after TMB::sdreport(), which leaves the Cholesky
 # factor of the random-effect Hessian at `par` in obj$env$L.created.by.newton.
 # Returns the ADREPORT values, the standard errors and how they were computed.
+# `compare` is passed to .acl_delta_socket().
 .acl_delta_sd <- function(obj, par, Vtheta, ncores, backend = "fork",
-                          min_seconds = .acl_socket_threshold()) {
+                          min_seconds = .acl_socket_threshold(), compare = FALSE) {
   s <- .acl_delta_state(obj, par, Vtheta)
   if (is.null(s))
     return(list(value = numeric(0), sd = numeric(0), method = "sequential", cores = 1L))
   phi <- s$phi
   if (backend == "socket") {
-    res <- .acl_delta_socket(obj, s, ncores, min_seconds)
+    res <- .acl_delta_socket(obj, s, ncores, min_seconds, compare)
     return(list(value = phi, sd = sqrt(as.numeric(unlist(res$variances))),
                 method = res$method, cores = res$cores))
   }
@@ -606,7 +810,11 @@ print.alscl_speed_info <- function(x, ...) {
 # here, so it needs no sparse Hessian tape. The worker functions use only
 # base R, TMB and Matrix (not ALSCL), and keep their state in options().
 # min_seconds = 0 skips timing when at least two quantities can be shared.
-.acl_delta_socket <- function(obj, s, ncores, min_seconds) {
+# With compare = TRUE the comparison with TMB::sdreport() runs here, just
+# before the workers start: short fits never start workers, and starting them
+# can make a firewall ask for permission. When it does not confirm the socket
+# workers, a condition of class "acl_parallel_unconfirmed" ends the calculation.
+.acl_delta_socket <- function(obj, s, ncores, min_seconds, compare = FALSE) {
   m <- length(s$phi)
   out <- vector("list", m)
   started <- proc.time()[["elapsed"]]
@@ -655,6 +863,12 @@ print.alscl_speed_info <- function(x, ...) {
   # installation while the callbacks are being deserialized on the workers.
   setup <- utils::removeSource(setup); task <- utils::removeSource(task)
   environment(setup) <- globalenv(); environment(task) <- globalenv()
+  if (compare) {
+    comparison <- .acl_sdreport_comparison(env$DLL, "socket")
+    if (!comparison$ok)
+      stop(structure(class = c("acl_parallel_unconfirmed", "error", "condition"),
+                     list(message = comparison$note, call = NULL)))
+  }
   cl <- tryCatch(parallel::makePSOCKcluster(workers),
                  error = function(e) stop(.acl_parallel_error(conditionMessage(e))))
   on.exit(parallel::stopCluster(cl), add = TRUE)
@@ -758,21 +972,22 @@ print.alscl_speed_info <- function(x, ...) {
 # fixed-effect Hessian and the per-quantity delta method computed in
 # parallel; the returned object is identical to the sequential one. TMB
 # computes everything else (skip.delta.method = TRUE). Falls back to the
-# sequential TMB::sdreport() for one core, for TMB versions not in
-# .acl_tmb_checked, or, with a warning, if the parallel calculation fails.
-# The tests use check_version = FALSE to run the parallel code with any TMB
-# version, and fallback = FALSE so that a parallel failure is an error rather
-# than a silent comparison of TMB with itself. The attribute "acl_sd_info"
-# records how the standard errors were computed and how long they took.
+# sequential TMB::sdreport() for one core, when the comparison on a small model
+# (.acl_sdreport_comparison()) did not confirm the parallel calculation, or,
+# with a warning, if the parallel calculation fails. The comparison itself and
+# the tests of the parallel code use compare = FALSE, and fallback = FALSE so
+# that a parallel failure is an error rather than a silent comparison of TMB
+# with itself. The attribute "acl_sd_info" records how the standard errors
+# were computed and how long they took.
 #
 # `level` (see .acl_se_level()) reduces the work: "hessian" stops after the
 # fixed-effect covariance, identical to TMB::sdreport(skip.delta.method =
 # TRUE), with the Hessian still computed in forked processes where that is
 # selected; "none" returns NULL, which .acl_fit() treats as standard errors
 # not available. `delta` (see .acl_delta_method()) = "blocked" replaces the
-# per-quantity delta method by .acl_delta_blocked() for checked TMB versions;
-# only that choice gives up identity with TMB::sdreport().
-.acl_sdreport <- function(obj, par.fixed, ncores = .acl_cores(), check_version = TRUE,
+# per-quantity delta method by .acl_delta_blocked() when the comparison
+# confirmed it; only that choice gives up identity with TMB::sdreport().
+.acl_sdreport <- function(obj, par.fixed, ncores = .acl_cores(), compare = TRUE,
                           fallback = TRUE, backend = .acl_sd_backend(),
                           level = .acl_se_level(), delta = .acl_delta_method()) {
   if (level == "none") return(NULL)
@@ -802,11 +1017,17 @@ print.alscl_speed_info <- function(x, ...) {
   blocked <- !skip && delta == "blocked"
   if (length(par.fixed) == 0L) return(sequential(if (ncores <= 1L) "one core" else "no fixed effects"))
   if (ncores <= 1L && !blocked) return(sequential("one core"))
-  if (check_version && !.acl_tmb_supported())
-    return(sequential(paste("TMB", utils::packageVersion("TMB"), "was not checked")))
   # With socket workers the Hessian is computed in the main process, so the
   # "hessian" level has nothing to run in parallel.
   if (skip && backend != "fork") return(sequential("fixed-effect covariance only"))
+  if (compare) for (method in .acl_compared_methods(ncores, backend, level, delta)) {
+    # Socket workers are compared in .acl_delta_socket(), only if they will
+    # start. When this was done before, its outcome counts already here, so
+    # that the Hessian is not computed twice.
+    if (method == "socket" && is.null(.acl_comparisons[[paste(obj$env$DLL, method)]])) next
+    comparison <- .acl_sdreport_comparison(obj$env$DLL, method)
+    if (!comparison$ok) return(sequential(comparison$note))
+  }
   in_parallel <- function() {
     # Socket workers would each have to rebuild TMB's sparse Hessian tape to
     # compute gradients, which costs more than the Hessian itself, so with
@@ -832,7 +1053,7 @@ print.alscl_speed_info <- function(x, ...) {
         stop("incomplete blocked standard errors", call. = FALSE)
       out
     }, error = function(e) stop(.acl_parallel_error(conditionMessage(e))))
-    else .acl_delta_sd(obj, par, ans$cov.fixed, ncores, backend)
+    else .acl_delta_sd(obj, par, ans$cov.fixed, ncores, backend, compare = compare)
     if (!same || !identical(unname(delta_sd$value), unname(ans$value)))
       stop(.acl_parallel_error("the parameter or reported values differ from those in TMB::sdreport()"))
     ans$sd <- delta_sd$sd
@@ -848,7 +1069,8 @@ print.alscl_speed_info <- function(x, ...) {
          if (method == "sequential") "too little work to start socket workers")
   }
   if (!fallback) return(in_parallel())
-  tryCatch(in_parallel(), acl_parallel_error = function(e) {
+  tryCatch(in_parallel(), acl_parallel_unconfirmed = function(e) sequential(conditionMessage(e)),
+           acl_parallel_error = function(e) {
     if (blocked) {
       warning("Blocked delta method failed (", conditionMessage(e),
               "). Using TMB::sdreport() for standard errors.", call. = FALSE)

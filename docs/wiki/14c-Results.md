@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.10 · 简体中文 / English**
+**ALSCL 2.6.0 · 简体中文 / English**
 
 [extract_parameters](#fn-extract_parameters) · [extract_estimates](#fn-extract_estimates) · [length_at_age](#fn-length_at_age) · [ssb_at_age](#fn-ssb_at_age) · [relative_catch](#fn-relative_catch) · [save_assessment](#fn-save_assessment) · [read_assessment](#fn-read_assessment) · [refit_model](#fn-refit_model)
 

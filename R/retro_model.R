@@ -272,7 +272,7 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
 #'   the convergence diagnostics (gradient, Hessian and covariance matrix,
 #'   bounds and parameters at their limit) are still given. Default FALSE. As
 #'   in [run_acl()], the output of the C++ compiler is not suppressed; it
-#'   appears the first time a model template is compiled in a cache folder.
+#'   appears when a model is compiled.
 #' @param peel_step Positive integer. Number of time steps that each further
 #'   peel removes (default 1). For quarterly data, `peel_step = 4` gives
 #'   annual peels, and peel k then ends k years before the end of the full

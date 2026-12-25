@@ -13,6 +13,15 @@ test_that("the compile cache key separates platforms and C++ settings (F35)", {
     key(src, header, "CppAD", platform = "aarch64-apple-darwin23", toolchain = "CXX = g++")))
   expect_false(identical(reference,
     key(src, header, "TMBad", platform = "aarch64-apple-darwin23", toolchain = "CXX = clang++")))
+  # Compiled models are kept for months, so other compiler flags and a package
+  # that was installed again under the same number need a new model.
+  usual <- key(src, header, "CppAD")
+  expect_identical(usual, key(src, header, "CppAD", flags = "-O2",
+    built = c(utils::packageDescription("TMB")$Built, utils::packageDescription("RcppEigen")$Built)))
+  expect_false(identical(usual, key(src, header, "CppAD", flags = "-O3")))
+  expect_false(identical(usual, key(src, header, "CppAD",
+    built = c("R 4.6.0; aarch64-apple-darwin23; 2026-12-01 00:00:00 UTC; unix",
+              utils::packageDescription("RcppEigen")$Built))))
   platform <- ALSCL:::.acl_build_platform()
   expect_true(all(c(R.version$platform, R.version$arch, .Platform$dynlib.ext) %in% platform))
 })
@@ -30,6 +39,8 @@ test_that("the cache key follows the compiler entries of Makeconf and the user M
   expect_identical(toolchain(makeconf, makevars = makevars),
                    c(without, "CPPFLAGS = -I/opt/include -DNEW_FLAG"))
   expect_true(length(toolchain()) > 0L)
+  # TMB::compile() reads this file, and tools::makevars_user() can name another.
+  expect_true(path.expand("~/.R/Makevars") %in% eval(formals(toolchain)$makevars))
 })
 
 test_that("a finished build is installed with one rename and never replaces a library (F35)", {
@@ -53,7 +64,7 @@ test_that("a finished build is installed with one rename and never replaces a li
   second <- make_build("second")
   expect_false(install(second, cache, lib))
   expect_identical(readLines(lib), "first")
-  expect_true(dir.exists(second))  # removed by .acl_build() on exit
+  expect_true(dir.exists(second))  # removed by .acl_store_build() on exit
 })
 
 test_that("compiling leaves one complete cache folder and no build folder (F35, F67)", {

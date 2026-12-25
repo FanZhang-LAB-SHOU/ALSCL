@@ -1,7 +1,7 @@
 {
  "page": "reference/run_alscl",
  "environment": {
-  "ALSCL": "2.5.9",
+  "ALSCL": "2.6.0",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -26,7 +26,7 @@
      "after": 1,
      "text": [
       "Fitting ALSCL from 1 set(s) of starting values on 1 worker(s).",
-      "Standard errors: forked processes on 4 cores, 4.3 s.",
+      "Standard errors: forked processes on 4 cores, 2.8 s.",
       "One set of starting values was used (nstarts = 1). The optimization can then stop at a local optimum that passes every convergence diagnostic. For results that will be reported, use at least three sets of starting values with a wider spread, for example nstarts = 3 and start_spread = 0.5, and compare the objectives in start_diagnostics."
      ]
     }

@@ -27,7 +27,7 @@ expect_same_sdreport <- function(new, ref, label) {
 test_that("alscl_speed validates and restores settings", {
   old <- options(ALSCL.sd_cores = NULL, ALSCL.framework = NULL)
   on.exit(options(old), add = TRUE)
-  expect_identical(ALSCL:::.acl_framework(), "CppAD")  # default: results of ALSCL 2.0.0
+  expect_identical(ALSCL:::.acl_framework_setting(), "auto")
   alscl_speed(sd_cores = 2, framework = "TMBad")
   expect_identical(getOption("ALSCL.sd_cores"), 2)
   expect_identical(getOption("ALSCL.framework"), "TMBad")
@@ -35,8 +35,54 @@ test_that("alscl_speed validates and restores settings", {
   expect_identical(getOption("ALSCL.framework"), "TMBad")
   for (bad in list(0, 1.5, -1, Inf, NA_real_, 2^31, c(1, 2), "4"))
     expect_error(alscl_speed(sd_cores = bad), "sd_cores")
-  expect_error(alscl_speed(framework = "other"))
+  expect_error(alscl_speed(framework = "other"), "framework must be one of")
   expect_identical(ALSCL:::.acl_worker_options(), list(ALSCL.framework = "TMBad", ALSCL.sd_cores = 1L))
+  # Workers receive the setting, so they choose the library as the main process does.
+  alscl_speed(framework = "auto")
+  expect_identical(ALSCL:::.acl_worker_options(), list(ALSCL.framework = "auto", ALSCL.sd_cores = 1L))
+  for (bad in list("other", NA_character_, 1, c("auto", "TMBad"))) {
+    options(ALSCL.framework = bad)
+    expect_error(ALSCL:::.acl_check_speed_options(),
+                 'options(ALSCL.framework = ) must be "auto", "CppAD" or "TMBad".', fixed = TRUE)
+  }
+})
+
+test_that("the automatic setting compiles ALSCL with TMBad and ACL with CppAD", {
+  withr::local_options(list(ALSCL.framework = NULL))
+  library_of <- ALSCL:::.acl_framework
+  for (tmb in list("1.9.18", "1.9.25", "1.10.0")) {
+    expect_identical(library_of("ALSCL", package_version(tmb)), "TMBad", label = tmb)
+    expect_identical(library_of("ACL", package_version(tmb)), "CppAD", label = tmb)
+  }
+  # TMB::sdreport() was very slow with TMBad before version 1.9.18.
+  for (model in c("ACL", "ALSCL"))
+    expect_identical(library_of(model, package_version("1.9.17")), "CppAD", label = model)
+  # A library chosen by the user is used for both models and with any version.
+  for (choice in c("CppAD", "TMBad")) for (model in c("ACL", "ALSCL")) for (tmb in c("1.9.17", "1.9.25"))
+    expect_identical(withr::with_options(list(ALSCL.framework = choice),
+                                         library_of(model, package_version(tmb))), choice)
+})
+
+test_that("a fit stores the library it was made with, and refits keep it", {
+  skip_on_cran()
+  withr::local_options(list(ALSCL.framework = "auto", ALSCL.sd_cores = 1L))
+  library_used <- function(fit)
+    as.character(.Call(getNativeSymbolInfo("getFramework", PACKAGE = fit$obj$env$DLL)))
+  for (model in c("ACL", "ALSCL")) {
+    expected <- ALSCL:::.acl_framework(model)
+    automatic <- fit_fixture(model)$result
+    expect_identical(automatic$recipe$settings$ALSCL.framework, expected)
+    expect_identical(library_used(automatic), expected)
+    # Fits of earlier versions were made with CppAD unless the user chose TMBad.
+    for (choice in c("CppAD", "TMBad")) {
+      fit <- withr::with_options(list(ALSCL.framework = choice), fit_fixture(model)$result)
+      again <- refit_model(fit, silent = TRUE)
+      expect_identical(again$recipe$settings$ALSCL.framework, choice)
+      expect_identical(library_used(again), choice)
+      expect_identical(again$est_std, fit$est_std)
+    }
+    expect_identical(getOption("ALSCL.framework"), "auto")
+  }
 })
 
 test_that("standard errors fork where it is safe and use socket workers elsewhere", {
@@ -74,14 +120,6 @@ test_that("standard errors fork where it is safe and use socket workers elsewher
   expect_true(all(c("cores for standard errors", "standard errors computed by", "reason") %in% info$item))
 })
 
-test_that("only checked TMB versions use the parallel delta method", {
-  expect_identical(ALSCL:::.acl_tmb_checked, c("1.9.21", "1.9.25", "1.9.27"))
-  for (version in ALSCL:::.acl_tmb_checked)
-    expect_true(ALSCL:::.acl_tmb_supported(version))
-  expect_false(ALSCL:::.acl_tmb_supported("0.0.1"))
-  expect_false(ALSCL:::.acl_tmb_supported("99.0.0"))
-})
-
 test_that("parallel optimHess is identical to stats::optimHess with random effects", {
   skip_on_os("windows")
   for (framework in c("CppAD", "TMBad")) with_framework(framework, {
@@ -98,15 +136,14 @@ test_that("parallel optimHess is identical to stats::optimHess with random effec
 
 test_that("forked processes give standard errors identical to TMB::sdreport", {
   skip_on_os("windows")
-  # check_version = FALSE runs the parallel code with any installed TMB and
-  # fallback = FALSE turns a parallel failure into an error, so a pass shows
-  # that this TMB version can be added to .acl_tmb_checked.
+  # compare = FALSE runs the parallel code whatever the comparison on the small
+  # model finds, and fallback = FALSE turns a parallel failure into an error.
   for (framework in c("CppAD", "TMBad")) with_framework(framework, {
     for (model in c("ACL", "ALSCL")) {
       obj <- random_fixture(model)
       ref <- quiet_nan(TMB::sdreport(obj, par.fixed = obj$par, getReportCovariance = FALSE))
       obj <- random_fixture(model)
-      new <- quiet_nan(ALSCL:::.acl_sdreport(obj, obj$par, ncores = 2L, check_version = FALSE,
+      new <- quiet_nan(ALSCL:::.acl_sdreport(obj, obj$par, ncores = 2L, compare = FALSE,
                                              fallback = FALSE, backend = "fork"))
       expect_same_sdreport(new, ref, paste(framework, model, "fork"))
       expect_identical(attr(new, "acl_sd_info")$method, "forked processes")
@@ -123,7 +160,7 @@ test_that("socket workers give standard errors identical to TMB::sdreport", {
       obj <- random_fixture(model)
       ref <- quiet_nan(TMB::sdreport(obj, par.fixed = obj$par, getReportCovariance = FALSE))
       obj <- random_fixture(model)
-      new <- quiet_nan(ALSCL:::.acl_sdreport(obj, obj$par, ncores = 2L, check_version = FALSE,
+      new <- quiet_nan(ALSCL:::.acl_sdreport(obj, obj$par, ncores = 2L, compare = FALSE,
                                              fallback = FALSE, backend = "socket"))
       expect_same_sdreport(new, ref, paste(framework, model, "socket"))
       info <- attr(new, "acl_sd_info")
@@ -140,7 +177,7 @@ test_that("with little work the socket path computes standard errors in the main
   obj <- random_fixture("ACL")
   ref <- quiet_nan(TMB::sdreport(obj, par.fixed = obj$par, getReportCovariance = FALSE))
   obj <- random_fixture("ACL")
-  new <- quiet_nan(ALSCL:::.acl_sdreport(obj, obj$par, ncores = 2L, check_version = FALSE,
+  new <- quiet_nan(ALSCL:::.acl_sdreport(obj, obj$par, ncores = 2L, compare = FALSE,
                                          fallback = FALSE, backend = "socket"))
   expect_same_sdreport(new, ref, "socket below threshold")
   expect_identical(attr(new, "acl_sd_info")$method, "sequential")
@@ -151,10 +188,10 @@ test_that("the identity test cannot pass through the fallback", {
   testthat::local_mocked_bindings(
     .acl_delta_sd = function(...) stop(ALSCL:::.acl_parallel_error("deliberate failure")))
   obj <- random_fixture("ACL")
-  expect_error(quiet_nan(ALSCL:::.acl_sdreport(obj, obj$par, ncores = 2L, check_version = FALSE,
+  expect_error(quiet_nan(ALSCL:::.acl_sdreport(obj, obj$par, ncores = 2L, compare = FALSE,
                                                fallback = FALSE, backend = "fork")), "deliberate failure")
   obj <- random_fixture("ACL")
-  expect_warning(quiet_nan(ALSCL:::.acl_sdreport(obj, obj$par, ncores = 2L, check_version = FALSE,
+  expect_warning(quiet_nan(ALSCL:::.acl_sdreport(obj, obj$par, ncores = 2L, compare = FALSE,
                                                  backend = "fork")), "computing them sequentially")
 })
 
@@ -164,8 +201,8 @@ test_that("a failure to fork falls back to sequential standard errors", {
   on.exit(options(old), add = TRUE)
   serial <- fit_fixture("ALSCL")$result
   alscl_speed(sd_cores = 2)
-  # Treat the installed TMB as checked, so that the parallel path is taken.
-  testthat::local_mocked_bindings(.acl_tmb_supported = function(...) TRUE)
+  # The comparison on the small model would fail to fork as well.
+  testthat::local_mocked_bindings(.acl_sdreport_comparison = function(...) list(ok = TRUE, note = ""))
   testthat::local_mocked_bindings(
     mclapply = function(...) stop("unable to fork, possible reason: Resource temporarily unavailable"),
     .package = "parallel")
@@ -182,27 +219,12 @@ test_that("a failure to start socket workers falls back to sequential standard e
   on.exit(options(old), add = TRUE)
   serial <- fit_fixture("ALSCL")$result
   alscl_speed(sd_cores = 2)
-  testthat::local_mocked_bindings(.acl_tmb_supported = function(...) TRUE)
+  testthat::local_mocked_bindings(.acl_sdreport_comparison = function(...) list(ok = TRUE, note = ""))
   testthat::local_mocked_bindings(makePSOCKcluster = function(...) stop("cannot open the connection"),
                                   .package = "parallel")
   expect_warning(fallback <- fit_fixture("ALSCL")$result, "computing them sequentially")
   expect_identical(fallback$est_std, serial$est_std)
   expect_identical(fallback$vcov, serial$vcov)
-})
-
-test_that("an unchecked TMB version computes standard errors sequentially without workers", {
-  old <- alscl_speed(sd_cores = 1); on.exit(options(old), add = TRUE)
-  serial <- fit_fixture("ALSCL")$result
-  alscl_speed(sd_cores = 2)
-  testthat::local_mocked_bindings(.acl_tmb_supported = function(...) FALSE)
-  testthat::local_mocked_bindings(mclapply = function(...) stop("mclapply must not be called"),
-                                  makePSOCKcluster = function(...) stop("workers must not start"),
-                                  .package = "parallel")
-  expect_no_warning(unchecked <- fit_fixture("ALSCL")$result)
-  expect_identical(unchecked$est_std, serial$est_std)
-  expect_identical(unchecked$vcov, serial$vcov)
-  expect_identical(unchecked$sd_info$method, "sequential")
-  expect_match(unchecked$sd_info$note, "not checked")
 })
 
 test_that("fits give identical standard errors with one and two cores, by either method", {
@@ -212,8 +234,8 @@ test_that("fits give identical standard errors with one and two cores, by either
   expect_identical(serial$sd_info$method, "sequential")
   expect_identical(serial$sd_info$cores, 1L)
   alscl_speed(sd_cores = 2)
-  # Take the parallel path with any installed TMB, and fail on a fallback.
-  testthat::local_mocked_bindings(.acl_tmb_supported = function(...) TRUE)
+  # Take the parallel path whatever the comparison on the small model finds.
+  testthat::local_mocked_bindings(.acl_sdreport_comparison = function(...) list(ok = TRUE, note = ""))
   backends <- if (.Platform$OS.type == "unix") c("fork", "socket") else "socket"
   for (backend in backends) {
     options(ALSCL.sd_backend = backend)

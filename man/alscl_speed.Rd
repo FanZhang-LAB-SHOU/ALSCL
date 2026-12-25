@@ -6,37 +6,38 @@
 \usage{
 alscl_speed(
   sd_cores = getOption("ALSCL.sd_cores", "auto"),
-  framework = getOption("ALSCL.framework", "CppAD")
+  framework = getOption("ALSCL.framework", "auto")
 )
 }
 \arguments{
 \item{sd_cores}{\code{"auto"} or a positive integer, the number of cores
 used within one fit to compute standard errors. It also limits the Hessian
 workers of the additional Newton steps after \code{nlminb()} when forked
-processes are selected and the TMB version is checked. These steps use at
-most one worker per estimated fixed-effect parameter and stay sequential
-with one such parameter or in socket sessions. The results are identical
-to those of the sequential calculation. Where forked processes are safe
-(macOS and Linux outside GUI front-ends), the Hessian of the fixed effects
-(one column per task) and the delta-method variance of each ADREPORT
-quantity are computed in forked processes. Where forking is unavailable or
+processes are selected and the comparison with \code{TMB::sdreport()}
+described below found identical results. These steps use at most one
+worker per estimated fixed-effect parameter and stay sequential with one
+such parameter or in socket sessions. The results are identical to those
+of the sequential calculation. Where forked processes are safe (macOS and
+Linux outside GUI front-ends), the Hessian of the fixed effects (one
+column per task) and the delta-method variance of each ADREPORT quantity
+are computed in forked processes. Where forking is unavailable or
 discouraged (see \code{\link[parallel]{mclapply}}), on Windows, in GUI or
 embedded front-ends (R.app, RGui, RStudio, Positron) and with Apple's
 Accelerate BLAS, the delta method runs on socket workers when it would
 take more than about 3 seconds, and the Hessian is computed in the main
 process, because each new R process would first have to rebuild TMB's
 derivative tapes. The gain is then smaller. In tests in a macOS terminal,
-four cores made fits 1.1 to 1.4 times faster than one core with forked
-processes and at most 1.1 times faster with socket workers; RStudio
-itself and Windows were not timed. Forking is also avoided with a BLAS
-library that may use OpenMP threads (OpenBLAS built with OpenMP, BLIS,
-FlexiBLAS, Intel MKL) unless the thread settings for that library indicate
-one thread. Set thread limits before starting R. Only the full,
-per-quantity delta method uses socket workers. The optional blocked delta
-method runs in the main process in socket sessions. \code{"auto"} uses up
-to four cores and keeps one free. It counts physical cores where R can
-tell them from logical cores (macOS and Windows). It does not exceed the
-number of cores given to the job by Slurm (\code{SLURM_CPUS_PER_TASK}) or by
+four cores made fits 1.1 to 1.3 times faster than one core with forked
+processes and at most 1.1 times faster with socket workers; RStudio itself
+and Windows were not timed. Forking is also avoided with a BLAS library
+that may use OpenMP threads (OpenBLAS built with OpenMP, BLIS, FlexiBLAS,
+Intel MKL) unless the thread settings for that library indicate one
+thread. Set thread limits before starting R. Only the full, per-quantity
+delta method uses socket workers. The optional blocked delta method runs
+in the main process in socket sessions. \code{"auto"} uses up to four
+cores and keeps one free. It counts physical cores where R can tell them
+from logical cores (macOS and Windows). It does not exceed the number of
+cores given to the job by Slurm (\code{SLURM_CPUS_PER_TASK}) or by
 \code{options(mc.cores = )}. This setting is separate from the
 \code{ncores} argument of \code{run_acl()} and \code{run_alscl()}, which
 sets the number of workers for several sets of starting values. When
@@ -44,25 +45,36 @@ sets the number of workers for several sets of starting values. When
 fits on several workers (\code{ncores = 2} or more), each fit uses one
 core. With \code{ncores = 1} they fit in the main process and use this
 setting. Set \code{sd_cores = 1} when you run fits in your own parallel
-loop. Parallel standard errors are enabled for checked TMB versions
-1.9.21, 1.9.25 and 1.9.27; other versions use sequential standard errors
-until validated. Letter case does not matter.}
+loop. Before the first parallel calculation of a session, ALSCL compares
+it with \code{TMB::sdreport()} on a small model (8 length bins, 4 ages, 4
+time steps), separately for ACL and ALSCL and for forked processes and
+socket workers. If the results are not identical or the comparison fails,
+the standard errors of that model are computed sequentially for the rest
+of the session. The comparison took about 0.1 seconds with forked
+processes and 0.6 seconds with socket workers in our tests. Letter case
+does not matter.}
 
 \item{framework}{Automatic-differentiation library that TMB compiles the
-model with. \code{"CppAD"} (default) is the default library of TMB, and
-with it parallel standard errors match the sequential calculation at the
-same parameters. \code{"TMBad"} computes the gradient of the marginal
-likelihood two to four times faster but gains less for the likelihood
-value. In the tests, whole ALSCL fits were 1.3 to 2.3 times faster than
-with \code{"CppAD"} and ACL fits were not faster. The results of the two
-libraries are not identical. In the tests in
-\url{https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md},
-with 5 to 13 fixed-effect parameters estimated and the default additional
-Newton steps, parameter estimates differed by less than 1 x 10^-11 and
-standard errors by less than 1 x 10^-9 (relative). Without these steps
-(\code{polish = FALSE}) estimates differed by up to 3 x 10^-8. A change
-takes effect at the next fit, which compiles the model once for each
-library. Letter case does not matter.}
+model with: \code{"auto"} (default), \code{"CppAD"} or \code{"TMBad"}.
+\code{"auto"} uses TMBad for ALSCL and CppAD for ACL. CppAD is the default
+library of TMB, and TMBad is the newer one, added in TMB 1.8.0 (argument
+\code{framework} of \code{\link[TMB]{compile}}). TMBad made whole ALSCL
+fits 1.2 to 2.3 times faster than CppAD in five test cases. It made little
+difference to ACL fits and to ALSCL fits in which M or survey catchability
+varies with age. The results of the two libraries are not identical. We
+fitted ALSCL with both libraries to 62 data sets and model settings
+(\url{https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md}).
+In the fits that passed the convergence diagnostics, estimates and standard
+errors differed by less than 1 x 10^-8 (relative). Without the additional
+Newton steps (\code{polish = FALSE}) estimates differed by up to
+3 x 10^-8.
+\code{"auto"} uses CppAD for both models with TMB before version 1.9.18,
+because \code{TMB::sdreport()} was very slow with TMBad (news of TMB
+1.9.18). A change takes effect at the next fit, which compiles the model
+if it was not compiled with that library before. A fit keeps its library:
+\code{\link{refit_model}}, \code{\link{profile_model}} and
+\code{\link{self_test}} use the library of the original fit. Letter case
+does not matter.}
 }
 \value{
 The previous settings, invisibly, so that \code{options(old)}
@@ -83,7 +95,10 @@ fixed effects is a difference between two gradients (Braun 2017), as in
 on several cores, as in the assessment of yellowfin tuna by Magnusson et
 al. (2023). The code that shares the delta method among several processes
 was written for this package, and the package tests require its results to
-be identical to those of \code{TMB::sdreport()}.
+be identical to those of \code{TMB::sdreport()}. Each session repeats this
+comparison on a small model (see \code{sd_cores}). Punt et al. (2020,
+section 8.5) recommend automated tests that show whether a change of the
+software changes its results.
 
 The \code{algorithm} argument of \code{\link{run_alscl}} is a separate
 setting. By default ALSCL sums the numbers over ages before it applies
@@ -93,10 +108,31 @@ equation has the same form as equation 1 of Cronin-Fine and Punt (2021), a
 size-structured model without ages. This use of the sum to shorten a fit was
 developed for this package; no publication that describes it was found. The
 speed article gives the derivation, and the package tests check it.
+\subsection{Compiled models}{
+
+The first fit of a model compiles its C++ code. ALSCL keeps the compiled
+model in the folder that R provides for the cache files of a package,
+\code{\link[tools:userdir]{tools::R_user_dir}("ALSCL", "cache")}, so later
+sessions load it without compiling. The CRAN Repository Policy
+(\url{https://cran.r-project.org/web/packages/policies.html}, section
+"Source packages") allows such files if they are small and the package
+manages them. A model is compiled again when its code, the version of R, TMB
+or RcppEigen, the compiler settings or the automatic-differentiation library
+changes. ALSCL removes the compiled models that were not used for 90 days
+when it adds a new one to this folder.
+\code{options(ALSCL.tmb.cache = path)} keeps the models in another folder,
+where ALSCL does not remove unused models, and
+\code{options(ALSCL.tmb.cache = tempdir())} keeps them only until the end of
+the session.
+\code{unlink(tools::R_user_dir("ALSCL", "cache"), recursive = TRUE)} removes
+all compiled models of the default folder. ALSCL uses the temporary folder
+of the session when the default folder cannot be used and during
+\code{R CMD check}.
+}
 }
 \examples{
 old <- alscl_speed(sd_cores = 1)  # sequential standard errors
-alscl_speed(framework = "TMBad")  # faster, results not identical
+alscl_speed(framework = "CppAD")  # the default library of TMB for both models
 options(old)
 }
 \references{
@@ -116,6 +152,11 @@ Magnusson, A., Day, J., Teears, T., Hampton, J., Davies, N. et al.
 (2023). Stock assessment of yellowfin tuna in the western and central
 Pacific Ocean: 2023. WCPFC-SC19-2023/SA-WP-04.
 \url{https://meetings.wcpfc.int/node/19352}
+
+Punt, A. E., Dunn, A., Elvarsson, B., Hampton, J., Hoyle, S. D. et al.
+(2020). Essential features of the next-generation integrated fisheries stock
+assessment package: A perspective. Fisheries Research, 229, 105617.
+\doi{10.1016/j.fishres.2020.105617}
 
 Zhang, F. and Cadigan, N. G. (2022). An age- and length-structured
 statistical catch-at-length model for hard-to-age fisheries stocks. Fish

@@ -1,3 +1,19 @@
+## ALSCL 2.6.0
+
+### Speed
+
+- ALSCL models are now compiled with TMBad, the newer of the two automatic-differentiation libraries of TMB. ALSCL fits were 1.2-2.3 times faster than with CppAD in the five cases of our benchmark; fits in which M or survey catchability varies with age gained little or nothing. ACL stays with CppAD, because its fits take about as long with either library. In 53 pairs of ALSCL fits that passed the convergence diagnostics, estimates and standard errors differed by less than 1 × 10⁻⁸ (relative). `alscl_speed(framework = "CppAD")` returns to CppAD, and fits saved with earlier versions keep the library they were made with.
+- Compiled models are kept between sessions, in the folder that R provides for the cache files of a package. The first fit to `YTF_example` in a new session took 5 s for ACL and 14 s for ALSCL, against 18 s and 39 s with ALSCL 2.5.10, which compiled the models in every session. [Compiled models](https://fanzhang-lab-shou.github.io/ALSCL/articles/reproducibility.html#compile) explains when a model is compiled again, how to choose another folder and how to remove the files.
+- Parallel standard errors no longer depend on a list of checked TMB versions, so a new version of TMB does not switch them off. Before the first parallel calculation of a session, ALSCL compares it with `TMB::sdreport()` on a small model and continues in parallel only if the results are identical.
+- A weekly automatic check fits both models with the newest version of TMB on Linux, macOS and Windows. It compares the results and the fit times.
+- `alscl_speed_info()` shows the library of each model, the folder for compiled models and the result of the comparison with `TMB::sdreport()`. The row "TMB version" no longer says whether the version was checked.
+
+### Documentation
+
+- [Speed settings](https://fanzhang-lab-shou.github.io/ALSCL/articles/speed.html#sources) gives the source of each of these changes, from the manual and the news of TMB, the CRAN Repository Policy, the help pages of R and published papers, and says which parts are our own.
+- The new page [Check whether ALSCL suits your data](https://fanzhang-lab-shou.github.io/ALSCL/articles/suitable-data.html) lists the data the two models need, the questions they can answer, models for other data, and published applications, each with its source.
+- In the code on the website, the name of a function links to its help page.
+
 ## ALSCL 2.5.10
 
 ### Speed settings

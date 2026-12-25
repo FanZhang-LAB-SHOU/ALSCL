@@ -1,7 +1,7 @@
 {
  "page": "articles/case-simulate-survey",
  "environment": {
-  "ALSCL": "2.5.9",
+  "ALSCL": "2.6.0",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -167,7 +167,7 @@
       "Parameters at their limit in practice: 0",
       "Plausibility notes: 0",
       "Optimizer convergence code: 0",
-      "Maximum absolute gradient: 0.00000000005648",
+      "Maximum absolute gradient: 0.00000000005654",
       "Positive-definite Hessian: TRUE",
       "Parameter boundary hit: FALSE",
       "Convergence diagnostics: TRUE",

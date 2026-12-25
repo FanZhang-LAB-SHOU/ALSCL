@@ -134,7 +134,7 @@
 #' @param silent Logical. Suppress the progress messages of the fits; default
 #'   TRUE. Warnings are recorded in the diagnostics of each fold. As in
 #'   [run_acl()], the output of the C++ compiler is not suppressed; it
-#'   appears the first time a model template is compiled in a cache folder.
+#'   appears when a model is compiled.
 #' @param save_fits Logical. TRUE keeps the training fits, without their TMB
 #'   objects. Default FALSE; recipes, training settings and start_diagnostics
 #'   are kept either way.

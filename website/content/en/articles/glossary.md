@@ -18,6 +18,8 @@ This page lists the technical terms used on this website, in the help pages and 
 | natural mortality rate (`M`) | Instantaneous rate of death from all other causes; an input of the models | [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), section 4.3 |
 | total mortality rate (`Z`) | F plus M | [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), section 2.1 |
 | apical F | The largest F among the ages in a time step; the package describes the maximum over length bins in words | [Williams and Shertzer (2015)](https://doi.org/10.7289/V57M05W6), section 2.8 |
+| reference point | Value of fishing mortality or biomass against which the state of the stock is judged; ACL and ALSCL do not calculate any | [Punt et al. (2020)](https://doi.org/10.1016/j.fishres.2020.105617), section 8.1 |
+| surplus production model | Population model of total biomass, fitted to catches and an index without age or length data | [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), page 1127 |
 | stock-recruitment relationship | Relation between spawning stock and later recruitment; ACL and ALSCL do not estimate one | [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), section 2.1 |
 
 <h2 id="terms-growth">Growth, length and age</h2>
@@ -105,6 +107,7 @@ These terms describe how TMB and R compute a fit. The [speed settings](speed.htm
 | Laplace approximation | Approximation of the integral over the random effects, with which TMB computes the marginal likelihood | [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 3, equation 3 |
 | inner optimization | Search for the most likely random effects at given values of the fixed-effect parameters, repeated at every evaluation of the marginal likelihood | [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 4 |
 | automatic differentiation (AD) | Computation of the derivatives of the likelihood from the algorithm that computes it | [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 4 |
+| AD library (`framework`) | Software with which TMB computes derivatives, CppAD or TMBad | [TMB manual, `compile()`](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#compile), section "Selecting the AD framework" |
 | tape | Record of the operations of the likelihood, from which the AD library computes the derivatives | [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 4 |
 | Hessian matrix | Matrix of second derivatives of the objective function; its inverse at the estimates gives the covariance matrix of the fixed-effect parameters | [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 3, equation 2; page 4, equation 5 |
 | ADREPORT quantity | Quantity that the model reports with `ADREPORT()`, so that TMB computes its standard error by the delta method | [TMB manual, `sdreport()`](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#sdreport) |

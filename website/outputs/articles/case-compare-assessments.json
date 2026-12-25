@@ -1,7 +1,7 @@
 {
  "page": "articles/case-compare-assessments",
  "environment": {
-  "ALSCL": "2.5.9",
+  "ALSCL": "2.6.0",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -89,7 +89,7 @@
      "after": 2,
      "text": [
       "Optimizer convergence code: 0",
-      "Maximum absolute gradient: 0.00000000004547",
+      "Maximum absolute gradient: 0.00000000004661",
       "Positive-definite Hessian: TRUE",
       "Parameter boundary hit: FALSE",
       "Convergence diagnostics: TRUE",
@@ -112,7 +112,7 @@
       " BIC                                             -26.53",
       " Parameter boundary hit                           FALSE",
       " Optimizer converged                               TRUE",
-      " Maximum absolute gradient             0.00000000004547",
+      " Maximum absolute gradient             0.00000000004661",
       " Positive-definite Hessian                         TRUE",
       " Convergence diagnostics passed                    TRUE",
       " Natural-scale boundary                           FALSE",
@@ -150,8 +150,8 @@
       "             BIC                      -639.62                       -26.53",
       "       Delta AIC                      0 (ref)                       613.09",
       "       Delta BIC                      0 (ref)                       613.09",
-      "  Max |Gradient|              0.0000000004358             0.00000000004547",
-      "  Run Time Ratio                    1.0 (ref)                        4.501",
+      "  Max |Gradient|              0.0000000004358             0.00000000004661",
+      "  Run Time Ratio                    1.0 (ref)                       2.3965",
       "",
       "--- Growth and observation error parameters, by model ---",
       "ACL:",
@@ -192,16 +192,16 @@
       "8              BIC                      -639.62                       -26.53",
       "9        Delta AIC                      0 (ref)                       613.09",
       "10       Delta BIC                      0 (ref)                       613.09",
-      "11  Max |Gradient|              0.0000000004358             0.00000000004547",
-      "12  Run Time Ratio                    1.0 (ref)                        4.501"
+      "11  Max |Gradient|              0.0000000004358             0.00000000004661",
+      "12  Run Time Ratio                    1.0 (ref)                       2.3965"
      ]
     },
     {
      "after": 5,
      "text": [
-      "  Model convergence_code    max_abs_gradient pdHess bound_hit natural_boundary",
-      "1   ACL                0 0.00000000043584732   TRUE     FALSE            FALSE",
-      "2 ALSCL                0 0.00000000004546963   TRUE     FALSE            FALSE",
+      "  Model convergence_code   max_abs_gradient pdHess bound_hit natural_boundary",
+      "1   ACL                0 0.0000000004358473   TRUE     FALSE            FALSE",
+      "2 ALSCL                0 0.0000000000466116   TRUE     FALSE            FALSE",
       "  numerical_ok issues",
       "1         TRUE",
       "2         TRUE"

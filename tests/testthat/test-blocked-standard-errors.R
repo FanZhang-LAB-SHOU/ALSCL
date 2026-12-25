@@ -15,7 +15,7 @@ test_that("blocked TMBad standard errors include fixed and random effect covaria
     original <- obj$env$ADGrad
     # Changing the session option must not change how this DLL is handled.
     blocked <- withr::with_options(list(ALSCL.framework = "CppAD"),
-      ALSCL:::.acl_sdreport(obj, par, ncores = 1L, check_version = FALSE,
+      ALSCL:::.acl_sdreport(obj, par, ncores = 1L, compare = FALSE,
                             fallback = FALSE, delta = "blocked"))
     expect_identical(attr(blocked, "acl_sd_info")$delta_method, "blocked")
     expect_identical(obj$env$ADGrad, original)
@@ -81,7 +81,7 @@ test_that("a failed full gradient tape restores the original before exact fallba
     mixed(obj, par)
   })
   obj$fn(par)
-  expect_warning(ans <- ALSCL:::.acl_sdreport(obj, par, ncores = 1L, check_version = FALSE,
+  expect_warning(ans <- ALSCL:::.acl_sdreport(obj, par, ncores = 1L, compare = FALSE,
                                               delta = "blocked"), "Blocked delta method failed.*test retaping error")
   expect_identical(obj$env$ADGrad, original)
   expect_identical(attr(ans, "acl_sd_info")$delta_method, "exact")

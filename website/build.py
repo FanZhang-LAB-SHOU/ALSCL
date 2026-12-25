@@ -224,6 +224,34 @@ def rewrite_links(soup, route, lang):
             tag['loading'] = 'lazy'; tag['decoding'] = 'async'
     return soup
 
+def link_calls(soup, route, route_base, lang):
+    """Link the functions that a code block calls to their help pages.
+
+    The R lexer gives a name the class `nf` when the next character that is not
+    white space is `(`. Names in comments, strings and recorded results have
+    other classes, and so has the name in `run_acl <- function(`.
+    Websites built with pkgdown link every call of a function of the package
+    (https://pkgdown.r-lib.org/articles/linking.html). Here only the first call
+    of each function in a block is a link, so that a reader who moves with the
+    Tab key passes few links.
+    """
+    for pre in soup.select('.highlight pre'):
+        text, linked = pre.get_text(), set()
+        for token in pre.select('.nf'):
+            name = token.get_text().rstrip()
+            target = f'reference/{name}.html'
+            # A help page needs no link to itself.
+            if name not in FUNCTIONS or name in linked or target == route_base or token.find_parent('a'): continue
+            # pkg::name() and x$name() call something else; after ALSCL:: only the name is linked.
+            before = ''.join(node.get_text() for node in reversed(list(token.previous_siblings)[:2]))
+            if before.endswith(('::', '$', '@')) and before != 'ALSCL::': continue
+            linked.add(name)
+            a = soup.new_tag('a', href=rel(route, lang_route(lang, target)))
+            a.string = name
+            token.string.replace_with(a, token.get_text()[len(name):])
+        if pre.get_text() != text:
+            raise SystemExit(f'{route}: links to the help pages changed the text of a code block')
+
 def page_group(kind, route_base, lang):
     """Title and address of the group that a page belongs to: a group of guides, cases or functions."""
     slug = Path(route_base).stem
@@ -316,6 +344,7 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
         if name in FUNCTIONS and not code.find_parent('a'):
             a = soup.new_tag('a', href=rel(route, lang_route(lang, f'reference/{name}.html')))
             code.wrap(a)
+    link_calls(soup, route, route_base, lang)
     # Ignore table values and copy buttons. Preserve R expressions such as
     # x$data.CatL across the individual tokens emitted by the highlighter.
     searchable = copy.deepcopy(soup)

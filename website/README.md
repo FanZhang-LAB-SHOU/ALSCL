@@ -45,6 +45,8 @@ The landing page uses three quantities from the simulated yellowtail flounder ex
 
 `fit_example.py` derives the ACL and ALSCL examples from the shared setup in each homepage. `assets/fit-example.js` selects the matching example and diagnostics. Keep the two-model comparison available in the HTML for readers who disable scripts. The chart and example selections use `metric`, `year`, `show` and `fit` in the URL. On the function index, `assets/reference.js` filters the current language's tables and contents by name, description and task. Links with `?task=fit` or `?q=run_alscl` can be shared. Switching language preserves those parameters. The site search accepts / and Ctrl+K or Command+K. Readers can enlarge a figure in place and press Escape to close it.
 
+In a code block, the first call of each exported function links to its help page in the language of the page (a help page does not link to itself). `build.py` adds these links without changing the text of the block, so the copied code and the search index stay the same, and `check.py` verifies that both languages link the same names.
+
 After the static checks, optionally test the rendered pages in Chrome. This test only needs `playwright-core` in a temporary folder and a locally installed Chrome browser. Set `CHROME` to the executable path if Chrome is in a nonstandard location. Neither the public pages nor the regular documentation build need Node dependencies.
 
 ```sh
@@ -55,7 +57,7 @@ NODE_PATH="$tools_dir/node_modules" node website/test_ui.cjs
 NODE_PATH="$tools_dir/node_modules" node website/test_ui.cjs http://127.0.0.1:8765/
 ```
 
-The browser checks cover English and Simplified Chinese, desktop and mobile layouts, the no-script fallback, CSV values, example and diagnostic selection, filtering, search, keyboard navigation and figure enlargement.
+The browser checks cover English and Simplified Chinese, desktop and mobile layouts, the no-script fallback, CSV values, example and diagnostic selection, filtering, search, links and copying in code blocks, keyboard navigation and figure enlargement.
 
 ## Content sources
 

@@ -23,7 +23,7 @@ quick$diagnostics$numerical_ok
 
 `whiting_example` is an input list. It holds the survey index table `data.CatL`, the weight table `data.wgt` and the maturity table `data.mat` for 18 length bins and 44 years, the settings in `fit_args` and `fit_config`, and the tables that steps 5 and 6 use for checks. `short` keeps the `LengthBin` column and the first 20 years, 1983-2002, with the same settings. It is a subset for speed. With it you can run the code of this page in a few minutes before you start the complete series.
 
-`check_alscl_data()` should show 18 length bins, 20 time steps, 360 positive observations and 13 free fixed-effect parameters. In the recorded run the optimizations from the three sets of starting values ended at the same objective (the negative log-likelihood), 245.56, and `numerical_ok` was `TRUE`. The fit took 51 seconds with three sets of starting values on three cores. With fewer cores, lower `ncores`; the optimization runs then follow one another. The results in the following steps are those of the complete series `x` and differ from those of `short`.
+`check_alscl_data()` should show 18 length bins, 20 time steps, 360 positive observations and 13 free fixed-effect parameters. In the recorded run the optimizations from the three sets of starting values ended at the same objective (the negative log-likelihood), 245.56, and `numerical_ok` was `TRUE`. The fit took 63 seconds with three sets of starting values on three cores. About 25 of these seconds went into compiling the model, which later fits do not repeat. With fewer cores, lower `ncores`; the optimization runs then follow one another. The results in the following steps are those of the complete series `x` and differ from those of `short`.
 
 For an optional check, fit ACL to the same 20 years. If your computer cannot start parallel workers, set `ncores = 1` in both calls and keep all three sets of starting values.
 
@@ -83,7 +83,7 @@ plot_residuals(b, facet_by = "length", facet_ncol = 6)
 
 `nstarts = 5` runs the optimization from five sets of starting values, and `ncores = 5` does the five runs in parallel. `start_spread = 0.5` is the standard deviation of the normal deviates that are added to the second and later sets of starting values on the working scale (log or logit); the default is 0.15. The fit keeps the run with the lowest objective.
 
-Four runs reached 722.59. The other stopped at 755.72 with the coefficient of variation of the growth increment, cv_grow, at its lower bound of 0.01. This last solution would have failed the convergence diagnostics. The five runs took 4.2 minutes on five cores.
+Four runs reached 722.59. The other stopped at 755.72 with the coefficient of variation of the growth increment, cv_grow, at its lower bound of 0.01. This last solution would have failed the convergence diagnostics. The five runs took 3.9 minutes on five cores.
 
 The message “runs from different starting values reached different optima” in `b$diagnostics$issues` refers to the differences among these runs. The retained solution passed the checks (`numerical_ok` was `TRUE`). Both `advice` and `plausibility` were empty.
 
@@ -242,7 +242,7 @@ Neither sensitivity fit passed the convergence diagnostics. In both, the 95% Wal
 
 Use these two fits only to see how the estimates respond to the inputs. Before reporting such a fit, check the likelihood with `profile_model()`, or fix the correlation and refit.
 
-The log series for SSB and recruitment each have correlations of at least 0.97 with the base model. Their means changed substantially. With M varying by age and year, mean recruitment was 1.48 times that of the base model. With lower catchability of large fish, mean SSB was 1.66 times that of the base model.
+The log series for SSB and recruitment have correlations of 0.97 to 1.00 with the base model. Their means changed substantially. With M varying by age and year, mean recruitment was 1.48 times that of the base model. With lower catchability of large fish, mean SSB was 1.66 times that of the base model.
 
 For 2013 to 2025, mean F at ages 2 to 5 was 0.36, 0.28 and 0.08 per year in the three fits, compared with 0.18 in the ICES assessment. Mean length at age 7 remained 4 to 5 cm above the age readings in all three fits.
 
@@ -266,8 +266,8 @@ The table summarizes the results of the ALSCL base model. Repeat the checks befo
 
 | Output | Use | Basis on this page |
 |---|---|---|
-| Recruitment by year | Trend | The log survey index at age 1 from the fit and that from the age-length key correlate at 0.77. Log recruitment correlates at 0.67 with ICES and at least 0.99 among the three fits in step 7 |
-| SSB | Trend, as a relative series | Correlation of 0.74 with the assessment and of 0.97 or higher among the three fits |
+| Recruitment by year | Trend | The log survey index at age 1 from the fit and that from the age-length key correlate at 0.77. Log recruitment correlates at 0.67 with ICES, and at 0.99 and 1.00 between the base model and the other two fits in step 7 |
+| SSB | Trend, as a relative series | Correlation of 0.74 with the assessment, and of 0.97 and 0.99 between the base model and the other two fits |
 | Mean length at ages 1 to 4 | As the survey sees it | Within 1.3 cm of the age readings |
 | Apparent total mortality rate from the survey, ages 2 to 5 | As a rate of decline of the index, not as the total mortality rate of the stock | Within 0.17 per year of the age readings in each period |
 | Level of F and of catch | Do not use | F is total mortality minus the assumed M; 0.08 to 0.36 per year in 2013-2025 among the three fits |

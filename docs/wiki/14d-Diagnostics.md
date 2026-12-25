@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.5.10 · 简体中文 / English**
+**ALSCL 2.6.0 · 简体中文 / English**
 
 [check_fit](#fn-check_fit) · [diagnose_model](#fn-diagnose_model) · [diagnostic_metrics](#fn-diagnostic_metrics) · [compare_models](#fn-compare_models) · [retro_model](#fn-retro_model) · [retro_acl](#fn-retro_acl) · [retro_alscl](#fn-retro_alscl) · [plot_retro](#fn-plot_retro)
 
@@ -237,7 +237,7 @@ retro_model (nyear = 5, data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50
 | `len_upper` | `NULL` | 已弃用，将被移除。ALSCL 每组上界；末项必须为 `Inf`，其余项须等于 len_border，因此该参数不能改变拟合。 | Deprecated; it will be removed. Optional upper bin boundaries (ALSCL only). The final entry must be `Inf` and the preceding entries must match len_border, so the argument cannot change a fit. |
 | `train_times` | `1` | 从每组初值出发连续优化的次数；不增加初值的组数。 | Positive integer. Number of successive optimization passes from each set of starting values; it does not add sets of starting values. |
 | `ncores` | `1` | 使用全部数据的拟合和各轮回溯使用的 socket 工作进程数，默认 1。多于一个时，使用全部数据的拟合与各轮在同一批中运行，估计值与单进程相同。输入列表中拟合用的 ncores 不用于回溯，须在调用中给出；每次拟合内部依次从其 nstarts 组初值出发优化。 | Integer. Number of socket workers for the full model (the fit to all time steps) and the peels. Default 1. With more than one worker, the full model and the peels run in one batch, with the same estimates as with one worker. The ncores stored in an input list is not used, so give this argument in the call. Each fit runs the optimization from its nstarts sets of starting values one after another. |
-| `silent` | `FALSE` | TRUE 不显示进度信息；收敛诊断的警告仍会给出。默认 FALSE。与 `run_acl()` 相同，C++ 编译器的输出不会被屏蔽，它在某个缓存目录中第一次编译模型模板时出现。 | Logical. TRUE suppresses the progress messages; warnings about the convergence diagnostics still appear. Default FALSE. As in `run_acl()`, the output of the C++ compiler is not suppressed; it appears the first time a model template is compiled in a cache folder. |
+| `silent` | `FALSE` | TRUE 不显示进度信息；收敛诊断的警告仍会给出。默认 FALSE。与 `run_acl()` 相同，C++ 编译器的输出不会被屏蔽，它在编译模型时出现。 | Logical. TRUE suppresses the progress messages; warnings about the convergence diagnostics still appear. Default FALSE. As in `run_acl()`, the output of the C++ compiler is not suppressed; it appears when a model is compiled. |
 | `plot` | `FALSE` | TRUE 在结果中附带图；没有有限估计值时警告并返回 plot = NULL，fit_diagnostics 和 errors 仍保留。 | Logical. TRUE adds the plot to the result. When no finite estimates are available, plot is NULL and a warning is given; fit_diagnostics and errors remain available. |
 | `line_size` | `NULL` | 线宽；NULL 继承全局 line_size 设置（默认样式为 1，"classic" 为 1.5）。全局设置保持样式的值时，超过四个面板的分面图使用更细的线。 | Numeric or NULL. Line width. NULL inherits the global line_size setting (1 under the default style, 1.5 under "classic"). While that setting keeps the value of the style, facets of more than four panels draw thinner lines. |
 | `point_size` | `NULL` | 点的大小；NULL 继承全局 point_size 设置（默认 2.5）。 | Numeric or NULL. Size of the points. NULL inherits the global point_size setting (default 2.5). |

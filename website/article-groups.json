@@ -11,6 +11,7 @@
     },
     "articles": [
       "getting-started",
+      "suitable-data",
       "first-model",
       "data-preparation"
     ]

@@ -12,6 +12,12 @@
 # blocks that are not run, with the reason, and the lines and plots to show.
 # Calls that install packages are never run.
 #
+# The models are compiled once, in the folder ALSCL_MANUAL_CACHE (default: a
+# temporary folder). Each R process starts with a copy of the two models of the
+# default settings, in a folder that takes the place of the user's folder for
+# compiled models, so that a page shows the same files in any order of the pages.
+# In the recorded text this folder has the name of the default folder on macOS.
+#
 # Writes website/outputs/<page>.json and docs/figures/manual/*.png (300 dpi),
 # which scripts/shrink_figures.py then makes smaller (needs Pillow in Python).
 # It replaces files but deletes none; website/check.py names a plot that no page
@@ -25,7 +31,7 @@ suppressMessages(use_checkout_alscl())
 source("scripts/plot_helpers.R")
 root <- normalizePath(".")
 settings <- list(width = 80, scipen = 100, digits = 7, cli.num_colors = 1L, crayon.enabled = FALSE,
-                 useFancyQuotes = FALSE, ALSCL.tmb.cache = Sys.getenv("ALSCL_MANUAL_CACHE", tempfile("cache-")))
+                 useFancyQuotes = FALSE)
 
 # ---- One expression ----------------------------------------------------------
 # Printed text, messages and warnings in the order in which they appear, and
@@ -61,7 +67,8 @@ fits <- new.env()
 fit_call <- "^(a|b|ra|rb) <- (run|retro)_(acl|alscl)\\(x, (nyear = 3, )?silent = TRUE\\)$"
 remember <- function(expr, code, env) {
   if (!grepl(fit_call, code) || !identical(env$x, ALSCL::YTF_example) ||
-      !identical(getOption("ALSCL.tmb.cache"), settings$ALSCL.tmb.cache)) return(FALSE)
+      !is.null(getOption("ALSCL.tmb.cache")) || !identical(getOption("ALSCL.framework", "auto"), "auto"))
+    return(FALSE)
   if (is.null(fits[[code]])) fits[[code]] <- eval(expr[[3]], env)
   assign(as.character(expr[[2]]), fits[[code]], envir = env)
   TRUE
@@ -99,6 +106,10 @@ record_page <- function(page, blocks, plan) {
       result <- tryCatch(run_expression(exprs[[i]], env), error = function(e)
         stop(page, ", block ", block$id, ", ", code, ": ", conditionMessage(e), call. = FALSE))
       text <- gsub(folder, ".", sub("[[:space:]]+$", "", result$text), fixed = TRUE)
+      # TMB prints this line when the user has compiler settings of their own.
+      text <- text[!startsWith(text, "Note: Using Makevars in ")]
+      for (path in unique(c(user_cache, normalizePath(user_cache))))
+        text <- gsub(path, "~/Library/Caches/org.R-project.R", text, fixed = TRUE)
       while (length(text) && !nzchar(text[length(text)])) text <- text[-length(text)]
       text <- gsub(normalizePath(tempdir()), "tempdir", gsub(tempdir(), "tempdir", text, fixed = TRUE), fixed = TRUE)
       if (length(text)) {
@@ -139,8 +150,11 @@ record_page <- function(page, blocks, plan) {
 plan <- jsonlite::fromJSON("website/outputs/plan.json", simplifyVector = FALSE)$pages
 if (child) {
   pages <- jsonlite::fromJSON(args[2], simplifyVector = FALSE)
-  # A user cache folder is part of one example; keep it out of the home folder.
-  Sys.setenv(R_USER_CACHE_DIR = tempfile("user-cache-"))
+  # The folder is outside the temporary folder of this process, as the user's folder is.
+  user_cache <- tempfile("user-cache-", tmpdir = dirname(args[2]))
+  dir.create(user_cache)
+  file.copy(file.path(dirname(args[2]), "models", "R"), user_cache, recursive = TRUE)
+  Sys.setenv(R_USER_CACHE_DIR = user_cache)
   failed <- FALSE
   for (page in args[-(1:2)]) tryCatch(record_page(page, pages[[page]], plan[[page]]), error = function(e) {
     message("Error: ", conditionMessage(e)); failed <<- TRUE
@@ -161,7 +175,11 @@ dir.create("docs/figures/manual", recursive = TRUE, showWarnings = FALSE)
 reference <- grepl("^reference/", wanted)
 groups <- c(as.list(wanted[!reference]),
             unname(split(wanted[reference], ceiling(seq_len(sum(reference)) / 14))))
-Sys.setenv(ALSCL_MANUAL_CACHE = settings$ALSCL.tmb.cache)
+options(ALSCL.tmb.cache = Sys.getenv("ALSCL_MANUAL_CACHE", tempfile("cache-")))
+models <- vapply(c("ACL", "ALSCL"), function(model) dirname(ALSCL:::.acl_compile(model)$dll_path), "")
+copies <- file.path(tempdir(), "models", "R", "ALSCL")
+dir.create(copies, recursive = TRUE)
+if (!all(file.copy(models, copies, recursive = TRUE))) stop("Could not copy the compiled models.")
 logs <- file.path(tempdir(), sprintf("log-%d.txt", seq_along(groups)))
 status <- unlist(parallel::mclapply(seq_along(groups), function(i) system2(file.path(R.home("bin"), "Rscript"),
   shQuote(c("scripts/record_manual_outputs.R", "--child", listing, groups[[i]])),

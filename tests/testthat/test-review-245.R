@@ -152,12 +152,10 @@ test_that("the error of failed optimization runs names a TMB and Matrix mismatch
 })
 
 test_that("DESCRIPTION requires a TMB version that the checks have used", {
-  # 1.9.17 is the oldest TMB that the package needs; the parallel standard
-  # errors were checked with 1.9.21 and later.
+  # 1.9.17 is the oldest TMB that the package needs.
   imports <- utils::packageDescription("ALSCL")$Imports
   expect_match(imports, "TMB \\(>= 1\\.9\\.17\\)")
   expect_true(utils::packageVersion("TMB") >= "1.9.17")
-  expect_true("1.9.21" %in% ALSCL:::.acl_tmb_checked)
 })
 
 test_that("a supplied or unconverted starting value of log_t0 under t0_lower is named", {

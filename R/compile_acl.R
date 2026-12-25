@@ -7,9 +7,11 @@
 # C++ settings that reach TMB::compile(): the compiler entries of R's Makeconf
 # and the contents of the site and user Makevars files. TMB sets CXXFLAGS
 # itself, but the compiler (CXX), CPPFLAGS and the linker settings come from
-# these files.
+# these files. TMB reads ~/.R/Makevars also when R would prefer a file for the
+# platform, such as Makevars.win, so both are included.
 .acl_build_toolchain <- function(makeconf = file.path(R.home("etc"), .Platform$r_arch, "Makeconf"),
-                                 makevars = c(tools::makevars_site(), tools::makevars_user())) {
+                                 makevars = unique(c(tools::makevars_site(), tools::makevars_user(),
+                                                     path.expand("~/.R/Makevars")))) {
   read <- function(path) tryCatch(readLines(path, warn = FALSE), error = function(e) character())
   conf <- read(makeconf)
   conf <- conf[grepl("^(CXX|CPPFLAGS|LDFLAGS|SHLIB_CXX|SHLIB_OPENMP_CXX)", conf)]
@@ -53,17 +55,68 @@
   msg
 }
 
+# Compiler flags of the model templates.
+.acl_compile_flags <- "-O2"
+
 # Name of the cache entry of a model template. It changes with the template
 # sources, the R and package versions, the automatic-differentiation library,
-# the platform and the C++ settings, so each combination has its own folder.
+# the platform, the compiler flags and the C++ settings, so each combination
+# has its own folder. Entries are kept for months, so the name also changes
+# with the field "Built" of TMB and RcppEigen: a development version that is
+# installed again under the same number is not combined with an older library.
 .acl_compile_key <- function(src, header, framework, platform = .acl_build_platform(),
-                             toolchain = .acl_build_toolchain()) {
+                             toolchain = .acl_build_toolchain(), flags = .acl_compile_flags,
+                             built = c(utils::packageDescription("TMB")$Built,
+                                       utils::packageDescription("RcppEigen")$Built)) {
   key_file <- tempfile(); on.exit(unlink(key_file), add = TRUE)
   writeLines(c(unname(tools::md5sum(c(src, header))), R.version.string,
                as.character(utils::packageVersion("TMB")),
-               as.character(utils::packageVersion("RcppEigen")), framework,
-               platform, toolchain), key_file)
+               as.character(utils::packageVersion("RcppEigen")), built, framework,
+               platform, flags, toolchain), key_file)
   substr(unname(tools::md5sum(key_file)), 1L, 12L)
+}
+
+# Folder of this session for compiled models.
+.acl_session_folder <- function() file.path(tempdir(), "ALSCL-tmb")
+
+# Folder for compiled models. options(ALSCL.tmb.cache = path) sets it. The
+# default is the folder that R provides for the cache files of a package, so
+# that a model is compiled once and not in every session. R CMD check must
+# leave no files in the user's folders and uses the folder of the session.
+# `default` is TRUE for the folder of R_user_dir() only: ALSCL removes old
+# models there and falls back to the folder of the session. R_user_dir() warns
+# when the home directory does not exist; that case also falls back.
+.acl_cache_folder <- function(choice = getOption("ALSCL.tmb.cache"),
+                              checking = nzchar(Sys.getenv("_R_CHECK_PACKAGE_NAME_"))) {
+  if (!is.null(choice)) {
+    if (!is.character(choice) || length(choice) != 1L || is.na(choice) || !nzchar(choice))
+      stop("options(ALSCL.tmb.cache = ) must be the path of one folder.", call. = FALSE)
+    return(list(path = choice, default = FALSE))
+  }
+  if (checking) return(list(path = .acl_session_folder(), default = FALSE))
+  list(path = suppressWarnings(tools::R_user_dir("ALSCL", "cache")), default = TRUE)
+}
+
+# Whether the default folder could not be used in this session (`failed`) and
+# whether the user was told so (`told`).
+.acl_default_folder <- new.env(parent = emptyenv())
+
+# Whether `path` lies in the temporary folder of this session, which R removes
+# when the session ends. normalizePath() resolves links only in paths that
+# exist, so the paths are also compared as they are.
+.acl_session_only <- function(path) {
+  inside <- function(path, folder) startsWith(paste0(path, "/"), paste0(folder, "/"))
+  normal <- function(x) normalizePath(x, winslash = "/", mustWork = FALSE)
+  inside(path, tempdir()) || inside(normal(path), normal(tempdir()))
+}
+
+# A path for messages: forward slashes, and "~" for the home directory.
+.acl_short_path <- function(path) {
+  slashes <- function(x) chartr("\\", "/", x)
+  path <- slashes(path)
+  for (home in slashes(c(path.expand("~"), normalizePath("~", mustWork = FALSE))))
+    if (startsWith(path, paste0(home, "/"))) return(paste0("~", substring(path, nchar(home) + 1L)))
+  path
 }
 
 # Move a finished build folder to its cache folder with one rename. R processes
@@ -76,13 +129,128 @@
   # A cache folder without a library was left by an interrupted build.
   # Check for the library again just before removing: another process may
   # have installed a complete entry since the first check.
-  if (dir.exists(cache) && !file.exists(lib)) unlink(cache, recursive = TRUE)
+  if (dir.exists(cache) && !file.exists(lib)) unlink(cache, recursive = TRUE, expand = FALSE)
   if (file.exists(lib)) return(invisible(FALSE))
   if (suppressWarnings(file.rename(build, cache))) return(invisible(TRUE))
   # The rename fails when another process installed the entry in the meantime.
   if (file.exists(lib)) return(invisible(FALSE))
-  stop("Could not move the compiled model to ", cache,
-       ". Check that the folder set by options(ALSCL.tmb.cache = ) is writable.", call. = FALSE)
+  stop("it could not be moved to ", cache, call. = FALSE)
+}
+
+# Result of a file operation that returns TRUE or FALSE and gives the reason of
+# a failure in a warning, such as dir.create() and file.copy(). Returns NULL
+# when it succeeded and otherwise the reason.
+.acl_file_problem <- function(done) {
+  reason <- NULL
+  ok <- withCallingHandlers(done, warning = function(w) {
+    if (is.null(reason)) reason <<- conditionMessage(w)
+    invokeRestart("muffleWarning")
+  })
+  if (all(ok)) return(NULL)
+  # dir.create() warns "cannot create dir 'path', reason 'Permission denied'".
+  sub("^.*, reason '(.*)'$", "\\1", reason %||% "unknown reason")
+}
+
+# Whether folders can be created in `root`, which is created itself if
+# necessary. Returns NULL or the reason why not.
+.acl_folder_problem <- function(root) {
+  test <- tempfile(".build-", tmpdir = root)
+  on.exit(unlink(test, recursive = TRUE, expand = FALSE), add = TRUE)
+  .acl_file_problem(dir.create(test, recursive = TRUE))
+}
+
+# Whether each file of `a` has the size and the contents of the file of `b`.
+.acl_same_files <- function(a, b)
+  identical(file.size(a), file.size(b)) &&
+    identical(unname(tools::md5sum(a)), unname(tools::md5sum(b)))
+
+# Copy a compiled model from its build folder into the folder `root`. The
+# object file is as large as the library and is not needed again, so it is left
+# out. The files are first copied into a hidden folder in `root`, which
+# .acl_install_build() then renames. The copies are compared with the files of
+# the build folder, because file.copy() can return TRUE for a file that was cut
+# short on a full disk, and loading such a library can end R. Returns the value
+# of .acl_install_build() and stops with the reason of a failure.
+.acl_store_build <- function(build, root, dll) {
+  hidden <- tempfile(paste0(".build-", dll, "-"), tmpdir = root)
+  on.exit(unlink(hidden, recursive = TRUE, expand = FALSE), add = TRUE)
+  files <- c(paste0(dll, ".cpp"), "model_math.hpp", TMB::dynlib(dll))
+  problem <- .acl_file_problem(dir.create(hidden, recursive = TRUE)) %||%
+    .acl_file_problem(file.copy(file.path(build, files), hidden)) %||%
+    if (!.acl_same_files(file.path(hidden, files), file.path(build, files)))
+      "the copy is not complete, for example because the disk is full"
+  if (!is.null(problem)) stop(problem, call. = FALSE)
+  .acl_install_build(hidden, file.path(root, dll), TMB::dynlib(file.path(root, dll, dll)))
+}
+
+# Load a compiled model unless its library is loaded already. Returns NULL or
+# the reason why it could not be loaded.
+.acl_load_model <- function(lib) {
+  loaded <- vapply(getLoadedDLLs(), function(x) x[["path"]], character(1))
+  loaded <- loaded[file.exists(loaded)] # R's built-in "base" entry is not a file.
+  if (normalizePath(lib, winslash = "/") %in% normalizePath(loaded, winslash = "/")) return(NULL)
+  tryCatch({
+    dyn.load(lib)
+    NULL
+  }, error = conditionMessage)
+}
+
+# Move a compiled model that does not load out of the way, so that a new one can
+# be installed. Another R process, possibly on another computer that shares the
+# folder, may still use its library. The folder is therefore not deleted but
+# gets the name of a build folder with one rename, and
+# .acl_remove_old_models() removes it when it is older than one day. Windows
+# does not rename a folder with a loaded library, which then stays as it is.
+.acl_set_aside <- function(folder) {
+  hidden <- tempfile(paste0(".build-", basename(folder), "-"), tmpdir = dirname(folder))
+  if (suppressWarnings(file.rename(folder, hidden))) Sys.setFileTime(hidden, Sys.time())
+  invisible(NULL)
+}
+
+# Put a new model into its folder and load it from there. A library that is
+# already in the folder did not load before the compiler ran, or another
+# process installed it in the meantime. It is used when it loads now and
+# otherwise replaced. `info` holds the paths of the model. Returns whether the
+# folder holds a library (`kept`) and why the model could not be kept or loaded
+# (`problem`, NULL when it was loaded).
+.acl_keep_build <- function(build, info) {
+  lib <- info$dll_path
+  folder <- dirname(lib)
+  if (file.exists(lib)) {
+    if (is.null(.acl_load_model(lib))) return(list(kept = TRUE, problem = NULL))
+    .acl_set_aside(folder)
+  }
+  own <- tryCatch(.acl_store_build(build, dirname(folder), info$dll_name), error = conditionMessage)
+  if (is.character(own)) return(list(kept = FALSE, problem = own))
+  problem <- .acl_load_model(lib)
+  # Only a model that this process has just installed is deleted.
+  if (!is.null(problem) && own) unlink(folder, recursive = TRUE, expand = FALSE)
+  list(kept = TRUE, problem = problem)
+}
+
+# The modification time of the .cpp file of a compiled model is the time of its
+# last use. It is updated at most once a day.
+.acl_mark_used <- function(cpp) {
+  days <- as.numeric(difftime(Sys.time(), file.mtime(cpp), units = "days"))
+  if (isTRUE(days > 1)) Sys.setFileTime(cpp, Sys.time())
+  invisible(NULL)
+}
+
+# Remove from the folder `root` the build folders that are older than one day,
+# which an interrupted R process or .acl_set_aside() left, and with models =
+# TRUE (the default folder) also the compiled models that were not used for 90
+# days. The names of build folders end with the digits (0-9 and a-f) that
+# tempfile() gives. Other files and the model `keep` stay. Failures are silent.
+.acl_remove_old_models <- function(root, keep, models = TRUE) {
+  entries <- list.files(root, all.files = TRUE)
+  older <- function(names, files, days)
+    names[which(difftime(Sys.time(), file.mtime(files), units = "days") > days)]
+  models <- if (models) setdiff(grep("^(ACL|ALSCL)_[0-9a-f]{12}$", entries, value = TRUE), keep)
+  builds <- grep("^\\.build-((ACL|ALSCL)_[0-9a-f]{12}-)?[0-9a-f]+$", entries, value = TRUE)
+  old <- c(older(models, file.path(root, models, paste0(models, ".cpp")), 90),
+           older(builds, file.path(root, builds), 1))
+  if (length(old)) unlink(file.path(root, old), recursive = TRUE, expand = FALSE)
+  invisible(old)
 }
 
 # Version of an installed package as its DESCRIPTION writes it, for example
@@ -114,42 +282,47 @@
          "remotes::install_version(\"RcppEigen\", \"0.3.4.0.2\"). Then restart R and fit again.")
 }
 
-# Compile a model template in a temporary folder next to its cache folder.
-.acl_build <- function(src, header, root, dll, framework) {
-  cache <- file.path(root, dll)
-  build <- tempfile(paste0(".build-", dll, "-"), tmpdir = root)
-  if (!dir.create(build))
-    stop("Could not create a build folder in ", root,
-         ". Check that the folder set by options(ALSCL.tmb.cache = ) is writable.", call. = FALSE)
-  on.exit(unlink(build, recursive = TRUE), add = TRUE)
+# Compile a model template in a temporary folder of this session. Returns the
+# folder, which the caller removes.
+.acl_build <- function(src, header, dll, framework) {
+  build <- tempfile(paste0("build-", dll, "-"))
+  problem <- .acl_file_problem(dir.create(build))
+  if (!is.null(problem))
+    stop("Could not create a folder for the compiler in ", tempdir(), ": ", problem, ".", call. = FALSE)
+  finished <- FALSE
+  on.exit(if (!finished) unlink(build, recursive = TRUE, expand = FALSE), add = TRUE)
   cpp <- paste0(dll, ".cpp")
   file.copy(src, file.path(build, cpp), overwrite = TRUE)
   file.copy(header, file.path(build, "model_math.hpp"), overwrite = TRUE)
   # Let make see a plain filename, avoiding Windows backslashes and spaces in paths.
-  # Leave the build folder before it is removed or renamed.
+  # Leave the build folder before it is removed.
   previous_dir <- setwd(build); on.exit(setwd(previous_dir), add = TRUE, after = FALSE)
   # With TMB older than 1.9.25 and RcppEigen 0.5.0 or later, the compiler
   # errors do not name the cause. The error then keeps the first line of the
   # error of TMB::compile() and adds the message of .acl_eigen5_message().
   # Any other error passes unchanged.
   withCallingHandlers(
-    TMB::compile(cpp, flags = "-O2", openmp = FALSE, framework = framework),
+    TMB::compile(cpp, flags = .acl_compile_flags, openmp = FALSE, framework = framework),
     error = function(e) {
       eigen5 <- .acl_eigen5_message(.acl_installed_version("TMB"), .acl_installed_version("RcppEigen"))
       if (!is.null(eigen5))
         stop("TMB::compile() stopped: ", sub("\n.*$", "", conditionMessage(e)), "\n", eigen5,
              call. = FALSE)
     })
-  setwd(previous_dir)
-  if (!file.exists(TMB::dynlib(file.path(build, dll))))
+  if (!file.exists(TMB::dynlib(dll)))
     stop("Compiling the model template ", cpp, " produced no library.", call. = FALSE)
-  .acl_install_build(build, cache, TMB::dynlib(file.path(cache, dll)))
+  finished <- TRUE
+  build
 }
 
-# Compile (once per cache entry) and load a model template. The default cache
-# is a folder of this R session; options(ALSCL.tmb.cache = ) sets a persistent
-# one. Returns the paths of the template and the library and the DLL name.
-.acl_compile <- function(model, framework = .acl_framework()) {
+# Compile a model template once and load it. The compiled model is kept in the
+# folder of .acl_cache_folder(), by default between sessions, and a model found
+# there is loaded without compiling. When the default folder cannot be used,
+# for example because it cannot be written or its file system does not allow
+# programs to run, the model is kept in the folder of this session. A folder set
+# by options(ALSCL.tmb.cache = ) has no such replacement: a problem there stops
+# the call. Returns the paths of the template and the library and the DLL name.
+.acl_compile <- function(model, framework = .acl_framework(model), silent = TRUE) {
   # Binary TMB installations do not necessarily install their LinkingTo headers.
   if (!requireNamespace("RcppEigen", quietly = TRUE))
     stop("Install RcppEigen to compile model templates.", call. = FALSE)
@@ -158,19 +331,58 @@
   if (!nzchar(src) || !nzchar(header))
     stop("Model sources are missing; reinstall the ALSCL package.", call. = FALSE)
   dll <- paste0(model, "_", .acl_compile_key(src, header, framework))
-  root <- getOption("ALSCL.tmb.cache", file.path(tempdir(), "ALSCL-tmb"))
-  dir.create(root, recursive = TRUE, showWarnings = FALSE)
-  root <- normalizePath(root, winslash = "/", mustWork = TRUE)
-  cache <- file.path(root, dll)
-  cpp <- file.path(cache, paste0(dll, ".cpp")); lib <- TMB::dynlib(file.path(cache, dll))
-  # Another process may install the entry while this one compiles; .acl_build()
-  # checks again before it installs its own build.
-  if (!file.exists(lib)) .acl_build(src, header, root, dll, framework)
-  loaded <- vapply(getLoadedDLLs(), function(x) x[["path"]], character(1))
-  loaded <- loaded[file.exists(loaded)] # R's built-in "base" entry is not a file.
-  if (!normalizePath(lib, winslash = "/") %in% normalizePath(loaded, winslash = "/"))
-    tryCatch(dyn.load(lib), error = function(e)
-      stop("Could not load the compiled model ", lib, ": ", conditionMessage(e),
-           " Delete the folder ", cache, " and fit again to compile it afresh.", call. = FALSE))
-  invisible(list(cpp_path = cpp, dll_path = lib, dll_name = dll))
+  folder <- .acl_cache_folder()
+  roots <- unique(c(folder$path, if (folder$default) .acl_session_folder()))
+  is_default <- function(root) folder$default && root == folder$path
+  entry <- function(root) {
+    root <- normalizePath(root, winslash = "/", mustWork = FALSE)
+    list(cpp_path = file.path(root, dll, paste0(dll, ".cpp")),
+         dll_path = TMB::dynlib(file.path(root, dll, dll)), dll_name = dll)
+  }
+  # Load a model that was compiled before. One that does not load is compiled
+  # again and stays in its folder until the new one is ready.
+  for (root in roots) {
+    info <- entry(root)
+    if (file.exists(info$dll_path) && is.null(.acl_load_model(info$dll_path))) {
+      if (is_default(root)) .acl_mark_used(info$cpp_path)
+      return(invisible(info))
+    }
+  }
+  not_kept <- function(root, reason)
+    stop("Could not keep the compiled model in ", root, ": ", reason, ".",
+         if (!folder$default) " Check that the folder set by options(ALSCL.tmb.cache = ) is writable.",
+         call. = FALSE)
+  # Test the folder before the compiler runs, which can take half a minute.
+  problem <- .acl_folder_problem(folder$path)
+  if (!is.null(problem) && !folder$default) not_kept(folder$path, problem)
+  if (!silent) {
+    kept <- is.null(problem) && !.acl_session_only(folder$path) &&
+      !(folder$default && isTRUE(.acl_default_folder$failed))
+    message("Compiling the ", model, " model with ", framework, if (kept) paste0(
+      ". The compiled model is kept in ", .acl_short_path(folder$path), " for later sessions.")
+      else " for this session.")
+  }
+  build <- .acl_build(src, header, dll, framework)
+  on.exit(unlink(build, recursive = TRUE, expand = FALSE), add = TRUE)
+  for (root in roots) {
+    # normalizePath() resolves links only in the path of a folder that exists.
+    dir.create(root, recursive = TRUE, showWarnings = FALSE)
+    info <- entry(root)
+    result <- .acl_keep_build(build, info)
+    if (is.null(result$problem)) {
+      if (is_default(root)) .acl_default_folder$failed <- FALSE
+      .acl_remove_old_models(dirname(dirname(info$cpp_path)), keep = dll, models = is_default(root))
+      return(invisible(info))
+    }
+    if (!is_default(root)) {
+      if (!result$kept) not_kept(root, result$problem)
+      stop("Could not load the compiled model ", info$dll_path, ": ", result$problem, call. = FALSE)
+    }
+    .acl_default_folder$failed <- TRUE
+    if (!silent && !isTRUE(.acl_default_folder$told)) {
+      message("The compiled model could not be kept in ", .acl_short_path(root), " (", result$problem,
+              "). It is available in this session only.")
+      .acl_default_folder$told <- TRUE
+    }
+  }
 }

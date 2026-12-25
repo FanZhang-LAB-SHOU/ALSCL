@@ -1,6 +1,6 @@
 # 复现结果与排除故障
 
-读完[理解第一次拟合](first-model.html)之后，你已经有了输入列表 `x` 和拟合好的 ACL 模型 `a`。本页教你记录拟合依赖的内容、在以后的会话中重建拟合、并行运行拟合、在会话之间保留编译好的模型，以及查找常见错误。
+读完[理解第一次拟合](first-model.html)之后，你已经有了输入列表 `x` 和拟合好的 ACL 模型 `a`。本页教你记录拟合依赖的内容、在以后的会话中重建拟合、并行运行拟合、选择存放编译好的模型的文件夹，以及查找常见错误。
 
 <h2 id="record">1. 记录拟合依赖的内容</h2>
 
@@ -62,30 +62,40 @@ a4$workers
 
 一次拟合内部计算标准误所用的核数是另一项设置，`alscl_speed(sd_cores = ...)`，结果与顺序计算完全相同；[速度设置](speed.html)有说明。
 
-2026 年 10 月 7 日的基准测试（Apple M2 Pro，R 4.6.0，TMB 1.9.21）用 `YTF_example` 的前 10 年拟合两个模型，每次使用相同的四组初值，每种进程数重复三次；不计编译，计入进程启动。
+2026 年 12 月 25 日的基准测试（ALSCL 2.6.0，Apple M2 Pro，R 4.6.0，TMB 1.9.25）用 `YTF_example` 的前 10 年拟合两个模型，每次使用相同的四组初值，每种进程数重复三次；不计编译，计入进程启动。
 
 | 模型 | 进程数 | 中位数（秒） | 范围（秒） | 加速比 |
 |---|---:|---:|---:|---:|
-| ACL | 1 | 4.23 | 4.18-4.44 | 1.00x |
-| ACL | 2 | 3.50 | 3.27-3.90 | 1.21x |
-| ACL | 4 | 3.08 | 2.93-3.14 | 1.38x |
-| ALSCL | 1 | 71.4 | 71.3-72.3 | 1.00x |
-| ALSCL | 2 | 45.0 | 44.6-51.0 | 1.59x |
-| ALSCL | 4 | 33.2 | 31.2-34.0 | 2.15x |
+| ACL | 1 | 3.43 | 3.43-3.52 | 1.00x |
+| ACL | 2 | 3.05 | 3.02-3.10 | 1.13x |
+| ACL | 4 | 2.32 | 2.32-2.36 | 1.48x |
+| ALSCL | 1 | 8.96 | 8.94-8.97 | 1.00x |
+| ALSCL | 2 | 7.23 | 7.21-7.23 | 1.24x |
+| ALSCL | 4 | 5.08 | 5.05-5.11 | 1.77x |
 
-![一、二、四个进程的拟合耗时实测](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/parallel/timing.png?raw=true)
+![一、二、四个进程的拟合耗时实测](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/parallel/260/timing.png?raw=true)
 
-圆点是三次测量，折线是中位数，误差线是范围。测试时电脑与其他分析共用，结果只在该负载和该机器的条件下成立。参见[基准测试报告](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PARALLEL_BENCHMARK.md)、[原始耗时](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/parallel/runs.csv)和[基准测试脚本](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/benchmark_parallel.R)。
+圆点是三次测量，折线是中位数，误差线是范围。测试时电脑与其他分析共用，结果只在该负载和该机器的条件下成立。参见[基准测试报告](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PARALLEL_BENCHMARK.md)、[原始耗时](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/parallel/260/runs.csv)和[基准测试脚本](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/benchmark_parallel.R)。
 
-<h2 id="compile">4. 编译与缓存</h2>
+<h2 id="compile">4. 编译好的模型</h2>
 
 ```r
-options(ALSCL.tmb.cache = tools::R_user_dir("ALSCL", "cache"))
+folder <- tools::R_user_dir("ALSCL", "cache")
 a <- run_acl(x, silent = TRUE)
-list.files(getOption("ALSCL.tmb.cache"))
+list.files(folder)
 ```
 
-每个模型的第一次拟合把它的 C++ 模板编译到缓存的一个文件夹中，文件夹名是一个键，由模型源文件和头文件的 MD5 值、R、TMB 和 RcppEigen 版本、`framework`、R 的构建平台以及 R 的 C++ 设置（`Makeconf` 文件中的编译器条目，以及站点和用户的 `Makevars` 文件）计算得到；键相同的拟合直接加载库，不再编译。因此，在多台计算机之间或同一台计算机的两个 R 构建之间共用的缓存文件夹，会为每一个各保留一份编译好的库。默认缓存位于 `tempdir()` 之下，R 在会话结束时删除它。在第一次拟合之前设置 `ALSCL.tmb.cache`，例如写在 `.Rprofile` 中，编译好的模型就能在会话之间保留；socket 进程加载会话编译好的库。
+每个模型第一次拟合时要编译它的 C++ 代码。ALSCL 保留编译好的模型，以后的会话直接使用。文件存放在 R 为软件包缓存文件提供的文件夹 `tools::R_user_dir("ALSCL", "cache")` 中，`alscl_speed_info()` 会打印它的路径。每个编译好的模型在其中占一个文件夹，大小为 ACL 约 13 MB，ALSCL 约 3.5 MB（macOS）。
+
+模型所依赖的内容有变化时，ALSCL 会重新编译。文件夹的名称中有一个键，由模型源文件和头文件、R、TMB 和 RcppEigen 的版本与构建、`framework`、R 的构建平台以及 R 的 C++ 设置（`Makeconf` 文件中的编译器条目，以及站点和用户的 `Makevars` 文件）计算得到。例如更新 TMB 之后，下一次拟合会重新编译一次。多台计算机或多个 R 构建共用一个文件夹时，各自在其中保留一份编译好的模型。socket 进程加载会话编译好的模型。
+
+| 想做什么 | 代码 |
+|---|---|
+| 把模型保存在另一个文件夹 | 在第一次拟合之前设置 `options(ALSCL.tmb.cache = "D:/alscl-models")`，例如写在 `.Rprofile` 中 |
+| 只保留到会话结束 | `options(ALSCL.tmb.cache = tempdir())` |
+| 删除全部编译好的模型 | `unlink(tools::R_user_dir("ALSCL", "cache"), recursive = TRUE)` |
+
+ALSCL 向自己的文件夹添加模型时，会删除其中 90 天没有用过的模型；在你指定的文件夹中，没有用过的模型会一直保留。在这两种文件夹中，如果保留的模型无法加载，ALSCL 会重新编译；编译中断留下的文件在一天后删除。自己的文件夹无法写入时，ALSCL 只为本会话编译模型；`silent = FALSE` 的拟合会打印原因。[CRAN 软件包政策](https://cran.r-project.org/web/packages/policies.html)的 “Source packages” 一节允许软件包保留缓存文件，条件是文件不大，并由软件包负责管理，包括删除过时的文件。R 帮助页 [`R_user_dir()`](https://stat.ethz.ch/R-manual/R-devel/library/tools/html/userdir.html) 说明这个文件夹在各系统中的位置，以及怎样用环境变量 `R_USER_CACHE_DIR` 改变位置。
 
 编译需要 C++ 编译器：
 
@@ -120,6 +130,7 @@ list.files(getOption("ALSCL.tmb.cache"))
 | `plot_VB()` 只画出一条线，没有区间 | 生长参数被固定 | 属于预期；用 `map` 释放 |
 | 第一次拟合报错，信息中出现 `TMB::compile`、`make`、`g++` 或 `clang`，但没有下一行的提示信息 | 没有编译器，或 Rtools 对应另一个 R 版本 | 安装编译器（第 4 步），重启 R |
 | `TMB::compile() stopped: Compilation failed`，信息中有 `could not compile the model templates with RcppEigen`，并给出已安装的 TMB 和 RcppEigen 版本 | 使用 RcppEigen 0.5.0 或更高版本时，TMB 必须是 1.9.25 或更高版本；已安装的 TMB 低于 1.9.25 | 把 TMB 更新到 1.9.25 或更高版本；无法更新时（在 Windows 上使用 R 4.1 至 4.2.2），按[安装软件包](getting-started.html#install)的说明安装 RcppEigen 0.3.4.0.2。然后重启 R，再运行一次拟合。如果仍然编译失败，按上一行处理 |
+| `Could not keep the compiled model in ...`，后面给出路径和原因 | 用 `options(ALSCL.tmb.cache = )` 指定的文件夹无法写入 | 换一个文件夹，或设 `options(ALSCL.tmb.cache = NULL)` 恢复默认 |
 | `Install RcppEigen to compile model templates` 或 `Model sources are missing` | 缺少 RcppEigen，或安装损坏 | 安装 RcppEigen 或重新安装 ALSCL |
 | `The optimization failed from every set of starting values`，信息中有 `NA/NaN`，且之前有警告说 TMB 构建时用的是另一个 Matrix ABI 版本 | TMB 的二进制包与已安装的 Matrix 不匹配 | 运行 `install.packages(c("Matrix", "TMB"))` 并重启 R；如果 TMB 仍给出警告，运行 `install.packages("TMB", type = "source")`。若是这个原因，报错信息会给出两个 ABI 版本 |
 | 安装或 `library(ALSCL)` 提示需要 TMB 1.9.17 或更高版本 | CRAN 为 R 4.2 及更早版本保留的 TMB 二进制包低于 1.9.17 | 按[安装软件包](getting-started.html#install)中对应你的 R 版本的说明从源码安装 TMB，再重新安装 ALSCL |

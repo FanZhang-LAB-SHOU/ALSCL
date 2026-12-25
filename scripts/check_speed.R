@@ -1,0 +1,94 @@
+# Check of the speed settings with the installed versions of R and its packages.
+#
+# .github/workflows/weekly-check.yaml runs this script once a week with the
+# newest CRAN packages, so that a release of TMB, Matrix or RcppEigen that
+# changes a result or makes the fits slow is noticed before users report it.
+# The script fits YTF_example with ACL and ALSCL and stops with an error when
+#   - a fit does not pass the convergence diagnostics,
+#   - parallel standard errors differ from those of one core, or were computed
+#     sequentially although several cores were asked for,
+#   - the objective differs from the value recorded below,
+#   - the default ALSCL fit is not at least twice as fast as a fit with the
+#     original algorithm on one core with CppAD.
+# Both times come from the same computer and the same run. Their ratio can be
+# compared between computers, the times themselves cannot.
+#
+# Usage, with ALSCL installed:
+#   Rscript scripts/check_speed.R [output.csv]
+out <- commandArgs(trailingOnly = TRUE)
+out <- if (length(out)) out[1] else "speed-check.csv"
+suppressPackageStartupMessages(library(ALSCL))
+
+# Objectives of ALSCL 2.5.10 on macOS with TMB 1.9.25. Another platform or
+# library gives the same value to rounding.
+recorded <- c(ACL = -335.1356038139, ALSCL = -28.5929886361)
+smallest_ratio <- 2
+
+x <- YTF_example
+fit_with <- function(model, sd_cores = "auto", framework = "auto", backend = NULL, algorithm = "auto") {
+  alscl_speed(sd_cores = sd_cores, framework = framework)
+  # 0 seconds: start socket workers for this small example as well.
+  options(ALSCL.sd_backend = backend, ALSCL.sd_socket_min_seconds = if (identical(backend, "socket")) 0)
+  call <- list(x, silent = TRUE)
+  if (model == "ALSCL") call$algorithm <- algorithm
+  invisible(utils::capture.output(ALSCL:::.acl_compile(model)))  # compile outside the timing
+  seconds <- system.time(fit <- do.call(if (model == "ACL") run_acl else run_alscl, call))[["elapsed"]]
+  list(fit = fit, seconds = seconds)
+}
+
+backends <- c(if (.Platform$OS.type != "windows") "fork", "socket")
+settings <- rbind(
+  expand.grid(framework = c("CppAD", "TMBad"), backend = c("one core", backends),
+              model = c("ACL", "ALSCL"), algorithm = "auto", stringsAsFactors = FALSE),
+  data.frame(framework = c("auto", "CppAD"), backend = c("default", "one core"), model = "ALSCL",
+             algorithm = c("auto", "original")))
+problems <- character()
+note <- function(...) problems <<- c(problems, paste0(...))
+rows <- list(); one_core <- list()
+for (i in seq_len(nrow(settings))) {
+  s <- settings[i, ]
+  label <- paste(s$model, s$framework, s$backend, if (s$algorithm == "original") "original algorithm" else "")
+  run <- fit_with(s$model, sd_cores = switch(s$backend, "one core" = 1, default = "auto", 2),
+                  framework = s$framework, algorithm = s$algorithm,
+                  backend = if (s$backend %in% backends) s$backend)
+  fit <- run$fit
+  if (!isTRUE(fit$diagnostics$numerical_ok)) note(label, ": the fit did not pass the convergence diagnostics.")
+  if (abs(fit$opt$objective - recorded[[s$model]]) > 1e-6)
+    note(label, ": the objective is ", format(fit$opt$objective, digits = 12), ", recorded ", recorded[[s$model]], ".")
+  key <- paste(s$model, s$framework)
+  if (s$backend == "one core" && s$algorithm == "auto") one_core[[key]] <- fit$est_std
+  if (s$backend %in% backends) {
+    if (!identical(fit$est_std, one_core[[key]]))
+      note(label, ": estimates or standard errors differ from those of one core.")
+    if (identical(fit$sd_info$method, "sequential"))
+      note(label, ": standard errors were sequential (", fit$sd_info$note, ").")
+  }
+  rows[[i]] <- data.frame(s, seconds = run$seconds, standard_errors = fit$sd_info$method,
+    note = if (is.null(fit$sd_info$note)) "" else fit$sd_info$note,
+    objective = sprintf("%.10f", fit$opt$objective), row.names = NULL)
+  message(sprintf("%-40s %6.1f s  %s", label, run$seconds, fit$sd_info$method))
+}
+result <- do.call(rbind, rows)
+ratio <- result$seconds[result$algorithm == "original"] / result$seconds[result$backend == "default"]
+if (ratio < smallest_ratio)
+  note("The default ALSCL fit was only ", sprintf("%.2f", ratio), " times faster than the original algorithm on one core.")
+versions <- vapply(c("ALSCL", "TMB", "Matrix", "RcppEigen"), function(p) as.character(utils::packageVersion(p)), "")
+result <- cbind(result, ratio = round(ratio, 2), R = as.character(getRversion()), t(versions),
+                platform = R.version$platform, date = format(Sys.Date()))
+utils::write.csv(result, out, row.names = FALSE)
+
+# The summary page of the workflow run, when GitHub provides one.
+summary_file <- Sys.getenv("GITHUB_STEP_SUMMARY")
+if (nzchar(summary_file)) {
+  lines <- c(paste0("### ", R.version$platform, ", R ", getRversion()), "",
+    paste(names(versions), versions, collapse = ", "), "",
+    paste0("Default ALSCL fit: ", sprintf("%.1f", ratio), " times faster than the original algorithm on one core with CppAD."), "",
+    "| Model | Library | Standard errors | Algorithm | Seconds |", "|---|---|---|---|---:|",
+    sprintf("| %s | %s | %s | %s | %.1f |", result$model, result$framework, result$standard_errors,
+            result$algorithm, result$seconds), "",
+    if (length(problems)) c("**Problems**", "", paste("-", problems)) else "No problems.", "")
+  cat(lines, file = summary_file, sep = "\n", append = TRUE)
+}
+print(result[c("model", "framework", "backend", "algorithm", "seconds", "standard_errors", "note")], right = FALSE)
+cat(sprintf("Default ALSCL fit: %.2f times faster than the original algorithm on one core.\n", ratio))
+if (length(problems)) stop("The speed settings need attention:\n", paste("-", problems, collapse = "\n"), call. = FALSE)

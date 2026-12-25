@@ -1,7 +1,7 @@
 {
  "page": "articles/case-north-sea-whiting",
  "environment": {
-  "ALSCL": "2.5.9",
+  "ALSCL": "2.6.0",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -33,7 +33,7 @@
      "after": 6,
      "text": [
       "Fitting ALSCL from 3 set(s) of starting values on 3 worker(s).",
-      "Standard errors: forked processes on 4 cores, 3.0 s."
+      "Standard errors: forked processes on 4 cores, 1.5 s."
      ]
     },
     {
@@ -109,8 +109,8 @@
       "             BIC                       591.52                       567.64",
       "       Delta AIC                      0 (ref)                       -35.54",
       "       Delta BIC                      0 (ref)                       -23.88",
-      "  Max |Gradient|                  0.000000283                 0.0000004981",
-      "  Run Time Ratio                    1.0 (ref)                       2.5188",
+      "  Max |Gradient|                  0.000000283                 0.0000004982",
+      "  Run Time Ratio                    1.0 (ref)                       1.8882",
       "",
       "--- Growth and observation error parameters, by model ---",
       "ACL:",
@@ -263,7 +263,7 @@
      "after": 1,
      "text": [
       "Fitting ALSCL from 5 set(s) of starting values on 5 worker(s).",
-      "Standard errors: forked processes on 4 cores, 12.1 s.",
+      "Standard errors: forked processes on 4 cores, 9.7 s.",
       "Fit diagnostics: runs from different starting values reached different optima (objective range 33.1 over 5 converged runs; the lowest is reported)"
      ]
     },
@@ -330,7 +330,7 @@
      "after": 1,
      "text": [
       "Fitting ACL from 5 set(s) of starting values on 5 worker(s).",
-      "Standard errors: forked processes on 4 cores, 2.0 s.",
+      "Standard errors: forked processes on 4 cores, 2.4 s.",
       "Fit diagnostics: natural-scale boundary; strong parameter correlation (review identifiability); parameter at its limit in practice: log_std_log_N0 = -11 (standard deviation 0.0000172). log_std_log_N0 is estimated at -11, a standard deviation of 0.0000172, so the variance is estimated at zero. Fix log_std_log_N0 with map = list(log_std_log_N0 = factor(NA)) and a chosen value in parameters and refit.",
       "Plausibility notes: The initial total mortality rate is estimated at 0.344 per time step (log_init_Z), below the natural mortality rate M = 0.5. The numbers at age in the first time step then decline with age more slowly than natural mortality alone would give, as they do when the older cohorts were large. Check M, the survey catchability and whether recruitment decreased before the first time step."
      ]
@@ -360,7 +360,7 @@
      "after": 7,
      "text": [
       "Fitting ACL from 5 set(s) of starting values on 5 worker(s).",
-      "Standard errors: forked processes on 4 cores, 1.8 s.",
+      "Standard errors: forked processes on 4 cores, 2.1 s.",
       "Fit diagnostics: strong parameter correlation (review identifiability); additional Newton steps stopped before their gradient tolerance (no_acceptable_step); runs from different starting values reached different optima (objective range 571 over 5 converged runs; the lowest is reported)",
       "Plausibility notes: The initial total mortality rate is estimated at 0.344 per time step (log_init_Z), below the natural mortality rate M = 0.5. The numbers at age in the first time step then decline with age more slowly than natural mortality alone would give, as they do when the older cohorts were large. Check M, the survey catchability and whether recruitment decreased before the first time step."
      ]
@@ -466,7 +466,7 @@
      "after": 4,
      "text": [
       "Fitting ALSCL from 3 set(s) of starting values on 3 worker(s).",
-      "Standard errors: forked processes on 4 cores, 28.2 s.",
+      "Standard errors: forked processes on 4 cores, 16.9 s.",
       "Fit diagnostics: 95% Wald interval spans both practical correlation limits (logit_log_R); strong parameter correlation (review identifiability). The standard error and Wald interval for logit_log_R are unreliable. Check the likelihood with profile_model() before interpreting the estimated correlation."
      ]
     },
@@ -474,7 +474,7 @@
      "after": 8,
      "text": [
       "Fitting ALSCL from 3 set(s) of starting values on 3 worker(s).",
-      "Standard errors: forked processes on 4 cores, 11.5 s.",
+      "Standard errors: forked processes on 4 cores, 7.7 s.",
       "Fit diagnostics: 95% Wald interval spans both practical correlation limits (logit_log_R); runs from different starting values reached different optima (objective range 23.1 over 3 converged runs; the lowest is reported). The standard error and Wald interval for logit_log_R are unreliable. Check the likelihood with profile_model() before interpreting the estimated correlation."
      ]
     },

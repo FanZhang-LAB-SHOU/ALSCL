@@ -1,6 +1,6 @@
 # Reproduce results and fix problems
 
-After [Understand your first fit](first-model.html) you have the input list `x` and the fitted ACL model `a`. On this page you record what the fit depends on, rebuild it in a later session, run fits in parallel, keep the compiled models between sessions, and look up the common errors.
+After [Understand your first fit](first-model.html) you have the input list `x` and the fitted ACL model `a`. On this page you record what the fit depends on, rebuild it in a later session, run fits in parallel, choose where the compiled models are kept, and look up the common errors.
 
 <h2 id="record">1. Record what a fit depends on</h2>
 
@@ -62,30 +62,40 @@ Because `nstarts` defaults to `ncores`, set both when you compare timings. The l
 
 The cores used for the standard errors inside one fit are a separate setting, `alscl_speed(sd_cores = ...)`, with results identical to the sequential calculation; [Speed settings](speed.html) explains it.
 
-In a benchmark on 7 October 2026 (Apple M2 Pro, R 4.6.0, TMB 1.9.21), both models were fitted to the first 10 years of `YTF_example` with the same four sets of starting values, three times per number of workers; compilation was excluded and worker start-up included.
+In a benchmark on 25 December 2026 (ALSCL 2.6.0, Apple M2 Pro, R 4.6.0, TMB 1.9.25), both models were fitted to the first 10 years of `YTF_example` with the same four sets of starting values, three times per number of workers; compilation was excluded and worker start-up included.
 
 | Model | Workers | Median (s) | Range (s) | Speed-up |
 |---|---:|---:|---:|---:|
-| ACL | 1 | 4.23 | 4.18-4.44 | 1.00x |
-| ACL | 2 | 3.50 | 3.27-3.90 | 1.21x |
-| ACL | 4 | 3.08 | 2.93-3.14 | 1.38x |
-| ALSCL | 1 | 71.4 | 71.3-72.3 | 1.00x |
-| ALSCL | 2 | 45.0 | 44.6-51.0 | 1.59x |
-| ALSCL | 4 | 33.2 | 31.2-34.0 | 2.15x |
+| ACL | 1 | 3.43 | 3.43-3.52 | 1.00x |
+| ACL | 2 | 3.05 | 3.02-3.10 | 1.13x |
+| ACL | 4 | 2.32 | 2.32-2.36 | 1.48x |
+| ALSCL | 1 | 8.96 | 8.94-8.97 | 1.00x |
+| ALSCL | 2 | 7.23 | 7.21-7.23 | 1.24x |
+| ALSCL | 4 | 5.08 | 5.05-5.11 | 1.77x |
 
-![Measured fitting times with one, two and four workers](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/parallel/timing.png?raw=true)
+![Measured fitting times with one, two and four workers](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/parallel/260/timing.png?raw=true)
 
-The points are the three measurements, the lines the medians and the bars the ranges. The computer was shared with other analyses, so the results are conditional on that workload and machine. See the [benchmark report](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PARALLEL_BENCHMARK.md), the [raw timings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/parallel/runs.csv) and the [benchmark script](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/benchmark_parallel.R).
+The points are the three measurements, the lines the medians and the bars the ranges. The computer was shared with other analyses, so the results are conditional on that workload and machine. See the [benchmark report](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/PARALLEL_BENCHMARK.md), the [raw timings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/parallel/260/runs.csv) and the [benchmark script](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/scripts/benchmark_parallel.R).
 
-<h2 id="compile">4. Compilation and the cache</h2>
+<h2 id="compile">4. Compiled models</h2>
 
 ```r
-options(ALSCL.tmb.cache = tools::R_user_dir("ALSCL", "cache"))
+folder <- tools::R_user_dir("ALSCL", "cache")
 a <- run_acl(x, silent = TRUE)
-list.files(getOption("ALSCL.tmb.cache"))
+list.files(folder)
 ```
 
-The first fit of each model compiles its C++ template into a cache folder named by a key computed from the MD5 hashes of the model source and header, the R, TMB and RcppEigen versions, the `framework`, the platform of the R build and the C++ settings of R (the compiler entries of its `Makeconf` file and the site and user `Makevars` files); a fit with the same key loads the library without compiling. A cache folder shared between computers, or between two builds of R on one computer, therefore keeps one compiled library for each. The default cache lies under `tempdir()`, which R removes at the end of the session. Set `ALSCL.tmb.cache` before the first fit, for example in `.Rprofile`, to keep the compiled models between sessions; socket workers load the library compiled by the session.
+The first fit of each model compiles its C++ code. ALSCL keeps the compiled model, and later sessions use it again. The files are in the folder that R provides for the cache files of a package, `tools::R_user_dir("ALSCL", "cache")`. `alscl_speed_info()` prints its path. Each compiled model has a folder of its own there and takes about 13 MB for ACL and 3.5 MB for ALSCL on macOS.
+
+ALSCL compiles a model again when something that it depends on has changed. The name of its folder holds a key computed from the model source and header, the versions and builds of R, TMB and RcppEigen, the `framework`, the platform of the R build, and the C++ settings of R (the compiler entries of its `Makeconf` file and the site and user `Makevars` files). After an update of TMB, for example, the next fit compiles the model once more. Computers or builds of R that share a folder each keep a compiled model of their own in it. Socket workers load the model compiled by the session.
+
+| What you want to do | Code |
+|---|---|
+| Keep the models in another folder | `options(ALSCL.tmb.cache = "D:/alscl-models")` before the first fit, for example in `.Rprofile` |
+| Keep them only until the end of the session | `options(ALSCL.tmb.cache = tempdir())` |
+| Remove all compiled models | `unlink(tools::R_user_dir("ALSCL", "cache"), recursive = TRUE)` |
+
+When ALSCL adds a model to its own folder, it removes the models that were not used for 90 days. In a folder that you set, unused models stay. In both folders, ALSCL compiles a model again if the kept one does not load, and it removes the files of interrupted compilations after one day. If its own folder cannot be written, ALSCL compiles the model for the session only, and a fit with `silent = FALSE` prints the reason. The [CRAN Repository Policy](https://cran.r-project.org/web/packages/policies.html), section "Source packages", allows a package to keep cache files if they are small and the package manages them, including the removal of outdated files. The R help page of [`R_user_dir()`](https://stat.ethz.ch/R-manual/R-devel/library/tools/html/userdir.html) says where the folder is on each system and how the environment variable `R_USER_CACHE_DIR` moves it.
 
 Compiling needs a C++ compiler:
 
@@ -120,6 +130,7 @@ Error messages are quoted as the package prints them.
 | `plot_VB()` draws a line without an interval | The growth parameters are fixed | Expected; release them with `map` |
 | The first fit names `TMB::compile`, `make`, `g++` or `clang`, without the message of the next row | No compiler, or Rtools for another R version | Install the compiler (step 4), restart R |
 | `TMB::compile() stopped: Compilation failed` with `could not compile the model templates with RcppEigen` and the installed versions of TMB and RcppEigen | With RcppEigen 0.5.0 or later, TMB must be 1.9.25 or later; the installed TMB is older | Update TMB to 1.9.25 or later; where that is not possible (Windows with R 4.1 to 4.2.2), install RcppEigen 0.3.4.0.2 as [Install the package](getting-started.html#install) says. Then restart R and fit again. If compiling still fails, follow the row above |
+| `Could not keep the compiled model in ...`, with the path and the reason | The folder that you set with `options(ALSCL.tmb.cache = )` cannot be written | Set another folder, or `options(ALSCL.tmb.cache = NULL)` to return to the default |
 | `Install RcppEigen to compile model templates` or `Model sources are missing` | RcppEigen absent, or a damaged installation | Install RcppEigen or reinstall ALSCL |
 | `The optimization failed from every set of starting values` with `NA/NaN`, after a warning that TMB was built with another Matrix ABI version | The TMB binary does not match the installed Matrix package | Run `install.packages(c("Matrix", "TMB"))` and restart R; if TMB still warns, run `install.packages("TMB", type = "source")`. The error names the two ABI versions when this is the cause |
 | The installation or `library(ALSCL)` says that TMB 1.9.17 or later is required | The binary TMB that CRAN keeps for R 4.2 and older is older than 1.9.17 | Install TMB from source as [Install the package](getting-started.html#install) says for your R version, then install ALSCL again |

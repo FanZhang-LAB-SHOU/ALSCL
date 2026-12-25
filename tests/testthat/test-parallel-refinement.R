@@ -6,7 +6,7 @@ test_that("the additional Newton steps agree with TMB random effects in both ass
   skip_on_os("windows")
   old <- options(ALSCL.sd_cores = 1L, ALSCL.sd_backend = "fork")
   on.exit(options(old), add = TRUE)
-  local_mocked_bindings(.acl_tmb_supported = function(...) TRUE)
+  local_mocked_bindings(.acl_sdreport_comparison = function(...) list(ok = TRUE, note = ""))
   for (model in c("ACL", "ALSCL")) {
     fixture <- fit_fixture(model)
     mapping <- fixture$map
@@ -34,7 +34,7 @@ test_that("parallel additional Newton steps retain the sequential numerical resu
   skip_on_os("windows")
   old <- options(ALSCL.sd_cores = 1L, ALSCL.sd_backend = "fork")
   on.exit(options(old), add = TRUE)
-  local_mocked_bindings(.acl_tmb_supported = function(...) TRUE)
+  local_mocked_bindings(.acl_sdreport_comparison = function(...) list(ok = TRUE, note = ""))
   obj <- refinement_objective(); p <- c(x = 3.1, y = 1.3)
   reference <- .acl_polish(obj, p, c(-10, -10), c(10, 10))
   options(ALSCL.sd_cores = 4L)
@@ -47,20 +47,26 @@ test_that("parallel additional Newton steps retain the sequential numerical resu
   expect_true(all(parallel$hessian_calculations$cores == 2L))
 })
 
-test_that("the additional Newton steps keep unsafe backends and unchecked TMB versions sequential", {
+test_that("the additional Newton steps stay sequential with socket workers or after a difference from TMB", {
   old <- options(ALSCL.sd_cores = 4L)
   on.exit(options(old), add = TRUE)
   obj <- refinement_objective(); p <- c(x = 3.1, y = 1.3)
   reference <- stats::optimHess(p, obj$fn, obj$gr)
-  checked <- FALSE; backend <- "fork"
-  local_mocked_bindings(.acl_tmb_supported = function(...) checked,
+  comparisons <- 0L; backend <- "fork"
+  local_mocked_bindings(.acl_sdreport_comparison = function(dll, method) {
+      comparisons <<- comparisons + 1L
+      expect_identical(method, "fork")
+      list(ok = FALSE, note = "the parallel calculation was not identical")
+    },
     .acl_sd_backend = function(...) backend,
     .acl_optimhess = function(...) stop("must not start parallel work"))
   answer <- .acl_refinement_hessian(obj, p)
   expect_identical(answer$value, reference)
   expect_identical(answer$method, "sequential")
-  expect_match(answer$note, "not checked")
-  checked <- TRUE; backend <- "socket"
+  expect_match(answer$note, "not identical")
+  expect_identical(comparisons, 1L)
+  # The other cases need no parallel work and therefore no comparison.
+  backend <- "socket"
   answer <- .acl_refinement_hessian(obj, p)
   expect_identical(answer$value, reference)
   expect_match(answer$note, "not selected")
@@ -69,6 +75,7 @@ test_that("the additional Newton steps keep unsafe backends and unchecked TMB ve
   options(ALSCL.sd_cores = 4L)
   scalar <- list(fn = function(x) x^2, gr = function(x) 2 * x)
   expect_identical(.acl_refinement_hessian(scalar, c(x = 2))$method, "sequential")
+  expect_identical(comparisons, 1L)
 })
 
 test_that("a failed parallel Hessian falls back without losing the finishing step", {
@@ -77,7 +84,7 @@ test_that("a failed parallel Hessian falls back without losing the finishing ste
   obj <- refinement_objective(); p <- c(x = 3.1, y = 1.3)
   reference <- .acl_polish(obj, p, c(-10, -10), c(10, 10))
   options(ALSCL.sd_cores = 2L)
-  local_mocked_bindings(.acl_tmb_supported = function(...) TRUE,
+  local_mocked_bindings(.acl_sdreport_comparison = function(...) list(ok = TRUE, note = ""),
     .acl_sd_backend = function(...) "fork",
     .acl_optimhess = function(...) stop(.acl_parallel_error("unable to fork")))
   expect_warning(answer <- .acl_polish(obj, p, c(-10, -10), c(10, 10)),

@@ -1,7 +1,7 @@
 {
  "page": "reference/compare_models",
  "environment": {
-  "ALSCL": "2.5.9",
+  "ALSCL": "2.6.0",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -48,8 +48,8 @@
       "             BIC                      -639.62                       -26.53",
       "       Delta AIC                      0 (ref)                       613.09",
       "       Delta BIC                      0 (ref)                       613.09",
-      "  Max |Gradient|               0.000000005606            0.000000000008029",
-      "  Run Time Ratio                    1.0 (ref)                       4.8785",
+      "  Max |Gradient|               0.000000005606            0.000000000008141",
+      "  Run Time Ratio                    1.0 (ref)                       2.6615",
       "",
       "--- Growth and observation error parameters, by model ---",
       "ACL:",

@@ -496,8 +496,8 @@
     message(prepared$zero_observations, " zero survey observation(s) are treated as missing (zero_action = \"missing\"). ",
             "Length bins with many zeros are then informed only by their positive values.")
   if (silent) {
-    invisible(utils::capture.output(info <- .acl_compile(model)))
-  } else info <- .acl_compile(model)
+    invisible(utils::capture.output(info <- .acl_compile(model, silent = silent)))
+  } else info <- .acl_compile(model, silent = silent)
   # Select the objective after setup, so every worker sees the same data.
   # On a retry, rebuild from the same starts, never from the suspect mode.
   attempt <- function(data) .acl_fit_attempt(data, setup, prepared, info, model,

@@ -76,11 +76,10 @@
 #'   `start_spread`) to the estimated parameters only, the same in sequential
 #'   and parallel fits.
 #' @param silent Logical. TRUE suppresses the progress messages of the fit.
-#'   It does not suppress the output of the C++ compiler, which appears the
-#'   first time a model template is compiled in a cache folder (by default a
-#'   folder in the temporary directory of the R session;
-#'   `options(ALSCL.tmb.cache = )` sets a persistent one), so once for each
-#'   model and cache folder.
+#'   It does not suppress the output of the C++ compiler, which appears when
+#'   a model is compiled: at the first fit, and again after an update of R,
+#'   TMB, RcppEigen or the model code (see "Compiled models" in the Details of
+#'   [alscl_speed()]).
 #' @param growth_step Time between consecutive ages in years, for example
 #'   0.25 for quarterly time steps. NULL uses rec.age when it is below one,
 #'   and one otherwise. The time-column labels must lie on the regular grid
@@ -164,8 +163,8 @@
 #'   the message of the fit name this argument. Letter case does not matter.
 #' @details M and F are rates per time step, and vbk is a rate per year. The
 #'   first and last length bins take in the tails of the length
-#'   distribution. The model template is compiled into a writable cache of
-#'   the session.
+#'   distribution. The first fit compiles the model, and later sessions use
+#'   the compiled model again; see the Details of [alscl_speed()].
 #'   [Choose the fitting settings](https://fanzhang-lab-shou.github.io/ALSCL/articles/fitting-controls.html)
 #'   explains the settings.
 #'

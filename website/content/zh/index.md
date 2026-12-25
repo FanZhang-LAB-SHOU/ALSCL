@@ -26,7 +26,7 @@ library(ALSCL)
 
 拟合时会编译软件包内的 TMB 模型，因此需要与 R 匹配的 C++ 工具链。各操作系统的说明见[安装与编译](articles/getting-started.html)。
 
-网站对应 ALSCL 2.5.10；各版本变化见[更新日志](news/index.html)。
+网站对应 ALSCL 2.6.0；各版本变化见[更新日志](news/index.html)。
 
 <h2 id="models">两种模型结构</h2>
 
@@ -39,7 +39,7 @@ library(ALSCL)
 | 捕捞死亡系数 | 按年龄估计 | 按体长估计，各年龄组的 F 由模型推导 |
 | 拟合函数 | `run_acl()` | `run_alscl()` |
 
-两个模型读取相同的三张表：调查指数表（各体长组的调查尾数）、体重表（各体长组的平均体重）和成熟比例表（各体长组的性成熟比例）。每张表每个体长组一行，每个时间步一列（年，或季度、月等更短的时间步）。自然死亡系数和调查可捕系数作为固定输入给出。这些假设影响估计值的尺度与解释，详见[模型原理](articles/model-theory.html)。
+两个模型读取相同的三张表：调查指数表（各体长组的调查尾数）、体重表（各体长组的平均体重）和成熟比例表（各体长组的性成熟比例）。每张表每个体长组一行，每个时间步一列（年，或季度、月等更短的时间步）。自然死亡系数和调查可捕系数作为固定输入给出。这些假设影响估计值的尺度与解释，详见[模型原理](articles/model-theory.html)。[判断 ALSCL 是否适合你的数据](articles/suitable-data.html)列出模型能回答的问题、数据不同时可以考虑的其他模型，以及已发表的应用。
 
 <h2 id="basic-use">基本使用</h2>
 
@@ -48,8 +48,8 @@ library(ALSCL)
 ```r
 data("YTF_example")
 x <- YTF_example
-a <- run_acl(x, silent = TRUE)    # 年龄结构模型；第一次调用时编译
-b <- run_alscl(x, silent = TRUE)  # 年龄与体长联合结构模型；约需 25 秒
+a <- run_acl(x, silent = TRUE)    # 年龄结构模型；第一次拟合时编译
+b <- run_alscl(x, silent = TRUE)  # 年龄与体长联合结构模型；约需 15 秒
 diagnose_model(x$data.CatL, a)    # 先看收敛诊断，应为 Convergence diagnostics: TRUE
 diagnose_model(x$data.CatL, b)
 plot_compare_ts(a, b, se = TRUE)

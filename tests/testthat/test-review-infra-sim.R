@@ -157,7 +157,8 @@ test_that("failure records of batch fits have class alscl_fit_error and keep the
 test_that("sequential batches keep the session's standard-error cores and give identical results (F32)", {
   skip_on_cran()
   skip_on_os("windows")
-  skip_if_not(ALSCL:::.acl_tmb_supported())
+  # Take the parallel path whatever the comparison on the small model finds.
+  local_mocked_bindings(.acl_sdreport_comparison = function(...) list(ok = TRUE, note = ""))
   z <- fit_fixture("ACL")
   path <- review_sim_folder(z)
   on.exit(unlink(path, recursive = TRUE), add = TRUE)

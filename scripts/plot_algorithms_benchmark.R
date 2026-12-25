@@ -6,14 +6,15 @@ suppressMessages(pkgload::load_all('.', quiet = TRUE, export_all = FALSE))
 source('scripts/plot_helpers.R')
 suppressMessages(acl_theme_reset())
 args <- commandArgs(trailingOnly = TRUE)
-d <- read.csv(if (length(args)) args[1] else 'docs/results/speed/algorithms_259.csv')
+d <- read.csv(if (length(args)) args[1] else 'docs/results/speed/algorithms_260.csv')
 out <- if (length(args) > 1) args[2] else 'docs/figures/speed/algorithms.png'
-settings <- c(original = 'algorithm = "original"', one_core = 'sd_cores = 1',
-              default = 'Default', socket = 'Socket workers', tmbad = 'framework = "TMBad"')
-cols <- c(original = 'grey55', one_core = unname(acl_palette(role = 'recruitment')),
-          default = unname(acl_palette(role = 'primary')), socket = unname(acl_palette(role = 'smooth')),
-          tmbad = unname(acl_palette(role = 'accent')))
-shapes <- c(original = 21, one_core = 23, default = 22, socket = 25, tmbad = 24)
+settings <- c(reference = 'Settings of 2.0.0', original = 'algorithm = "original"',
+              cppad = 'framework = "CppAD"', tmbad = 'framework = "TMBad"', one_core = 'sd_cores = 1',
+              socket = 'Socket workers', default = 'Default')
+cols <- c(reference = 'grey25', original = 'grey60', cppad = unname(acl_palette(role = 'accent')),
+          tmbad = unname(acl_palette(role = 'accent')), one_core = unname(acl_palette(role = 'recruitment')),
+          socket = unname(acl_palette(role = 'smooth')), default = unname(acl_palette(role = 'primary')))
+shapes <- c(reference = 21, original = 21, cppad = 24, tmbad = 25, one_core = 23, socket = 22, default = 22)
 cases <- c(whiting = 'North Sea whiting\n(1983-2002)', tuna = 'Tuna\n(20 quarters)', flatfish = 'Flatfish\n(20 years)',
            YTF10 = 'YTF_example\n(10 parameters)', YTF = 'YTF_example\n(5 parameters)')
 d$case <- factor(cases[d$case], levels = cases)
@@ -31,5 +32,5 @@ p <- ggplot(d, aes(seconds_min, case, group = setting)) +
                                'Apple M2 Pro, R %s, TMB %s.'),
                          d$rounds[1], d$jobs[1], d$R[1], d$TMB[1])) +
   theme_acl() + theme(panel.spacing.x = unit(20, 'pt')) +  # keep the axis labels of the panels apart
-  guides(fill = guide_legend(nrow = 1), shape = guide_legend(nrow = 1))
+  guides(fill = guide_legend(nrow = 2, byrow = TRUE), shape = guide_legend(nrow = 2, byrow = TRUE))
 save_grid_free_plot(out, p, height = 7.6)

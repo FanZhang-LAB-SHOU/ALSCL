@@ -18,6 +18,8 @@
 | 自然死亡系数（`M`） | 捕捞以外原因引起的瞬时死亡率，是模型的输入 | [《水产名词》（2002）](https://www.termonline.cn/search?searchText=自然死亡系数) |
 | 总死亡系数（`Z`） | F 与 M 之和 | [《水产名词》（2002）](https://www.termonline.cn/search?searchText=总死亡系数) |
 | 各年龄组 F 的最大值（apical F） | 同一时间步各年龄组捕捞死亡系数中的最大值；按体长组取最大值时直接写明 | 没有查到中文文献的现成说法，这里直接描述 |
+| 参考点（reference point） | 用来判断种群状况的捕捞死亡系数或生物量的数值；ACL 和 ALSCL 不计算参考点 | [《水产名词》（2002）](https://www.termonline.cn/search?searchText=参考点) |
+| 剩余产量模型（surplus production model） | 只推算总生物量的种群模型，用渔获量和丰度指数拟合，不需要年龄和体长数据 | [《水产名词》（2002）](https://www.termonline.cn/search?searchText=剩余产量模型)，列为“平衡渔获量模型”的又称 |
 | 亲体-补充量关系 | 产卵群体与其后补充量之间的关系；ACL 和 ALSCL 不估计它 | [朱江峰（2017）](https://doi.org/10.11758/yykxjz.20160210001)，1.3.1.1 节 |
 
 <h2 id="terms-growth">生长、体长与年龄</h2>
@@ -105,6 +107,7 @@
 | 拉普拉斯近似（Laplace approximation） | 对随机效应的积分做的近似，TMB 用它计算边缘似然 | [黄湘云（2019），《空间广义线性混合效应模型及其应用》](https://bookdown.org/xiangyun/Thesis-Template-Bookdown/algorithms.html)，4.3 节 |
 | 内层优化（inner optimization） | 在给定的固定效应参数下，求最可能的随机效应；每次计算边缘似然都要做一次 | 没有查到中文文献的现成说法，这里直接描述 |
 | 自动微分（automatic differentiation，AD） | 由计算似然的程序直接求出似然的导数 | [《化工名词（十）》（2024）](https://www.termonline.cn/search?searchText=自动微分) |
+| 自动微分库（AD library，`framework`） | TMB 求导所用的程序库，有 CppAD 和 TMBad 两种 | [TMB 手册的 `compile()`](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#compile)，“Selecting the AD framework” 一节 |
 | 求导用的计算记录（tape） | 对似然各步运算的记录，自动微分库据此求导 | 没有查到中文文献的现成说法，这里直接描述 |
 | Hessian 矩阵（黑塞矩阵） | 目标函数的二阶导数组成的矩阵；在估计值处求逆，得到固定效应参数的协方差矩阵 | [《数学名词》（1993）](https://www.termonline.cn/search?searchText=黑塞矩阵) |
 | ADREPORT 量 | 模型用 `ADREPORT()` 报告的量，TMB 用 delta 方法计算其标准误 | 没有查到中文文献的现成说法，这里直接描述 |

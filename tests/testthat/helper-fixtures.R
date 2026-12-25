@@ -1,4 +1,20 @@
-if (nzchar(Sys.getenv("ALSCL_TEST_CACHE"))) options(ALSCL.tmb.cache = Sys.getenv("ALSCL_TEST_CACHE"))
+# A test run keeps its compiled models in the folder ALSCL_TEST_CACHE when it is
+# set, and otherwise in the temporary folder of the session. It also moves the
+# folder for the user's cache files into the temporary folder, so that no test
+# and no R process that a test starts writes into the folder of the user.
+# pkgload::load_all() reads this file too, but outside a test run, which has no
+# teardown environment; it then only uses ALSCL_TEST_CACHE.
+local({
+  cache <- Sys.getenv("ALSCL_TEST_CACHE")
+  run <- tryCatch(testthat::teardown_env(), error = function(e) NULL)
+  if (is.null(run)) {
+    if (nzchar(cache)) options(ALSCL.tmb.cache = cache)
+  } else {
+    if (!nzchar(cache)) cache <- file.path(tempdir(), "ALSCL-tmb")
+    withr::local_options(list(ALSCL.tmb.cache = cache), .local_envir = run)
+    withr::local_envvar(c(R_USER_CACHE_DIR = file.path(tempdir(), "user-cache")), .local_envir = run)
+  }
+})
 fixture_frames <- function() {
   labels <- c("0-20", "20-25", "25-30", "30-35", "35-40", "40-45", "45-50", "50-55", "55-60")
   data <- data.frame(LengthBin=labels, matrix(seq_len(45)+10,9,5), check.names=FALSE)

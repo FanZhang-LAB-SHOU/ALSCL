@@ -12,6 +12,18 @@
     }
   },
   {
+    "slug": "suitable-data",
+    "title": {
+      "en": "Check whether ALSCL suits your data",
+      "zh": "判断 ALSCL 是否适合你的数据"
+    },
+    "source": "docs/wiki/01-Start.md",
+    "description": {
+      "en": "The data the two models need, the questions they can answer, models for other data, and published applications.",
+      "zh": "两个模型需要的数据、能回答的问题、数据不同时可以考虑的模型，以及已发表的应用。"
+    }
+  },
+  {
     "slug": "first-model",
     "title": {
       "en": "Understand your first fit",
@@ -79,8 +91,8 @@
     },
     "source": "docs/SPEED_GUIDE.md",
     "description": {
-      "en": "How fits use several cores for standard errors, how much faster they become, how to check and record the settings, when to use the TMBad option, and where each calculation comes from.",
-      "zh": "拟合如何用多个核计算标准误、能快多少、怎样检查和记录设置，何时使用 TMBad 选项，以及各项计算的出处。"
+      "en": "What makes fits faster by default, how much faster they become, how to check, change and record the settings, and the source of each method.",
+      "zh": "默认设置怎样加快拟合、能快多少，怎样检查、修改和记录设置，以及每种方法的出处。"
     }
   },
   {

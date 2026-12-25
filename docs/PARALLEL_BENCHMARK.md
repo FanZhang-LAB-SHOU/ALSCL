@@ -1,10 +1,35 @@
 # Parallel fitting: measured performance / 并行拟合实测
 
+## ALSCL 2.6.0
+
+Measured on 25 December 2026 (PST) with the data, settings and script of the first benchmark, which the next section describes: the first 10 years of `YTF_example`, the same four sets of starting values, two successive optimizer passes for each set, and three runs per number of workers. ACL was compiled with CppAD and ALSCL with TMBad, the defaults of 2.6.0. Worker start-up is included; compilation and one warm-up per model are excluded.
+
+实测日期：2026 年 12 月 25 日（PST）。数据、设置和脚本与第一次测试相同（见下一节）：`YTF_example` 的前 10 年，相同的 4 组初值，每组连续优化 2 轮，每种进程数运行 3 次。ACL 用 CppAD 编译，ALSCL 用 TMBad 编译，即 2.6.0 的默认设置。计入进程启动，不计编译和每个模型的一次预热。
+
+| Model | Workers | Median (s) | Range (s) | Speed-up |
+|---|---:|---:|---:|---:|
+| ACL | 1 | 3.43 | 3.43-3.52 | 1.00x |
+| ACL | 2 | 3.05 | 3.02-3.10 | 1.13x |
+| ACL | 4 | 2.32 | 2.32-2.36 | 1.48x |
+| ALSCL | 1 | 8.96 | 8.94-8.97 | 1.00x |
+| ALSCL | 2 | 7.23 | 7.21-7.23 | 1.24x |
+| ALSCL | 4 | 5.08 | 5.05-5.11 | 1.77x |
+
+![Measured fitting times of ALSCL 2.6.0](figures/parallel/260/timing.png)
+
+All 18 fits passed the checks of the script, and the number of workers did not change the results. With one worker, the ALSCL fits took 8.96 s, against 71.4 s with ALSCL 2.0.0. The speed-up with four workers is smaller than before (1.77), because starting the workers and the calculations that run on one core take a larger part of a shorter fit.
+
+全部 18 次拟合都通过脚本的检查，进程数不影响结果。单进程的 ALSCL 拟合用时 8.96 秒，而 ALSCL 2.0.0 用时 71.4 秒。4 个进程的加速比为 1.77，低于第一次测试，因为拟合变短后，启动进程和单核运行的计算所占的比例变大。
+
+[Summary](results/parallel/260/summary.csv) · [All timed runs](results/parallel/260/runs.csv) · [Per-start PID/CPU/timing](results/parallel/260/starts.csv) · [Environment](results/parallel/260/environment.txt) · [Source hashes](results/parallel/260/source_hashes.csv)
+
+## ALSCL 2.0.0, first benchmark / 第一次测试
+
 Measured on 7 October 2026 (PDT). These are actual calls to `run_acl()` and `run_alscl()`, including real TMB optimization. The measurements demonstrate process-level parallelism across initial values; they do not demonstrate multithreading within one likelihood evaluation.
 
 实测日期：2026 年 10 月 7 日（PDT）。测试直接调用 `run_acl()` 和 `run_alscl()`，执行真实 TMB 优化。验证的是不同初始点之间的进程并行，不是单个似然函数内部的多线程。
 
-## Equal work / 相同工作量
+### Equal work / 相同工作量
 
 | Model | Workers | Median (s) | Range (s) | Speedup |
 |---|---:|---:|---:|---:|
@@ -21,7 +46,7 @@ Each entry summarizes **three runs**, with **four identical starts** and **two s
 
 ![Measured fitting times](figures/parallel/timing.png)
 
-## Data and machine / 数据与环境
+### Data and machine / 数据与环境
 
 - Synthetic `YTF_example`, seed 4: first 10 annual columns (2000–2009), all 23 length bins and 15 age classes. These are simulated data, not empirical stock observations.
 - The same bundled `fit_args` and model-specific `fit_config` were used at every worker count. Known biological assumptions stay fixed; other configured fixed effects and random effects are estimated. These conditional fits do not establish performance for every full assessment. The `fit_config` bundled at the time of the measurement fixed the standard deviation of log F at 0.2; the current one fixes it at 0.302, the marginal SD of the generating AR(1) process, so current fits take other times.
@@ -30,7 +55,7 @@ Each entry summarizes **three runs**, with **four identical starts** and **two s
 
 使用内置模拟数据前 10 年，保留 23 个体长组和 15 个年龄组；不同并行数使用相同数据、参数映射、初始值与默认优化控制。测试时随包的 `fit_config` 把对数 F 的标准差固定在 0.2；当前的配置固定在 0.302，即生成数据的 AR(1) 过程的边际标准差，所以当前拟合的耗时与表中不同。机器为 Apple M2 Pro / 32 GiB，测试期间有其他分析在运行。计时顺序轮换以降低顺序偏差，但不能排除系统负载影响。具体环境见 [environment.txt](results/parallel/environment.txt)。
 
-## Evidence of real computation / 真实运算证据
+### Evidence of real computation / 真实运算证据
 
 | Model | Distinct PIDs | Peak overlapping starts | Total worker CPU (s) | Worker interval (s) |
 |---|---:|---:|---:|---:|
@@ -47,7 +72,7 @@ Across 18 timed fits and 72 starts: all starts returned finite objectives and op
 
 全部 18 次计时拟合、72 个起点均得到有限目标函数及优化码 0。选中的模型均通过 Hessian、梯度与边界检查；不同并行数的初值一致，逐起点目标函数最大差为 0，最终生物量最大相对差为 0。Hessian 和梯度是最终选中模型的诊断，其他起点保留目标函数及优化码。
 
-## What changed / 实现调整
+### What changed / 实现调整
 
 The existing core already used `parallel::parLapply()` for real optimization, but `ncores` also set the number of starts. That confounded work quantity with concurrency. The fitting APIs now expose `nstarts` separately, defaulting to `ncores` to preserve earlier calls. At most `min(ncores, nstarts)` workers are created. Sequential and parallel fits share the same optimization helper and deterministic starting values; sequential jitter preserves the caller's RNG state.
 
@@ -70,7 +95,7 @@ One start is still a serial TMB fit: `nstarts = 1, ncores = 4` uses one worker. 
 
 单个起点仍是串行 TMB 拟合；`nstarts = 1, ncores = 4` 实际使用一个进程。数据准备、最终报告和标准误计算包含串行工作，因此不能期望 4 个进程总能快 4 倍。小任务可能因启动开销变慢，更多进程也需要更多内存。`sim_acl()` 和 `retro_*()` 分别并行分配模拟重复和回溯任务，内部仍单进程拟合。
 
-## Original version check / 修改前验证
+### Original version check / 修改前验证
 
 The original commit `34ee83b59af17bae250ebb93355ccb0799e62e9c` was also tested on the full 20-year example with `train_times = 2`. All four calls converged, with positive-definite Hessians and no boundary hits.
 
@@ -85,14 +110,14 @@ This is a functionality check, **not an equal-work speed comparison**: both data
 
 原版在完整 20 年数据上也正常运行。此表用于功能确认，**不能作为相同工作量的加速比**；直接增大旧参数 `ncores` 会增加总拟合次数。主表则固定了起点总数。
 
-## Reproduce and inspect / 复现与核对
+### Reproduce and inspect / 复现与核对
 
 From the repository root, install the updated source first:
 
 ```sh
 R CMD INSTALL .
-Rscript scripts/benchmark_parallel.R docs/results/parallel 3 10
-Rscript scripts/plot_parallel_benchmark.R
+Rscript scripts/benchmark_parallel.R output/parallel 3 10
+Rscript scripts/plot_parallel_benchmark.R output/parallel output/parallel
 Rscript -e 'testthat::test_local(reporter = "summary")'
 ```
 
@@ -107,4 +132,4 @@ The benchmark stops on failed convergence, different starting values/objectives/
 - [Starting and fitted parameters](results/parallel/parameters.csv) · [Source hashes](results/parallel/source_hashes.csv) · [Package versions](results/parallel/package_versions.csv)
 - [Original-version timings](results/parallel/original_baseline.csv) · [Validation](results/parallel/validation.txt)
 
-`benchmark_parallel.R` writes the summary, runs, starts, parameters, source hashes, environment, package versions and validation files. `original_baseline.csv` and `regression_tests.csv` were recorded separately for the ALSCL 2.0.0 report and are not rewritten by the script; a rerun into `docs/results/parallel` leaves them as they are, so keep them only together with the 2.0.0 results. / `benchmark_parallel.R` 写出 summary、runs、starts、parameters、source hashes、environment、package versions 和 validation 文件。`original_baseline.csv` 和 `regression_tests.csv` 是为 ALSCL 2.0.0 报告另行记录的，脚本不会重写；重新运行并写入 `docs/results/parallel` 时它们保持原样，因此只应与 2.0.0 的结果一同保留。
+`benchmark_parallel.R` writes the summary, runs, starts, parameters, source hashes, environment, package versions and validation files. `original_baseline.csv` and `regression_tests.csv` were recorded separately for the ALSCL 2.0.0 report and are not rewritten by the script; they belong to the 2.0.0 results. / `benchmark_parallel.R` 写出 summary、runs、starts、parameters、source hashes、environment、package versions 和 validation 文件。`original_baseline.csv` 和 `regression_tests.csv` 是为 ALSCL 2.0.0 报告另行记录的，脚本不会重写；它们只属于 2.0.0 的结果。

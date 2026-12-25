@@ -1,7 +1,7 @@
 {
  "page": "articles/getting-started",
  "environment": {
-  "ALSCL": "2.5.10",
+  "ALSCL": "2.6.0",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -38,7 +38,7 @@
     {
      "after": 2,
      "text": [
-      "[1] '2.5.10'"
+      "[1] '2.6.0'"
      ]
     },
     {

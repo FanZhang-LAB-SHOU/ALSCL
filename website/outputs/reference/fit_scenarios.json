@@ -1,7 +1,7 @@
 {
  "page": "reference/fit_scenarios",
  "environment": {
-  "ALSCL": "2.5.9",
+  "ALSCL": "2.6.0",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -30,9 +30,9 @@
      "after": 5,
      "text": [
       "   scenario elapsed   pid error warnings convergence_code     max_abs_gradient",
-      "1 reference  25.866 51321                               0 0.000000000008029133",
-      "2     low_M  24.783 51321                               0 0.000000000128701605",
-      "3  common_F   4.633 51321                               0 0.000000000069166894",
+      "1 reference  15.694 26662                               0 0.000000000008141043",
+      "2     low_M  14.033 26662                               0 0.000000000129365657",
+      "3  common_F   3.006 26662                               0 0.000000000069177108",
       "  pdHess bound_hit natural_boundary numerical_ok issues",
       "1   TRUE     FALSE            FALSE         TRUE",
       "2   TRUE     FALSE            FALSE         TRUE",

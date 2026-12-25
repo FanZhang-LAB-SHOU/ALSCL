@@ -5,7 +5,9 @@
                     TMB = as.character(utils::packageVersion("TMB")),
                     R = as.character(getRversion())),
     implementation = .acl_implementation(model),
-    settings = list(ALSCL.framework = .acl_framework(),
+    # The library that was used, not the setting "auto", so that refits,
+    # profiles and self-tests of this fit keep it.
+    settings = list(ALSCL.framework = .acl_framework(model),
                     ALSCL.sd_cores = getOption("ALSCL.sd_cores", "auto")))
   class(result) <- c("alscl_fit", "list")
   result
@@ -1267,6 +1269,8 @@ save_assessment <- function(fit, file, x = NULL, overwrite = FALSE) {
     fit <- .acl_attach_recipe(filled$fit, model, args)
     # Current source metadata cannot establish which implementation fitted legacy results.
     fit$recipe$implementation <- NULL
+    # Fits without a recipe come from versions before 2.3.0, whose default library was CppAD.
+    if (.acl_framework_setting() == "auto") fit$recipe$settings$ALSCL.framework <- "CppAD"
     fit$recipe$provenance <- paste(c("User-supplied recipe for legacy fit; original biology, weights, maturity, maps, bounds, starting values, software and computational settings unverified.",
       if (length(unknown)) paste0("Observation checks incomplete: ", paste(unknown, collapse = "; "), ".") else "Stored observations match supplied observations.",
       filled$notes), collapse = " ")

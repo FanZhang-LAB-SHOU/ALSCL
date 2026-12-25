@@ -41,7 +41,7 @@ test_that("ACL and both ALSCL objectives use local t0 curvature near recruitment
       # No fallback may conceal a bad Hessian in the parallel implementation.
       if (.Platform$OS.type == "unix") {
         fit$obj$fn(q)
-        forked <- .acl_sdreport(fit$obj, q, ncores = 2L, check_version = FALSE,
+        forked <- .acl_sdreport(fit$obj, q, ncores = 2L, compare = FALSE,
                                 fallback = FALSE, backend = "fork")
         expect_identical(summary(forked), fit$est_std)
         expect_identical(attr(forked, "acl_sd_info")$t0_step, fit$sd_info$t0_step)
@@ -146,8 +146,8 @@ test_that("socket timing limits are checked before fitting and displaying settin
 test_that("speed information distinguishes eligible socket work and reduced levels", {
   withr::local_options(list(ALSCL.sd_cores = 2L, ALSCL.sd_backend = "socket",
     ALSCL.sd_socket_min_seconds = 0, ALSCL.delta_method = "blocked", ALSCL.se_level = "full"))
-  checked <- TRUE
-  local_mocked_bindings(.acl_tmb_supported = function(...) checked)
+  differs <- FALSE
+  local_mocked_bindings(.acl_unconfirmed = function(...) if (differs) "the comparison found different results")
   check <- function(n, text) {
     info <- alscl_speed_info()
     expect_identical(info$value[info$item == "cores for standard errors"], as.character(n))
@@ -164,9 +164,9 @@ test_that("speed information distinguishes eligible socket work and reduced leve
   check(0, "skipped")
   options(ALSCL.se_level = "full", ALSCL.delta_method = "exact")
   check(2, "socket workers")
-  checked <- FALSE
+  differs <- TRUE
   check(1, "sequential")
-  checked <- TRUE
+  differs <- FALSE
   if (.Platform$OS.type == "unix") {
     options(ALSCL.sd_backend = "fork", ALSCL.delta_method = "blocked")
     check(2, "forked processes.*blocked")

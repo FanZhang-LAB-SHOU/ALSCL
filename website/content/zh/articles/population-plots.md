@@ -5,7 +5,7 @@
 ```r
 library(ALSCL)
 x <- YTF_example
-b <- run_alscl(x, silent = TRUE)  # 约需 25 秒；会话中已有 b 时跳过这一行
+b <- run_alscl(x, silent = TRUE)  # 约需 15 秒；会话中已有 b 时跳过这一行
 b$diagnostics$numerical_ok
 ```
 
