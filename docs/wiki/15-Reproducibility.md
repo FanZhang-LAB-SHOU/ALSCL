@@ -4,7 +4,7 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/16-Assessment-Workflows)
 
-**ALSCL 2.5.9 · 简体中文 / English**
+**ALSCL 2.5.10 · 简体中文 / English**
 
 [使用指南 / User guide](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md) · [首页 / Home](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/README.md)
 
@@ -265,6 +265,14 @@ Use this guide to trace a calculation to its source. The meaning and the source 
 
 [Carvalho et al. (2021)](https://doi.org/10.1016/j.fishres.2021.105959), sections 2.1-2.4, discuss model diagnostics and prediction. In the [validation example](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/MODEL_VALIDATION.md), `hindcast_model()` compares predictions on a log scale against a [naïve forecast](https://otexts.com/fpp3/toolbox.html) that repeats the last positive training observation in each length bin.
 
+<a id="sources-computation"></a>
+
+#### 计算 / Computation
+
+[Kristensen 等（2016）](https://arxiv.org/abs/1509.00660)介绍了 TMB，它计算边缘似然的拉普拉斯近似及其导数，以及 delta 方法的标准误。[速度设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md#speed-sources)逐项列出缩短拟合时间的各项计算的出处，并注明哪些部分是 ALSCL 自己的。
+
+[Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660) describe TMB, which computes the Laplace approximation of the marginal likelihood, its derivatives and the delta-method standard errors. [Speed settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md#speed-sources) lists the source of each calculation that shortens a fit and says which parts are specific to ALSCL.
+
 <a id="sources-data"></a>
 
 #### 案例数据 / Example datasets
@@ -389,6 +397,27 @@ This page lists the technical terms used on this website, in the help pages and 
 | 相对误差、相对误差的平均值 / relative error, relative bias | （估计值 - 真值）/ 真值，以及各次模拟的平均 / (Estimate - true value) / true value, and its mean over the replicates | [林乾晗等（2022）](https://doi.org/10.12024/jsou.20210603481)，1.5 节，式 6 / [Stock and Miller (2021)](https://doi.org/10.1016/j.fishres.2021.105967), section 2.3; [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673), section 2.3 |
 | 置信区间包含真值的比例（coverage） / coverage | 各次模拟中置信区间包含真值的比例 / Proportion of replicates whose interval contains the true value | 没有查到中文文献的现成说法，这里直接描述 / [Morris et al. (2019)](https://arxiv.org/abs/1712.03198), page 15 |
 | 均方根误差（RMSE） / root mean squared error (RMSE) | 差值平方的平均值再开方 / Square root of the mean squared difference | [杨诗玉等（2024）](https://doi.org/10.12131/20240110)，图 4 / [Carvalho et al. (2021)](https://doi.org/10.1016/j.fishres.2021.105959), section 2.2 |
+
+<a id="glossary-terms-computation"></a>
+
+#### 计算 / Computation
+
+这些名词说明 TMB 和 R 如何完成一次拟合，[速度设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md)一文会用到。
+
+These terms describe how TMB and R compute a fit. The [speed settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md) use them.
+
+| 名词 / Term | 在 ALSCL 中的意思 / Meaning in ALSCL | 中文出处 / Source |
+|---|---|---|
+| 拉普拉斯近似（Laplace approximation） / Laplace approximation | 对随机效应的积分做的近似，TMB 用它计算边缘似然 / Approximation of the integral over the random effects, with which TMB computes the marginal likelihood | [黄湘云（2019），《空间广义线性混合效应模型及其应用》](https://bookdown.org/xiangyun/Thesis-Template-Bookdown/algorithms.html)，4.3 节 / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 3, equation 3 |
+| 内层优化（inner optimization） / inner optimization | 在给定的固定效应参数下，求最可能的随机效应；每次计算边缘似然都要做一次 / Search for the most likely random effects at given values of the fixed-effect parameters, repeated at every evaluation of the marginal likelihood | 没有查到中文文献的现成说法，这里直接描述 / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 4 |
+| 自动微分（automatic differentiation，AD） / automatic differentiation (AD) | 由计算似然的程序直接求出似然的导数 / Computation of the derivatives of the likelihood from the algorithm that computes it | [《化工名词（十）》（2024）](https://www.termonline.cn/search?searchText=自动微分) / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 4 |
+| 求导用的计算记录（tape） / tape | 对似然各步运算的记录，自动微分库据此求导 / Record of the operations of the likelihood, from which the AD library computes the derivatives | 没有查到中文文献的现成说法，这里直接描述 / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 4 |
+| Hessian 矩阵（黑塞矩阵） / Hessian matrix | 目标函数的二阶导数组成的矩阵；在估计值处求逆，得到固定效应参数的协方差矩阵 / Matrix of second derivatives of the objective function; its inverse at the estimates gives the covariance matrix of the fixed-effect parameters | [《数学名词》（1993）](https://www.termonline.cn/search?searchText=黑塞矩阵) / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 3, equation 2; page 4, equation 5 |
+| ADREPORT 量 / ADREPORT quantity | 模型用 `ADREPORT()` 报告的量，TMB 用 delta 方法计算其标准误 / Quantity that the model reports with `ADREPORT()`, so that TMB computes its standard error by the delta method | 没有查到中文文献的现成说法，这里直接描述 / [TMB manual, `sdreport()`](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#sdreport) |
+| 并行计算、顺序计算 / parallel, sequential calculation | 前者由多个核同时计算，后者在一个核上逐项计算 / Calculation on several cores at the same time; calculation of one part after another on one core | 《计算机科学技术名词》（2018），[并行计算](https://www.termonline.cn/search?searchText=并行计算)、[顺序计算](https://www.termonline.cn/search?searchText=顺序计算) / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 11; [R manual, `mclapply()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/mclapply.html) |
+| 进程复制（fork） / forked processes | 操作系统把正在运行的 R 会话复制成子进程；Windows 没有这一功能 / Copies of the running R session made by the operating system; not available on Windows | [《计算机科学技术名词》（2018）](https://www.termonline.cn/search?searchText=进程复制) / [R manual, `mclapply()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/mclapply.html) |
+| 套接字（socket）进程 / socket workers | 新启动的 R 进程，与主会话并行运行，并通过套接字交换数据 / New R processes that run in parallel and exchange data with the main session over sockets | [《计算机科学技术名词》（2018），套接字](https://www.termonline.cn/search?searchText=套接字) / [R manual, `makeCluster()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/makeCluster.html) |
+| 加速比 / speed-up | 一种设置的耗时除以另一种设置的耗时；加速比为 2 即速度是原来的 2 倍 / Time taken with one setting divided by the time taken with another; a speed-up of 2 means twice as fast | [《计算机科学技术名词》（2018）](https://www.termonline.cn/search?searchText=加速比) / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 14 |
 
 <a id="glossary-terms-described"></a>
 

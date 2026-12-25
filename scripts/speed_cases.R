@@ -1,15 +1,19 @@
 # Fit arguments of the benchmark cases, used by scripts/benchmark_speed.R and
 # scripts/benchmark_algorithms.R. YTF_example uses the conditional
 # configuration bundled with this checkout; flatfish and tuna follow
-# scripts/case_studies.R. YTF10 is YTF_example with five more scalar
-# parameters estimated, ten in all.
+# scripts/case_studies.R. YTF10 is YTF_example with five more fixed-effect
+# parameters estimated, ten in all. These cases are simulated. whiting is the
+# real survey index of whiting_example with its bundled configuration, for the
+# first 20 years (1983 to 2002), so that every case has 20 time steps.
 speed_case_args <- function(case, model, repo = ".") {
-  if (case %in% c("YTF", "YTF10")) {
+  if (case %in% c("YTF", "YTF10", "whiting")) {
+    name <- if (case == "whiting") "whiting_example" else "YTF_example"
     e <- new.env()
-    load(file.path(repo, "data", "YTF_example.rda"), envir = e)
-    x <- e$YTF_example
-    fit_args <- c(x[c("data.CatL", "data.wgt", "data.mat")], x$fit_args,
-                  x$fit_config[[tolower(model)]])
+    load(file.path(repo, "data", paste0(name, ".rda")), envir = e)
+    x <- e[[name]]
+    tables <- x[c("data.CatL", "data.wgt", "data.mat")]
+    if (case == "whiting") tables <- lapply(tables, function(d) d[c("LengthBin", as.character(1983:2002))])
+    fit_args <- c(tables, x$fit_args, x$fit_config[[tolower(model)]])
     if (case == "YTF10")
       fit_args$map[c("log_Linf", "log_vbk", "log_cv_len", "logit_log_R",
                      if (model == "ACL") "log_std_log_N0" else "log_sigma_log_N0")] <- NULL

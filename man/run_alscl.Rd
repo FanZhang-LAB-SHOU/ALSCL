@@ -235,7 +235,9 @@ must be the ages of the model in their order.}
 ALSCL sums numbers over ages before applying growth when M is the
 same for all ages within each length bin and time step and
 \code{survey_q_age} is absent. Otherwise it follows each age separately.
-Use \code{"original"} to follow each age separately in every fit.}
+Use \code{"original"} to follow each age separately in every fit. The results
+agree to rounding error; the Details of \code{\link[=alscl_speed]{alscl_speed()}} give the source
+of the sum over ages.}
 }
 \value{
 A list of class alscl_fit with the elements that \code{\link[=run_acl]{run_acl()}}

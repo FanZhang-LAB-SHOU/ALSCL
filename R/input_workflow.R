@@ -656,11 +656,11 @@ prepare_alscl_data <- function(data.CatL = NULL, data.wgt = NULL, data.mat = NUL
 #'   one used, which for log_t0 with the default t0_lower = 0 is exp.
 #'   exp(mean_log_R) and exp(mean_log_F) are the medians of the recruitment and
 #'   F processes, not arithmetic means. The starting values of the random
-#'   effects are all zero, and their natural_start is the multiplicative factor
-#'   1. n_free counts the values that are estimated, and n_tied the further
-#'   entries that share one of these values. kind = "fixed_effect" marks a
-#'   fixed-effect parameter, whatever its status. An inactive correlation is
-#'   fixed because a shared F does not use it.
+#'   effects are all zero, and their natural_start is 1, a multiplicative
+#'   factor. n_free counts the values that are estimated, and n_tied the
+#'   further entries that share one of these values. kind = "fixed_effect"
+#'   marks a fixed-effect parameter, whatever its status. An inactive
+#'   correlation is fixed because a shared F does not use it.
 #' @seealso [check_alscl_data()], [prepare_alscl_data()]
 #' @examples
 #' starts <- inspect_parameters(YTF_example, "alscl")

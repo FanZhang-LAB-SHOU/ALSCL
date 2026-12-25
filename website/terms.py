@@ -52,6 +52,8 @@ FORMER = {
         (r'收尾优化', '优化结束后再做的牛顿迭代'),
         (r'(?:年龄|体长)型', '年龄（体长）结构操作模型'),
         (r'相对渔获量', '渔获量除以各时间步的均值'),
+        (r'分叉', '进程复制（fork）'),
+        (r'计算带', '求导用的计算记录（tape）'),
     ],
 }
 PATTERNS = {language: [(re.compile(r'\b(?:' + p + r')\b' if language == 'en' else p, re.I), use) for p, use in rows]

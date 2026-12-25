@@ -1,3 +1,19 @@
+## ALSCL 2.5.10
+
+### Speed settings
+
+- The [speed article](https://fanzhang-lab-shou.github.io/ALSCL/articles/speed.html#sources) and `?alscl_speed` give the source of each calculation that shortens a fit. They also say which parts are our own, among them the use of the sum over ages in the `"length"` algorithm. The article shows why the two ALSCL algorithms agree, and a new test checks the sum in whole-number arithmetic, which has no rounding error.
+- The fit times were measured again with the North Sea whiting survey index added. For whiting the `"length"` algorithm made ALSCL fits 2.2 times faster and TMBad 1.3 times faster, against 2.7-2.9 and 1.7-2.3 times for the simulated cases.
+- The fit times now include the method that ALSCL uses in RStudio and on Windows. With it, four cores made fits at most 1.1 times faster than one core. The method was timed in a macOS terminal; RStudio itself and Windows were not timed.
+- The documentation said that TMBad computes the likelihood and its gradient several times faster. That factor came from evaluations at unchanged parameter values, where TMBad skips work that is already done. During the optimization of an ALSCL fit, one gradient was 3.5 times faster and one likelihood value 1.6 times faster. The texts now give these results and the gain of a whole fit.
+
+### Documentation
+
+- [Terms and their sources](https://fanzhang-lab-shou.github.io/ALSCL/articles/glossary.html#terms-computation) has a new section on computing terms, such as Laplace approximation, tape and speed-up.
+- The help pages of `alscl_speed()` and `inspect_parameters()` showed part of a sentence as a numbered list. The sentences are now printed as text.
+- In website tables with four or more columns, names such as `sd_cores` are no longer split between two lines.
+- The calculations are unchanged, and so are the estimates and standard errors.
+
 ## ALSCL 2.5.9
 
 ### Terms

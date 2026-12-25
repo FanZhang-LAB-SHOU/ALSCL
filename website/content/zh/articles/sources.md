@@ -32,6 +32,10 @@
 
 [Carvalho 等（2021）](https://doi.org/10.1016/j.fishres.2021.105959)第 2.1–2.4 节讨论了模型诊断与预测。[后向预报（hindcasting）检验案例](case-model-validation.html)中，`hindcast_model()` 在对数尺度上比较模型预测与[朴素预测](https://otexts.com/fppcn/toolbox.html)，后者沿用各体长组在训练期的最后一次正观测。
 
+<h2 id="computation">计算</h2>
+
+[Kristensen 等（2016）](https://arxiv.org/abs/1509.00660)介绍了 TMB，它计算边缘似然的拉普拉斯近似及其导数，以及 delta 方法的标准误。[速度设置](speed.html#sources)逐项列出缩短拟合时间的各项计算的出处，并注明哪些部分是 ALSCL 自己的。
+
 <h2 id="data">案例数据</h2>
 
 [黄尾鲽](https://www.fisheries.noaa.gov/species/yellowtail-flounder)示例使用**模拟观测**。实测调查指数见[北海牙鳕案例](case-north-sea-whiting.html)。[ICES WGNSSK（2026）第 22 章](https://doi.org/10.17895/ices.pub.32676345.v2)表 22.14 和 22.15 分别给出各年龄组的性成熟比例与自然死亡系数。[第 22488 号评估](https://standardgraphs.ices.dk/ViewSourceData.aspx?key=22488)提供用于比较的年度序列。

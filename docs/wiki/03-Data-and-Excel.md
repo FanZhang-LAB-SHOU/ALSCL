@@ -4,7 +4,7 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/02-Theory) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/04-Built-in-YTF)
 
-**ALSCL 2.5.9 · 简体中文 / English**
+**ALSCL 2.5.10 · 简体中文 / English**
 
 本页将调查数据整理成 `run_acl(x)` 和 `run_alscl(x)` 使用的输入列表 `x`，并在拟合前检查数据。输入列表是一个 R 列表，包含三张调查数据表和模型的设置。请先[安装 ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#start)，准备各体长组在每个时间步的调查丰度指数、平均体重和成熟比例。第 4 步列出还需提供的种群生物学参数。
 

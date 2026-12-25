@@ -4,7 +4,7 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/01-Start) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/03-Data-and-Excel)
 
-**ALSCL 2.5.9 · 简体中文 / English**
+**ALSCL 2.5.10 · 简体中文 / English**
 
 [Zhang 和 Cadigan (2022)](https://doi.org/10.1111/faf.12673) 在正文介绍 ALSCL，在附录 S1B 介绍用于比较的年龄结构模型 ACL。下列方程采用软件包的时间单位和参数化方式。第 1 步用[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)中的 ALSCL 拟合对象 `b` 检查年龄-体长转换矩阵和生长转移矩阵（growth transition matrix）。第 2 步将年死亡系数换算为模型每个时间步的死亡系数。
 

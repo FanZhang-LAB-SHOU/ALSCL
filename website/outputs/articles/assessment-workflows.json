@@ -1,7 +1,7 @@
 {
  "page": "articles/assessment-workflows",
  "environment": {
-  "ALSCL": "2.5.9",
+  "ALSCL": "2.5.10",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -228,7 +228,7 @@
      "after": 9,
      "text": [
       "$ALSCL",
-      "[1] \"2.5.9\"",
+      "[1] \"2.5.10\"",
       "",
       "$TMB",
       "[1] \"1.9.25\"",
@@ -412,9 +412,9 @@
      "after": 6,
      "text": [
       "   scenario elapsed   pid error warnings convergence_code    max_abs_gradient",
-      "1 reference   7.678 45699                               0 0.00000000560559885",
-      "2     low_M   7.598 45700                               0 0.00000000036910741",
-      "3  shared_F   1.960 45700                               0 0.00000000005703146",
+      "1 reference   7.036 69160                               0 0.00000000560559885",
+      "2     low_M   6.768 69161                               0 0.00000000036910741",
+      "3  shared_F   1.963 69161                               0 0.00000000005703146",
       "  pdHess bound_hit natural_boundary numerical_ok issues",
       "1   TRUE     FALSE            FALSE         TRUE",
       "2   TRUE     FALSE            FALSE         TRUE",
@@ -458,13 +458,13 @@
      "after": 4,
      "text": [
       "      value internal_value objective             delta_nll scenario elapsed",
-      "1 0.2782041       -1.27940 -334.7033  0.432260275340695443  point_1   3.293",
-      "2 0.3091157       -1.17404 -335.1356 -0.000000000005002221  point_2   1.735",
-      "3 0.3400272       -1.07873 -334.7822  0.353398008706449218  point_3   2.773",
+      "1 0.2782041       -1.27940 -334.7033  0.432260275340695443  point_1   3.353",
+      "2 0.3091157       -1.17404 -335.1356 -0.000000000005002221  point_2   1.876",
+      "3 0.3400272       -1.07873 -334.7822  0.353398008706449218  point_3   2.812",
       "    pid error warnings convergence_code     max_abs_gradient pdHess bound_hit",
-      "1 45351                               0 0.000000005888020502   TRUE     FALSE",
-      "2 45351                               0 0.000000000002388364   TRUE     FALSE",
-      "3 45351                               0 0.000000032667969663   TRUE     FALSE",
+      "1 68739                               0 0.000000005888020502   TRUE     FALSE",
+      "2 68739                               0 0.000000000002388364   TRUE     FALSE",
+      "3 68739                               0 0.000000032667969663   TRUE     FALSE",
       "  natural_boundary numerical_ok issues",
       "1            FALSE         TRUE",
       "2            FALSE         TRUE",
@@ -609,8 +609,8 @@
      "after": 21,
      "text": [
       "     replicate elapsed error convergence_code  max_abs_gradient pdHess",
-      "1 result_rep_1  28.474                      0 0.000000004633013   TRUE",
-      "2 result_rep_2  27.973                      0 0.000000001724242   TRUE",
+      "1 result_rep_1  28.199                      0 0.000000004633013   TRUE",
+      "2 result_rep_2  26.236                      0 0.000000001724242   TRUE",
       "  bound_hit natural_boundary numerical_ok issues converged failure_reasons",
       "1     FALSE            FALSE         TRUE             TRUE",
       "2     FALSE            FALSE         TRUE             TRUE"
@@ -626,8 +626,8 @@
       "1               40          40 -1.289977   -0.01556494  4.132425     0.65",
       "2               40          40 32.054953    0.10398694 39.238849     0.60",
       "  mean_elapsed",
-      "1      28.2235",
-      "2      28.2235"
+      "1      27.2175",
+      "2      27.2175"
      ]
     }
    ]
@@ -652,9 +652,9 @@
      "after": 4,
      "text": [
       "  fold elapsed   pid error warnings convergence_code    max_abs_gradient pdHess",
-      "1    1   4.448 46089                               0 0.00000000022359581   TRUE",
-      "2    2   4.498 46090                               0 0.00000000497286123   TRUE",
-      "3    3   6.002 46090                               0 0.00000000001542076   TRUE",
+      "1    1   4.268 69931                               0 0.00000000022359581   TRUE",
+      "2    2   4.364 69930                               0 0.00000000497286123   TRUE",
+      "3    3   5.819 69930                               0 0.00000000001542076   TRUE",
       "  bound_hit natural_boundary numerical_ok issues origin_index origin nstarts",
       "1     FALSE            FALSE         TRUE                  17   2016       1",
       "2     FALSE            FALSE         TRUE                  18   2017       1",

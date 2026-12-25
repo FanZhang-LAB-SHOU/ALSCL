@@ -96,6 +96,23 @@
 | 置信区间包含真值的比例（coverage） | 各次模拟中置信区间包含真值的比例 | 没有查到中文文献的现成说法，这里直接描述 |
 | 均方根误差（RMSE） | 差值平方的平均值再开方 | [杨诗玉等（2024）](https://doi.org/10.12131/20240110)，图 4 |
 
+<h2 id="terms-computation">计算</h2>
+
+这些名词说明 TMB 和 R 如何完成一次拟合，[速度设置](speed.html)一文会用到。
+
+| 名词 | 在 ALSCL 中的意思 | 中文出处 |
+|---|---|---|
+| 拉普拉斯近似（Laplace approximation） | 对随机效应的积分做的近似，TMB 用它计算边缘似然 | [黄湘云（2019），《空间广义线性混合效应模型及其应用》](https://bookdown.org/xiangyun/Thesis-Template-Bookdown/algorithms.html)，4.3 节 |
+| 内层优化（inner optimization） | 在给定的固定效应参数下，求最可能的随机效应；每次计算边缘似然都要做一次 | 没有查到中文文献的现成说法，这里直接描述 |
+| 自动微分（automatic differentiation，AD） | 由计算似然的程序直接求出似然的导数 | [《化工名词（十）》（2024）](https://www.termonline.cn/search?searchText=自动微分) |
+| 求导用的计算记录（tape） | 对似然各步运算的记录，自动微分库据此求导 | 没有查到中文文献的现成说法，这里直接描述 |
+| Hessian 矩阵（黑塞矩阵） | 目标函数的二阶导数组成的矩阵；在估计值处求逆，得到固定效应参数的协方差矩阵 | [《数学名词》（1993）](https://www.termonline.cn/search?searchText=黑塞矩阵) |
+| ADREPORT 量 | 模型用 `ADREPORT()` 报告的量，TMB 用 delta 方法计算其标准误 | 没有查到中文文献的现成说法，这里直接描述 |
+| 并行计算、顺序计算 | 前者由多个核同时计算，后者在一个核上逐项计算 | 《计算机科学技术名词》（2018），[并行计算](https://www.termonline.cn/search?searchText=并行计算)、[顺序计算](https://www.termonline.cn/search?searchText=顺序计算) |
+| 进程复制（fork） | 操作系统把正在运行的 R 会话复制成子进程；Windows 没有这一功能 | [《计算机科学技术名词》（2018）](https://www.termonline.cn/search?searchText=进程复制) |
+| 套接字（socket）进程 | 新启动的 R 进程，与主会话并行运行，并通过套接字交换数据 | [《计算机科学技术名词》（2018），套接字](https://www.termonline.cn/search?searchText=套接字) |
+| 加速比 | 一种设置的耗时除以另一种设置的耗时；加速比为 2 即速度是原来的 2 倍 | [《计算机科学技术名词》（2018）](https://www.termonline.cn/search?searchText=加速比) |
+
 <h2 id="terms-described">直接描述的量</h2>
 
 下面的量没有查到现成的名称，或者查到的名称另有含义，所以文中直接写明是什么：

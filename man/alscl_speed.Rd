@@ -25,38 +25,41 @@ embedded front-ends (R.app, RGui, RStudio, Positron) and with Apple's
 Accelerate BLAS, the delta method runs on socket workers when it would
 take more than about 3 seconds, and the Hessian is computed in the main
 process, because each new R process would first have to rebuild TMB's
-derivative tapes. Forking is also avoided with a BLAS library that may use
-OpenMP threads (OpenBLAS built with OpenMP, BLIS, FlexiBLAS, Intel MKL)
-unless the thread settings for that library indicate one thread. Set
-thread limits before starting R. Only the full, per-quantity delta method
-uses socket workers. The optional blocked delta method runs in the main
-process in socket sessions. \code{"auto"} uses up to four cores and keeps
-one free. It counts physical cores where R can tell them from logical
-cores (macOS and Windows). It does not exceed the number of cores given to
-the job by Slurm (\code{SLURM_CPUS_PER_TASK}) or by
+derivative tapes. The gain is then smaller. In tests in a macOS terminal,
+four cores made fits 1.1 to 1.4 times faster than one core with forked
+processes and at most 1.1 times faster with socket workers; RStudio
+itself and Windows were not timed. Forking is also avoided with a BLAS
+library that may use OpenMP threads (OpenBLAS built with OpenMP, BLIS,
+FlexiBLAS, Intel MKL) unless the thread settings for that library indicate
+one thread. Set thread limits before starting R. Only the full,
+per-quantity delta method uses socket workers. The optional blocked delta
+method runs in the main process in socket sessions. \code{"auto"} uses up
+to four cores and keeps one free. It counts physical cores where R can
+tell them from logical cores (macOS and Windows). It does not exceed the
+number of cores given to the job by Slurm (\code{SLURM_CPUS_PER_TASK}) or by
 \code{options(mc.cores = )}. This setting is separate from the
 \code{ncores} argument of \code{run_acl()} and \code{run_alscl()}, which
-sets the number of workers for several sets of starting values. Fits that
-run on parallel socket workers (for example \code{retro_model()},
-\code{sim_acl()} or \code{fit_scenarios()} with \code{ncores} greater than
-\enumerate{
-\item use one core each. The same functions with \code{ncores = 1} fit in the
-main process and use this setting. Set \code{sd_cores = 1} when you run
-fits in your own parallel loop. Parallel standard errors are enabled for
-checked TMB versions 1.9.21, 1.9.25 and 1.9.27; other versions use
-sequential standard errors until validated. Letter case does not matter.
-}}
+sets the number of workers for several sets of starting values. When
+\code{retro_model()}, \code{sim_acl()} or \code{fit_scenarios()} run their
+fits on several workers (\code{ncores = 2} or more), each fit uses one
+core. With \code{ncores = 1} they fit in the main process and use this
+setting. Set \code{sd_cores = 1} when you run fits in your own parallel
+loop. Parallel standard errors are enabled for checked TMB versions
+1.9.21, 1.9.25 and 1.9.27; other versions use sequential standard errors
+until validated. Letter case does not matter.}
 
 \item{framework}{Automatic-differentiation library that TMB compiles the
 model with. \code{"CppAD"} (default) is the default library of TMB, and
 with it parallel standard errors match the sequential calculation at the
-same parameters. \code{"TMBad"} evaluates the Laplace approximation and
-its gradient several times faster, but the results are not identical. In
-the tests in
+same parameters. \code{"TMBad"} computes the gradient of the marginal
+likelihood two to four times faster but gains less for the likelihood
+value. In the tests, whole ALSCL fits were 1.3 to 2.3 times faster than
+with \code{"CppAD"} and ACL fits were not faster. The results of the two
+libraries are not identical. In the tests in
 \url{https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md},
-with 5 or 10 fixed-effect parameters estimated and the default additional
-Newton steps, parameter estimates differed by less than 1 x 10^-13 and
-standard errors by less than 1 x 10^-11 (relative). Without these steps
+with 5 to 13 fixed-effect parameters estimated and the default additional
+Newton steps, parameter estimates differed by less than 1 x 10^-11 and
+standard errors by less than 1 x 10^-9 (relative). Without these steps
 (\code{polish = FALSE}) estimates differed by up to 3 x 10^-8. A change
 takes effect at the next fit, which compiles the model once for each
 library. Letter case does not matter.}
@@ -72,10 +75,51 @@ the model and compute standard errors. Arguments left out keep their
 current value. \code{\link{alscl_speed_info}} shows what the current
 settings mean on this computer.
 }
+\details{
+TMB computes the Laplace approximation, its gradient and the delta-method
+standard errors (Kristensen et al. 2016). Each column of the Hessian of the
+fixed effects is a difference between two gradients (Braun 2017), as in
+\code{\link[stats:optim]{optimHess}}. The columns can therefore be computed
+on several cores, as in the assessment of yellowfin tuna by Magnusson et
+al. (2023). The code that shares the delta method among several processes
+was written for this package, and the package tests require its results to
+be identical to those of \code{TMB::sdreport()}.
+
+The \code{algorithm} argument of \code{\link{run_alscl}} is a separate
+setting. By default ALSCL sums the numbers over ages before it applies
+growth, when M and survey catchability do not vary with age. The equations
+by age and length are those of Zhang and Cadigan (2022), and the summed
+equation has the same form as equation 1 of Cronin-Fine and Punt (2021), a
+size-structured model without ages. This use of the sum to shorten a fit was
+developed for this package; no publication that describes it was found. The
+speed article gives the derivation, and the package tests check it.
+}
 \examples{
 old <- alscl_speed(sd_cores = 1)  # sequential standard errors
 alscl_speed(framework = "TMBad")  # faster, results not identical
 options(old)
+}
+\references{
+Braun, M. (2017). sparseHessianFD: An R package for estimating sparse
+Hessian matrices. Journal of Statistical Software, 82(10), 1-22.
+\doi{10.18637/jss.v082.i10}
+
+Cronin-Fine, L. and Punt, A. E. (2021). Modeling time-varying selectivity
+in size-structured assessment models. Fisheries Research, 239, 105927.
+\doi{10.1016/j.fishres.2021.105927}
+
+Kristensen, K., Nielsen, A., Berg, C. W., Skaug, H. and Bell, B. M. (2016).
+TMB: Automatic differentiation and Laplace approximation. Journal of
+Statistical Software, 70(5), 1-21. \doi{10.18637/jss.v070.i05}
+
+Magnusson, A., Day, J., Teears, T., Hampton, J., Davies, N. et al.
+(2023). Stock assessment of yellowfin tuna in the western and central
+Pacific Ocean: 2023. WCPFC-SC19-2023/SA-WP-04.
+\url{https://meetings.wcpfc.int/node/19352}
+
+Zhang, F. and Cadigan, N. G. (2022). An age- and length-structured
+statistical catch-at-length model for hard-to-age fisheries stocks. Fish
+and Fisheries, 23(5), 1121-1135. \doi{10.1111/faf.12673}
 }
 \seealso{
 \code{\link{alscl_speed_info}}; the user guide
