@@ -25,8 +25,8 @@
      "after": 8,
      "text": [
       "  requested     used seconds passed",
-      "1      auto   length  14.772   TRUE",
-      "2  original original  55.929   TRUE"
+      "1      auto   length  12.721   TRUE",
+      "2  original original  56.373   TRUE"
      ]
     },
     {
@@ -99,7 +99,7 @@
       "using C++ compiler: 'Apple clang version 21.0.0 (clang-2100.4.1.1)'",
       "using SDK: 'MacOSX27.2.sdk'",
       "Fitting ALSCL from 1 set(s) of starting values on 1 worker(s).",
-      "Standard errors: forked processes on 4 cores, 3.6 s.",
+      "Standard errors: forked processes on 4 cores, 4.0 s.",
       "One set of starting values was used (nstarts = 1). The optimization can then stop at a local optimum that passes every convergence diagnostic. For results that will be reported, use at least three sets of starting values with a wider spread, for example nstarts = 3 and start_spread = 0.5, and compare the objectives in start_diagnostics."
      ]
     },
@@ -107,7 +107,7 @@
      "after": 3,
      "text": [
       "Fitting ALSCL from 1 set(s) of starting values on 1 worker(s).",
-      "Standard errors: forked processes on 4 cores, 2.2 s.",
+      "Standard errors: forked processes on 4 cores, 2.0 s.",
       "One set of starting values was used (nstarts = 1). The optimization can then stop at a local optimum that passes every convergence diagnostic. For results that will be reported, use at least three sets of starting values with a wider spread, for example nstarts = 3 and start_spread = 0.5, and compare the objectives in start_diagnostics."
      ]
     },
@@ -121,6 +121,26 @@
      "after": 6,
      "text": [
       "[1] 0.0000000000003291827"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "6",
+   "lines": [
+    "seconds <- function(framework) {",
+    "  alscl_speed(framework = framework)",
+    "  system.time(run_alscl(args, silent = TRUE))[[\"elapsed\"]]",
+    "}",
+    "c(CppAD = seconds(\"CppAD\"), TMBad = seconds(\"TMBad\"))",
+    "alscl_speed(framework = \"auto\")"
+   ],
+   "results": [
+    {
+     "after": 5,
+     "text": [
+      " CppAD  TMBad",
+      "24.848 11.581"
      ]
     }
    ]

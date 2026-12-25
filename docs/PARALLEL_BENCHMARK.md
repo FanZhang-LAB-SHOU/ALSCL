@@ -8,18 +8,18 @@ Measured on 25 December 2026 (PST) with the data, settings and script of the fir
 
 | Model | Workers | Median (s) | Range (s) | Speed-up |
 |---|---:|---:|---:|---:|
-| ACL | 1 | 3.43 | 3.43-3.52 | 1.00x |
-| ACL | 2 | 3.05 | 3.02-3.10 | 1.13x |
-| ACL | 4 | 2.32 | 2.32-2.36 | 1.48x |
-| ALSCL | 1 | 8.96 | 8.94-8.97 | 1.00x |
-| ALSCL | 2 | 7.23 | 7.21-7.23 | 1.24x |
-| ALSCL | 4 | 5.08 | 5.05-5.11 | 1.77x |
+| ACL | 1 | 3.52 | 3.50-3.53 | 1.00x |
+| ACL | 2 | 3.22 | 3.22-3.22 | 1.09x |
+| ACL | 4 | 2.51 | 2.50-2.53 | 1.40x |
+| ALSCL | 1 | 6.94 | 6.91-7.13 | 1.00x |
+| ALSCL | 2 | 6.35 | 6.34-6.48 | 1.09x |
+| ALSCL | 4 | 4.84 | 4.61-5.04 | 1.43x |
 
 ![Measured fitting times of ALSCL 2.6.0](figures/parallel/260/timing.png)
 
-All 18 fits passed the checks of the script, and the number of workers did not change the results. With one worker, the ALSCL fits took 8.96 s, against 71.4 s with ALSCL 2.0.0. The speed-up with four workers is smaller than before (1.77), because starting the workers and the calculations that run on one core take a larger part of a shorter fit.
+All 18 fits passed the checks of the script, and the number of workers did not change the results. With one worker, the ALSCL fits took 6.94 s, against 71.4 s with ALSCL 2.0.0. The speed-up with four workers is smaller than before (1.43), because starting the workers and the calculations that run on one core take a larger part of a shorter fit.
 
-全部 18 次拟合都通过脚本的检查，进程数不影响结果。单进程的 ALSCL 拟合用时 8.96 秒，而 ALSCL 2.0.0 用时 71.4 秒。4 个进程的加速比为 1.77，低于第一次测试，因为拟合变短后，启动进程和单核运行的计算所占的比例变大。
+全部 18 次拟合都通过脚本的检查，进程数不影响结果。单进程的 ALSCL 拟合用时 6.94 秒，而 ALSCL 2.0.0 用时 71.4 秒。4 个进程的加速比为 1.43，低于第一次测试，因为拟合变短后，启动进程和单核运行的计算所占的比例变大。
 
 [Summary](results/parallel/260/summary.csv) · [All timed runs](results/parallel/260/runs.csv) · [Per-start PID/CPU/timing](results/parallel/260/starts.csv) · [Environment](results/parallel/260/environment.txt) · [Source hashes](results/parallel/260/source_hashes.csv)
 

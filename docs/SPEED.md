@@ -18,24 +18,24 @@ ACL and ALSCL were fitted with the default fit settings to four simulated cases:
 
 | ALSCL fit | Parameters | Settings of 2.0.0 | `algorithm = "original"` | `framework = "CppAD"` | `sd_cores = 1` | Socket workers | Default |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| YTF_example | 5 | 89.2 | 64.1 | 25.6 | 19.1 | 18.1 | 14.8 |
-| YTF_example | 10 | 182.4 | 101.9 | 47.7 | 33.6 | 33.3 | 27.0 |
-| flatfish | 5 | 85.1 | 58.0 | 23.7 | 17.4 | 16.2 | 13.1 |
-| tuna (quarterly) | 5 | 149.3 | 112.7 | 42.9 | 24.3 | 21.9 | 18.3 |
-| North Sea whiting | 13 | 103.2 | 53.9 | 37.4 | 32.4 | 33.1 | 30.6 |
+| YTF_example | 5 | 94.8 | 54.9 | 26.9 | 16.8 | 15.7 | 14.4 |
+| YTF_example | 10 | 192.3 | 81.2 | 48.6 | 27.3 | 26.1 | 21.0 |
+| flatfish | 5 | 85.4 | 51.9 | 26.3 | 16.1 | 14.4 | 12.0 |
+| tuna (quarterly) | 5 | 160.6 | 95.6 | 41.0 | 20.2 | 18.4 | 15.4 |
+| North Sea whiting | 13 | 103.4 | 39.8 | 38.0 | 25.1 | 25.3 | 21.7 |
 
 | ACL fit | Parameters | `framework = "TMBad"` | `sd_cores = 1` | Socket workers | Default |
 |---|---:|---:|---:|---:|---:|
-| YTF_example | 5 | 5.7 | 6.4 | 6.6 | 5.3 |
-| YTF_example | 10 | 9.3 | 12.2 | 12.1 | 9.7 |
-| flatfish | 5 | 5.3 | 6.0 | 6.1 | 5.0 |
-| tuna (quarterly) | 5 | 8.5 | 10.0 | 9.9 | 8.0 |
+| YTF_example | 5 | 4.7 | 6.6 | 6.7 | 5.6 |
+| YTF_example | 10 | 7.3 | 12.4 | 12.3 | 9.8 |
+| flatfish | 5 | 4.3 | 6.2 | 6.3 | 5.2 |
+| tuna (quarterly) | 5 | 7.5 | 10.4 | 10.1 | 8.4 |
 
 ![Fit time by speed setting](figures/speed/algorithms.png)
 
-The default ALSCL fits were 6.0-8.2 times faster than with the settings of 2.0.0 for the simulated cases and 3.4 times faster for whiting. On their own, the length algorithm made them 3.8-6.2 and 1.8 times faster, and TMBad 1.7-2.3 and 1.2 times. The ACL fits took about as long with either library.
+The default ALSCL fits were 6.6-10.4 times faster than with the settings of 2.0.0 for the simulated cases and 4.8 times faster for whiting. On their own, the length algorithm made them 3.8-6.2 and 1.8 times faster, and TMBad 1.9-2.7 and 1.7 times. The ACL fits were 1.1-1.4 times faster with TMBad on this computer, but slower on most of the computers in the next section, so ACL stays with CppAD.
 
-ALSCL uses socket workers in RStudio and on Windows. They were selected here with `options(ALSCL.sd_backend = "socket")` in the same terminal; RStudio itself and Windows were not timed. With four socket workers, the simulated ALSCL cases ran at most 1.1 times faster than with one core, because the main optimization and the Hessian stay on one core. The delta method of the whiting fit and of the ACL fits was too short to start workers, and these fits were no faster. With four forked processes, fits were 1.1-1.3 times faster than with one core.
+ALSCL uses socket workers in RStudio and on Windows. They were selected here with `options(ALSCL.sd_backend = "socket")` in the same terminal; RStudio itself was not timed. With four socket workers, the simulated ALSCL cases ran at most 1.1 times faster than with one core, because the main optimization and the Hessian stay on one core. The delta method of the whiting fit and of the ACL fits was too short to start workers, and these fits were no faster. With four forked processes, fits were 1.2-1.3 times faster than with one core.
 
 All 92 fits passed the convergence diagnostics (gradient, Hessian and covariance matrix, bounds and parameters at their limit) without returning to the original algorithm. The results were compared with fits on one core with CppAD, for ALSCL with the original algorithm. One core, four forked processes and four socket workers gave identical results. With CppAD, the length algorithm differed from the original by at most 3.3 × 10⁻¹³ in the parameter estimates and 1.6 × 10⁻¹⁰ in the standard errors (relative), and by at most 1.3 × 10⁻¹² in the objective function. The fits with TMBad (ALSCL with either algorithm, and ACL) differed from the fits with CppAD by at most 2.2 × 10⁻¹² in the parameter estimates and 1.5 × 10⁻⁹ in the standard errors (relative), and by at most 8.7 × 10⁻¹² in the objective function. The values of each case are in [algorithms_260.csv](results/speed/algorithms_260.csv). [algorithms_259.csv](results/speed/algorithms_259.csv) and [algorithms_258.csv](results/speed/algorithms_258.csv) hold the records of earlier versions, in which CppAD was the default for both models.
 
@@ -46,11 +46,30 @@ Rscript scripts/benchmark_algorithms.R output/speed-algorithms.csv 2 2
 Rscript scripts/plot_algorithms_benchmark.R output/speed-algorithms.csv output/speed-algorithms.png
 ```
 
+### Fit times on other computers
+
+The [weekly check](#weekly-check-with-the-newest-tmb) also records the fit times of the computers that GitHub Actions provides. The table gives the seconds of one fit for each processor that the check met in December 2026, or the median where a processor was timed more than once. The fits are those to `YTF_example` with both models, to the whiting series of 1983-2002 with ALSCL, and to `YTF_example` with the original algorithm of ALSCL, each on one core. The last three columns hold the ALSCL fit to `YTF_example` with all defaults and four ACL fits to `YTF_example`, one after another and with two workers. The computers have three (macOS) or four logical cores and use R 4.6.2 and TMB 1.9.27.
+
+| Processor | System | Runs | ACL, CppAD | ACL, TMBad | ALSCL, CppAD | ALSCL, TMBad | Whiting, CppAD | Whiting, TMBad | Original algorithm, CppAD | Original algorithm, TMBad | ALSCL, all defaults | Four ACL fits in turn | Four ACL fits, `ncores = 2` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| AMD EPYC 7763 | Ubuntu | 4 | 7.3 | 7.9 | 43.7 | 23.4 | 49.1 | 31.2 | 122.8 | 88.7 | 20.1 | 29.1 | 16.9 |
+| AMD EPYC 9V45 | Ubuntu | 3 | 3.9 | 4.2 | 23.5 | 12.3 | 28.3 | 17.5 | 65.5 | 51.7 | 10.8 | 15.3 | 9.5 |
+| AMD EPYC 9V74 | Ubuntu | 2 | 6.4 | 7.6 | 38.8 | 22.2 | 44.9 | 31.7 | 105.3 | 82.4 | 18.6 | 25.4 | 14.9 |
+| Intel Xeon 6975P-C | Ubuntu | 2 | 4.4 | 5.2 | 31.8 | 18.1 | 34.9 | 24.2 | 94.5 | 67.8 | 14.9 | 17.9 | 10.9 |
+| AMD EPYC 7763 | Windows | 5 | 8.7 | 15.4 | 52.6 | 42.7 | 63.7 | 77.2 | 144.7 | 131.8 | 42.6 | 35.4 | 20.7 |
+| AMD EPYC 9V45 | Windows | 1 | 4.5 | 5.0 | 28.0 | 14.3 | 34.1 | 22.0 | 76.7 | 43.9 | 14.0 | 18.2 | 11.5 |
+| AMD EPYC 9V74 | Windows | 1 | 7.1 | 13.7 | 41.4 | 35.5 | 49.9 | 67.0 | 113.3 | 114.6 | 36.5 | 29.1 | 17.2 |
+| Intel Xeon Platinum 8370C | Windows | 2 | 8.7 | 8.6 | 49.7 | 27.7 | 65.2 | 40.0 | 132.1 | 78.0 | 26.1 | 34.9 | 20.7 |
+| Intel Xeon Platinum 8573C | Windows | 2 | 7.7 | 8.2 | 45.8 | 25.4 | 59.4 | 38.7 | 118.7 | 74.9 | 26.2 | 31.5 | 18.6 |
+| Apple M1 | macOS | 3 | 12.0 | 10.4 | 51.9 | 21.8 | 61.3 | 34.4 | 162.8 | 126.2 | 20.6 | 35.2 | 21.7 |
+
+The default ALSCL fit was 3.1-8.1 times faster than with the settings of 2.0.0. TMBad made the fit to `YTF_example` 1.2-2.4 times faster than CppAD. The whiting fit was 1.4-1.9 times faster with TMBad, except under Windows on the AMD EPYC 7763 and 9V74, where it took 1.2-1.4 times as long. The check did not time the whiting fit on the EPYC 9V74 under Windows; these two times come from the records of the [compiler options](#compiler-options-for-tmbad). With the original algorithm the gain for `YTF_example` was 1.0-1.8 times. ACL fits took 1.0-1.9 times as long with TMBad as with CppAD, except on the Apple M1, where they were 1.1-1.4 times faster. Four ACL fits with two workers took 58-73% of the time that they took one after another. The Windows computers have two physical cores. ALSCL keeps one core free, so it computed the default standard errors on one core there. [computers_260.csv](results/speed/computers_260.csv) holds the records.
+
 ### TMBad for ALSCL, CppAD for ACL
 
 TMB can compile a model with one of two automatic-differentiation (AD) libraries, CppAD, its default, or TMBad (argument `framework` of `compile()`, section "Selecting the AD framework" of the [TMB manual](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#compile)). The author of TMB [describes the purpose of TMBad](https://github.com/kaskr/adcomp/issues/374) as making TMB faster, simpler and less demanding of memory. Since 2.6.0, `framework = "auto"` is the default and compiles ALSCL with TMBad and ACL with CppAD. The reasons are:
 
-- **Speed.** TMBad shortened every ALSCL fit in the table above. The ACL fits took about as long with either library: the time with CppAD divided by the time with TMBad was 0.9-1.0. In the pairs of fits described below, CppAD needed 1.1-2.4 times the processor time of TMBad with the length algorithm (median 1.8); the smallest value belongs to the complete whiting series of 44 time steps. ALSCL uses the original algorithm when M or survey catchability varies with age. In four fits of this kind the ratio was 0.9-1.1, so TMBad saved little or no time. In two fits with `algorithm = "original"` and values that did not vary with age it was 1.1 and 1.8. Compiling with TMBad took longer, 26 s instead of 15 s for ACL and 27 s instead of 15 s for ALSCL.
+- **Speed.** On the Apple M2 Pro, TMBad made ALSCL fits 1.9-2.7 times faster than CppAD for the simulated cases and 1.7 times for whiting (table above). The gain was 1.1-1.5 times when natural mortality or survey catchability varied with age, which needs the original algorithm, and 1.4 times for the complete whiting series of 44 years (processor times of one pair of fits each, [library_times_260.csv](results/speed/library_times_260.csv)). On the other computers TMBad made the fit to `YTF_example` 1.1-2.5 times faster. The whiting fit was 1.4-1.9 times faster on most of them, but took 1.2-1.4 times as long on the AMD EPYC 7763 with Windows or Rocky Linux 9 and on the EPYC 9V74 with Windows. The compiler options that shorten fits on these processors have no effect there ([Compiler options for TMBad](#compiler-options-for-tmbad)). ACL fits were 1.1-1.5 times faster with TMBad on Apple processors and took 1.0-1.9 times as long on the others.
 - **Agreement.** We fitted ALSCL with both libraries to 62 data sets and model settings: the five data sets of the table, three other periods of the whiting survey (1995-2014, 2005-2024 and the complete series 1983-2026), 20 surveys simulated from the fits, ten series without the last one to five years, and 24 fits with one model setting changed (among them the growth transition, the range of the correlations, fishing mortality by year only, natural mortality or survey catchability by age, and the original algorithm). Both libraries gave the same convergence code, used the same algorithm and led to the same decision of the convergence diagnostics in every pair. In the 53 pairs that passed the diagnostics, the parameter estimates differed by at most 3.8 × 10⁻⁹, the standard errors by at most 7.3 × 10⁻⁹ and the objective function by at most 5.3 × 10⁻¹² (all relative). These differences are below the tolerances in section 1. The largest difference of an estimate is a quarter of its tolerance. It belongs to a log standard deviation of 0.049, whose absolute difference was 1.9 × 10⁻¹⁰; in the other pairs the estimates differed by at most 2.4 × 10⁻¹⁰. The other nine pairs failed the diagnostics with both libraries. In eight of them the recruitment correlation was estimated at its limit, or its confidence interval reached both limits. The likelihood is flat there; the estimates differed by up to 1.3 × 10⁻⁴ and the standard errors by up to 1.2 × 10⁻³. In the ninth, a survey simulated from the whiting fit, `nlminb()` stopped with false convergence with both libraries, and the relative difference of the two objective functions was 2.9 × 10⁻⁶. The fits used ALSCL 2.5.10, whose models and optimization are the same as in 2.6.0. [frameworks_260.csv](results/speed/frameworks_260.csv) holds the records, and `scripts/benchmark_frameworks.R` repeats the comparison.
 - **Use elsewhere.** The assessment packages WHAM ([news of version 2.1.0](https://timjmiller.github.io/wham/news/index.html)) and FIMS ([news of version 0.5.0](https://noaa-fims.github.io/FIMS/news/index.html)) have changed from CppAD to TMBad. The news of WHAM reports run times between one third and one half of those before the change.
 - **Repeatable results.** TMB compiles TMBad models so that results are bitwise reproducible since version 1.9.15 ([news of TMB](https://cran.r-project.org/web/packages/TMB/NEWS)).
@@ -59,11 +78,61 @@ With a TMB version before 1.9.18, `"auto"` uses CppAD for both models. The news 
 
 A fit keeps its library. `refit_model()`, `profile_model()` and `self_test()` read it from the settings saved with the fit, so fits of earlier versions are repeated with the library that they used.
 
+### Compiler options for TMBad
+
+TMB compiles a model with the option `-O2`. ALSCL adds options that shorten fits with TMBad: `-fno-tree-slp-vectorize` on every computer and, with GCC on Linux (x86-64), also `-fno-align-functions`, `-fno-align-loops`, `-fno-align-jumps` and `-fno-align-labels`. The estimates and standard errors were identical with and without these options in every fit. We found no publication on their effect with TMBad; the choice rests on the times below.
+
+**`-fno-tree-slp-vectorize`.** At `-O2` clang and, since version 12, GCC join neighbouring calculations into one vector instruction (LLVM documentation, [The SLP Vectorizer](https://llvm.org/docs/Vectorizers.html#the-slp-vectorizer); GCC manual, option [`-ftree-slp-vectorize`](https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html#index-ftree-slp-vectorize); [release notes of GCC 12](https://gcc.gnu.org/gcc-12/changes.html)). TMBad keeps its place among the inputs and the outputs of a model with two whole numbers and increases both after every operation (`IndexPair` in `TMBad/global.hpp`). The compilers join these two additions, and the option keeps them apart. We counted the vector instructions that add whole numbers in the compiled ALSCL model with TMBad. The option reduced their number from 871 to 9 with clang 21 on an Apple M2 Pro and from 1,180 to 85 with GCC 15.2 on Linux. The model with CppAD held at most 27 with either setting.
+
+**`-fno-align-functions` and the options for loops, jumps and labels.** TMBad calls a small function for each operation of a model. At `-O2` GCC starts functions at multiples of a number of bytes (16 in our builds) and leaves gaps between them (GCC manual, option [`-falign-functions`](https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html#index-falign-functions)). On AMD EPYC 7763 and 9V74 processors, the fit times with TMBad depended on where the compiler put these functions, for a reason that we do not know. Builds of the ACL model that differ only in these options took 6.2-12.0 s on the EPYC 9V74 with GCC 15.2. We compared five sets of options with GCC 13.4, 14.3 and 15.2 on both processors. Without any gaps, the fits took 0.41-0.94 times the processor time of fits with the first option alone. Leaving out only the gaps between functions made one of the three fits up to 1.21 times as long with GCC 14.3. With GCC 11.5 on Rocky Linux 9 and with clang 21 on Ubuntu the options changed the times by at most 1%. [compilers_260.csv](results/speed/compilers_260.csv) holds these records. On Windows the options made no difference, because the assembler starts each of these functions at a multiple of 16 bytes in any case (GNU Binutils, [`bfd/pe-x86_64.c`](https://sourceware.org/git/?p=binutils-gdb.git;a=blob;f=bfd/pe-x86_64.c;hb=refs/tags/binutils-2_44#l49), alignment of the sections `.text`). clang does not support the options for loops, jumps and labels.
+
+`scripts/benchmark_flags.R` fits `YTF_example` with both models and the whiting series of 1983-2002 with ALSCL, on one core. The table gives the processor time of one fit with TMBad in seconds: with `-O2` alone, with `-fno-tree-slp-vectorize` added and, on Linux, with all options.
+
+| Processor | System and compiler | ACL | ALSCL | ALSCL, whiting |
+|---|---|---:|---:|---:|
+| AMD EPYC 7763 | Ubuntu, GCC 15.2 | 14.3, 13.9, 7.3 | 38.7, 37.7, 22.0 | 67.6, 72.8, 30.1 |
+| AMD EPYC 9V45 | Ubuntu, GCC 15.2 | 4.3, 4.0, 3.9 | 13.4, 12.2, 11.7 | 19.0, 17.4, 16.8 |
+| Intel Xeon 6975P-C | Ubuntu, GCC 15.2 | 4.5, 4.4, 4.5 | 16.8, 16.3, 16.7 | 21.0, 19.1, 19.6 |
+| AMD EPYC 7763 | Rocky Linux 9, GCC 11.5 | 14.0, 14.0, 14.1 | 36.6, 36.6, 36.6 | 66.6, 67.2, 66.7 |
+| AMD (family 26, model 2) | Windows, GCC 14.3 | 4.5, 4.3 | 14.6, 13.4 | 22.4, 21.8 |
+| AMD EPYC 7763 | Windows, GCC 14.3 | 15.2, 14.9 | 43.6, 41.2 | 77.3, 75.8 |
+| AMD EPYC 9V74 | Windows, GCC 14.3 | 13.1, 12.8 | 36.3, 34.8 | 67.5, 66.4 |
+| Intel Xeon Platinum 8573C | Windows, GCC 14.3 | 6.5, 6.6 | 21.7, 21.0 | 31.7, 30.7 |
+| Apple M1 | macOS, clang 21 | 6.9, 5.7 | 21.8, 19.3 | 36.3, 29.9 |
+| Apple M2 Pro | macOS, clang 21 | 6.8, 4.9 | 19.8, 15.9 | 33.6, 25.2 |
+
+`-fno-tree-slp-vectorize` made fits with TMBad 1.1-1.4 times faster on the Apple processors. On the others it changed the times by at most 9%, mostly to shorter ones. The other four options made the fits 1.7-2.4 times faster on the EPYC 7763 with GCC 15.2, made no difference there with GCC 11.5, and changed the times by at most 4% on the EPYC 9V45 and the Xeon 6975P-C. With CppAD, fits with the options that ALSCL uses took 0.94-1.06 times as long as with `-O2` alone, except in one of two runs on the Apple M1 (up to 1.19 times), a virtual computer whose times vary more between runs. One computer with Windows reported only the family and the model number of its processor. [flags_260.csv](results/speed/flags_260.csv) holds the records.
+
+### One thread for OpenBLAS
+
+R on Linux usually calls OpenBLAS for calculations with matrices, and OpenBLAS starts one thread for each core in every R process ([its default](https://www.openmathlib.org/OpenBLAS/docs/distributing/) is a build with several threads). The weekly check described below showed that this makes fits slower. The matrices of a fit are small, so the threads save little or no time, and when several R processes run at once, all their threads compete for the same cores. The [vignette](https://stat.ethz.ch/R-manual/R-devel/library/parallel/doc/parallel.pdf) of the R package parallel (page 3) points to R processes that each use several BLAS threads, and the [OpenBLAS documentation](https://www.openmathlib.org/OpenBLAS/docs/faq/#multi-threaded) advises one thread for programs that run in parallel themselves.
+
+Since 2.6.0 every fit limits OpenBLAS to one thread and gives the threads back when it ends, also after an error. The R processes that ALSCL starts have the same limit. OpenBLAS runs threads of its own (pthreads, the build that [Ubuntu](https://packages.ubuntu.com/noble/libopenblas0) installs first) or OpenMP threads (the usual build on [Fedora](https://fedoraproject.org/wiki/Changes/FlexiBLAS_as_BLAS/LAPACK_manager) and Red Hat Enterprise Linux, where R calls it through FlexiBLAS). ALSCL limits the first kind with the function [`openblas_set_num_threads()`](https://www.openmathlib.org/OpenBLAS/docs/extensions/#utility-functions) of the library, and the second with the number of OpenMP threads of the R process, which this build [reads at every call](https://github.com/OpenMathLib/OpenBLAS/blob/v0.3.32/common_thread.h#L142-L171) and TMB can set. OpenBLAS reads its [environment variables](https://www.openmathlib.org/OpenBLAS/docs/runtime_variables/) when R starts, so ALSCL cannot use them for the session that is running. If `OPENBLAS_NUM_THREADS` or `OPENBLAS_DEFAULT_NUM_THREADS` gives OpenBLAS more than one thread before R starts, ALSCL changes nothing.
+
+The limit also makes forked processes possible with the OpenMP build. On Rocky Linux 9 a forked process that called this build with several threads waited without end in our tests, so ALSCL used socket workers there before. With one thread the forked processes worked, and the complete test suite passed on Ubuntu with either build and on Rocky Linux 9.
+
+`scripts/benchmark_threads.R` fits `YTF_example` with the limit and with one thread for each of the four logical cores. The table gives the seconds on computers of GitHub Actions, first with the limit and then with four threads:
+
+| Fits | Ubuntu, pthreads build | Ubuntu, OpenMP build | Rocky Linux 9, OpenMP build |
+|---|---:|---:|---:|
+| One ACL fit, `sd_cores = 1` | 5.7, 7.1 | 4.1, 4.8 | 5.0, 5.1 |
+| One ACL fit, default cores | 5.1, 6.8 | 3.8, 4.7 | 4.4, 5.1 |
+| Four ACL fits, one after another | 22.5, 28.0 | 16.1, 19.3 | 19.3, 22.6 |
+| Four ACL fits, `ncores = 2` | 13.2, 137.7 | 9.6, 137.6 | 11.9, 369.7 |
+| One ALSCL fit, `sd_cores = 1` | 20.2, 21.6 | 13.6, 14.7 | 18.7, 18.8 |
+| One ALSCL fit, default cores | 16.8, 22.3 | 11.7, 15.4 | 15.2, 18.7 |
+| Two ALSCL fits, one after another | 40.1, 42.4 | 27.3, 28.7 | 36.6, 37.1 |
+| Two ALSCL fits, `ncores = 2` | 22.5, 105.5 | 15.9, 108.2 | 20.1, 194.8 |
+
+The computers have an AMD EPYC 9V74 (first column of times), an AMD EPYC 9V45 and an Intel Xeon 6975P-C. With four threads, two workers took 4.9-16.4 times as long as the same ACL fits one after another and 2.5-5.3 times as long for ALSCL. With the limit they took 0.55-0.61 of that time. Setting `OPENBLAS_NUM_THREADS=1` before R starts gave the same times as the limit, within 7%. With four threads ALSCL uses no forked processes, so the standard errors of the ACL fits ran on one core and those of the ALSCL fits on socket workers.
+
+With four threads the parameter estimates and standard errors differed from those with one thread by at most 1.6 × 10⁻¹¹ (relative). [threads_260.csv](results/speed/threads_260.csv) holds the records.
+
 ### Compiled models kept between sessions
 
 Up to 2.5.10 a model was compiled in the temporary folder of each R session, so the first fit of every session waited for the compiler. Since 2.6.0 the compiled model is kept in `tools::R_user_dir("ALSCL", "cache")`, the [folder that R provides](https://stat.ethz.ch/R-manual/R-devel/library/tools/html/userdir.html) for the cache files of a package. The [CRAN Repository Policy](https://cran.r-project.org/web/packages/policies.html), section "Source packages", allows such files if their sizes are kept small and the contents are actively managed. ALSCL therefore keeps only the library and its two source files (about 13 MB for ACL and 3.5 MB for ALSCL on macOS) and removes models that were not used for 90 days when it adds a new one. The option [`auto_write`](https://mc-stan.org/rstan/reference/rstan_options.html) of rstan also saves compiled Stan programs to disk, so that they are not compiled again.
 
-The first fit to `YTF_example` in a new session, with a compiled model from an earlier session, took 5 s for ACL and 14 s for ALSCL. With ALSCL 2.5.10, which compiled the model first, it took 18 s and 39 s.
+The first fit to `YTF_example` in a new session, with a compiled model from an earlier session, took 5 s for ACL and 12 s for ALSCL. With ALSCL 2.5.10, which compiled the model first, it took 19 s and 41 s.
 
 The name of the folder of a model contains a key of the model source, the versions and builds of R, TMB and RcppEigen, the AD library, the platform and the compiler settings. After a change of any of these the model is compiled again, so an outdated library is never loaded. [Reproduce results and fix problems](https://fanzhang-lab-shou.github.io/ALSCL/articles/reproducibility.html#compile) explains how to choose another folder and how to remove the files.
 
@@ -75,7 +144,15 @@ Since 2.6.0, ALSCL compares the two calculations on the user's computer. Before 
 
 ### Weekly check with the newest TMB
 
-The workflow [weekly-check.yaml](../.github/workflows/weekly-check.yaml) runs `scripts/check_speed.R` every Monday on Linux, macOS and Windows with the newest packages from CRAN, and on Linux with the development version of TMB. It fails when a fit does not pass the convergence diagnostics, when parallel standard errors differ from those of one core, when an objective function differs by more than 1 × 10⁻⁶ from the recorded value, or when the default ALSCL fit is less than twice as fast as with the settings of ALSCL 2.0.0. The fit times of each run are kept for 90 days. Other assessment packages also run scheduled tests; FIMS runs its [slow tests](https://github.com/NOAA-FIMS/FIMS/blob/main/.github/workflows/run-slow-tests.yml) every Monday. GitHub runs scheduled workflows on the default branch only and [disables them](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows) after 60 days without activity in a public repository; `gh workflow enable weekly-check.yaml` starts them again.
+The workflow [weekly-check.yaml](../.github/workflows/weekly-check.yaml) runs `scripts/check_speed.R` every Monday on Linux, macOS and Windows with the newest packages from CRAN. Two more jobs on Linux use the build of OpenBLAS with OpenMP threads and the development version of TMB. The script fits `YTF_example` with both models and the whiting series of 1983-2002 with ALSCL. The check fails when
+
+- a fit does not pass the convergence diagnostics;
+- parallel standard errors differ from those of one core, or an objective function differs by more than 1 × 10⁻⁶ from the recorded value;
+- the default ALSCL fit is less than twice as fast as with the settings of ALSCL 2.0.0, or takes more than 1.3 times as long as on one core;
+- fits with the default library of a model take more than twice as long as with the other library;
+- four ACL fits with two workers differ from the same fits one after another, or take longer.
+
+The fit times of each run are kept for 90 days. Other assessment packages also run scheduled tests; FIMS runs its [slow tests](https://github.com/NOAA-FIMS/FIMS/blob/main/.github/workflows/run-slow-tests.yml) every Monday. GitHub runs scheduled workflows on the default branch only and [disables them](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows) after 60 days without activity in a public repository; `gh workflow enable weekly-check.yaml` starts them again.
 
 ### Optional search for a profile likelihood interval in 2.5.7
 
@@ -175,7 +252,7 @@ The automatic choice avoids forking on Windows, in GUI front-ends and when the B
 
 TMB can compile a model with one of two automatic-differentiation (AD) libraries: CppAD, its default, and TMBad, its newer library. ALSCL 2.0.0 used CppAD, which stayed the default for both models up to 2.5.10; `alscl_speed(framework = )` selects a library. The model code is the same for both; only the compiler setting (`TMB::compile(..., framework = "TMBad")`) changes. On the 20-year ALSCL fit at the optimum, TMBad evaluated the objective function in 0.010 s instead of 0.21 s, and the gradient in 0.20 s instead of 0.65 s. The whole fit became faster by a smaller factor (section 5). The author of TMB [describes the purpose of TMBad](https://github.com/kaskr/adcomp/issues/374) as making TMB faster, simpler and less demanding of memory; we found no journal article on it.
 
-These evaluation times are too favorable to TMBad. They were measured at the optimum, where the parameters keep the values of the previous evaluation, and TMBad skips calculations whose inputs have not changed (`DomainVecSet()` in TMB's `TMBad.hpp`). In 2.5.10 we therefore timed every evaluation during the optimization of a fit to `YTF_example`, with the length algorithm for ALSCL. One gradient took 0.055 s with TMBad instead of 0.193 s with CppAD for ALSCL, and 0.020 s instead of 0.040 s for ACL. One value of the marginal likelihood took 0.218 s instead of 0.338 s for ALSCL and 0.083 s instead of 0.071 s for ACL. Each value needs about six steps of the inner optimization, and each step computes and factorizes the random-effect Hessian, where TMBad saves much less time than for the gradient. `scripts/benchmark_evaluations.R` repeats the measurement; [evaluations_259.csv](results/speed/evaluations_259.csv) holds the records.
+These evaluation times are too favorable to TMBad. They were measured at the optimum, where the parameters keep the values of the previous evaluation, and TMBad skips calculations whose inputs have not changed (`DomainVecSet()` in TMB's `TMBad.hpp`). In 2.5.10 we therefore timed every evaluation during the optimization of a fit to `YTF_example`, with the length algorithm for ALSCL. One gradient took 0.055 s with TMBad instead of 0.193 s with CppAD for ALSCL, and 0.020 s instead of 0.040 s for ACL. One value of the marginal likelihood took 0.218 s instead of 0.338 s for ALSCL and 0.083 s instead of 0.071 s for ACL. Each value needs about six steps of the inner optimization, and each step computes and factorizes the random-effect Hessian, where TMBad saves much less time than for the gradient. With `-fno-tree-slp-vectorize`, which 2.6.0 added ([compiler options](#compiler-options-for-tmbad)), one value took 0.156 s with TMBad instead of 0.344 s with CppAD for ALSCL and 0.058 s instead of 0.073 s for ACL, and the times of the gradients did not change. `scripts/benchmark_evaluations.R` repeats the measurement; [evaluations_259.csv](results/speed/evaluations_259.csv) holds the records without the option and [evaluations_260.csv](results/speed/evaluations_260.csv) those with it.
 
 TMBad computes the same derivatives with a different order of floating-point operations. In the six benchmark combinations, which estimate 5 fixed effects, results differed from CppAD by at most 2.3 × 10⁻¹¹ (relative; section 5). In an ACL fit to `YTF_example` that estimates 10 fixed effects (`log_Linf`, `log_vbk`, `log_cv_len`, `log_std_log_N0` and `logit_log_R` freed from the bundled configuration), the estimates differed by up to 4.1 × 10⁻⁸ (absolute; 2.7 × 10⁻⁸ relative, for `logit_log_R`) and the standard errors by up to 3.5 × 10⁻⁸ (relative), while the objective function differed by 1.7 × 10⁻¹¹. With more free parameters the likelihood surface is flatter, and the small differences between the libraries move the point at which `nlminb()` stops by an amount comparable to its parameter tolerance (1.5 × 10⁻⁸). Both fits converged with a positive definite Hessian. The AD library is part of the key of the compiled-model cache, so models compiled with each library are kept apart. In the historical CppAD benchmark in section 5, both tested core counts reproduced ALSCL 2.0.0 exactly. Later optimizer changes can alter complete-fit results; the standard-error comparison applies at the same fitted parameters.
 
@@ -183,7 +260,7 @@ TMBad computes the same derivatives with a different order of floating-point ope
 
 Forking is unavailable on Windows, and `?parallel::mclapply` discourages it in GUI or embedded front-ends (R.app, RGui, RStudio, Positron) and with multithreaded libraries such as Apple's Accelerate BLAS. The first version therefore computed standard errors on one core in these sessions. They now use socket workers (new R processes started with `parallel::makePSOCKcluster()`), which rebuild the model from the same data and parameters with `TMB::MakeADFun()`.
 
-The automatic choice checks the controls for the BLAS library linked to R. [OpenBLAS](https://www.openmathlib.org/OpenBLAS/docs/runtime_variables/) uses `OMP_NUM_THREADS` for OpenMP builds. [Intel MKL](https://www.intel.com/content/www/us/en/docs/onemkl/developer-guide-linux/2025-2/techniques-to-set-the-number-of-threads.html) and [BLIS](https://github.com/flame/blis/blob/master/docs/Multithreading.md) can override the OpenMP setting. A limit on another library does not establish a single thread. Set thread limits before starting R. If relevant thread limits conflict or a single thread cannot be established for a library that may use OpenMP, the automatic choice favors sockets.
+Since 2.6.0 a fit limits OpenBLAS to one thread (see above), and forked processes are used with it. For other BLAS libraries the automatic choice checks the settings of their threads. [Intel MKL](https://www.intel.com/content/www/us/en/docs/onemkl/developer-guide-linux/2025-2/techniques-to-set-the-number-of-threads.html) and [BLIS](https://github.com/flame/blis/blob/master/docs/Multithreading.md) can override the OpenMP setting. A limit on another library does not establish a single thread. Set thread limits before starting R. If relevant thread limits conflict or a single thread cannot be established for a library that may use OpenMP, the automatic choice favors sockets.
 
 A prototype that computed the Hessian columns on socket workers gave identical results but was slower than the sequential calculation: a newly built TMB object spends a long time on its first gradient, building the sparse Hessian tape of the random effects (for the 20-year ALSCL example, 13.7 s with CppAD and 42 s with TMBad, against 1.0 s and 0.4 s for later gradients). Each worker would pay this cost before computing its first column. So with socket workers:
 
@@ -327,7 +404,7 @@ The six tests skipped on Windows are those that need forked processes; on Window
 ## 9. Open points
 
 1. **TMBad as the default.** Done for ALSCL in 2.6.0, after checks with fits that estimate more fixed effects and with real data.
-2. **Not yet done:** a benchmark on an idle computer.
+2. **Not yet done:** a benchmark on an idle computer, and an explanation of the small gain from TMBad on the AMD EPYC 7763 and 9V74.
 3. **Dependence on TMB internals.** `.acl_sdreport()` and `.acl_delta_sd()` use `obj$env$spHess`, `obj$env$f` (with `rangeweight`, `doforward = 0` and `type = "ADGrad"`), `obj$env$L.created.by.newton` and the TMB 1.9.21 semantics of `last.par.best`. The comparison in each session (since 2.6.0) and the weekly check are meant to catch changes in TMB.
 4. **Fits in a user's own parallel loop** should set `sd_cores = 1`; this is documented but not detected.
 
@@ -360,4 +437,4 @@ The calculations of a fit are unchanged. The first table of this page was measur
 
 ## 14. Changes in 2.6.0
 
-ALSCL is compiled with TMBad by default, compiled models are kept between sessions, and the comparison with `TMB::sdreport()` on the user's computer replaces the list of checked TMB versions. The first part of this page describes each change with its sources and measurements. The equations, the likelihood and the optimization are unchanged. Estimates of ALSCL differ from those of 2.5.10 in the last digits because of the other AD library; those of ACL are the same.
+ALSCL is compiled with TMBad by default, both models are compiled with [options](#compiler-options-for-tmbad) that shorten fits with TMBad, and OpenBLAS runs one thread during a fit. Compiled models are kept between sessions, and the comparison with `TMB::sdreport()` on the user's computer replaces the list of checked TMB versions. The first part of this page describes each change with its sources and measurements. The equations, the likelihood and the optimization are unchanged. Estimates of ALSCL differ from those of 2.5.10 in the last digits because of the other AD library. Those of ACL are the same, except for the last digits on Linux, where OpenBLAS ran several threads before.

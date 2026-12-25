@@ -58,7 +58,7 @@ a4$workers
 | `fit_scenarios()`, `hindcast_model()` | The tasks: one scenario or training fold each | The same rule |
 | `sim_model()`, `sim_acl()`, `sim_alscl()` | The replicates | `nstarts`, default one |
 
-Because `nstarts` defaults to `ncores`, set both when you compare timings. The later sets of starting values add fixed perturbations to the first set and the run with the lowest objective is kept, so the result is the same for any `ncores`; `a4$start_diagnostics` records each run. The other functions ignore the `ncores` of an input list and give each fit one worker. Fits that run on parallel workers compute their standard errors on one core; with `ncores = 1` the fits run in the main session and use its `sd_cores` setting, with identical results.
+Because `nstarts` defaults to `ncores`, set both when you compare timings. The later sets of starting values add fixed perturbations to the first set and the run with the lowest objective is kept, so the result is the same for any `ncores`; `a4$start_diagnostics` records each run. The other functions ignore the `ncores` of an input list and give each fit one worker. Fits that run on parallel workers compute their standard errors on one core; with `ncores = 1` the fits run in the main session and use its `sd_cores` setting, with identical results. If several workers take longer than one, the BLAS library may be running several threads in each of them; ALSCL limits OpenBLAS to one thread but not other libraries ([Threads of the BLAS library](speed.html#blas-threads)).
 
 The cores used for the standard errors inside one fit are a separate setting, `alscl_speed(sd_cores = ...)`, with results identical to the sequential calculation; [Speed settings](speed.html) explains it.
 
@@ -66,12 +66,12 @@ In a benchmark on 25 December 2026 (ALSCL 2.6.0, Apple M2 Pro, R 4.6.0, TMB 1.9.
 
 | Model | Workers | Median (s) | Range (s) | Speed-up |
 |---|---:|---:|---:|---:|
-| ACL | 1 | 3.43 | 3.43-3.52 | 1.00x |
-| ACL | 2 | 3.05 | 3.02-3.10 | 1.13x |
-| ACL | 4 | 2.32 | 2.32-2.36 | 1.48x |
-| ALSCL | 1 | 8.96 | 8.94-8.97 | 1.00x |
-| ALSCL | 2 | 7.23 | 7.21-7.23 | 1.24x |
-| ALSCL | 4 | 5.08 | 5.05-5.11 | 1.77x |
+| ACL | 1 | 3.52 | 3.50-3.53 | 1.00x |
+| ACL | 2 | 3.22 | 3.22-3.22 | 1.09x |
+| ACL | 4 | 2.51 | 2.50-2.53 | 1.40x |
+| ALSCL | 1 | 6.94 | 6.91-7.13 | 1.00x |
+| ALSCL | 2 | 6.35 | 6.34-6.48 | 1.09x |
+| ALSCL | 4 | 4.84 | 4.61-5.04 | 1.43x |
 
 ![Measured fitting times with one, two and four workers](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/figures/parallel/260/timing.png?raw=true)
 

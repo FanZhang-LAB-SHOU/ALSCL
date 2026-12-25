@@ -478,6 +478,9 @@
   ncores <- .acl_positive_integer(ncores, "ncores")
   nstarts <- .acl_positive_integer(nstarts, "nstarts")
   workers <- .acl_workers(min(ncores, nstarts))
+  # OpenBLAS runs one thread until the fit ends.
+  end_limit <- .acl_limit_openblas()
+  on.exit(end_limit(), add = TRUE)
   started <- proc.time()[["elapsed"]]
   setup <- .acl_model_setup(model, prepared, parameters, parameters.L,
                             parameters.U, map, F_structure)

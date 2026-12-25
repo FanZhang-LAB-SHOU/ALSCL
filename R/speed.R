@@ -23,18 +23,18 @@
 #'   take more than about 3 seconds, and the Hessian is computed in the main
 #'   process, because each new R process would first have to rebuild TMB's
 #'   derivative tapes. The gain is then smaller. In tests in a macOS terminal,
-#'   four cores made fits 1.1 to 1.3 times faster than one core with forked
-#'   processes and at most 1.1 times faster with socket workers; RStudio itself
-#'   and Windows were not timed. Forking is also avoided with a BLAS library
-#'   that may use OpenMP threads (OpenBLAS built with OpenMP, BLIS, FlexiBLAS,
-#'   Intel MKL) unless the thread settings for that library indicate one
-#'   thread. Set thread limits before starting R. Only the full, per-quantity
-#'   delta method uses socket workers. The optional blocked delta method runs
-#'   in the main process in socket sessions. \code{"auto"} uses up to four
-#'   cores and keeps one free. It counts physical cores where R can tell them
-#'   from logical cores (macOS and Windows). It does not exceed the number of
-#'   cores given to the job by Slurm (\code{SLURM_CPUS_PER_TASK}) or by
-#'   \code{options(mc.cores = )}. This setting is separate from the
+#'   four cores made fits 1.2 to 1.3 times faster than one core with forked
+#'   processes and at most 1.1 times faster with socket workers. On Windows
+#'   computers with two physical cores, two socket workers saved little or no
+#'   time. RStudio itself was not timed. Forking is also avoided with a BLAS
+#'   library other than OpenBLAS that may run OpenMP threads (Intel MKL, BLIS),
+#'   unless its thread settings indicate one thread (see Details). Only the full,
+#'   per-quantity delta method uses socket workers. The optional blocked delta
+#'   method runs in the main process in socket sessions. \code{"auto"} uses up
+#'   to four cores and keeps one free. It counts physical cores where R can
+#'   tell them from logical cores (macOS and Windows). It does not exceed the
+#'   number of cores given to the job by Slurm (\code{SLURM_CPUS_PER_TASK}) or
+#'   by \code{options(mc.cores = )}. This setting is separate from the
 #'   \code{ncores} argument of \code{run_acl()} and \code{run_alscl()}, which
 #'   sets the number of workers for several sets of starting values. When
 #'   \code{retro_model()}, \code{sim_acl()} or \code{fit_scenarios()} run their
@@ -53,12 +53,14 @@
 #'   model with: \code{"auto"} (default), \code{"CppAD"} or \code{"TMBad"}.
 #'   \code{"auto"} uses TMBad for ALSCL and CppAD for ACL. CppAD is the default
 #'   library of TMB, and TMBad is the newer one, added in TMB 1.8.0 (argument
-#'   \code{framework} of \code{\link[TMB]{compile}}). TMBad made whole ALSCL
-#'   fits 1.2 to 2.3 times faster than CppAD in five test cases. It made little
-#'   difference to ACL fits and to ALSCL fits in which M or survey catchability
-#'   varies with age. The results of the two libraries are not identical. We
-#'   fitted ALSCL with both libraries to 62 data sets and model settings
+#'   \code{framework} of \code{\link[TMB]{compile}}). On an Apple M2 Pro, TMBad
+#'   made ALSCL fits 1.7 to 2.7 times faster than CppAD in five test cases, and
+#'   1.1 to 1.5 times faster when M or survey catchability varied with age. The
+#'   gain depends on the processor, and ACL fits were slower with TMBad on most
+#'   other computers that we tried
 #'   (\url{https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md}).
+#'   The results of the two libraries are not identical. We fitted ALSCL with
+#'   both libraries to 62 data sets and model settings.
 #'   In the fits that passed the convergence diagnostics, estimates and standard
 #'   errors differed by less than 1 x 10^-8 (relative). Without the additional
 #'   Newton steps (\code{polish = FALSE}) estimates differed by up to
@@ -91,6 +93,27 @@
 #' size-structured model without ages. This use of the sum to shorten a fit was
 #' developed for this package; no publication that describes it was found. The
 #' speed article gives the derivation, and the package tests check it.
+#'
+#' ## Threads of the BLAS library
+#'
+#' R calls a BLAS library for calculations with matrices;
+#' \code{extSoftVersion()["BLAS"]} shows which. On Linux this is usually
+#' OpenBLAS, which starts one thread for each core in every R process. The
+#' matrices of a fit are small, so these threads save little or no time, and
+#' the threads of several R processes compete for the same cores. The OpenBLAS
+#' documentation
+#' (\url{https://www.openmathlib.org/OpenBLAS/docs/faq/#multi-threaded})
+#' advises one thread for programs that run in parallel themselves. ALSCL
+#' therefore limits OpenBLAS to one thread during a fit and in the R processes
+#' that it starts, and gives the threads back when the fit ends. On a Linux
+#' computer with four logical cores, four ACL fits with \code{ncores = 2} took
+#' 16 seconds with this limit and 100 seconds with four threads.
+#'
+#' To let OpenBLAS run several threads during a fit, set the environment
+#' variable \code{OPENBLAS_NUM_THREADS} to their number before R starts. The
+#' threads of other BLAS libraries are not changed. Limit them before R starts,
+#' for example with \code{MKL_NUM_THREADS=1} for Intel MKL, when you run
+#' several fits at the same time.
 #'
 #' ## Compiled models
 #'
@@ -245,9 +268,10 @@ print.alscl_speed_info <- function(x, ...) {
 
 # The automatic-differentiation library that a model is compiled with. "auto"
 # is TMBad for ALSCL, whose fits it makes faster, and CppAD for ACL, whose fits
-# take about as long with either library. Before version 1.9.18 of TMB,
-# TMB::sdreport() computed the variances of the random effects very slowly with
-# TMBad (news of TMB 1.9.18), so "auto" is then CppAD for both models.
+# take up to twice as long with TMBad on some processors (docs/SPEED.md). Before
+# version 1.9.18 of TMB, TMB::sdreport() computed the variances of the random
+# effects very slowly with TMBad (news of TMB 1.9.18), so "auto" is then CppAD
+# for both models.
 .acl_framework <- function(model, tmb = utils::packageVersion("TMB")) {
   setting <- .acl_framework_setting()
   if (setting != "auto") return(setting)
@@ -327,9 +351,10 @@ print.alscl_speed_info <- function(x, ...) {
 # A BLAS library that runs OpenMP threads can deadlock in a forked child (GNU
 # OpenMP does not survive fork()). The file name tells which libraries may do
 # so: OpenBLAS built with OpenMP, BLIS, FlexiBLAS (its default backend is
-# often OpenMP OpenBLAS) and Intel MKL (with the GNU threading layer). OpenBLAS
-# built with pthreads shuts its threads down before a fork, so forking is safe;
-# .acl_openblas_threaded() decides whether it is also fast.
+# often OpenMP OpenBLAS) and Intel MKL (with the GNU threading layer). With one
+# thread no OpenMP region starts, so forking is safe during a fit that limits
+# the library (see .acl_limit_openblas()). OpenBLAS built with pthreads shuts
+# its threads down before a fork.
 .acl_blas_variables <- c("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
   "BLIS_NUM_THREADS", "OPENBLAS_DEFAULT_NUM_THREADS", "MKL_DOMAIN_NUM_THREADS",
   "BLIS_NT", "BLIS_JC_NT", "BLIS_KC_NT", "BLIS_IC_NT", "BLIS_JR_NT", "BLIS_IR_NT")
@@ -370,26 +395,124 @@ print.alscl_speed_info <- function(x, ...) {
   TRUE
 }
 
-# OpenBLAS built with pthreads starts one thread for each core, again in every
-# forked process. The threads of all processes then compete for the cores, and
-# a fit takes longer than on one core. OpenBLAS reads OPENBLAS_NUM_THREADS
-# before OPENBLAS_DEFAULT_NUM_THREADS and OMP_NUM_THREADS.
+# OpenBLAS, the usual BLAS library of R on Linux, starts one thread for each core
+# in every R process. The matrices of a fit are small, so the threads cost more
+# time than they save. When several processes run at once, all their threads
+# compete for the cores: on a computer with four logical cores, four ACL fits
+# with two workers took 100 s, against 36 s one after another and 16 s with one
+# thread in each worker (docs/SPEED.md). The OpenBLAS FAQ therefore recommends
+# one thread for programs that run in parallel themselves.
+#
+# OpenBLAS runs threads of its own (pthreads, the default on Debian and Ubuntu)
+# or OpenMP threads (the default on Fedora and RHEL, where R calls it through
+# FlexiBLAS). A fit limits the first kind with openblas_set_num_threads(), a
+# function of the library, and the second with the number of OpenMP threads of
+# the process, which this build reads at every call (num_cpu_avail() in
+# common_thread.h of OpenBLAS) and TMB can read and set. OpenBLAS reads its
+# environment variables when R starts, so a line in .Renviron or Sys.setenv()
+# comes too late.
 .acl_openblas_pthread <- "openblas[-_]?pthread|openblasp"
+.acl_openblas_variables <- c("OPENBLAS_NUM_THREADS", "OPENBLAS_DEFAULT_NUM_THREADS")
+.acl_blas_path <- function() tryCatch(extSoftVersion()[["BLAS"]], error = function(e) "")
+.acl_blas_name <- function(blas) paste(basename(dirname(blas)), basename(blas))
 .acl_openblas_threaded <- function(library_name, threads)
   isTRUE(grepl(.acl_openblas_pthread, library_name, ignore.case = TRUE)) &&
-    !.acl_one_thread(.acl_thread_values(threads),
-                     c("OPENBLAS_NUM_THREADS", "OPENBLAS_DEFAULT_NUM_THREADS", "OMP_NUM_THREADS"))
+    !.acl_one_thread(.acl_thread_values(threads), c(.acl_openblas_variables, "OMP_NUM_THREADS"))
+
+# The kind of threads that OpenBLAS runs ("pthreads", "OpenMP" or "" when this is
+# another library or the kind is unknown) and its function that sets their
+# number, in the form that takes a pointer, for .C(). The kind is part of names
+# such as openblas-pthread/libblas.so.3 and FlexiBLAS OPENBLAS-OPENMP, but not of
+# libopenblasp-r0.3.30.so. The OpenMP build needs omp_get_max_threads(). R has
+# loaded the library already; dyn.load() gives access to its functions.
+.acl_blas_state <- new.env(parent = emptyenv())
+.acl_openblas <- function(blas = .acl_blas_path()) {
+  if (!identical(.acl_blas_state$blas, blas)) {
+    named <- function(pattern) isTRUE(grepl(pattern, .acl_blas_name(blas), ignore.case = TRUE))
+    find <- function(name) tryCatch(getNativeSymbolInfo(name, dyn.load(blas)), error = function(e) NULL)
+    kind <- ""; set <- NULL
+    if (named("openblas") && !named("serial")) {
+      set <- find("openblas_set_num_threads_")
+      kind <- if (named("openmp") || !is.null(find("omp_get_max_threads"))) "OpenMP" else
+        if (!is.null(set)) "pthreads" else ""
+    }
+    .acl_blas_state$library <- list(threads = kind, set = set)
+    .acl_blas_state$blas <- blas
+  }
+  .acl_blas_state$library
+}
+
+# The number of OpenMP threads of this process, after setting it to `n`. NULL
+# when TMB was compiled without OpenMP, as on macOS.
+.acl_openmp_threads <- function(n = NULL) {
+  threads <- tryCatch({
+    routine <- getNativeSymbolInfo("omp_num_threads", PACKAGE = "TMB")
+    .Call(routine, n)
+  }, warning = function(w) 0L, error = function(e) 0L)
+  if (is.integer(threads) && length(threads) == 1L && !is.na(threads) && threads > 0L) threads
+}
+
+# The number of threads that OpenBLAS returns to after a fit. R code changes it
+# with the package RhpcBLASctl, which can also read it. 0 stands for the number
+# that OpenBLAS started with.
+.acl_openblas_number <- function(package = "RhpcBLASctl") {
+  if (!isNamespaceLoaded(package)) return(0L)
+  n <- tryCatch(as.integer(getExportedValue(package, "blas_get_num_procs")()), error = function(e) 0L)
+  if (length(n) == 1L && !is.na(n) && n > 0L) n else 0L
+}
+
+# Whether a fit limits OpenBLAS to one thread. A larger number that was set for
+# OpenBLAS itself is left alone. OMP_NUM_THREADS is often set for other programs.
+.acl_limits_openblas <- function(blas = .acl_blas_path(), threads = .acl_blas_thread_limit()) {
+  values <- .acl_thread_values(threads)
+  if (any(.acl_openblas_variables %in% names(values)) && !.acl_one_thread(values, .acl_openblas_variables))
+    return(FALSE)
+  switch(.acl_openblas(blas)$threads, pthreads = TRUE, OpenMP = !is.null(.acl_openmp_threads()), FALSE)
+}
+
+# Limit OpenBLAS to one thread in this process and in the processes forked from
+# it. Returns a function that ends the limit. A limit within a limit changes
+# nothing.
+.acl_limit_openblas <- function(library = if (.acl_limits_openblas()) .acl_openblas()) {
+  if (is.null(library) || isTRUE(.acl_blas_state$limited)) return(function() invisible(NULL))
+  openmp <- library$threads == "OpenMP"
+  set <- if (openmp) .acl_openmp_threads else function(n) .C(library$set, n)
+  number <- if (openmp) .acl_openmp_threads() else .acl_openblas_number()
+  set(1L)
+  .acl_blas_state$limited <- TRUE
+  function() {
+    .acl_blas_state$limited <- FALSE
+    set(number)
+    invisible(NULL)
+  }
+}
+
+# Start new R processes, with one BLAS thread each when this process is limited
+# to one. They read the number of threads when they start.
+.acl_start_processes <- function(n, limit = .acl_limits_openblas()) {
+  if (limit) {
+    one <- c(OPENBLAS_NUM_THREADS = "1", OMP_NUM_THREADS = "1")
+    old <- Sys.getenv(names(one), unset = NA)
+    on.exit({
+      Sys.unsetenv(names(old)[is.na(old)])
+      if (!all(is.na(old))) do.call(Sys.setenv, as.list(old[!is.na(old)]))
+    })
+    do.call(Sys.setenv, as.list(one))
+  }
+  parallel::makeCluster(n, type = "PSOCK")
+}
 
 .acl_fork_reason <- function(os = .Platform$OS.type, gui = .Platform$GUI,
                              front_ends = Sys.getenv(c("RSTUDIO", "POSITRON")),
-                             blas = tryCatch(extSoftVersion()[["BLAS"]], error = function(e) ""),
-                             threads = .acl_blas_thread_limit()) {
+                             blas = .acl_blas_path(), threads = .acl_blas_thread_limit(),
+                             limited = .acl_limits_openblas(blas, threads)) {
   if (!identical(os, "unix")) return("Windows: forked processes are not available, so socket workers are used")
   if (gui %in% c("AQUA", "Rgui", "RStudio") || any(front_ends == "1"))
     return("GUI front-end (R.app, RGui, RStudio or Positron): forking is discouraged, so socket workers are used")
   if (isTRUE(grepl("Accelerate|vecLib", blas)))
     return("Apple's Accelerate BLAS is multithreaded: forking is discouraged, so socket workers are used")
-  library_name <- paste(basename(dirname(blas)), basename(blas))
+  library_name <- .acl_blas_name(blas)
+  if (limited) return(.acl_fork_ok)
   if (!.acl_blas_fork_ok(library_name, threads))
     return(paste("the BLAS library may run OpenMP threads: forking is discouraged, so socket workers are used",
                  "(check OMP_NUM_THREADS=1 and library-specific limits before starting R)"))
@@ -400,9 +523,9 @@ print.alscl_speed_info <- function(x, ...) {
 }
 .acl_fork_safe <- function(os = .Platform$OS.type, gui = .Platform$GUI,
                            front_ends = Sys.getenv(c("RSTUDIO", "POSITRON")),
-                           blas = tryCatch(extSoftVersion()[["BLAS"]], error = function(e) ""),
-                           threads = .acl_blas_thread_limit())
-  identical(.acl_fork_reason(os, gui, front_ends, blas, threads), .acl_fork_ok)
+                           blas = .acl_blas_path(), threads = .acl_blas_thread_limit(),
+                           limited = .acl_limits_openblas(blas, threads))
+  identical(.acl_fork_reason(os, gui, front_ends, blas, threads, limited), .acl_fork_ok)
 
 # The reason shown by alscl_speed_info(), for the backend that fits will use.
 # `automatic` is the reason for the automatic choice; an override through
@@ -626,8 +749,12 @@ print.alscl_speed_info <- function(x, ...) {
 
 # parallel::mclapply() that fails loudly: a failure to fork, a worker error
 # or a worker killed by the system becomes an error of class
-# "acl_parallel_error" instead of a silently missing element.
+# "acl_parallel_error" instead of a silently missing element. A fit has limited
+# OpenBLAS already. The limit is set here as well, because a forked process can
+# wait forever when it calls OpenBLAS with several OpenMP threads.
 .acl_mclapply <- function(X, FUN, ncores, ...) {
+  end_limit <- .acl_limit_openblas()
+  on.exit(end_limit())
   out <- tryCatch(withCallingHandlers(
     parallel::mclapply(X, FUN, ..., mc.cores = ncores, mc.preschedule = TRUE),
     warning = function(w) {
@@ -893,7 +1020,7 @@ print.alscl_speed_info <- function(x, ...) {
       stop(structure(class = c("acl_parallel_unconfirmed", "error", "condition"),
                      list(message = comparison$note, call = NULL)))
   }
-  cl <- tryCatch(parallel::makePSOCKcluster(workers),
+  cl <- tryCatch(.acl_start_processes(workers),
                  error = function(e) stop(.acl_parallel_error(conditionMessage(e))))
   on.exit(parallel::stopCluster(cl), add = TRUE)
   tryCatch({

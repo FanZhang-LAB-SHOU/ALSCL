@@ -7,7 +7,7 @@
   # An unresponsive worker may also fail to stop. Keep the startup error.
   on.exit(if (!ready && !is.null(cl)) try(parallel::stopCluster(cl), silent = TRUE))
   tryCatch({
-    cl <- parallel::makeCluster(ncores, type = "PSOCK")
+    cl <- .acl_start_processes(ncores)
     .acl_initialize_workers(cl, ...)
     ready <- TRUE
     cl

@@ -114,6 +114,8 @@
 | 并行计算、顺序计算 | 前者由多个核同时计算，后者在一个核上逐项计算 | 《计算机科学技术名词》（2018），[并行计算](https://www.termonline.cn/search?searchText=并行计算)、[顺序计算](https://www.termonline.cn/search?searchText=顺序计算) |
 | 进程复制（fork） | 操作系统把正在运行的 R 会话复制成子进程；Windows 没有这一功能 | [《计算机科学技术名词》（2018）](https://www.termonline.cn/search?searchText=进程复制) |
 | 套接字（socket）进程 | 新启动的 R 进程，与主会话并行运行，并通过套接字交换数据 | [《计算机科学技术名词》（2018），套接字](https://www.termonline.cn/search?searchText=套接字) |
+| BLAS 库（BLAS library） | R 做矩阵运算时调用的程序库（Basic Linear Algebra Subprograms），例如 OpenBLAS | [R 安装手册（R Installation and Administration）](https://cran.r-project.org/doc/manuals/r-release/R-admin.html#Linear-algebra)，A.3 节 |
+| 线程（thread） | 进程中可以同时运行的部分，共用该进程的内存；BLAS 库可以把一次矩阵运算分给多个线程 | [《计算机科学技术名词》（2018）](https://www.termonline.cn/search?searchText=线程) |
 | 加速比 | 一种设置的耗时除以另一种设置的耗时；加速比为 2 即速度是原来的 2 倍 | [《计算机科学技术名词》（2018）](https://www.termonline.cn/search?searchText=加速比) |
 
 <h2 id="terms-described">直接描述的量</h2>

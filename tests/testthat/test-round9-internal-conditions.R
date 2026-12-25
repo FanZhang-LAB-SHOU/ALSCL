@@ -59,9 +59,10 @@ test_that("the session has a temporary folder again after a forked process crash
   # that this one keeps its folder.
   run <- ALSCL:::.acl_mclapply
   problem <- ALSCL:::.acl_parallel_error
-  environment(run) <- environment(problem) <- globalenv()
+  no_limit <- function() function() NULL
+  environment(run) <- environment(problem) <- environment(no_limit) <- globalenv()
   functions <- withr::local_tempfile(fileext = ".rds")
-  saveRDS(list(run = run, .acl_parallel_error = problem), functions)
+  saveRDS(list(run = run, .acl_parallel_error = problem, .acl_limit_openblas = no_limit), functions)
   code <- paste(sep = "\n",
     "invisible(list2env(readRDS(Sys.getenv('ALSCL_FUNCTIONS')), globalenv()))",
     "crash <- function(i) { unlink(tempdir(), recursive = TRUE); tools::pskill(Sys.getpid(), tools::SIGKILL) }",

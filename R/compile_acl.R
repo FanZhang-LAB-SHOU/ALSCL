@@ -55,8 +55,28 @@
   msg
 }
 
-# Compiler flags of the model templates.
-.acl_compile_flags <- "-O2"
+# Compiler options of the model templates. TMB compiles with -O2. The other
+# options shorten fits with TMBad and leave the results identical
+# (scripts/benchmark_flags.R, docs/SPEED.md).
+#
+# -fno-tree-slp-vectorize: after each operation of a model, TMBad adds to two
+# neighbouring integers. At -O2, GCC (since version 12) and clang merge the two
+# additions into one vector instruction. Without this step, fits took about 0.8
+# times the processor time on an Apple M2 Pro.
+#
+# -fno-align-*: TMBad calls a small function for each operation of a model. On
+# AMD EPYC 7763 and 9V74 processors the time of a fit depends on where the
+# compiler puts these functions, for a reason that we do not know. At -O2, GCC
+# starts functions at multiples of 16 bytes. Without the gaps that this leaves,
+# fits took 0.4 to 0.95 times the processor time with GCC 13, 14 and 15 on
+# Linux. On Windows each of these functions keeps its multiple of 16 bytes, and
+# clang does not support three of the options.
+.acl_compile_flags <- function(system = Sys.info()[["sysname"]], arch = R.version$arch,
+                               toolchain = .acl_build_toolchain()) {
+  gcc <- !any(grepl("^ *CXX[0-9]* *=.*clang", toolchain))
+  paste(c("-O2 -fno-tree-slp-vectorize", if (system == "Linux" && arch == "x86_64" && gcc)
+    "-fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels"), collapse = " ")
+}
 
 # Name of the cache entry of a model template. It changes with the template
 # sources, the R and package versions, the automatic-differentiation library,
@@ -65,7 +85,7 @@
 # with the field "Built" of TMB and RcppEigen: a development version that is
 # installed again under the same number is not combined with an older library.
 .acl_compile_key <- function(src, header, framework, platform = .acl_build_platform(),
-                             toolchain = .acl_build_toolchain(), flags = .acl_compile_flags,
+                             toolchain = .acl_build_toolchain(), flags = .acl_compile_flags(),
                              built = c(utils::packageDescription("TMB")$Built,
                                        utils::packageDescription("RcppEigen")$Built)) {
   key_file <- tempfile(); on.exit(unlink(key_file), add = TRUE)
@@ -302,7 +322,7 @@
   # error of TMB::compile() and adds the message of .acl_eigen5_message().
   # Any other error passes unchanged.
   withCallingHandlers(
-    TMB::compile(cpp, flags = .acl_compile_flags, openmp = FALSE, framework = framework),
+    TMB::compile(cpp, flags = .acl_compile_flags(), openmp = FALSE, framework = framework),
     error = function(e) {
       eigen5 <- .acl_eigen5_message(.acl_installed_version("TMB"), .acl_installed_version("RcppEigen"))
       if (!is.null(eigen5))

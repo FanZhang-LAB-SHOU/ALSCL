@@ -39,8 +39,8 @@ test_that("alscl_speed_info() explains the backend that fits will use (F63)", {
 })
 
 test_that("fork safety recognises BLAS libraries that may run OpenMP threads (F64)", {
-  safe <- function(blas, threads = rep("", 4))
-    ALSCL:::.acl_fork_safe("unix", "X11", c("", ""), blas, threads)
+  safe <- function(blas, threads = rep("", 4), limited = FALSE)
+    ALSCL:::.acl_fork_safe("unix", "X11", c("", ""), blas, threads, limited)
   expect_true(safe("/usr/lib/R/lib/libRblas.so"))
   expect_true(safe("/usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0"))
   expect_true(safe(""))
@@ -48,27 +48,32 @@ test_that("fork safety recognises BLAS libraries that may run OpenMP threads (F6
                  "/usr/lib64/libopenblaso.so.0", "/usr/lib64/libflexiblas.so.3",
                  "/opt/intel/mkl/lib/intel64/libmkl_rt.so", "/usr/lib/x86_64-linux-gnu/blis-openmp/libblas.so.3")) {
     expect_false(safe(blas), label = blas)
-    expect_match(ALSCL:::.acl_fork_reason("unix", "X11", c("", ""), blas, rep("", 4)),
+    expect_match(ALSCL:::.acl_fork_reason("unix", "X11", c("", ""), blas, rep("", 4), FALSE),
                  "OpenMP threads.*socket workers are used.*OMP_NUM_THREADS=1")
     # The common OpenMP limit applies only without a conflicting override.
     expect_true(safe(blas, c("1", "", "", "")), label = blas)
     expect_identical(safe(blas, c("", "", "1", "")), grepl("mkl", blas), label = blas)
     expect_false(safe(blas, c("4", "", "", "")), label = blas)
+    # No OpenMP region starts in a forked process when a fit limits the library.
+    expect_true(safe(blas, c("4", "", "", ""), limited = TRUE), label = blas)
   }
   # OpenBLAS built with pthreads survives a fork, but its threads slow forked
-  # processes down unless OpenBLAS is limited to one thread. It reads
-  # OPENBLAS_NUM_THREADS before the other two settings.
+  # processes down unless OpenBLAS runs one thread, because ALSCL limits it
+  # during a fit or because of a setting. OpenBLAS reads OPENBLAS_NUM_THREADS
+  # before the other two settings.
   for (blas in c("/usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3", "/usr/lib64/libopenblasp.so.0")) {
-    limited <- function(...) safe(blas, c(...))
-    expect_false(safe(blas), label = blas)
-    expect_match(ALSCL:::.acl_fork_reason("unix", "X11", c("", ""), blas, rep("", 4)),
-                 "several threads.*so socket workers are used.*OPENBLAS_NUM_THREADS=1")
-    expect_true(limited(OPENBLAS_NUM_THREADS = "1"), label = blas)
-    expect_true(limited(OPENBLAS_NUM_THREADS = "1", OMP_NUM_THREADS = "8"), label = blas)
-    expect_true(limited(OPENBLAS_DEFAULT_NUM_THREADS = "1", OMP_NUM_THREADS = "8"), label = blas)
-    expect_true(limited(OMP_NUM_THREADS = "1"), label = blas)
-    expect_false(limited(OPENBLAS_NUM_THREADS = "4", OMP_NUM_THREADS = "1"), label = blas)
-    expect_false(limited(MKL_NUM_THREADS = "1"), label = blas)
+    reason <- function(..., limited = FALSE)
+      ALSCL:::.acl_fork_reason("unix", "X11", c("", ""), blas, c(...), limited)
+    safe_with <- function(...) identical(reason(...), ALSCL:::.acl_fork_ok)
+    none <- c(OMP_NUM_THREADS = "")
+    expect_match(reason(none), "several threads.*so socket workers are used.*OPENBLAS_NUM_THREADS=1")
+    expect_true(safe_with(none, limited = TRUE), label = blas)
+    expect_true(safe_with(OPENBLAS_NUM_THREADS = "1"), label = blas)
+    expect_true(safe_with(OPENBLAS_NUM_THREADS = "1", OMP_NUM_THREADS = "8"), label = blas)
+    expect_true(safe_with(OPENBLAS_DEFAULT_NUM_THREADS = "1", OMP_NUM_THREADS = "8"), label = blas)
+    expect_true(safe_with(OMP_NUM_THREADS = "1"), label = blas)
+    expect_false(safe_with(OPENBLAS_NUM_THREADS = "4", OMP_NUM_THREADS = "1"), label = blas)
+    expect_false(safe_with(MKL_NUM_THREADS = "1"), label = blas)
   }
   # Earlier reasons keep their precedence and wording.
   expect_match(ALSCL:::.acl_fork_reason("windows", "Rgui", c("", ""), "libmkl_rt.dll"), "Windows")

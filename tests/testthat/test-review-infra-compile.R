@@ -16,7 +16,7 @@ test_that("the compile cache key separates platforms and C++ settings (F35)", {
   # Compiled models are kept for months, so other compiler flags and a package
   # that was installed again under the same number need a new model.
   usual <- key(src, header, "CppAD")
-  expect_identical(usual, key(src, header, "CppAD", flags = "-O2",
+  expect_identical(usual, key(src, header, "CppAD", flags = ALSCL:::.acl_compile_flags(),
     built = c(utils::packageDescription("TMB")$Built, utils::packageDescription("RcppEigen")$Built)))
   expect_false(identical(usual, key(src, header, "CppAD", flags = "-O3")))
   expect_false(identical(usual, key(src, header, "CppAD",
@@ -24,6 +24,20 @@ test_that("the compile cache key separates platforms and C++ settings (F35)", {
               utils::packageDescription("RcppEigen")$Built))))
   platform <- ALSCL:::.acl_build_platform()
   expect_true(all(c(R.version$platform, R.version$arch, .Platform$dynlib.ext) %in% platform))
+})
+
+test_that("the options that place the functions of a model are for GCC on Linux with x86-64", {
+  flags <- ALSCL:::.acl_compile_flags
+  usual <- "-O2 -fno-tree-slp-vectorize"
+  gcc <- c("CXX = g++ -std=gnu++20", "CXX17 = g++")
+  packed <- flags("Linux", "x86_64", gcc)
+  expect_identical(packed, paste(usual, "-fno-align-functions -fno-align-loops -fno-align-jumps -fno-align-labels"))
+  expect_identical(flags("Linux", "x86_64", c(gcc, "CXX17=/usr/bin/clang++-21")), usual)
+  expect_identical(flags("Linux", "x86_64", c(gcc, "CPPFLAGS = -I/opt/clang/include")), packed)
+  expect_identical(flags("Linux", "aarch64", gcc), usual)
+  expect_identical(flags("Windows", "x86_64", gcc), usual)
+  expect_identical(flags("Darwin", "aarch64", "CXX = clang++ -arch arm64"), usual)
+  expect_true(startsWith(flags(), usual))
 })
 
 test_that("the cache key follows the compiler entries of Makeconf and the user Makevars (F35)", {

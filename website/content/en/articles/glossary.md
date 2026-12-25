@@ -114,6 +114,8 @@ These terms describe how TMB and R compute a fit. The [speed settings](speed.htm
 | parallel, sequential calculation | Calculation on several cores at the same time; calculation of one part after another on one core | [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 11; [R manual, `mclapply()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/mclapply.html) |
 | forked processes | Copies of the running R session made by the operating system; not available on Windows | [R manual, `mclapply()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/mclapply.html) |
 | socket workers | New R processes that run in parallel and exchange data with the main session over sockets | [R manual, `makeCluster()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/makeCluster.html) |
+| BLAS library | Library that R calls for calculations with matrices (Basic Linear Algebra Subprograms), for example OpenBLAS | [R Installation and Administration](https://cran.r-project.org/doc/manuals/r-release/R-admin.html#Linear-algebra), section A.3 |
+| thread | Part of a process that runs at the same time as its other parts and shares their memory; a BLAS library can share one matrix calculation among several threads | [vignette of the R package parallel](https://stat.ethz.ch/R-manual/R-devel/library/parallel/doc/parallel.pdf), page 1 |
 | speed-up | Time taken with one setting divided by the time taken with another; a speed-up of 2 means twice as fast | [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 14 |
 
 <h2 id="terms-described">Quantities described in words</h2>

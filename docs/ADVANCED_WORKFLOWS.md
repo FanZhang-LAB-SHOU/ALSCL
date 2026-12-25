@@ -88,9 +88,9 @@ a4$workers
 | `fit_scenarios()`、`hindcast_model()` / `fit_scenarios()`, `hindcast_model()` | 各项任务：每个情景或每个训练折 / The tasks: one scenario or training fold each | 同上 / The same rule |
 | `sim_model()`、`sim_acl()`、`sim_alscl()` / `sim_model()`, `sim_acl()`, `sim_alscl()` | 各个重复 / The replicates | `nstarts`，默认为一组 / `nstarts`, default one |
 
-由于 `nstarts` 默认等于 `ncores`，比较耗时时请同时设置两者。后续各组初值由第一组加上固定的扰动得到，最后保留目标函数值最低的一次优化，因此无论 `ncores` 为多少，结果都相同；`a4$start_diagnostics` 记录每次优化。其他函数不使用输入列表中的 `ncores`，每次拟合只用一个进程。在并行工作进程上运行的拟合用一个核计算标准误；`ncores = 1` 时拟合在主会话中运行，使用会话的 `sd_cores` 设置，结果完全相同。
+由于 `nstarts` 默认等于 `ncores`，比较耗时时请同时设置两者。后续各组初值由第一组加上固定的扰动得到，最后保留目标函数值最低的一次优化，因此无论 `ncores` 为多少，结果都相同；`a4$start_diagnostics` 记录每次优化。其他函数不使用输入列表中的 `ncores`，每次拟合只用一个进程。在并行工作进程上运行的拟合用一个核计算标准误；`ncores = 1` 时拟合在主会话中运行，使用会话的 `sd_cores` 设置，结果完全相同。如果用多个进程反而更慢，可能是 BLAS 库在每个进程中都运行多个线程；ALSCL 只把 OpenBLAS 限制为一个线程，不限制其他库（见 [BLAS 库的线程](SPEED_GUIDE.md#speed-blas-threads)）。
 
-Because `nstarts` defaults to `ncores`, set both when you compare timings. The later sets of starting values add fixed perturbations to the first set and the run with the lowest objective is kept, so the result is the same for any `ncores`; `a4$start_diagnostics` records each run. The other functions ignore the `ncores` of an input list and give each fit one worker. Fits that run on parallel workers compute their standard errors on one core; with `ncores = 1` the fits run in the main session and use its `sd_cores` setting, with identical results.
+Because `nstarts` defaults to `ncores`, set both when you compare timings. The later sets of starting values add fixed perturbations to the first set and the run with the lowest objective is kept, so the result is the same for any `ncores`; `a4$start_diagnostics` records each run. The other functions ignore the `ncores` of an input list and give each fit one worker. Fits that run on parallel workers compute their standard errors on one core; with `ncores = 1` the fits run in the main session and use its `sd_cores` setting, with identical results. If several workers take longer than one, the BLAS library may be running several threads in each of them; ALSCL limits OpenBLAS to one thread but not other libraries ([Threads of the BLAS library](SPEED_GUIDE.md#speed-blas-threads)).
 
 一次拟合内部计算标准误所用的核数是另一项设置，`alscl_speed(sd_cores = ...)`，结果与顺序计算完全相同；[速度设置](SPEED_GUIDE.md)有说明。
 
@@ -102,12 +102,12 @@ In a benchmark on 25 December 2026 (ALSCL 2.6.0, Apple M2 Pro, R 4.6.0, TMB 1.9.
 
 | 模型 / Model | 进程数 / Workers | 中位数（秒） / Median (s) | 范围（秒） / Range (s) | 加速比 / Speed-up |
 |---|---:|---:|---:|---:|
-| ACL | 1 | 3.43 | 3.43-3.52 | 1.00x |
-| ACL | 2 | 3.05 | 3.02-3.10 | 1.13x |
-| ACL | 4 | 2.32 | 2.32-2.36 | 1.48x |
-| ALSCL | 1 | 8.96 | 8.94-8.97 | 1.00x |
-| ALSCL | 2 | 7.23 | 7.21-7.23 | 1.24x |
-| ALSCL | 4 | 5.08 | 5.05-5.11 | 1.77x |
+| ACL | 1 | 3.52 | 3.50-3.53 | 1.00x |
+| ACL | 2 | 3.22 | 3.22-3.22 | 1.09x |
+| ACL | 4 | 2.51 | 2.50-2.53 | 1.40x |
+| ALSCL | 1 | 6.94 | 6.91-7.13 | 1.00x |
+| ALSCL | 2 | 6.35 | 6.34-6.48 | 1.09x |
+| ALSCL | 4 | 4.84 | 4.61-5.04 | 1.43x |
 
 ![一、二、四个进程的拟合耗时实测 / Measured fitting times with one, two and four workers](figures/parallel/260/timing.png)
 
@@ -431,6 +431,8 @@ These terms describe how TMB and R compute a fit. The [speed settings](SPEED_GUI
 | 并行计算、顺序计算 / parallel, sequential calculation | 前者由多个核同时计算，后者在一个核上逐项计算 / Calculation on several cores at the same time; calculation of one part after another on one core | 《计算机科学技术名词》（2018），[并行计算](https://www.termonline.cn/search?searchText=并行计算)、[顺序计算](https://www.termonline.cn/search?searchText=顺序计算) / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 11; [R manual, `mclapply()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/mclapply.html) |
 | 进程复制（fork） / forked processes | 操作系统把正在运行的 R 会话复制成子进程；Windows 没有这一功能 / Copies of the running R session made by the operating system; not available on Windows | [《计算机科学技术名词》（2018）](https://www.termonline.cn/search?searchText=进程复制) / [R manual, `mclapply()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/mclapply.html) |
 | 套接字（socket）进程 / socket workers | 新启动的 R 进程，与主会话并行运行，并通过套接字交换数据 / New R processes that run in parallel and exchange data with the main session over sockets | [《计算机科学技术名词》（2018），套接字](https://www.termonline.cn/search?searchText=套接字) / [R manual, `makeCluster()`](https://stat.ethz.ch/R-manual/R-devel/library/parallel/html/makeCluster.html) |
+| BLAS 库（BLAS library） / BLAS library | R 做矩阵运算时调用的程序库（Basic Linear Algebra Subprograms），例如 OpenBLAS / Library that R calls for calculations with matrices (Basic Linear Algebra Subprograms), for example OpenBLAS | [R 安装手册（R Installation and Administration）](https://cran.r-project.org/doc/manuals/r-release/R-admin.html#Linear-algebra)，A.3 节 / [R Installation and Administration](https://cran.r-project.org/doc/manuals/r-release/R-admin.html#Linear-algebra), section A.3 |
+| 线程（thread） / thread | 进程中可以同时运行的部分，共用该进程的内存；BLAS 库可以把一次矩阵运算分给多个线程 / Part of a process that runs at the same time as its other parts and shares their memory; a BLAS library can share one matrix calculation among several threads | [《计算机科学技术名词》（2018）](https://www.termonline.cn/search?searchText=线程) / [vignette of the R package parallel](https://stat.ethz.ch/R-manual/R-devel/library/parallel/doc/parallel.pdf), page 1 |
 | 加速比 / speed-up | 一种设置的耗时除以另一种设置的耗时；加速比为 2 即速度是原来的 2 倍 / Time taken with one setting divided by the time taken with another; a speed-up of 2 means twice as fast | [《计算机科学技术名词》（2018）](https://www.termonline.cn/search?searchText=加速比) / [Kristensen et al. (2016)](https://arxiv.org/abs/1509.00660), page 14 |
 
 <a id="glossary-terms-described"></a>

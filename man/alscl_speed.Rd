@@ -27,18 +27,18 @@ Accelerate BLAS, the delta method runs on socket workers when it would
 take more than about 3 seconds, and the Hessian is computed in the main
 process, because each new R process would first have to rebuild TMB's
 derivative tapes. The gain is then smaller. In tests in a macOS terminal,
-four cores made fits 1.1 to 1.3 times faster than one core with forked
-processes and at most 1.1 times faster with socket workers; RStudio itself
-and Windows were not timed. Forking is also avoided with a BLAS library
-that may use OpenMP threads (OpenBLAS built with OpenMP, BLIS, FlexiBLAS,
-Intel MKL) unless the thread settings for that library indicate one
-thread. Set thread limits before starting R. Only the full, per-quantity
-delta method uses socket workers. The optional blocked delta method runs
-in the main process in socket sessions. \code{"auto"} uses up to four
-cores and keeps one free. It counts physical cores where R can tell them
-from logical cores (macOS and Windows). It does not exceed the number of
-cores given to the job by Slurm (\code{SLURM_CPUS_PER_TASK}) or by
-\code{options(mc.cores = )}. This setting is separate from the
+four cores made fits 1.2 to 1.3 times faster than one core with forked
+processes and at most 1.1 times faster with socket workers. On Windows
+computers with two physical cores, two socket workers saved little or no
+time. RStudio itself was not timed. Forking is also avoided with a BLAS
+library other than OpenBLAS that may run OpenMP threads (Intel MKL, BLIS),
+unless its thread settings indicate one thread (see Details). Only the full,
+per-quantity delta method uses socket workers. The optional blocked delta
+method runs in the main process in socket sessions. \code{"auto"} uses up
+to four cores and keeps one free. It counts physical cores where R can
+tell them from logical cores (macOS and Windows). It does not exceed the
+number of cores given to the job by Slurm (\code{SLURM_CPUS_PER_TASK}) or
+by \code{options(mc.cores = )}. This setting is separate from the
 \code{ncores} argument of \code{run_acl()} and \code{run_alscl()}, which
 sets the number of workers for several sets of starting values. When
 \code{retro_model()}, \code{sim_acl()} or \code{fit_scenarios()} run their
@@ -58,12 +58,14 @@ does not matter.}
 model with: \code{"auto"} (default), \code{"CppAD"} or \code{"TMBad"}.
 \code{"auto"} uses TMBad for ALSCL and CppAD for ACL. CppAD is the default
 library of TMB, and TMBad is the newer one, added in TMB 1.8.0 (argument
-\code{framework} of \code{\link[TMB]{compile}}). TMBad made whole ALSCL
-fits 1.2 to 2.3 times faster than CppAD in five test cases. It made little
-difference to ACL fits and to ALSCL fits in which M or survey catchability
-varies with age. The results of the two libraries are not identical. We
-fitted ALSCL with both libraries to 62 data sets and model settings
+\code{framework} of \code{\link[TMB]{compile}}). On an Apple M2 Pro, TMBad
+made ALSCL fits 1.7 to 2.7 times faster than CppAD in five test cases, and
+1.1 to 1.5 times faster when M or survey catchability varied with age. The
+gain depends on the processor, and ACL fits were slower with TMBad on most
+other computers that we tried
 (\url{https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md}).
+The results of the two libraries are not identical. We fitted ALSCL with
+both libraries to 62 data sets and model settings.
 In the fits that passed the convergence diagnostics, estimates and standard
 errors differed by less than 1 x 10^-8 (relative). Without the additional
 Newton steps (\code{polish = FALSE}) estimates differed by up to
@@ -108,6 +110,28 @@ equation has the same form as equation 1 of Cronin-Fine and Punt (2021), a
 size-structured model without ages. This use of the sum to shorten a fit was
 developed for this package; no publication that describes it was found. The
 speed article gives the derivation, and the package tests check it.
+\subsection{Threads of the BLAS library}{
+
+R calls a BLAS library for calculations with matrices;
+\code{extSoftVersion()["BLAS"]} shows which. On Linux this is usually
+OpenBLAS, which starts one thread for each core in every R process. The
+matrices of a fit are small, so these threads save little or no time, and
+the threads of several R processes compete for the same cores. The OpenBLAS
+documentation
+(\url{https://www.openmathlib.org/OpenBLAS/docs/faq/#multi-threaded})
+advises one thread for programs that run in parallel themselves. ALSCL
+therefore limits OpenBLAS to one thread during a fit and in the R processes
+that it starts, and gives the threads back when the fit ends. On a Linux
+computer with four logical cores, four ACL fits with \code{ncores = 2} took
+16 seconds with this limit and 100 seconds with four threads.
+
+To let OpenBLAS run several threads during a fit, set the environment
+variable \code{OPENBLAS_NUM_THREADS} to their number before R starts. The
+threads of other BLAS libraries are not changed. Limit them before R starts,
+for example with \code{MKL_NUM_THREADS=1} for Intel MKL, when you run
+several fits at the same time.
+}
+
 \subsection{Compiled models}{
 
 The first fit of a model compiles its C++ code. ALSCL keeps the compiled
