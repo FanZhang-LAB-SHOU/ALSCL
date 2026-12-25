@@ -9,9 +9,10 @@
 #     sequentially although several cores were asked for,
 #   - the objective differs from the value recorded below,
 #   - the default ALSCL fit is not at least twice as fast as a fit with the
-#     original algorithm on one core with CppAD.
-# Both times come from the same computer and the same run. Their ratio can be
-# compared between computers, the times themselves cannot.
+#     original algorithm on one core with CppAD,
+#   - the default ALSCL fit takes much longer than the same fit on one core.
+# The times that are compared come from the same computer and the same run.
+# Their ratios can be compared between computers, the times themselves cannot.
 #
 # Usage, with ALSCL installed:
 #   Rscript scripts/check_speed.R [output.csv]
@@ -23,6 +24,7 @@ suppressPackageStartupMessages(library(ALSCL))
 # library gives the same value to rounding.
 recorded <- c(ACL = -335.1356038139, ALSCL = -28.5929886361)
 smallest_ratio <- 2
+largest_ratio_to_one_core <- 1.3
 
 x <- YTF_example
 fit_with <- function(model, sd_cores = "auto", framework = "auto", backend = NULL, algorithm = "auto") {
@@ -36,12 +38,31 @@ fit_with <- function(model, sd_cores = "auto", framework = "auto", backend = NUL
   list(fit = fit, seconds = seconds)
 }
 
-backends <- c(if (.Platform$OS.type != "windows") "fork", "socket")
+# The gain from TMBad and from several cores depends on the processor and on the
+# threads of the BLAS library, so they are recorded with the times.
+processor <- tryCatch(switch(Sys.info()[["sysname"]],
+  Linux = sub("^[^:]*: *", "", grep("^model name", readLines("/proc/cpuinfo"), value = TRUE)[1L]),
+  Darwin = system2("sysctl", c("-n", "machdep.cpu.brand_string"), stdout = TRUE),
+  Sys.getenv("PROCESSOR_IDENTIFIER")), error = function(e) NA_character_)
+blas <- extSoftVersion()[["BLAS"]]
+if (!nzchar(blas)) blas <- "library that comes with R"
+limits <- ALSCL:::.acl_blas_thread_limit(); limits <- limits[nzchar(limits)]
+limits <- if (length(limits)) paste(names(limits), limits, sep = "=", collapse = ", ") else "none"
+computer <- c(Processor = processor, `Logical cores` = parallel::detectCores(), BLAS = blas,
+              `Thread limits` = limits)
+message(paste0(names(computer), ": ", computer, collapse = "\n"))
+
+# Forked processes are tested only where ALSCL considers them safe. With Apple's
+# Accelerate BLAS, for example, they crash.
+backends <- c(if (ALSCL:::.acl_fork_safe()) "fork", "socket")
+if (!"fork" %in% backends) message("Forked processes are not tested. ", ALSCL:::.acl_fork_reason())
 settings <- rbind(
   expand.grid(framework = c("CppAD", "TMBad"), backend = c("one core", backends),
               model = c("ACL", "ALSCL"), algorithm = "auto", stringsAsFactors = FALSE),
   data.frame(framework = c("auto", "CppAD"), backend = c("default", "one core"), model = "ALSCL",
              algorithm = c("auto", "original")))
+alscl_speed(framework = "auto")
+default_library <- ALSCL:::.acl_framework("ALSCL")
 problems <- character()
 note <- function(...) problems <<- c(problems, paste0(...))
 rows <- list(); one_core <- list()
@@ -63,32 +84,43 @@ for (i in seq_len(nrow(settings))) {
     if (identical(fit$sd_info$method, "sequential"))
       note(label, ": standard errors were sequential (", fit$sd_info$note, ").")
   }
-  rows[[i]] <- data.frame(s, seconds = run$seconds, standard_errors = fit$sd_info$method,
+  rows[[i]] <- data.frame(s, seconds = run$seconds, sd_seconds = fit$sd_info$seconds,
+    sd_cores = fit$sd_info$cores, standard_errors = fit$sd_info$method,
     note = if (is.null(fit$sd_info$note)) "" else fit$sd_info$note,
     objective = sprintf("%.10f", fit$opt$objective), row.names = NULL)
-  message(sprintf("%-40s %6.1f s  %s", label, run$seconds, fit$sd_info$method))
+  message(sprintf("%-40s %6.1f s, standard errors %5.1f s  %s", label, run$seconds, fit$sd_info$seconds,
+                  fit$sd_info$method))
 }
 result <- do.call(rbind, rows)
 ratio <- result$seconds[result$algorithm == "original"] / result$seconds[result$backend == "default"]
 if (ratio < smallest_ratio)
   note("The default ALSCL fit was only ", sprintf("%.2f", ratio), " times faster than the original algorithm on one core.")
+default <- result[result$backend == "default", ]
+same <- result$model == "ALSCL" & result$backend == "one core" & result$algorithm == "auto" &
+  result$framework == default_library
+to_one_core <- default$seconds / result$seconds[same]
+if (to_one_core > largest_ratio_to_one_core)
+  note("The default ALSCL fit took ", sprintf("%.2f", to_one_core), " times as long as the same fit on one core.")
 versions <- vapply(c("ALSCL", "TMB", "Matrix", "RcppEigen"), function(p) as.character(utils::packageVersion(p)), "")
 result <- cbind(result, ratio = round(ratio, 2), R = as.character(getRversion()), t(versions),
-                platform = R.version$platform, date = format(Sys.Date()))
+                platform = R.version$platform, processor = processor, logical_cores = parallel::detectCores(),
+                BLAS = blas, thread_limits = limits, date = format(Sys.Date()))
 utils::write.csv(result, out, row.names = FALSE)
 
 # The summary page of the workflow run, when GitHub provides one.
 summary_file <- Sys.getenv("GITHUB_STEP_SUMMARY")
 if (nzchar(summary_file)) {
   lines <- c(paste0("### ", R.version$platform, ", R ", getRversion()), "",
-    paste(names(versions), versions, collapse = ", "), "",
+    paste(names(versions), versions, collapse = ", "), "", paste0("- ", names(computer), ": ", computer), "",
     paste0("Default ALSCL fit: ", sprintf("%.1f", ratio), " times faster than the original algorithm on one core with CppAD."), "",
-    "| Model | Library | Standard errors | Algorithm | Seconds |", "|---|---|---|---|---:|",
-    sprintf("| %s | %s | %s | %s | %.1f |", result$model, result$framework, result$standard_errors,
-            result$algorithm, result$seconds), "",
+    "| Model | Library | Standard errors | Cores | Algorithm | Fit (s) | Standard errors (s) |",
+    "|---|---|---|---:|---|---:|---:|",
+    sprintf("| %s | %s | %s | %d | %s | %.1f | %.1f |", result$model, result$framework, result$standard_errors,
+            as.integer(result$sd_cores), result$algorithm, result$seconds, result$sd_seconds), "",
     if (length(problems)) c("**Problems**", "", paste("-", problems)) else "No problems.", "")
   cat(lines, file = summary_file, sep = "\n", append = TRUE)
 }
-print(result[c("model", "framework", "backend", "algorithm", "seconds", "standard_errors", "note")], right = FALSE)
+print(result[c("model", "framework", "backend", "algorithm", "seconds", "sd_seconds", "sd_cores",
+               "standard_errors", "note")], right = FALSE)
 cat(sprintf("Default ALSCL fit: %.2f times faster than the original algorithm on one core.\n", ratio))
 if (length(problems)) stop("The speed settings need attention:\n", paste("-", problems, collapse = "\n"), call. = FALSE)

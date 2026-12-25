@@ -6,6 +6,10 @@ name: weekly-check
 # default ALSCL fit is no longer clearly faster than the original settings, and
 # it keeps the fit times for 90 days.
 #
+# R on Ubuntu uses OpenBLAS, which starts one thread for each core. A second
+# job on Ubuntu limits it to one thread, because the threads of several forked
+# processes compete for the same cores.
+#
 # GitHub runs scheduled workflows on the default branch only and disables them
 # after 60 days without activity in a public repository. Enable this one again
 # on the Actions page or with: gh workflow enable weekly-check.yaml
@@ -20,7 +24,7 @@ permissions:
   contents: read
 jobs:
   speed:
-    name: speed (${{ matrix.os }}, TMB from ${{ matrix.tmb }})
+    name: speed (${{ matrix.os }}, TMB from ${{ matrix.tmb }}${{ matrix.threads == 'one' && ', one BLAS thread' || '' }})
     runs-on: ${{ matrix.os }}
     # The development version of TMB shows changes before their release. Its
     # result is reported but does not fail the run.
@@ -30,11 +34,17 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         tmb: [CRAN]
+        threads: [default]
         include:
           - os: ubuntu-latest
+            tmb: CRAN
+            threads: one
+          - os: ubuntu-latest
             tmb: GitHub
+            threads: default
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      OPENBLAS_NUM_THREADS: ${{ matrix.threads == 'one' && '1' || '' }}
     steps:
       - uses: actions/checkout@v6
       - uses: r-lib/actions/setup-r@v2
@@ -49,7 +59,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: speed-${{ matrix.os }}-${{ matrix.tmb }}
+          name: speed-${{ matrix.os }}-${{ matrix.tmb }}-${{ matrix.threads }}
           path: speed-check.csv
           if-no-files-found: ignore
           retention-days: 90
