@@ -320,7 +320,7 @@ print.alscl_speed_info <- function(x, ...) {
   invisible(x)
 }
 
-# Whether forked processes are safe, and why not. ?parallel::mclapply
+# Whether forked processes are safe and save time, and why not. ?parallel::mclapply
 # discourages forking in GUI and embedded front-ends and with multithreaded
 # libraries in the parent process; Apple's Accelerate BLAS is multithreaded.
 .acl_fork_ok <- "forked processes are safe here (macOS or Linux outside a GUI front-end)"
@@ -328,22 +328,30 @@ print.alscl_speed_info <- function(x, ...) {
 # OpenMP does not survive fork()). The file name tells which libraries may do
 # so: OpenBLAS built with OpenMP, BLIS, FlexiBLAS (its default backend is
 # often OpenMP OpenBLAS) and Intel MKL (with the GNU threading layer). OpenBLAS
-# built with pthreads shuts its threads down before a fork and stays eligible.
+# built with pthreads shuts its threads down before a fork, so forking is safe;
+# .acl_openblas_threaded() decides whether it is also fast.
 .acl_blas_variables <- c("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
   "BLIS_NUM_THREADS", "OPENBLAS_DEFAULT_NUM_THREADS", "MKL_DOMAIN_NUM_THREADS",
   "BLIS_NT", "BLIS_JC_NT", "BLIS_KC_NT", "BLIS_IC_NT", "BLIS_JR_NT", "BLIS_IR_NT")
 .acl_blas_thread_limit <- function() Sys.getenv(.acl_blas_variables)
 
+# The thread settings that are in force, and whether the first of `keys` that
+# is set asks for one thread.
+.acl_thread_values <- function(threads) {
+  if (is.null(names(threads))) names(threads) <- .acl_blas_variables[seq_along(threads)]
+  threads[!is.na(threads) & nzchar(threads)]
+}
+.acl_one_thread <- function(values, keys) {
+  selected <- intersect(keys, names(values))
+  length(selected) > 0L && values[[selected[1L]]] == "1"
+}
+
 # An unrelated library's thread setting says nothing about the active BLAS.
 # Use the library's own controls first. If the backend or more specific
 # overrides are ambiguous, prefer socket workers.
 .acl_blas_fork_ok <- function(library_name, threads) {
-  if (is.null(names(threads))) names(threads) <- .acl_blas_variables[seq_along(threads)]
-  values <- threads[!is.na(threads) & nzchar(threads)]
-  one <- function(keys) {
-    selected <- intersect(keys, names(values))
-    length(selected) > 0L && values[[selected[1L]]] == "1"
-  }
+  values <- .acl_thread_values(threads)
+  one <- function(keys) .acl_one_thread(values, keys)
   matches <- function(pattern) isTRUE(grepl(pattern, library_name, ignore.case = TRUE))
   if (matches("flexiblas"))
     return(one("OMP_NUM_THREADS") && all(values == "1"))
@@ -356,11 +364,21 @@ print.alscl_speed_info <- function(x, ...) {
            one(c("BLIS_NUM_THREADS", "BLIS_NT", "OMP_NUM_THREADS")))
   # OPENBLAS_NUM_THREADS governs non-OpenMP builds. An unspecified build
   # may use OpenMP. A pthread build shuts its threads down before fork().
-  if (matches("openblas") && !matches("openblas[-_]?pthread|openblasp"))
+  if (matches("openblas") && !matches(.acl_openblas_pthread))
     return(one("OMP_NUM_THREADS") &&
            all(values[names(values) == "OPENBLAS_DEFAULT_NUM_THREADS"] == "1"))
   TRUE
 }
+
+# OpenBLAS built with pthreads starts one thread for each core, again in every
+# forked process. The threads of all processes then compete for the cores, and
+# a fit takes longer than on one core. OpenBLAS reads OPENBLAS_NUM_THREADS
+# before OPENBLAS_DEFAULT_NUM_THREADS and OMP_NUM_THREADS.
+.acl_openblas_pthread <- "openblas[-_]?pthread|openblasp"
+.acl_openblas_threaded <- function(library_name, threads)
+  isTRUE(grepl(.acl_openblas_pthread, library_name, ignore.case = TRUE)) &&
+    !.acl_one_thread(.acl_thread_values(threads),
+                     c("OPENBLAS_NUM_THREADS", "OPENBLAS_DEFAULT_NUM_THREADS", "OMP_NUM_THREADS"))
 
 .acl_fork_reason <- function(os = .Platform$OS.type, gui = .Platform$GUI,
                              front_ends = Sys.getenv(c("RSTUDIO", "POSITRON")),
@@ -375,6 +393,9 @@ print.alscl_speed_info <- function(x, ...) {
   if (!.acl_blas_fork_ok(library_name, threads))
     return(paste("the BLAS library may run OpenMP threads: forking is discouraged, so socket workers are used",
                  "(check OMP_NUM_THREADS=1 and library-specific limits before starting R)"))
+  if (.acl_openblas_threaded(library_name, threads))
+    return(paste("OpenBLAS runs several threads in every forked process, which makes a fit slower, so socket workers are used",
+                 "(set OPENBLAS_NUM_THREADS=1 before starting R to use forked processes)"))
   .acl_fork_ok
 }
 .acl_fork_safe <- function(os = .Platform$OS.type, gui = .Platform$GUI,
@@ -617,6 +638,9 @@ print.alscl_speed_info <- function(x, ...) {
     }), error = function(e) stop(.acl_parallel_error(conditionMessage(e))))
   bad <- vapply(out, function(z) is.null(z) || inherits(z, "try-error"), logical(1))
   if (any(bad)) {
+    # A forked process that crashes deletes the temporary folder of this
+    # session, which the next compilation needs.
+    tempdir(check = TRUE)
     z <- out[bad][[1]]
     reason <- "a worker returned no result"
     if (inherits(z, "try-error")) {

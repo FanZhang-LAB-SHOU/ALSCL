@@ -43,7 +43,6 @@ test_that("fork safety recognises BLAS libraries that may run OpenMP threads (F6
     ALSCL:::.acl_fork_safe("unix", "X11", c("", ""), blas, threads)
   expect_true(safe("/usr/lib/R/lib/libRblas.so"))
   expect_true(safe("/usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0"))
-  expect_true(safe("/usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3"))
   expect_true(safe(""))
   for (blas in c("/usr/lib/x86_64-linux-gnu/openblas-openmp/libblas.so.3",
                  "/usr/lib64/libopenblaso.so.0", "/usr/lib64/libflexiblas.so.3",
@@ -55,6 +54,21 @@ test_that("fork safety recognises BLAS libraries that may run OpenMP threads (F6
     expect_true(safe(blas, c("1", "", "", "")), label = blas)
     expect_identical(safe(blas, c("", "", "1", "")), grepl("mkl", blas), label = blas)
     expect_false(safe(blas, c("4", "", "", "")), label = blas)
+  }
+  # OpenBLAS built with pthreads survives a fork, but its threads slow forked
+  # processes down unless OpenBLAS is limited to one thread. It reads
+  # OPENBLAS_NUM_THREADS before the other two settings.
+  for (blas in c("/usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3", "/usr/lib64/libopenblasp.so.0")) {
+    limited <- function(...) safe(blas, c(...))
+    expect_false(safe(blas), label = blas)
+    expect_match(ALSCL:::.acl_fork_reason("unix", "X11", c("", ""), blas, rep("", 4)),
+                 "several threads.*so socket workers are used.*OPENBLAS_NUM_THREADS=1")
+    expect_true(limited(OPENBLAS_NUM_THREADS = "1"), label = blas)
+    expect_true(limited(OPENBLAS_NUM_THREADS = "1", OMP_NUM_THREADS = "8"), label = blas)
+    expect_true(limited(OPENBLAS_DEFAULT_NUM_THREADS = "1", OMP_NUM_THREADS = "8"), label = blas)
+    expect_true(limited(OMP_NUM_THREADS = "1"), label = blas)
+    expect_false(limited(OPENBLAS_NUM_THREADS = "4", OMP_NUM_THREADS = "1"), label = blas)
+    expect_false(limited(MKL_NUM_THREADS = "1"), label = blas)
   }
   # Earlier reasons keep their precedence and wording.
   expect_match(ALSCL:::.acl_fork_reason("windows", "Rgui", c("", ""), "libmkl_rt.dll"), "Windows")

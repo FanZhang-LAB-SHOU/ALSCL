@@ -51,6 +51,27 @@ test_that("fork failures report the worker's reason without a second warning fro
                  "numerical warning")
 })
 
+test_that("the session has a temporary folder again after a forked process crashed", {
+  skip_on_os("windows")
+  skip_on_cran()
+  # R deletes the temporary folder when a process crashes, and a forked process
+  # shares the folder of the session. The test runs in its own R session, so
+  # that this one keeps its folder.
+  run <- ALSCL:::.acl_mclapply
+  problem <- ALSCL:::.acl_parallel_error
+  environment(run) <- environment(problem) <- globalenv()
+  functions <- withr::local_tempfile(fileext = ".rds")
+  saveRDS(list(run = run, .acl_parallel_error = problem), functions)
+  code <- paste(sep = "\n",
+    "invisible(list2env(readRDS(Sys.getenv('ALSCL_FUNCTIONS')), globalenv()))",
+    "crash <- function(i) { unlink(tempdir(), recursive = TRUE); tools::pskill(Sys.getpid(), tools::SIGKILL) }",
+    "reason <- tryCatch(run(1:2, crash, 2L), acl_parallel_error = conditionMessage)",
+    "cat(reason, dir.exists(tempdir()), file.create(tempfile()), sep = '\\n')")
+  withr::local_envvar(ALSCL_FUNCTIONS = functions, R_TESTS = "")
+  out <- system2(file.path(R.home("bin"), "Rscript"), c("--vanilla", "-e", shQuote(code)), stdout = TRUE)
+  expect_identical(out, c("a worker returned no result", "TRUE", "TRUE"))
+})
+
 test_that("a fork wrapper failure completes the Hessian of the additional Newton steps sequentially", {
   local_mocked_bindings(.acl_cores = function() 2L, .acl_sd_backend = function() "fork",
                         .acl_sdreport_comparison = function(...) list(ok = TRUE, note = ""), .package = "ALSCL")

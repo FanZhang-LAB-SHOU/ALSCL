@@ -52,8 +52,8 @@ computer <- c(Processor = processor, `Logical cores` = parallel::detectCores(), 
               `Thread limits` = limits)
 message(paste0(names(computer), ": ", computer, collapse = "\n"))
 
-# Forked processes are tested only where ALSCL considers them safe. With Apple's
-# Accelerate BLAS, for example, they crash.
+# Forked processes are tested only where ALSCL would choose them. They crash with
+# Apple's Accelerate BLAS, and they are slow when OpenBLAS runs several threads.
 backends <- c(if (ALSCL:::.acl_fork_safe()) "fork", "socket")
 if (!"fork" %in% backends) message("Forked processes are not tested. ", ALSCL:::.acl_fork_reason())
 settings <- rbind(
