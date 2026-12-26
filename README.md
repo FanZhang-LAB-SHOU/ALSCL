@@ -14,7 +14,43 @@
 
 ALSCL is an R package for stock assessment from fishery-independent survey data at length. It fits two population models written in [TMB](https://github.com/kaskr/adcomp): the age-structured catch-at-length model **ACL** and the age- and length-structured statistical catch-at-length model **ALSCL** of [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673). Both models can fit length observations without individual ages. If you use age data to set biological inputs, record which values you fixed or used as starting values.
 
-**Package version 2.6.0** · [What changed](NEWS.md) · [Website](https://fanzhang-lab-shou.github.io/ALSCL/) · [Wiki](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [Function reference](docs/FUNCTION_REFERENCE.md) · [Plot gallery](docs/PLOT_GALLERY.md)
+<p>
+  <a href="https://fanzhang-lab-shou.github.io/ALSCL/articles/getting-started.html"><img src="docs/readme/en-start.svg" height="36" alt="Get started"></a>
+  <a href="https://fanzhang-lab-shou.github.io/ALSCL/"><img src="docs/readme/en-website.svg" height="36" alt="Website"></a>
+  <a href="https://fanzhang-lab-shou.github.io/ALSCL/reference/index.html"><img src="docs/readme/en-functions.svg" height="36" alt="Function reference"></a>
+  <a href="docs/PLOT_GALLERY.md"><img src="docs/readme/en-plots.svg" height="36" alt="Plot gallery"></a>
+  <a href="https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki"><img src="docs/readme/en-wiki.svg" height="36" alt="Wiki"></a>
+</p>
+
+**Package version 2.6.0** · [News](#news) · [All changes](NEWS.md)
+
+## News
+
+### 📌 ALSCL now fits with TMBad
+
+Since version 2.6.0, ALSCL models are compiled with [TMBad](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#compile), the newer of the two automatic-differentiation libraries of TMB. This is the default, so your code stays the same. On an Apple M2 Pro, one ALSCL fit to the bundled example takes 14 s with the default settings. It takes 27 s if you change only the library back to CppAD, and 95 s with the settings of version 2.0.0.
+
+<p>
+  <img src="docs/readme/en-speed.svg" width="440" alt="Time of one ALSCL fit to the bundled example: 95 s with the settings of 2.0.0, 27 s with CppAD and 14 s with TMBad">
+</p>
+
+- **TMBad** makes ALSCL fits 1.9-2.7 times faster than CppAD in four simulated cases and 1.7 times faster for North Sea whiting.
+- **Numbers summed over ages** (`algorithm = "length"`, since 2.5.5) make the same fits 3.8-6.2 and 1.8 times faster.
+- **Compiled models are kept**, so a new R session no longer starts with a compilation.
+
+With the two libraries, estimates and standard errors differed by less than 1 × 10⁻⁸ (relative) in 53 pairs of fits that passed the convergence diagnostics. The gain depends on the data and the processor. On some AMD EPYC processors the whiting fit took longer with TMBad. ACL stays with CppAD, and `alscl_speed(framework = "CppAD")` returns ALSCL to it. [Speed settings](https://fanzhang-lab-shou.github.io/ALSCL/articles/speed.html) gives the times on other computers and the source of each method.
+
+### Releases
+
+- **2026-12-25** · [2.6.0](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.6.0) · ALSCL uses TMBad, and compiled models are kept between R sessions. A new page helps you [check whether ALSCL suits your data](https://fanzhang-lab-shou.github.io/ALSCL/articles/suitable-data.html).
+- **2026-12-24** · [2.5.10](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.5.10) · The speed article gives the source of each speed-up. Fit times were measured again, with North Sea whiting added.
+- **2026-12-24** · [2.5.9](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.5.9) · Technical terms follow published sources, listed in [Terms and their sources](https://fanzhang-lab-shou.github.io/ALSCL/articles/glossary.html).
+- **2026-12-22** · [2.5.8](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.5.8) · Standard errors run in parallel with TMB 1.9.27. The website shows the results of its examples.
+- **2026-12-22** · [2.5.7](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.5.7) · The full fit of a retrospective analysis ends at the last time step with a positive survey index.
+- **2026-12-21** · [2.5.6](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.5.6) · The profile interval of mean log recruitment checks both endpoints by refitting the model.
+- **2026-12-21** · [2.5.5](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.5.5) · `run_alscl()` gains the faster `"length"` algorithm.
+
+[NEWS.md](NEWS.md) describes every change of every version.
 
 ## What you can do
 

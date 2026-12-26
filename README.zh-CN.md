@@ -14,7 +14,43 @@
 
 ALSCL 是一个 R 软件包，利用渔业独立调查的体长数据做资源评估。它拟合两个用 [TMB](https://github.com/kaskr/adcomp) 编写的种群模型：年龄结构 catch-at-length 模型 **ACL**，以及 [Zhang 和 Cadigan (2022)](https://doi.org/10.1111/faf.12673) 提出的年龄与体长联合结构统计 catch-at-length 模型 **ALSCL**。两个模型都可以在没有个体年龄记录的情况下拟合体长数据。如果用年龄资料设定生物学参数，请记录哪些值固定、哪些值用作初值。
 
-**软件包版本 2.6.0** · [更新记录](NEWS.md) · [中文网站](https://fanzhang-lab-shou.github.io/ALSCL/zh/) · [Wiki](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [函数参考](docs/FUNCTION_REFERENCE.md) · [图谱](docs/PLOT_GALLERY.md)
+<p>
+  <a href="https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/getting-started.html"><img src="docs/readme/zh-start.svg" height="36" alt="开始使用"></a>
+  <a href="https://fanzhang-lab-shou.github.io/ALSCL/zh/"><img src="docs/readme/zh-website.svg" height="36" alt="中文网站"></a>
+  <a href="https://fanzhang-lab-shou.github.io/ALSCL/zh/reference/index.html"><img src="docs/readme/zh-functions.svg" height="36" alt="函数参考"></a>
+  <a href="docs/PLOT_GALLERY.md"><img src="docs/readme/zh-plots.svg" height="36" alt="图谱"></a>
+  <a href="https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki"><img src="docs/readme/zh-wiki.svg" height="36" alt="Wiki"></a>
+</p>
+
+**软件包版本 2.6.0** · [新闻](#新闻) · [全部更新记录](NEWS.md)
+
+## 新闻
+
+### 📌 ALSCL 已支持 TMBad 加速
+
+从 2.6.0 起，ALSCL 模型用 [TMBad](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#compile) 编译，它是 TMB 两种自动微分库中较新的一种。这是默认设置，代码不用改。在 Apple M2 Pro 上，按默认设置，内置示例的一次 ALSCL 拟合用 14 秒；只把库改回 CppAD 时用 27 秒，按 2.0.0 的设置则用 95 秒。
+
+<p>
+  <img src="docs/readme/zh-speed.svg" width="440" alt="内置示例的一次 ALSCL 拟合耗时：按 2.0.0 的设置用 95 秒，用 CppAD 时 27 秒，用 TMBad 时 14 秒">
+</p>
+
+- **TMBad**：与 CppAD 相比，四个模拟案例的 ALSCL 拟合快 1.9-2.7 倍，北海牙鳕快 1.7 倍。
+- **先把各年龄的尾数相加**（`algorithm = "length"`，2.5.5 起）：同样的拟合分别快 3.8-6.2 倍和 1.8 倍。
+- **保留编译好的模型**：新开 R 会话时不用再编译。
+
+在 53 组通过收敛诊断的配对拟合中，两种库给出的估计值和标准误的相对差都小于 1 × 10⁻⁸。能快多少取决于数据和处理器；在部分 AMD EPYC 处理器上，牙鳕拟合用 TMBad 反而更慢。ACL 仍用 CppAD；`alscl_speed(framework = "CppAD")` 可以让 ALSCL 改回 CppAD。[速度设置](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/speed.html)一文给出其他计算机上的耗时和每项加速的出处。
+
+### 版本更新
+
+- **2026-12-25** · [2.6.0](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.6.0) · ALSCL 改用 TMBad，编译好的模型在 R 会话之间保留。新增[判断 ALSCL 是否适合你的数据](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/suitable-data.html)一页。
+- **2026-12-24** · [2.5.10](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.5.10) · 速度设置一文列出每项加速的出处。重新测量拟合耗时，并加入北海牙鳕。
+- **2026-12-24** · [2.5.9](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.5.9) · 专有名词改用已发表文献中的说法，见[术语与出处](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/glossary.html)。
+- **2026-12-22** · [2.5.8](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.5.8) · 用 TMB 1.9.27 时可以并行计算标准误。网站展示示例代码的运行结果。
+- **2026-12-22** · [2.5.7](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.5.7) · 回溯性分析的完整拟合止于最后一个有正调查指数的时间步。
+- **2026-12-21** · [2.5.6](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.5.6) · 平均对数补充量的剖面似然区间通过重新拟合检查两个端点。
+- **2026-12-21** · [2.5.5](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.5.5) · `run_alscl()` 新增更快的 `"length"` 算法。
+
+[NEWS.md](NEWS.md) 列出每个版本的全部改动。
 
 ## 能做什么
 

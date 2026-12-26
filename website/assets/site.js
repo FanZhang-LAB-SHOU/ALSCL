@@ -6,6 +6,41 @@
   // sets the colors before the first paint (build.py). A choice that equals the
   // system is not stored, so that the page follows the system again.
   const root = document.documentElement;
+  // Motion is short, and left out for readers whose system asks for less of it.
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const ease = 'cubic-bezier(.22,.8,.24,1)';
+  // Let the browser lead from the present view of the page to the view after `update`.
+  // Site.css draws each kind of move. Returns nothing when the view changes at once.
+  let moving;
+  const lead = (kind, update) => {
+    if (calm.matches || !document.startViewTransition) { update(); return; }
+    const move = moving = document.startViewTransition(update);
+    root.dataset.move = kind;
+    const end = () => { if (moving === move) delete root.dataset.move; };
+    move.finished.then(end, end);
+    // A later move ends an earlier one before it starts. That is no error.
+    move.ready.catch(() => {});
+    return move;
+  };
+  // Between pages opened as files the browser starts a move and then gives it up with a message.
+  if (window.location.protocol === 'file:') window.addEventListener('pageswap', event => event.viewTransition?.skipTransition());
+  // Change the height of a box step by step, also from the middle of an earlier change.
+  const slide = (box, update) => {
+    const from = box.offsetHeight;
+    for (const move of box.getAnimations?.() || []) move.cancel();
+    update();
+    const to = box.offsetHeight;
+    if (calm.matches || !box.animate || from === to) return;
+    const frame = height => ({height: height + 'px', maxHeight: height + 'px', overflow: 'hidden'});
+    return box.animate([frame(from), frame(to)], {duration: Math.min(320, 180 + Math.abs(to - from) / 3), easing: ease});
+  };
+  // A dialog hides the scroll bar of the page. Its room stays, so that the text does not move.
+  const openDialog = box => {
+    root.style.setProperty('--scroll-bar', innerWidth - root.clientWidth + 'px');
+    box.showModal();
+  };
+  // Icons of the buttons that this script makes, drawn like those of home.py.
+  const icon = (path, size = 18) => `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
   const system = window.matchMedia('(prefers-color-scheme: dark)');
   const night = document.getElementById('theme-toggle');
   const setTheme = dark => {
@@ -16,12 +51,20 @@
   const stored = () => { try { return localStorage.getItem('alscl-theme'); } catch { return null; } };
   setTheme(root.dataset.theme === 'dark');
   night.addEventListener('click', () => {
-    const dark = root.dataset.theme !== 'dark';
-    setTheme(dark);
+    const dark = night.getAttribute('aria-pressed') !== 'true';
+    // The colors change with the next picture. A second click may come before it.
+    night.setAttribute('aria-pressed', String(dark));
     try {
       if (dark === system.matches) localStorage.removeItem('alscl-theme');
       else localStorage.setItem('alscl-theme', dark ? 'dark' : 'light');
     } catch { /* The choice then lasts for this page only. */ }
+    // The new colors spread from the button.
+    lead('night', () => setTheme(dark))?.ready.then(() => {
+      const box = night.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+      const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      root.animate({clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`]},
+                   {duration: 460, easing: 'cubic-bezier(.45,0,.25,1)', pseudoElement: '::view-transition-new(root)'});
+    }).catch(() => {});
   });
   system.addEventListener('change', () => { if (!stored()) setTheme(system.matches); });
   window.addEventListener('storage', () => setTheme((stored() || (system.matches ? 'dark' : 'light')) === 'dark'));
@@ -40,9 +83,32 @@
     // Keep the entry of this page in view in the menu.
     const list = link.closest('.site-nav');
     const offset = link.getBoundingClientRect().top - list.getBoundingClientRect().top;
-    if (offset > list.clientHeight - 60) list.scrollTop = offset - list.clientHeight / 2;
+    if (offset < 0 || offset > list.clientHeight - 60) list.scrollTop += offset - list.clientHeight / 2;
   });
   showCurrent();
+  // The wheel moves the page also while the pointer rests on the menu or on the list of
+  // sections. Only a list that is longer than the window keeps it (site.css).
+  if ('ResizeObserver' in window) for (const list of document.querySelectorAll('.site-nav, .toc')) {
+    const observer = new ResizeObserver(() => list.classList.toggle('long', list.scrollHeight > list.clientHeight + 1));
+    for (const box of [list, ...list.children]) observer.observe(box);
+  }
+  // The next page starts with the menu at the same place (build.py).
+  window.addEventListener('pagehide', () => {
+    try { sessionStorage.setItem('alscl-menu', document.querySelector('.site-nav').scrollTop); } catch { /* Not kept. */ }
+  });
+  // Groups of the menu and other boxes slide open and closed.
+  for (const summary of document.querySelectorAll('summary')) summary.addEventListener('click', event => {
+    const box = summary.parentElement;
+    if (calm.matches || !box.animate) return;
+    event.preventDefault();
+    const opens = !box.open || box.classList.contains('closing');
+    const move = slide(box, () => { box.open = opens; });
+    box.classList.toggle('closing', !opens);
+    // The content stays visible until a closing box has reached its last height.
+    box.open = true;
+    const end = () => { box.open = opens; box.classList.remove('closing'); };
+    if (move) move.finished.then(end, () => {}); else end();
+  });
   menu.addEventListener('click', () => {
     setMenu(!isOpen());
     if (isOpen()) { showCurrent(); document.querySelector('.menu-close').focus(); }
@@ -58,7 +124,8 @@
     }
   });
   navigation.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setMenu(false)));
-  window.matchMedia('(max-width: 979px)').addEventListener('change', () => setMenu(false));
+  const narrow = window.matchMedia('(max-width: 979px)');
+  narrow.addEventListener('change', () => setMenu(false));
 
   // Chinese has no spaces between words. Mark the words of labels, so that a label
   // that needs two lines breaks between words. Site.css keeps the characters of a word
@@ -141,7 +208,7 @@
     };
     toggle.addEventListener('click', () => {
       const folded = !node.classList.contains('folded');
-      fold(folded);
+      slide(node, () => fold(folded));
       if (folded && node.getBoundingClientRect().top < 0) node.scrollIntoView({block: 'center'});
     });
     fold(true);
@@ -159,7 +226,7 @@
         // Copy the code without the recorded results.
         await navigator.clipboard.writeText(code.textContent.replace(/^#>.*\n?/gm, ''));
         button.textContent = zh ? '已复制' : 'Copied';
-        button.setAttribute('data-done', '');
+        button.setAttribute('data-done', 'copied');
       } catch {
         // Local files and browsers without clipboard permission still support selection.
         const selection = window.getSelection();
@@ -215,6 +282,7 @@
     const sections = Array.from(toc.querySelectorAll('a'), link => ({
       link, heading: document.getElementById(decodeURIComponent(link.hash.slice(1)))
     })).filter(item => item.heading);
+    const list = toc.querySelector('ul');
     let current, frame;
     function trackSection() {
       frame = null;
@@ -233,15 +301,18 @@
           link.hash === location.hash && heading.getBoundingClientRect().top >= threshold - 5);
         next = (target || visible[visible.length - 1])?.link;
       }
-      if (current === next) return;
-      if (current) {
-        current.removeAttribute('aria-current');
-        current.classList.remove('active');
+      if (current !== next) {
+        current?.removeAttribute('aria-current');
+        current?.classList.remove('active');
+        next?.classList.add('active');
+        next?.setAttribute('aria-current', 'location');
       }
+      const changed = current !== next;
       current = next;
-      if (current) {
-        current.classList.add('active');
-        current.setAttribute('aria-current', 'location');
+      // One mark moves along the line to the section in view.
+      list.style.setProperty('--mark', (current?.offsetTop || 0) + 'px');
+      list.style.setProperty('--mark-size', (current?.offsetHeight || 0) + 'px');
+      if (changed && current) {
         const linkBox = current.getBoundingClientRect(), box = toc.getBoundingClientRect();
         if (linkBox.top < box.top) toc.scrollTop += linkBox.top - box.top;
         if (linkBox.bottom > box.bottom) toc.scrollTop += linkBox.bottom - box.bottom;
@@ -258,13 +329,28 @@
     const viewer = document.createElement('dialog');
     viewer.className = 'figure-viewer';
     viewer.setAttribute('aria-label', zh ? '查看大图' : 'Figure viewer');
+    const button = (name, label, path) => {
+      const node = document.createElement('button');
+      node.type = 'button';
+      node.className = name;
+      node.setAttribute('aria-label', label);
+      node.title = label;
+      node.innerHTML = icon(path);
+      return node;
+    };
     const bar = document.createElement('div');
+    bar.className = 'figure-bar';
+    const steps = document.createElement('div');
+    steps.className = 'figure-steps';
+    const previous = button('figure-step', zh ? '上一张图（←）' : 'Previous figure (←)', 'M15 5l-7 7 7 7');
+    const next = button('figure-step', zh ? '下一张图（→）' : 'Next figure (→)', 'M9 5l7 7-7 7');
+    steps.append(previous, next);
     const caption = document.createElement('span');
-    const close = document.createElement('button');
-    close.className = 'figure-close';
-    close.type = 'button';
-    close.textContent = '×';
-    close.setAttribute('aria-label', zh ? '关闭' : 'Close');
+    caption.className = 'figure-caption';
+    caption.setAttribute('aria-live', 'polite');
+    const count = document.createElement('small');
+    count.className = 'figure-count';
+    const close = button('figure-close', zh ? '关闭' : 'Close', 'M6 6l12 12M18 6 6 18');
     const detail = document.createElement('button');
     detail.type = 'button';
     detail.className = 'figure-size';
@@ -278,15 +364,83 @@
     const large = document.createElement('img');
     const zoom = expanded => {
       canvas.classList.toggle('expanded', expanded);
-      detail.textContent = expanded ? (zh ? '适应窗口' : 'Fit to window') : (zh ? '放大' : 'Zoom in');
+      detail.innerHTML = icon('M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0m-1.8 4.7 5.3 5.3M7.8 10.5h5.4' + (expanded ? '' : 'm-2.7-2.7v5.4'), 16);
+      detail.append(expanded ? (zh ? '适应窗口' : 'Fit to window') : (zh ? '放大' : 'Zoom in'));
       canvas.scrollTop = canvas.scrollLeft = 0;
     };
-    bar.append(caption,original,detail,close);
+    bar.append(steps, caption, count, original, detail, close);
     canvas.append(large);
-    viewer.append(bar,canvas);
+    viewer.append(bar, canvas);
     document.body.append(viewer);
-    close.addEventListener('click', () => viewer.close());
-    viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close(); });
+    // The figures that a reader can open now. The home page hides those of the other models.
+    const shown = () => [...figures].filter(img => img.closest('.open-figure')?.getClientRects().length);
+    let img;
+    const show = figure => {
+      img = figure;
+      caption.textContent = large.alt = img.alt;
+      // Show the copy from the page at once. The original replaces it when loaded.
+      large.style.setProperty('--ratio', img.getAttribute('width') / img.getAttribute('height'));
+      large.src = img.currentSrc || img.src;
+      const full = new Image();
+      full.addEventListener('load', () => { if (original.href === full.src) large.src = full.src; });
+      original.href = full.src = img.src;
+      original.textContent = zh ? '原图' : 'Original';
+      const size = document.createElement('small');
+      size.textContent = 'PNG, ' + img.dataset.size;
+      original.append(' ', size);
+      zoom(false);
+      const all = shown(), i = all.indexOf(img);
+      steps.hidden = count.hidden = all.length < 2;
+      count.textContent = `${i + 1} / ${all.length}`;
+      for (const near of [all[i - 1], all[i + 1]]) if (near) near.loading = 'eager';
+    };
+    const step = by => {
+      const all = shown(), target = all[(all.indexOf(img) + by + all.length) % all.length];
+      if (target === img) return;
+      slide(canvas, () => show(target));
+      if (!calm.matches) large.animate?.({opacity: [0, 1], transform: [`translateX(${by * 28}px)`, 'none']}, {duration: 240, easing: ease});
+    };
+    previous.addEventListener('click', () => step(-1));
+    next.addEventListener('click', () => step(1));
+    // The figure grows out of the page and returns to its place. A picture that is
+    // still loading does not hold up the move for more than a moment.
+    const fly = (from, to, update) => {
+      from.style.viewTransitionName = 'figure';
+      const move = lead('figure', async () => {
+        from.style.viewTransitionName = '';
+        to.style.viewTransitionName = 'figure';
+        update();
+        await Promise.race([to.decode?.().catch(() => {}), new Promise(done => setTimeout(done, 150))]);
+      });
+      const end = () => { from.style.viewTransitionName = to.style.viewTransitionName = ''; };
+      if (move) move.finished.then(end, end); else end();
+    };
+    const shut = () => {
+      if (!viewer.open) return;
+      const link = img.closest('.open-figure');
+      // After steps to other figures the page follows, so that the reader goes on from there.
+      const box = link.getBoundingClientRect();
+      if (box.bottom < 80 || box.top > innerHeight - 80) link.scrollIntoView({block: 'center'});
+      fly(large, img, () => { viewer.close(); link.focus({preventScroll: true}); });
+    };
+    close.addEventListener('click', shut);
+    viewer.addEventListener('cancel', event => { if (event.cancelable) { event.preventDefault(); shut(); } });
+    viewer.addEventListener('click', event => { if (event.target === viewer) shut(); });
+    viewer.addEventListener('keydown', event => {
+      const by = {ArrowLeft: -1, ArrowRight: 1}[event.key];
+      // In an enlarged figure the arrow keys move the figure.
+      if (!by || event.altKey || event.metaKey || event.ctrlKey || canvas.classList.contains('expanded')) return;
+      event.preventDefault();
+      step(by);
+    });
+    // On a phone a swipe leads to the next figure as well, unless the figure is enlarged.
+    let touch;
+    canvas.addEventListener('touchstart', event => { touch = event.touches.length === 1 ? event.touches[0] : null; }, {passive:true});
+    canvas.addEventListener('touchend', event => {
+      if (!touch || canvas.classList.contains('expanded') || window.visualViewport?.scale > 1.05) return;
+      const end = event.changedTouches[0], x = end.clientX - touch.clientX, y = end.clientY - touch.clientY;
+      if (Math.abs(x) > 48 && Math.abs(x) > 2 * Math.abs(y)) step(x < 0 ? 1 : -1);
+    }, {passive:true});
     const toggle = () => zoom(!canvas.classList.contains('expanded'));
     detail.addEventListener('click', toggle);
     large.addEventListener('click', toggle);
@@ -314,45 +468,51 @@
     };
     window.addEventListener('load', loadAhead);
     window.addEventListener('scroll', loadAhead, {passive:true});
-    for (const img of figures) {
-      // Preserve normal link handling for unrelated destinations, and the
-      // browser's open-in-new-tab gesture on links to the original file.
-      const open = img.closest('.open-figure');
-      if (!open) continue;
-      open.setAttribute('aria-label', (zh ? '放大图片，' : 'Enlarge figure: ') + img.alt);
-      open.setAttribute('aria-haspopup','dialog');
+    for (const figure of figures) {
+      const link = figure.closest('.open-figure');
+      if (!link) continue;
+      link.setAttribute('aria-label', (zh ? '放大图片，' : 'Enlarge figure: ') + figure.alt);
+      link.setAttribute('aria-haspopup', 'dialog');
       const sign = document.createElement('span');
-      sign.textContent = '⤢';
+      sign.innerHTML = icon('M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7', 17);
       sign.setAttribute('aria-hidden', 'true');
-      open.append(sign);
-      open.addEventListener('click', event => {
+      link.append(sign);
+      // The place of a figure is gray until the figure has arrived, which then comes up softly.
+      if (!figure.complete || !figure.naturalWidth) {
+        link.classList.add('loading');
+        for (const event of ['load', 'error']) figure.addEventListener(event, () => link.classList.remove('loading'), {once:true});
+      }
+      link.addEventListener('click', event => {
+        // Keep the gestures of the browser that open the original file in a new tab.
         if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
         event.preventDefault();
-        caption.textContent = large.alt = img.alt;
-        // Show the copy from the page at once. The original replaces it when loaded.
-        large.style.setProperty('--ratio', img.getAttribute('width') / img.getAttribute('height'));
-        large.src = img.currentSrc || img.src;
-        const full = new Image();
-        full.addEventListener('load', () => { if (original.href === full.src) large.src = full.src; });
-        original.href = full.src = img.src;
-        original.textContent = zh ? '原图' : 'Original';
-        const size = document.createElement('small');
-        size.textContent = 'PNG, ' + img.dataset.size;
-        original.append(' ', size);
-        zoom(false);
-        viewer.showModal();
+        fly(figure, large, () => { show(figure); openDialog(viewer); });
       });
     }
   }
+  // Links to a section of the page and the button below glide there. A distant section
+  // starts close to its place, so that the figures on the way are not loaded.
+  const glide = distance => {
+    if (calm.matches) return;
+    const near = .7 * innerHeight;
+    if (Math.abs(distance) > 2 * innerHeight) window.scrollBy({top: distance - Math.sign(distance) * near, behavior: 'instant'});
+    root.style.scrollBehavior = 'smooth';
+    setTimeout(() => { root.style.scrollBehavior = ''; }, 900);
+  };
+  document.addEventListener('click', event => {
+    const link = event.target.closest?.('a[href^="#"]');
+    const section = link && document.getElementById(decodeURIComponent(link.hash.slice(1)));
+    if (section?.getClientRects().length && !event.metaKey && !event.ctrlKey && !event.shiftKey) glide(section.getBoundingClientRect().top);
+  });
   // Leave the page's first view free of floating controls.
   const top = document.createElement('button');
   top.className = 'back-top';
   top.type = 'button';
-  top.textContent = '↑';
-  top.hidden = true;
+  top.innerHTML = icon('M12 19V5m-6 6 6-6 6 6');
   top.title = zh ? '返回顶部' : 'Back to top';
   top.setAttribute('aria-label', top.title);
   top.addEventListener('click', () => {
+    glide(-scrollY);
     window.scrollTo(0, 0);
     [...document.querySelectorAll('.brand')].find(link => link.getClientRects().length)?.focus({preventScroll:true});
     if (location.hash) {
@@ -361,8 +521,17 @@
     }
   });
   document.body.append(top);
+  const footer = document.querySelector('footer');
+  let place = scrollY, upward = false;
   const updateTop = () => {
-    top.hidden = scrollY < Math.max(640, innerHeight);
+    // On a narrow window the button would cover the text. It appears there when the reader
+    // turns back, and at the end of the page.
+    if (Math.abs(scrollY - place) > 6) { upward = scrollY < place; place = scrollY; }
+    const end = scrollY + innerHeight > root.scrollHeight - 60;
+    top.classList.toggle('shown', scrollY >= Math.max(640, innerHeight) && (!narrow.matches || upward || end));
+    // The ring around the button shows how much of the page is read.
+    top.style.setProperty('--read', Math.min(1, scrollY / (root.scrollHeight - innerHeight || 1)).toFixed(3));
+    top.style.setProperty('--lift', Math.min(0, footer.getBoundingClientRect().top - innerHeight) + 'px');
     // The toolbar gets a ground of its own as soon as the text moves below it.
     root.classList.toggle('scrolled', scrollY > 4);
   };
@@ -427,6 +596,7 @@
     const request = ++searchId;
     const query = input.value.trim().toLowerCase();
     results.replaceChildren();
+    results.toggleAttribute('data-query', Boolean(query));
     if (!query) { suggestions(); return; }
     status.textContent = zh ? '正在搜索…' : 'Searching…';
     try {
@@ -459,13 +629,15 @@
       }
     }
   }
-  function openSearch() { setMenu(false); dialog.showModal(); input.focus(); input.select(); search(); }
+  function openSearch() { setMenu(false); openDialog(dialog); input.focus(); input.select(); search(); }
   for (const id of ['search-open', 'search-open-small']) document.getElementById(id).addEventListener('click', openSearch);
   document.getElementById('search-close').addEventListener('click', () => dialog.close());
   input.addEventListener('input', search);
   input.addEventListener('keydown', event => {
     // Enter confirms the selected character while a Chinese IME is composing.
     if (event.isComposing || event.keyCode === 229) return;
+    // Without this line, the first Escape only clears the text.
+    if (event.key === 'Escape') { event.preventDefault(); dialog.close(); }
     if (event.key === 'ArrowDown') { event.preventDefault(); results.querySelector('a')?.focus(); }
     if (event.key === 'Enter' && input.value.trim()) results.querySelector('a')?.click();
   });

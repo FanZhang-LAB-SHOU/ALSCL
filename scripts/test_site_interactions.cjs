@@ -7,14 +7,17 @@ const site = fs.readFileSync('_site/assets/site.js', 'utf8');
 
 function element() {
   return {
-    children: [], listeners: {},
+    children: [], listeners: {}, style: { setProperty() {} }, classList: { toggle() {} },
     setAttribute(key, val) { this[key] = String(val); },
     getAttribute(key) { return this[key]; },
+    toggleAttribute(key, on) { this[key] = on; },
     getClientRects() { return []; },
+    getBoundingClientRect() { return { top: 0 }; },
     append(...args) { this.children.push(...args); },
     replaceChildren(...args) { this.children = args; },
     addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); },
     emit(type, event) { return Promise.all(this.listeners[type].map(fn => fn(event))); },
+    querySelector() { return element(); },
     querySelectorAll() { return []; },
     remove() {}, focus() {}
   };
@@ -111,10 +114,13 @@ async function check(lang, offline, missing = false) {
   const run = value => { input.value = value; return input.emit('input'); };
   await run('');
   assert.equal(loads, 0);
+  assert.equal(results['data-query'], false);
   assert.equal(results.children.length, 4);
   assert.equal(results.children[0].href, root + 'articles/getting-started.html');
   await run('read_survey_csv');
   assert.equal(results.children[0].href, root + 'reference/read_survey_csv.html');
+  // Enter opens the first result, which is marked while there is a query.
+  assert.equal(results['data-query'], true);
   await Promise.all([run('read_survey_csv'), run('check_fit'), run('read_survey_csv')]);
   assert.equal(results.children.length, new Set(results.children.map(a => a.href)).size);
   await run('library(ALSCL)');

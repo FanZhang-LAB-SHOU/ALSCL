@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="82" height="36" viewBox="0 0 82 36" role="img" aria-label="图谱">
+<style>
+.ground { fill:#ededf1 }
+.sign { fill:none; stroke:#1d1d1f; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+text { fill:#1d1d1f; font:600 14.5px -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif }
+@media(prefers-color-scheme:dark) { .ground { fill:#262b33 } .sign { stroke:#f5f5f7 } text { fill:#f5f5f7 } }
+</style>
+<rect class="ground" width="82" height="36" rx="18"/>
+<path class="sign" transform="translate(15 9.5) scale(.7083)" d="M4 3v17h17M8 16v-5M13 16V7M18 16v-7"/>
+<text x="38" y="23.2" textLength="28" lengthAdjust="spacingAndGlyphs">图谱</text>
+</svg>

@@ -5,6 +5,14 @@
 .home-actions { display:flex; flex-wrap:wrap; gap:10px }
 .home-actions a { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:7px 18px; border-radius:20px; background:var(--card); color:var(--ink); font-size:15px; font-weight:600; text-decoration:none; white-space:nowrap }
 .home-actions a:first-child { background:var(--solid); color:var(--on-solid) }
+.home-actions .icon-arrow { transition:transform var(--move) var(--ease) }
+/* The first view comes up in short steps. */
+@media screen {
+  .home-intro>*, #contents, #contents + ul>li { animation:rise .5s var(--ease) backwards; animation-delay:calc(var(--step,0)*40ms) }
+  .home-intro p { --step:1 } .home-actions { --step:2 } #contents { --step:3 }
+  #contents + ul>li { --step:4 } #contents + ul>li:nth-child(n+3) { --step:5 } #contents + ul>li:nth-child(n+5) { --step:6 }
+}
+@keyframes rise { from { opacity:0; transform:translateY(12px) } }
 
 /* Results take little space here: only the last line shown fades. */
 [data-page=home] .folded { --fade:26px }
@@ -12,12 +20,13 @@
 /* One card for each group of guides */
 #contents { margin-top:40px }
 #contents + ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:0; padding:0; list-style:none }
-#contents + ul>li { margin:0; padding:15px 18px 12px; border-radius:14px; background:var(--card) }
-#contents + ul>li>a { display:flex; align-items:center; gap:10px; color:var(--ink); font-size:15.5px; font-weight:620; line-height:1.4; text-decoration:none }
+#contents + ul>li { margin:0; padding:10px 9px 9px; border-radius:14px; background:var(--card) }
+#contents + ul a { border-radius:9px; transition:background-color var(--quick),color var(--quick) }
+#contents + ul>li>a { display:flex; align-items:center; gap:10px; padding:5px 9px; color:var(--ink); font-size:15.5px; font-weight:620; line-height:1.4; text-decoration:none }
 #contents + ul svg { color:var(--muted) }
-#contents + ul ul { margin:7px 0 0; padding-left:30px; list-style:none }
+#contents + ul ul { margin:3px 0 0; padding-left:30px; list-style:none }
 #contents + ul ul li { margin:0; line-height:1.45 }
-#contents + ul ul a { display:inline-block; padding:4px 0; color:var(--body); font-size:14px; text-decoration:none }
+#contents + ul ul a { display:block; padding:4px 9px; color:var(--body); font-size:14px; text-decoration:none }
 
 /* All guides with a description, as grouped lists */
 .article-group { margin:26px 0 0 }
@@ -34,8 +43,10 @@ aside small { display:block; color:var(--muted); font-size:12.5px }
 .dev-status img { display:block; height:20px }
 @media(hover:hover) {
   .home-actions a:hover { background:var(--row) }
+  .home-actions a:hover .icon-arrow { transform:translateX(4px) }
   .home-actions a:first-child:hover { background:var(--solid-hover) }
-  :is(#contents + ul,aside section) a:not(.orcid-link):hover { color:var(--ink); text-decoration:underline }
+  #contents + ul a:hover { background:var(--row); color:var(--ink) }
+  aside section a:not(.orcid-link):hover { color:var(--ink); text-decoration:underline }
 }
 @media(max-width:1239px) {
   [data-page=home] aside { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:24px; margin-top:40px; padding-top:28px; border-top:1px solid var(--line) }
@@ -43,7 +54,7 @@ aside small { display:block; color:var(--muted); font-size:12.5px }
 }
 @media(max-width:620px) {
   #contents + ul { grid-template-columns:1fr }
-  #contents + ul ul a { padding:6px 0; font-size:15px }
+  #contents + ul ul a { padding:7px 9px; font-size:15px }
   .home-intro p { font-size:16px }
 }
 @media print {
