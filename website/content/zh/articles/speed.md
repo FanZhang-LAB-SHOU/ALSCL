@@ -111,7 +111,7 @@ alscl_speed_info()
 
 并行计算沿用 `TMB::sdreport()` 的步骤，并调用 TMB 的内部函数，而新版本的 TMB 可能改动这些函数。因此 ALSCL 会在你的电脑上核对：每个会话第一次并行计算之前，用两种方式计算一个小模型的标准误，每个模型和每种计算方式各比较一次，只有结果逐位相同才并行计算。如果结果不同或比较失败，该模型的标准误在本会话余下的时间里都改为顺序计算。采用进程复制时比较约需 0.1 秒，采用 socket 进程时约需 0.6 秒。因此，TMB 出新版本时，只要结果不变，就仍会并行计算。
 
-此外，每周一会自动运行一次[每周检查](https://github.com/FanZhang-LAB-SHOU/ALSCL/actions/workflows/weekly-check.yaml)，在 Linux、macOS 和 Windows 上用最新版本的 TMB 拟合两个模型，并比较结果和耗时。如果 TMB 的改动使拟合变慢，也能及时发现。
+此外，每周一会自动运行一次[每周检查](https://github.com/FanZhang-LAB-SHOU/ALSCL/actions/workflows/weekly-check.yaml)，在 Linux 和 Windows 上用最新版本的 TMB 拟合两个模型，并比较结果和耗时。如果 TMB 的改动使拟合变慢，也能及时发现。
 
 默认并行计算对每项任务复现顺序计算的算术过程。Hessian 各列采用 `stats::optimHess()` 的参数扰动方式，每次梯度计算从同一点开始随机效应的内层优化。软件包的测试用 `identical()` 将结果与 `TMB::sdreport()` 比较，覆盖 CppAD 和 TMBad 下的 ACL 与 ALSCL；进程复制在 macOS 和 Linux 上测试，socket 进程还在 Windows 上测试。这些测试和每个会话中的比较，检查的都是相同拟合参数和自动微分库下的标准误计算方法。报告结果时，请同时记录 `alscl_speed_info()` 和 `sessionInfo()`。
 

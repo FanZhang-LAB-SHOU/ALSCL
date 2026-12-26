@@ -33,7 +33,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # GitHub often has no free macOS machine. It then cancels the job after
+        # about 15 minutes and marks the whole run as failed. For this reason
+        # only a run started by hand includes macOS, for example after a new
+        # release of TMB: gh workflow run weekly-check.yaml
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
         tmb: [CRAN]
         blas: [default]
         include:
