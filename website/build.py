@@ -61,6 +61,13 @@ UI = {
 THEME = ('(()=>{let t;try{t=localStorage.getItem("alscl-theme")}catch{}'
          'if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";'
          'document.documentElement.dataset.theme=t})()')
+# Keeps the place of the menu when the reader opens another page (stored by site.js).
+MENU_PLACE = ('<script>try{document.querySelector(".site-nav").scrollTop='
+              'sessionStorage.getItem("alscl-menu")}catch{}</script>')
+# The first picture of a page waits for the menu and the toolbar, which stay still when the page changes (site.css).
+FRAME = '<link rel="expect" href="#toolbar" blocking="render">'
+# On a web server, Chrome and Edge fetch a page of this site when the pointer rests on its link.
+AHEAD = '<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*.html"},"eagerness":"moderate"}]}</script>'
 GITHUB_MARK = ('M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.12.68-3.78-1.33-3.78-1.33-.51-1.29-1.24-1.64-1.24-1.64'
                '-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.72.39-1.22.71-1.5-2.49-.28-5.11-1.25'
                '-5.11-5.54 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.08 1.15a10.72 10.72 0 0 1 5.6 0c2.14-1.45'
@@ -647,6 +654,12 @@ if (!location.pathname.startsWith("{prefix}")) {{
         section_label += ' <span>/</span> ' + link(route, lang_route(lang, group[1]), html.escape(group[0]))
     breadcrumb = '' if kind=='home' or route_base=='404.html' else (f'<nav class="breadcrumb" aria-label="{ui["path"]}">{link(route,lang_route(lang,"index.html"),ui["home"])} '
                                           f'<span>/</span> {section_label}</nav>')
+    keys = ''.join(f'<span>{signs} {label}</span>' for signs, label in (
+        ('<kbd>↑</kbd><kbd>↓</kbd>', 'Select' if lang == 'en' else '选择'),
+        ('<kbd>↵</kbd>', 'Open' if lang == 'en' else '打开'), ('<kbd>esc</kbd>', ui['close'])))
+    # Only the pages with formulas load the scripts and fonts that draw them.
+    math = bool(soup.select_one('.math-display, .math-inline'))
+    katex = rel(route, 'assets/katex/katex.min')
     page_title = title
     if kind == 'home':
         page_title = '基于体长数据的渔业资源评估' if lang == 'zh' else 'Stock assessment from length data'
@@ -656,22 +669,22 @@ if (!location.pathname.startsWith("{prefix}")) {{
 <meta name="description" content="{html.escape(description, quote=True)}"><meta name="theme-color" content="#ffffff">
 <link rel="canonical" href="{canonical}"><link rel="alternate" hreflang="en" href="{BASE+route_base}">
 <link rel="alternate" hreflang="zh-Hans" href="{BASE+'zh/'+route_base}"><link rel="alternate" hreflang="x-default" href="{BASE+route_base}">
-<link rel="icon" href="{logo_file}"><script>{THEME}</script>
+<link rel="icon" href="{logo_file}"><script>{THEME}</script>{FRAME}
 <link rel="stylesheet" href="{rel(route,'assets/site.css')}?v={ASSET_VERSION['site.css']}"><link rel="stylesheet" href="{rel(route,'assets/syntax.css')}?v={ASSET_VERSION['syntax.css']}">
-<link rel="stylesheet" href="{rel(route,'assets/katex/katex.min.css')}">{styles}
+{f'<link rel="stylesheet" href="{katex}.css">' if math else ''}{styles}
 <noscript><style>
 #search-open,#search-open-small,.menu-toggle,.copy,#theme-toggle{{display:none!important}}.toolbar::before{{opacity:1}}
 @media(max-width:979px){{.sidebar{{position:static;visibility:visible;transform:none;width:auto;border:0}}.sidebar .brand-row{{display:none}}.site-nav{{overflow:visible}}}}
 </style></noscript>
-<script defer src="{rel(route,'assets/katex/katex.min.js')}"></script>
-<script defer src="{rel(route,'assets/site.js')}?v={ASSET_VERSION['site.js']}"></script>{scripts}</head>
+{f'<script defer src="{katex}.js"></script>' if math else ''}
+<script defer src="{rel(route,'assets/site.js')}?v={ASSET_VERSION['site.js']}"></script>{scripts}{AHEAD}</head>
 <body data-page="{kind}" data-language="{lang}" data-root="{rel(route,lang_route(lang,'index.html')).removesuffix('index.html')}" data-search="{rel(route,lang_route(lang,'search.json'))}">
 <a class="skip-link" href="#main">{ui['skip']}</a>
 <div class="sidebar" id="navigation">
-<div class="brand-row">{brand()}<span class="version">{VERSION}</span><button class="menu-close" type="button" aria-label="{ui['close']}">×</button></div>
+<div class="brand-row">{brand()}<span class="version">{VERSION}</span><button class="menu-close" type="button" aria-label="{ui['close']}">{icon('close', 19)}</button></div>
 <button id="search-open" class="search-open" type="button" aria-keyshortcuts="/ Control+k Meta+k" aria-label="{ui['search']}">{icon('search', 16)}<span>{'Search' if lang=='en' else '搜索'}</span><kbd>/</kbd></button>
-{site_nav(route, route_base, lang, kind)}</div>
-<div class="content"><header class="toolbar"><div class="frame">
+{site_nav(route, route_base, lang, kind)}{MENU_PLACE}</div>
+<div class="content"><header class="toolbar" id="toolbar"><div class="frame">
 <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="navigation" aria-label="{ui['menu']}">{icon('menu', 20)}</button>{brand(' brand-small')}
 <div class="tools"><button id="search-open-small" class="search-open" type="button" aria-label="{ui['search']}">{icon('search', 19)}</button>{switch}
 <button id="theme-toggle" type="button" aria-pressed="false" aria-label="{ui['night']}" title="{ui['night']}">{icon('moon', 17)}{icon('sun', 17)}</button>
@@ -681,8 +694,9 @@ if (!location.pathname.startsWith("{prefix}")) {{
 <footer class="frame"><span>{'Developed by' if lang=='en' else '开发者'} <span class="author-name">Hongyu Lin {orcid_link(route, "Hongyu Lin", "0000-0001-6226-179X")}</span>, <span class="author-name">Fan Zhang {orcid_link(route, "Fan Zhang", "0000-0003-0214-1790")}</span>, Sisong Dong.</span><span>ALSCL {VERSION}{source_link}</span></footer></div>
 <div id="copy-status" class="sr-only" role="status"></div>
 <dialog id="search-dialog" aria-labelledby="search-title"><h2 id="search-title" class="sr-only">{ui['search']}</h2>
-<div class="search-head">{icon('search', 20)}<label class="sr-only" for="search-input">{ui['search']}</label><input id="search-input" type="search" autocomplete="off" placeholder="{'Function, argument or topic' if lang=='en' else '函数、参数或主题'}"><button id="search-close" type="button" aria-label="{ui['close']}">esc</button></div>
-<p id="search-status" aria-live="polite"></p><div id="search-results"></div></dialog>
+<div class="search-head">{icon('search', 20)}<label class="sr-only" for="search-input">{ui['search']}</label><input id="search-input" type="search" autocomplete="off" placeholder="{'Function, argument or topic' if lang=='en' else '函数、参数或主题'}"><button id="search-close" type="button" aria-label="{ui['close']}"><kbd>esc</kbd>{icon('close', 18)}</button></div>
+<p id="search-status" aria-live="polite"></p><div id="search-results"></div>
+<p class="search-keys" aria-hidden="true">{keys}</p></dialog>
 </body></html>'''
     path = out / route; path.parent.mkdir(parents=True, exist_ok=True); path.write_text(document, encoding='utf-8')
 

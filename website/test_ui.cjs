@@ -56,6 +56,9 @@ async function run(browser, lang, width, js=true) {
   const focused = selector => find(selector).evaluate(el => document.activeElement === el);
   const ground = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
   const theme = name => page.waitForFunction(name => document.documentElement.dataset.theme === name, name);
+  // Wait until boxes, buttons and figures have come to rest.
+  const settled = () => page.waitForFunction(() => !document.documentElement.dataset.move
+    && document.getAnimations().every(move => move.playState !== 'running'));
   if (js) {
     // A printed result is one short box until the reader opens it.
     const boxes = await find('main .r-output:visible').evaluateAll(all => all.map(el => el.getBoundingClientRect().height));
@@ -87,10 +90,20 @@ async function run(browser, lang, width, js=true) {
       await find('.menu-toggle').click();
     }
     const group = find('.site-nav details').nth(1);
+    const summary = group.locator('summary');
     assert(!await group.locator('a').first().isVisible());
-    await group.locator('summary').click();
+    await summary.click();
     assert(await group.locator('a').first().isVisible());
+    await settled();
     await checkSize();
+    // A box that slides closed is closed at the end, also after a quick second click.
+    const isOpen = () => group.evaluate(box => box.open && !box.classList.contains('closing'));
+    await summary.click();
+    await settled();
+    assert(!await isOpen());
+    await summary.dblclick();
+    await settled();
+    assert(!await isOpen());
     if (width < 980) {
       await find('.menu-close').click();
       await side.waitFor({state:'hidden'});
@@ -99,16 +112,23 @@ async function run(browser, lang, width, js=true) {
     await theme('light');
     assert.equal(await ground(),'rgb(255, 255, 255)');
     await find('#theme-toggle').click();
+    await theme('dark');
     assert.equal(await find('#theme-toggle').getAttribute('aria-pressed'),'true');
     await page.goto(url('articles/glossary.html'));
     await theme('dark');
     assert.equal(await ground(),'rgb(26, 26, 28)');
     await page.emulateMedia({media:'print'});
     assert.equal(await ground(),'rgb(255, 255, 255)');
-    assert(!await find('#navigation').isVisible());
+    for (const part of ['#navigation', '.skip-link', '.toolbar']) assert(!await find(part).isVisible(), part + ' is printed');
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
     await page.emulateMedia({media:'screen'});
     await find('#theme-toggle').click();
+    assert.equal(await page.evaluate(() => localStorage.getItem('alscl-theme')),null);
+    // Two clicks in the same moment lead back to the start.
+    await find('#theme-toggle').evaluate(button => { button.click(); button.click(); });
+    await settled();
+    await theme('light');
+    assert.equal(await find('#theme-toggle').getAttribute('aria-pressed'),'false');
     assert.equal(await page.evaluate(() => localStorage.getItem('alscl-theme')),null);
     for (const colorScheme of ['dark', 'light']) {
       await page.emulateMedia({colorScheme});
@@ -121,6 +141,7 @@ async function run(browser, lang, width, js=true) {
     await find('#search-input').fill('x$data.CatL');
     await find('#search-results mark').first().waitFor();
     await page.keyboard.press('Escape');
+    await find('#search-dialog').waitFor({state:'hidden'});
     await page.goto(url('articles/model-comparison.html'));
     assert.equal(await find('.open-figure img').count(), await find('main img').count());
     assert(await find('main img').first().getAttribute('height'));
@@ -130,7 +151,7 @@ async function run(browser, lang, width, js=true) {
     // The page shows a smaller copy. The enlarged view shows the original and links to it.
     await page.waitForFunction(() => document.querySelector('main .open-figure img').currentSrc.includes('.webp'));
     await image.click();
-    assert(await find('.figure-viewer').isVisible());
+    await find('.figure-viewer').waitFor();
     assert(await find('.figure-size').evaluate(button => document.activeElement === button));
     assert.equal(await find('.figure-original').evaluate(link => link.href), file);
     assert.match(await find('.figure-original').textContent(), lang ? /^原图 PNG, \d+ KB$/ : /^Original PNG, \d+ KB$/);
@@ -140,9 +161,48 @@ async function run(browser, lang, width, js=true) {
     }, file);
     await find('.figure-size').click();
     assert(await find('.figure-canvas.expanded').isVisible());
+    await find('.figure-size').click();
+    // The arrow keys and buttons lead to the other figures. The page then goes on at the last one.
+    const total = await find('main .open-figure').count();
+    const position = () => find('.figure-count').textContent();
+    assert.equal(await position(), `1 / ${total}`);
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await position(), `2 / ${total}`);
+    const second = find('main .open-figure').nth(1);
+    assert.equal(await find('.figure-original').evaluate(link => link.href), await second.evaluate(link => link.href));
+    assert.equal(await find('.figure-caption').textContent(), await second.locator('img').getAttribute('alt'));
+    await find('.figure-step').first().click();
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await position(), `${total} / ${total}`);
     await page.keyboard.press('Escape');
-    assert(await image.evaluate(el=>document.activeElement===el));
+    await find('.figure-viewer').waitFor({state:'hidden'});
+    await settled();
+    const last = find('main .open-figure').last();
+    assert(await last.evaluate(el => document.activeElement === el));
+    assert(await last.evaluate(el => el.getBoundingClientRect().top < innerHeight && el.getBoundingClientRect().bottom > 0));
+    // The page scrolls again and has no style of the move left.
+    assert(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY !== 'hidden'
+      && !document.querySelector('[style*="view-transition-name"]')));
     await checkSize();
+    // The button at the lower right leads back to the top. On a narrow window it waits until the reader turns back.
+    const up = find('.back-top');
+    // Scroll there and wait for the frame in which the page follows.
+    const scrollTo = y => page.evaluate(y => new Promise(done => {
+      window.scrollTo(0, y);
+      requestAnimationFrame(() => requestAnimationFrame(done));
+    }), y);
+    const offered = () => up.evaluate(button => button.classList.contains('shown'));
+    await scrollTo(0);
+    assert(!await offered());
+    await scrollTo(2000);
+    if (width < 980) {
+      assert(!await offered());
+      await scrollTo(1900);
+    }
+    assert(await offered());
+    await up.click();
+    await page.waitForFunction(() => scrollY === 0);
+    await up.waitFor({state:'hidden'});
     // Long results are folded and open in a box of limited height that scrolls.
     // Names stay on one line in tables and in the menu. Beside the menu, tables need no scroll bar.
     const broken = names => find(names).evaluateAll(all => all.filter(el =>
@@ -150,8 +210,40 @@ async function run(browser, lang, width, js=true) {
     await page.goto(url('articles/fitting-controls.html'));
     assert.deepEqual((await broken('main td code')).filter(name => name.length <= 20 && !/\s/.test(name)),[]);
     if (width >= 980) assert.equal(await find('.table-scroll').evaluateAll(all => all.filter(el => el.scrollWidth > el.clientWidth + 1).length),0);
+    if (width >= 980) {
+      // The wheel moves the page also while the pointer rests on the menu.
+      await find('.site-nav a[aria-current=page]').hover();
+      await page.mouse.wheel(0, 300);
+      await page.waitForFunction(() => scrollY > 0);
+    }
+    if (width >= 980 && endpoint.protocol !== 'file:') {
+      // From page to page the menu, its mark and the toolbar stay in view, so both pages hand them over.
+      await page.addInitScript(() => window.addEventListener('pagereveal', ({viewTransition}) => viewTransition?.ready.then(() => {
+        window.parts = document.getAnimations().map(move => move.effect.pseudoElement);
+      })));
+      await Promise.all([page.waitForURL('**/articles/speed.html'), find('.site-nav a[href$="speed.html"]').click()]);
+      await page.waitForFunction(() => window.parts);
+      const parts = await page.evaluate(() => window.parts);
+      for (const name of ['menu','here','tools']) for (const side of ['old','new'])
+        assert(parts.includes(`::view-transition-${side}(${name})`), `${side} ${name} is missing in ${parts}`);
+    }
     await page.goto(url('reference/plot_compare_selectivity.html'));
     assert.deepEqual(await broken('.site-nav details[open] code'),[]);
+    if (width >= 980) {
+      // A menu that is longer than the window scrolls by itself.
+      const place = await find('.site-nav').evaluate(menu => menu.scrollTop);
+      await find('.site-nav a[aria-current=page]').hover();
+      await page.mouse.wheel(0, -300);
+      await page.waitForFunction(place => document.querySelector('.site-nav').scrollTop < place, place);
+      await page.mouse.wheel(0, 9000);
+      await page.waitForFunction(() => {
+        const {scrollTop, clientHeight, scrollHeight} = document.querySelector('.site-nav');
+        return scrollTop + clientHeight >= scrollHeight - 1;
+      });
+      await page.mouse.wheel(0, 300);
+      await scrollTo(await page.evaluate(() => scrollY));
+      assert.equal(await page.evaluate(() => scrollY), 0);
+    }
     await page.goto(url('articles/first-model.html'));
     const longest = await find('.fold-toggle').evaluateAll(all => {
       const lines = all.map(el => el.previousElementSibling.textContent.split('\n').length);
@@ -166,6 +258,7 @@ async function run(browser, lang, width, js=true) {
     assert.equal(await toggle.getAttribute('aria-expanded'),'false');
     await toggle.click();
     assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+    await settled();
     const opened = await box();
     assert(opened.clientHeight > folded.clientHeight && opened.clientHeight <= 440);
     assert(opened.scrollHeight > opened.clientHeight && opened.tabIndex === 0);
@@ -173,7 +266,20 @@ async function run(browser, lang, width, js=true) {
     await page.mouse.wheel(0, 120);
     await page.waitForFunction(() => document.querySelector('.opened').scrollTop > 0);
     await toggle.click();
+    await settled();
     assert.deepEqual(await box(),folded);
+    // Readers whose system asks for less motion get each view at once.
+    await page.emulateMedia({reducedMotion:'reduce'});
+    const moving = () => page.evaluate(() => document.getAnimations().length);
+    await toggle.click();
+    assert.deepEqual([await box(), await moving()],[opened, 0]);
+    await toggle.click();
+    assert.deepEqual([await box(), await moving()],[folded, 0]);
+    await find('#theme-toggle').click();
+    assert.deepEqual([await ground(), await moving()],['rgb(26, 26, 28)', 0]);
+    await find('#theme-toggle').click();
+    assert.equal(await ground(),'rgb(255, 255, 255)');
+    await page.emulateMedia({reducedMotion:'no-preference'});
     assert.equal(await toggle.textContent(),'');
     assert.equal(await find('.site-nav').isVisible(), width >= 980);
     assert.equal(await find('.site-nav a[aria-current=page]').count(),1);

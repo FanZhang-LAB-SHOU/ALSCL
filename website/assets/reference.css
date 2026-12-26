@@ -10,16 +10,16 @@ main h2[hidden],
 .reference-controls { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:6px 10px; margin:20px 0 0 }
 .reference-query { position:relative; min-width:0 }
 .reference-query svg { position:absolute; top:50%; left:13px; width:17px; height:17px; transform:translateY(-50%); pointer-events:none; color:var(--muted) }
-#reference-filter, #reference-task { display:block; width:100%; min-width:0; min-height:40px; padding:7px 12px; border:1px solid var(--line); border-radius:10px; background-color:var(--card); color:var(--ink); font-size:15px; text-overflow:ellipsis }
+#reference-filter, #reference-task { display:block; width:100%; min-width:0; min-height:40px; padding:7px 12px; border:1px solid var(--line); border-radius:20px; background-color:var(--card); color:var(--ink); font-size:15px; text-overflow:ellipsis }
 #reference-filter { padding-left:38px }
 #reference-filter::placeholder { color:var(--muted) }
 #reference-task { cursor:pointer }
 :is(#reference-filter,#reference-task):focus-visible { outline:3px solid #4a90e2; outline-offset:1px }
 .reference-feedback { grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; min-height:34px; color:var(--muted); font-size:13.5px; font-variant-numeric:tabular-nums }
-#reference-clear { min-height:34px; padding:4px 0; border:0; background:none; color:var(--link); font:inherit; font-weight:600; text-underline-offset:3px }
+#reference-clear { min-height:30px; padding:0 13px; border:0; border-radius:15px; background:var(--row); color:var(--ink); font:inherit; font-weight:500 }
 .reference-controls + h2 { margin-top:14px }
 @media(hover:hover) {
-  #reference-clear:hover { text-decoration:underline }
+  #reference-clear:hover { background:var(--pressed) }
   :is(#reference-filter,#reference-task):hover { border-color:var(--edge) }
 }
 @media(max-width:670px) {

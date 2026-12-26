@@ -23,6 +23,7 @@ for command in [
     [sys.executable, str(ROOT/'scripts/test_manual_builder.py')],
     [sys.executable, str(ROOT/'scripts/build_manual.py'), '--check'],
     [sys.executable, str(ROOT/'scripts/build_wiki.py'), '--check'],
+    [sys.executable, str(ROOT/'scripts/build_readme_images.py'), '--check'],
     ['Rscript', str(ROOT/'scripts/test_tutorial_workflows.R')],
 ]:
     result=subprocess.run(command, cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace')
@@ -78,8 +79,9 @@ sheet=(ROOT/'website/assets/site.css').read_text(encoding='utf-8')
 read=lambda start:dict(re.findall(r'--([a-z-]+):(#[0-9a-fA-F]+)',sheet[sheet.index(start):].split('}')[0]))
 day=read(':root {')
 for mode,colors in (('day',day),('night',{**day,**read(':root[data-theme=dark] {')})):
-    for text,grounds in {'ink':'page card side inset control row mark side+selected','body':'page card side inset stripe row page+hover',
-                         'muted':'page card side inset page+hover page+selected','link':'page card inset page+hover',
+    for text,grounds in {'ink':'page card side inset control row pressed mark side+hover side+selected card+hover card+selected',
+                         'body':'page card side inset stripe row page+hover page+selected',
+                         'muted':'page card side inset row page+hover page+selected','link':'page card inset page+hover',
                          'function':'card','string':'card','value':'card','on-solid':'solid solid-hover'}.items():
         for ground in grounds.split():
             ratio=contrast(colors[text],*(colors[layer] for layer in ground.split('+')))
@@ -415,6 +417,32 @@ for name,level in [('NEWS.md','#'),('website/content/en/news.md','##'),('website
     elif not development and re.search(rf'^{level} (Unreleased|未发布|ALSCL \(development version\))\s*$',text[:numbered[0].start()],re.M):
         errors.append(f'{name}: unreleased changes are listed above {release}; use a development version such as {release}.9000 in DESCRIPTION, or give them the heading of the new release')
 
+# The News section of the READMEs: both languages list the same releases, the newest first,
+# each with its entry in NEWS.md and its release page. The pinned item and the text of its
+# figure quote the recorded fit times that scripts/build_readme_images.py draws.
+sys.path.insert(0,str(ROOT/'scripts'))
+from build_readme_images import fit_times
+released=re.findall(r'^# ALSCL (\d+(?:\.\d+)+)',(ROOT/'NEWS.md').read_text(encoding='utf-8'),re.M)
+day_of_release=re.search(r'^Date: (.+)$',(ROOT/'DESCRIPTION').read_text(encoding='utf-8'),re.M)[1].strip()
+listed={}
+for name,heading,unit in [('README.md','News',' s'),('README.zh-CN.md','新闻',' 秒')]:
+    section=re.search(rf'^## {heading}\n(.*?)(?=^## )',(ROOT/name).read_text(encoding='utf-8'),re.S|re.M)
+    if not section:errors.append(f'{name}: no section "{heading}"');continue
+    news=re.findall(r'^- \*\*(\d{4}-\d\d-\d\d)\*\* · \[([\d.]+)\]\((\S+)\) · \S',section[1],re.M)
+    listed[name]=[row[:2] for row in news]
+    versions=[row[1] for row in news]
+    if versions[:1]!=[release]:errors.append(f'{name}: the first release in the section "{heading}" must be {release}; add a line for it')
+    elif not development and news[0][0]!=day_of_release:errors.append(f'{name}: {release} is dated {news[0][0]} in the news and {day_of_release} in DESCRIPTION')
+    if versions!=released[:len(versions)]:errors.append(f'{name}: the releases in the section "{heading}" must follow NEWS.md without a gap')
+    for _,number,link in news:
+        if link!=f'https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v{number}':errors.append(f'{name}: {number} links to {link}')
+    alt=''.join(re.findall(r'speed\.svg"[^>]*\balt="([^"]*)"',section[1]))
+    for seconds in fit_times().values():
+        for place,text in [('text of the figure',alt),('pinned item',re.sub(r'<[^>]*>','',section[1]))]:
+            if f'{seconds:.0f}{unit}' not in text:errors.append(f'{name}: the {place} does not give the recorded fit time of {seconds:.0f}{unit}')
+if len(listed)==2 and listed['README.md']!=listed['README.zh-CN.md']:
+    errors.append('README.md and README.zh-CN.md list different releases or dates in their news')
+
 # Parse all displayed code and verify explicitly named arguments to direct
 # public-function calls. This does not execute expensive models or file writes.
 with tempfile.TemporaryDirectory(prefix='alscl-doc-code-') as directory:
@@ -543,7 +571,8 @@ for md in markdown:
 link_count = 0
 for md in markdown:
     text = re.sub(r'```.*?```', '', md.read_text(encoding='utf-8'), flags=re.S)
-    for target in re.findall(r'(?<!!)\[[^\]]*\]\(([^)\s]+)\)', text) + re.findall(r'!\[[^\]]*\]\(([^)\s]+)\)', text):
+    for target in (re.findall(r'(?<!!)\[[^\]]*\]\(([^)\s]+)\)', text) + re.findall(r'!\[[^\]]*\]\(([^)\s]+)\)', text)
+                   + re.findall(r'<(?:a|img)\b[^>]*\b(?:href|src)="([^"]+)"', text)):
         u = urlsplit(target)
         if u.scheme or u.netloc or target.startswith('#') and not u.path: 
             if target.startswith('#') and unquote(u.fragment) not in anchors[md]:

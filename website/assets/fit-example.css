@@ -2,11 +2,14 @@
 .fit-choice[hidden], [data-fit-view][hidden] { display:none!important }
 .fit-choice { min-width:0; margin:20px 0 12px; padding:0; border:0; color:var(--ink); font-size:14px; font-weight:600 }
 .fit-choice legend { float:left; margin-right:14px; padding:0; line-height:36px }
-.fit-choice>div { display:inline-flex; padding:3px; border-radius:10px; background:var(--row) }
+.fit-choice>div { position:relative; isolation:isolate; display:inline-flex; padding:3px; border-radius:18px; background:var(--row) }
+.fit-choice>div::before { content:""; position:absolute; z-index:-1; inset:3px auto 3px 0; width:var(--width,0); border-radius:15px; background:var(--control); box-shadow:var(--lifted); transform:translateX(var(--left,0)); transition:transform var(--far) var(--ease),width var(--far) var(--ease) }
 .fit-choice label { position:relative; cursor:pointer }
 .fit-choice input { position:absolute; width:1px; height:1px; opacity:0 }
-.fit-choice span { display:block; padding:0 16px; border-radius:7px; color:var(--body); font-weight:500; line-height:30px; text-align:center }
-.fit-choice input:checked + span { background:var(--control); box-shadow:var(--lifted); color:var(--ink); font-weight:600 }
+.fit-choice span { display:block; padding:0 16px; border-radius:15px; color:var(--body); font-weight:500; line-height:30px; text-align:center; transition:color var(--quick) }
+.fit-choice input:checked + span { color:var(--ink) }
+.fit-choice.used ~ [data-fit-view] { animation:show var(--move) ease-out }
+@keyframes show { from { opacity:.25; transform:translateY(5px) } }
 .fit-choice input:focus-visible + span { outline:3px solid #4a90e2; outline-offset:1px }
 .fit-hint { margin:12px 0; font-size:15px }
 .fit-hint a { display:inline-block }

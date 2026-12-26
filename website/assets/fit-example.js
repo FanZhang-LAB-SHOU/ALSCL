@@ -6,8 +6,19 @@
   const radios = [...choice.querySelectorAll('input[name="fit-model"]')];
   const views = document.querySelectorAll('[data-fit-view]');
 
+  const segments = choice.querySelector('div');
+
+  // One thumb slides below the chosen segment (fit-example.css).
+  function place() {
+    const label = radios.find(item => item.checked)?.closest('label');
+    if (!label) return;
+    segments.style.setProperty('--left', label.offsetLeft + 'px');
+    segments.style.setProperty('--width', label.offsetWidth + 'px');
+  }
+
   function select(key) {
     for (const view of views) view.hidden = view.dataset.fitView !== key;
+    place();
   }
 
   function restore() {
@@ -19,6 +30,7 @@
 
   choice.addEventListener('change', event => {
     const key = event.target.value;
+    choice.classList.add('used');
     select(key);
     const url = new URL(location.href);
     if (key === 'both') url.searchParams.delete('fit');
@@ -39,4 +51,6 @@
   window.addEventListener('popstate', restore);
   restore();
   choice.hidden = false;
+  place();
+  if ('ResizeObserver' in window) new ResizeObserver(place).observe(segments);
 })();
