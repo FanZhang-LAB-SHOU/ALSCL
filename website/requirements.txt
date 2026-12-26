@@ -3,3 +3,4 @@ beautifulsoup4==4.13.4
 Pygments==2.19.2
 soupsieve==2.10
 typing_extensions==4.16.0
+Pillow==12.3.0

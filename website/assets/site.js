@@ -81,7 +81,8 @@
   }
   // Long results and signatures start folded. The label of the button is drawn by
   // CSS, so that it is neither copied nor found as part of the code.
-  const folding = {limit: 18, shown: 12};
+  // On the home page, the first lines give the outcome of the checks.
+  const folding = home ? {limit: 8, shown: 6} : {limit: 18, shown: 12};
   document.querySelectorAll('.r-output, #usage + .highlight pre').forEach((node, i) => {
     const lines = node.textContent.trimEnd().split('\n').length;
     if (lines <= folding.limit) return;
@@ -222,6 +223,10 @@
     const detail = document.createElement('button');
     detail.type = 'button';
     detail.className = 'figure-size';
+    detail.autofocus = true;
+    const original = document.createElement('a');
+    original.className = 'figure-original';
+    original.target = '_blank';
     const canvas = document.createElement('div');
     canvas.className = 'figure-canvas';
     canvas.tabIndex = 0;
@@ -231,7 +236,7 @@
       detail.textContent = expanded ? (zh ? '适应窗口' : 'Fit to window') : (zh ? '放大' : 'Zoom in');
       canvas.scrollTop = canvas.scrollLeft = 0;
     };
-    bar.append(caption,detail,close);
+    bar.append(caption,original,detail,close);
     canvas.append(large);
     viewer.append(bar,canvas);
     document.body.append(viewer);
@@ -240,18 +245,35 @@
     const toggle = () => zoom(!canvas.classList.contains('expanded'));
     detail.addEventListener('click', toggle);
     large.addEventListener('click', toggle);
+    // Load the figures of the next screens ahead of the reader, the nearest first.
+    // Two at a time leave the connection free for a figure that is already in view.
+    let loading = 0;
+    const loadAhead = () => {
+      for (const img of figures) {
+        if (loading === 2) return;
+        if (img.loading !== 'lazy') continue;
+        const box = img.getBoundingClientRect();
+        if (!box.width || box.bottom < 0 || box.top > 6 * innerHeight) continue;
+        img.loading = 'eager';
+        if (img.complete && img.naturalWidth) continue;
+        loading += 1;
+        const settled = () => {
+          img.removeEventListener('load', settled);
+          img.removeEventListener('error', settled);
+          loading -= 1;
+          loadAhead();
+        };
+        img.addEventListener('load', settled);
+        img.addEventListener('error', settled);
+      }
+    };
+    window.addEventListener('load', loadAhead);
+    window.addEventListener('scroll', loadAhead, {passive:true});
     for (const img of figures) {
       // Preserve normal link handling for unrelated destinations, and the
-      // browser's open-in-new-tab gesture on links to the full-size image.
-      const link = img.closest('a');
-      if (img.closest('button') || (link && link.href !== img.src)) continue;
-      const open = link || document.createElement('button');
-      open.classList.add('open-figure');
-      if (!link) {
-        open.type = 'button';
-        img.replaceWith(open);
-        open.append(img);
-      }
+      // browser's open-in-new-tab gesture on links to the original file.
+      const open = img.closest('.open-figure');
+      if (!open) continue;
       open.setAttribute('aria-label', (zh ? '放大图片，' : 'Enlarge figure: ') + img.alt);
       open.setAttribute('aria-haspopup','dialog');
       const sign = document.createElement('span');
@@ -259,10 +281,19 @@
       sign.setAttribute('aria-hidden', 'true');
       open.append(sign);
       open.addEventListener('click', event => {
-        if (link && (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)) return;
+        if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
         event.preventDefault();
         caption.textContent = large.alt = img.alt;
+        // Show the copy from the page at once. The original replaces it when loaded.
+        large.style.setProperty('--ratio', img.getAttribute('width') / img.getAttribute('height'));
         large.src = img.currentSrc || img.src;
+        const full = new Image();
+        full.addEventListener('load', () => { if (original.href === full.src) large.src = full.src; });
+        original.href = full.src = img.src;
+        original.textContent = zh ? '原图' : 'Original';
+        const size = document.createElement('small');
+        size.textContent = 'PNG, ' + img.dataset.size;
+        original.append(' ', size);
         zoom(false);
         viewer.showModal();
       });

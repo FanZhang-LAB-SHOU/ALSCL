@@ -15,10 +15,10 @@ import sys
 import urllib.parse
 
 import markdown
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, NavigableString, Tag
 from pygments.formatters import HtmlFormatter
 from vendor import prepare_katex
-from home import contours, explorer, icon, ytf_data
+from home import contours, icon
 from fit_example import add_fit_example
 from example_output import Results, with_results, without_results
 
@@ -27,10 +27,12 @@ ROOT = Path(__file__).resolve().parents[1]
 # and the reader of data tables, so that the site and the manuals show the same values.
 sys.path.insert(0, str(ROOT / 'scripts'))
 from build_manual import code_lines, data_table, data_table_caption, data_table_lines, replace_data_tables
+from figures import make_copies, small_logo
 WEB = ROOT / 'website'
 REPO = 'https://github.com/FanZhang-LAB-SHOU/ALSCL'
 BASE = 'https://fanzhang-lab-shou.github.io/ALSCL/'
-LOGO_VERSION = hashlib.sha256((ROOT / 'ALSCLlogo.png').read_bytes()).hexdigest()[:12]
+# For each figure, the smaller copies that the pages show; filled by build().
+FIGURE_COPIES = {}
 VERSION = re.search(r'^Version: (.+)$', (ROOT / 'DESCRIPTION').read_text(encoding='utf-8'), re.M)[1]
 ARTICLES = json.loads((WEB / 'articles.json').read_text(encoding='utf-8'))
 ARTICLE_GROUPS = json.loads((WEB / 'article-groups.json').read_text(encoding='utf-8'))
@@ -216,6 +218,7 @@ def rewrite_links(soup, route, lang):
                 # deep link jumps as earlier figures finish loading above it.
                 if tag.name == 'img' and asset.suffix.lower() == '.png':
                     tag['width'], tag['height'] = map(str, png_size(contents))
+                    show_copies(soup, tag, route, asset)
         elif not parsed.scheme and not url.startswith('#') and path and not path.endswith('.html'):
             # Remaining source-file links refer to versioned repository content.
             source = posixpath.normpath(posixpath.join('docs', path))
@@ -223,6 +226,36 @@ def rewrite_links(soup, route, lang):
         if tag.name == 'img':
             tag['loading'] = 'lazy'; tag['decoding'] = 'async'
     return soup
+
+def show_copies(soup, img, route, asset):
+    """Show a smaller copy of a figure that suits the screen, linked to the original file."""
+    img['data-size'] = f'{asset.stat().st_size / 1000:.0f} KB'
+    copies = ', '.join(f'{rel(route, "assets/manual/figures/" + name)}?v={version} {width}w'
+                       for name, width, version in FIGURE_COPIES[asset.relative_to(ROOT / 'docs/figures').as_posix()])
+    picture = img.wrap(soup.new_tag('picture'))
+    picture.insert(0, soup.new_tag('source', attrs={
+        'type': 'image/webp', 'srcset': copies, 'sizes': '(min-width: 931px) 756px, 100vw'}))
+    link = img.find_parent('a') or picture.wrap(soup.new_tag('a', href=img['src']))
+    if link['href'] == img['src']:
+        link['class'] = 'open-figure'
+
+
+def box_results(soup):
+    """Printed results that are part of the displayed code: one box for neighboring `#>` lines."""
+    for line in soup.select('.highlight .c1'):
+        if not line.get_text().startswith('#>'): continue
+        box = line.previous_sibling
+        if isinstance(box, Tag) and box.get('class') == ['r-output'] and box.get_text().endswith('\n'):
+            box.append(line.extract().get_text())
+        else:
+            box = line
+            box['class'] = ['r-output']
+        # The box is a block of its own, so the line break after it belongs inside.
+        after = box.next_sibling
+        if isinstance(after, NavigableString) and after.startswith('\n'):
+            box.append('\n')
+            after.replace_with(after[1:]) if after[1:] else after.extract()
+
 
 def link_calls(soup, route, route_base, lang):
     """Link the functions that a code block calls to their help pages.
@@ -336,8 +369,7 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
         if kind == 'news' and heading.name != 'h2': continue
         toc.append(f'<li class="level-{heading.name}"><a href="#{heading["id"]}">{html.escape(heading.get_text(" ", strip=True))}</a></li>')
     soup = rewrite_links(soup, route, lang)
-    for line in soup.select('.highlight .c1'):
-        if line.get_text().startswith('#>'): line['class'] = 'r-output'
+    box_results(soup)
     for code in soup.select('code'):
         if code.find_parent('pre'): continue
         name = code.get_text().removesuffix('()')
@@ -420,7 +452,8 @@ if (!location.pathname.startsWith("{prefix}")) {{
   else base.href = "/{route}";
 }}
 </script>"""
-    logo = f'<img class="package-logo" src="{rel(route, "assets/ALSCLlogo.png")}?v={LOGO_VERSION}" alt="ALSCL" width="44" height="44">'
+    logo_file = rel(route, 'assets/logo.png') + '?v=' + ASSET_VERSION['logo.png']
+    logo = f'<img class="package-logo" src="{logo_file}" alt="ALSCL" width="44" height="44">'
     page_heading = f'<div class="page-header"><h1>{html.escape(title)}</h1>{source_link}</div>'
     features = []
     hero = ''
@@ -436,12 +469,8 @@ if (!location.pathname.startsWith("{prefix}")) {{
             else:
                 a.append(sign)
         title_tag = 'R 软件包文档' if lang == 'zh' else 'R package documentation'
-        fallback = 'assets/manual/figures/ytf/truth.png'
-        static_plot = (out / fallback).read_bytes()
-        fallback += '?v=' + hashlib.sha256(static_plot).hexdigest()[:12]
         hero = (f'<header class="hero" aria-labelledby="home-title">{contours()}<div class="hero-inner">'
-                f'<div class="hero-copy"><div class="hero-kicker">{icon("waves", 22)} {title_tag}</div>{intro}</div>'
-                f'{explorer(lang, ytf_data(ROOT), rel(route, fallback), png_size(static_plot))}</div></header>')
+                f'<div class="hero-kicker">{icon("waves", 22)} {title_tag}</div>{intro}</div></header>')
         for group in ARTICLE_GROUPS:
             a = soup.select_one('#contents + ul a[href="#guide-' + group['id'] + '"]')
             a.insert(0, BeautifulSoup(icon(group['id'], 20), 'html.parser').svg)
@@ -462,7 +491,7 @@ if (!location.pathname.startsWith("{prefix}")) {{
     def asset(name):
         return rel(route, 'assets/'+name) + '?v=' + ASSET_VERSION[name]
     styles = ''.join(f'<link rel="stylesheet" href="{asset(f+".css")}">' for f in features)
-    scripts = ''.join(f'<script defer src="{asset(f+".js")}"></script>' for f in features)
+    scripts = ''.join(f'<script defer src="{asset(f+".js")}"></script>' for f in features if f+'.js' in ASSET_VERSION)
     parent = {'article': 'index.html#contents', 'reference': 'reference/index.html',
               'case': 'articles/index.html'}.get(kind)
     if parent and parent != route_base:
@@ -481,7 +510,7 @@ if (!location.pathname.startsWith("{prefix}")) {{
 <meta name="description" content="{html.escape(description, quote=True)}"><meta name="theme-color" content="#ffffff">
 <link rel="canonical" href="{canonical}"><link rel="alternate" hreflang="en" href="{BASE+route_base}">
 <link rel="alternate" hreflang="zh-Hans" href="{BASE+'zh/'+route_base}"><link rel="alternate" hreflang="x-default" href="{BASE+route_base}">
-<link rel="icon" href="{rel(route,'assets/ALSCLlogo.png')}?v={LOGO_VERSION}">
+<link rel="icon" href="{logo_file}">
 <link rel="stylesheet" href="{rel(route,'assets/site.css')}?v={ASSET_VERSION['site.css']}"><link rel="stylesheet" href="{rel(route,'assets/syntax.css')}?v={ASSET_VERSION['syntax.css']}">
 <link rel="stylesheet" href="{rel(route,'assets/katex/katex.min.css')}">{styles}
 <noscript><style>
@@ -664,12 +693,14 @@ def build(out):
     prepare_katex(WEB/'assets/katex')
     shutil.copytree(WEB/'assets',out/'assets',dirs_exist_ok=True)
     shutil.copy2(ROOT/'ALSCLlogo.png',out/'assets/ALSCLlogo.png')
+    (out/'assets/logo.png').write_bytes(small_logo(ROOT/'ALSCLlogo.png'))
     for folder in ['figures','data']:
         shutil.copytree(ROOT/'docs'/folder,out/'assets/manual'/folder,dirs_exist_ok=True)
+    FIGURE_COPIES.update(make_copies(ROOT/'docs/figures', out/'assets/manual/figures', WEB/'.build/figures'))
     (out/'assets/syntax.css').write_text(HtmlFormatter(style='friendly').get_style_defs('.highlight'), encoding='utf-8')
     # A documentation-only deployment can change scripts without changing the R version.
     ASSET_VERSION = {name: hashlib.sha256((out/'assets'/name).read_bytes()).hexdigest()[:12]
-                     for name in ('site.css', 'syntax.css', 'site.js', 'home.css', 'home.js',
+                     for name in ('logo.png', 'site.css', 'syntax.css', 'site.js', 'home.css',
                                  'reference.css', 'reference.js', 'fit-example.css', 'fit-example.js')}
     for lang in ['en','zh']:
         home=(WEB/'content'/lang/'index.md').read_text(encoding='utf-8').replace('{{VERSION}}', VERSION)

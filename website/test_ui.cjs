@@ -10,29 +10,6 @@ const base = process.argv[2] || pathToFileURL(resolve(__dirname, '../_site') + '
 const endpoint = new URL(base);
 assert(endpoint.protocol === 'file:' || ['localhost','127.0.0.1'].includes(endpoint.hostname));
 
-function verifyDownload(text) {
-  const lines = text.trim().split(/\r?\n/);
-  assert.equal(lines.shift(), 'Year,Quantity,ACL,ALSCL,Simulated');
-  const source = {};
-  for (const file of ['estimates', 'truth']) {
-    const csv = readFileSync(resolve(__dirname,'../docs/results',file+'.csv'),'utf8');
-    for (const line of csv.trim().split(/\r?\n/).slice(1)) {
-      const [year, q, v, model='Simulated'] = line.replaceAll('"','').split(',');
-      source[[year,q,model]] = Number(v);
-    }
-  }
-  for (const line of lines) {
-    const [year,q,...values] = line.split(',');
-    assert.equal(values.length, 3);
-    ['ACL','ALSCL','Simulated'].forEach((model,i) => {
-      const key = [year,q,model];
-      assert.equal(+values[i], source[key], String(key));
-      delete source[key];
-    });
-  }
-  assert.equal(Object.keys(source).length, 0);
-}
-
 // The first R block in the Markdown source of an article.
 function firstCode(lang, slug) {
   const file = resolve(__dirname,'content',lang ? 'zh' : 'en','articles',slug+'.md');
@@ -76,19 +53,9 @@ async function run(browser, lang, width, js=true) {
   await checkSize();
   assert.equal(await find('#contents + ul ul a').count(),articles.length);
   if (js) {
-    const plot = find('.plot');
-    assert.equal(await plot.locator('polyline').count(),3);
-    await find('#metric').selectOption('Rec');
-    await plot.press('Home');
-    await plot.press('ArrowRight');
-    assert.equal(await plot.getAttribute('aria-valuenow'),'2001');
-    await find('.year-pick button').first().click();
-    assert.equal(await plot.getAttribute('aria-valuenow'),'2000');
-    for (const key of ['ACL','ALSCL']) await find('[data-series="'+key+'"]').click();
-    assert.equal(await plot.locator('polyline').count(),1);
-    assert.equal(await find('[data-series="truth"]').getAttribute('aria-disabled'),'true');
-    const [download] = await Promise.all([page.waitForEvent('download'),find('.download').click()]);
-    verifyDownload(readFileSync(await download.path(),'utf8'));
+    // A printed result is one short box until the reader opens it.
+    const boxes = await find('main .r-output:visible').evaluateAll(all => all.map(el => el.getBoundingClientRect().height));
+    assert(boxes.length >= 4 && Math.max(...boxes) < 260, 'Printed results: ' + boxes);
     for (const key of ['alscl','both','acl']) {
       await find('.fit-choice label:has(input[value="'+key+'"])').click();
       const codes = await find('main .highlight[data-fit-view]:visible pre').allTextContents();
@@ -98,9 +65,6 @@ async function run(browser, lang, width, js=true) {
       assert.equal(codes[1].includes('compare_models('),key==='both');
     }
     await switchLanguage();
-    assert.equal(await find('#metric').inputValue(),'Rec');
-    assert.equal(await find('.plot').getAttribute('aria-valuenow'),'2000');
-    assert.equal(await find('.plot polyline').count(),1);
     assert.equal(await find('.fit-choice input:checked').inputValue(),'acl');
     await switchLanguage();
     if (width <= 930) {
@@ -132,8 +96,18 @@ async function run(browser, lang, width, js=true) {
     assert(await find('main img').first().getAttribute('height'));
     const image = find('main .open-figure').first();
     await image.scrollIntoViewIfNeeded();
+    const file = await image.evaluate(link => link.href);
+    // The page shows a smaller copy. The enlarged view shows the original and links to it.
+    await page.waitForFunction(() => document.querySelector('main .open-figure img').currentSrc.includes('.webp'));
     await image.click();
     assert(await find('.figure-viewer').isVisible());
+    assert(await find('.figure-size').evaluate(button => document.activeElement === button));
+    assert.equal(await find('.figure-original').evaluate(link => link.href), file);
+    assert.match(await find('.figure-original').textContent(), lang ? /^原图 PNG, \d+ KB$/ : /^Original PNG, \d+ KB$/);
+    await page.waitForFunction(url => {
+      const large = document.querySelector('.figure-canvas img');
+      return large.src === url && large.complete && large.naturalWidth >= 1950;
+    }, file);
     await find('.figure-size').click();
     assert(await find('.figure-canvas.expanded').isVisible());
     await page.keyboard.press('Escape');
@@ -167,7 +141,8 @@ async function run(browser, lang, width, js=true) {
     assert.equal(await find('h1').textContent(),name+'()');
     assert.equal(await find('html').getAttribute('lang'),lang ? 'zh-Hans' : 'en');
   } else {
-    assert(await find('.chart-static img').isVisible());
+    const plain = find('main p a:has(img)').first();
+    assert.match(await plain.getAttribute('href'), /figures\/ytf\/compare_ts\.png\?v=/);
     assert(await find('#navigation').isVisible());
     assert(!await find('#search-open').isVisible());
     assert(!await find('.copy').first().isVisible());
@@ -200,12 +175,14 @@ async function run(browser, lang, width, js=true) {
 }
 
 (async()=>{
-  const browser = await chromium.launch(process.env.CHROME ? {executablePath:process.env.CHROME} : {channel:'chrome'});
-  try {
-    for (const lang of ['', 'zh/']) {
+  // The two languages run at the same time, each in a browser of its own.
+  const results = await Promise.allSettled(['', 'zh/'].map(async lang => {
+    const browser = await chromium.launch(process.env.CHROME ? {executablePath:process.env.CHROME} : {channel:'chrome'});
+    try {
       await run(browser,lang,1280);
       await run(browser,lang,360);
       await run(browser,lang,390,false);
-    }
-  } finally { await browser.close(); }
+    } finally { await browser.close(); }
+  }));
+  for (const {reason} of results) if (reason) throw reason;
 })().catch(error=>{ console.error(error); process.exitCode=1; });

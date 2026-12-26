@@ -1,46 +1,20 @@
-/* Home: the title and the worked survey share the same introduction. */
+/* Home: the title, a short introduction and the two ways to start. */
 .hero { position:relative; isolation:isolate; background:linear-gradient(105deg,#f7fbfc 0%,#edf7f7 83%,#e5f4f3); border-bottom:1px solid #dbe9ea; overflow:hidden }
 .contours { position:absolute; inset:0; width:100%; height:100%; z-index:-1; color:#519fa3; opacity:.16; pointer-events:none }
-.hero-inner { display:grid; grid-template-columns: .95fr 1.05fr; align-items:center; gap:clamp(36px,5vw,82px); padding-block:41px }
+.hero-inner { padding-block:44px 48px }
 .hero-kicker { display:flex; align-items:center; gap:10px; color:var(--link); font-size:13px; line-height:1.4; font-weight:650; text-transform:uppercase; letter-spacing:.105em; margin-bottom:18px }
-.home-intro h1 { font-size:clamp(38px,4.1vw,56px); font-weight:680; line-height:1.095; letter-spacing:-.032em }
-.home-intro p { max-width:475px; font-size:clamp(16px,1.33vw,18px); line-height:1.63; color:#385569; margin:19px 0 25px; text-wrap:pretty }
+.home-intro h1 { font-size:clamp(34px,3.7vw,50px); font-weight:680; line-height:1.12; letter-spacing:-.03em; text-wrap:balance }
+.home-intro p { max-width:690px; font-size:clamp(16px,1.33vw,18px); line-height:1.63; color:#385569; margin:15px 0 24px; text-wrap:pretty }
 .home-actions { display:flex; gap:13px; flex-wrap:wrap }
 .home-actions a { display:inline-flex; justify-content:center; align-items:center; gap:10px; background:#fff; border:1px solid #b1c8cc; padding:10px 18px; min-height:46px; color:var(--ink); text-decoration:none; font-weight:600; font-size:15px; border-radius:8px }
 .home-actions a:first-child { background:var(--link); border-color:var(--link); color:#fff }
-[data-language=zh] .home-intro h1 { letter-spacing:0; font-size:clamp(37px,3.9vw,54px); line-height:1.24 }
+[data-language=zh] .home-intro h1 { letter-spacing:0; font-size:clamp(33px,3.5vw,47px); line-height:1.26 }
 [data-language=zh] .home-intro p { line-height:1.8; font-size:16px }
 [data-language=zh] .hero-kicker { letter-spacing:.05em; font-size:14px }
 
-/* Comparison chart, with values also available as text and CSV. */
-.explorer { min-width:0; border:1px solid #d6e5e7; border-radius:16px; padding:20px 24px 14px; background:white; box-shadow:0 2px 3px #13475305,0 12px 32px #1743550c; color:var(--ink); font-variant-numeric:tabular-nums }
-.chart-head, .chart-readout, .series, .year-pick, .metric { display:flex; align-items:center }
-.chart-head, .chart-readout { justify-content:space-between; gap:8px }
-.chart-head>div { min-width:0 }
-.chart-head .metric { width:fit-content; max-width:100%; position:relative; gap:6px }
-.metric select { max-width:100%; background:transparent; appearance:none; font-size:18px; line-height:1.3; font-weight:650; letter-spacing:-.022em; border:none; border-radius:4px; color:var(--ink); padding:5px 24px 5px 0 }
-.metric svg { position:absolute; right:1px; pointer-events:none; color:var(--link) }
-.chart-note { display:block; width:fit-content; color:var(--muted); text-decoration:none; font-size:13px; line-height:1.48 }
-.explorer button { border:0; background:none; padding:0; color:inherit; font-size:14px; border-radius:5px }
-.explorer .download { width:38px; height:38px; flex:none; color:#375466; border:1px solid var(--line); border-radius:8px }
-.plot { height:clamp(169px,13.8vw,200px); margin:15px 0 13px; cursor:crosshair; touch-action:pan-y; outline-offset:2px }
-.plot svg { display:block; overflow:visible }
-.plot text { font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; fill:#587080 }
-.chart-readout { padding-top:11px; border-top:1px solid var(--line) }
-.year-pick { border:1px solid #dce5e9; border-radius:7px; font-size:14px; font-weight:600 }
-.year-pick button { height:36px; width:32px }
-.year-pick button:disabled { color:#9baeb7; cursor:default }
-.series { justify-content:space-between; gap:10px; flex:1; margin-left:9px }
-.series button { display:grid; grid-template-columns:19px auto; align-items:center; gap:0 7px; text-align:left; min-height:44px; padding:0 4px; line-height:1.4; font-size:13px; font-weight:500 }
-.series b { grid-column:2; font-weight:650; font-size:15px }
-.series i { border-top:3px solid #002b5f; display:block }
-.series [data-series="ALSCL"] i { border-color:#eb5c24 }
-.series [data-series="truth"] i { border-top:2px dashed #41494c }
-.series [aria-pressed="false"] { text-decoration:line-through; color:var(--muted) }
-.series [aria-pressed="false"] i { border-color:#95a9b3 }
-.chart-hint { font-size:12px; line-height:1.45; color:var(--muted); margin-top:9px }
-.series [aria-disabled="true"] { cursor:default }
-.chart-static img { width:100%; height:auto; max-height:350px; object-fit:contain }
+/* Results take little space here: only the last line shown fades, and figures are as wide as in an article. */
+[data-page=home] .folded { --fade:26px }
+[data-page=home] main :is(.open-figure,.example-figure) { max-width:756px; margin-inline:auto }
 
 /* Topic list and package information */
 #contents { margin:0 0 22px; font-size:30px; line-height:1.2 }
@@ -71,41 +45,16 @@ aside section:first-child a { display:flex; gap:10px; align-items:center }
 aside section:first-child svg { color:#557884 }
 .dev-status img { display:inline-block; max-width:100%; height:20px; vertical-align:middle }
 @media(hover:hover) {
-  .home-actions a:hover, .explorer button:enabled:not([aria-disabled=true]):hover { background:var(--tint) }
+  .home-actions a:hover { background:var(--tint) }
   .home-actions a:first-child:hover { background:#00575b }
-  .metric select:hover,.chart-note:hover { color:var(--link) }
-  .chart-note:hover { text-decoration:underline }
-}
-@media(max-width:1100px) {
-  .hero-inner { gap:32px; grid-template-columns:.88fr 1.12fr; padding-block:38px }
-  .explorer { padding:16px 18px 11px }
-  .series { gap:4px; margin-left:0 }
-  .home-actions { gap:9px }
-  .home-actions a { font-size:14px; padding:9px 13px; gap:8px }
 }
 @media(max-width:930px) {
-  .hero-inner { grid-template-columns:1fr 1.15fr; gap:22px }
-  .hero-kicker { font-size:12px; margin-bottom:10px }
-  .home-intro h1 { font-size:clamp(32px,4.4vw,40px) }
-  .home-intro p { font-size:15px; margin:14px 0 19px }
-  .home-actions a { padding:8px 12px }
-  .home-actions a:nth-child(2) svg { display:none }
-  .series button { font-size:12px; grid-template-columns:13px auto; gap:0 4px; padding:0 2px }
-  .series b { font-size:14px }
-  .year-pick button { width:28px }
-  .metric select { font-size:16px }
+  .hero-inner { padding-block:34px 36px }
+  .hero-kicker { font-size:12px; margin-bottom:12px }
   [data-page=home] aside { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:22px; margin-top:34px; padding-top:26px; border-top:1px solid var(--line) }
   aside section { margin:0; padding:0; border:none }
 }
 @media(max-width:760px) {
-  .hero-inner { grid-template-columns:minmax(0,1fr); padding:32px 0; gap:26px }
-  .home-intro h1 { font-size:clamp(34px,7.8vw,42px) }
-  [data-language=zh] .home-intro h1 { font-size:34px }
-  .home-intro p { max-width:550px; font-size:16px }
-  .home-actions a { font-size:15px; padding:9px 14px }
-  .series { justify-content:space-around }
-  .series button { font-size:13px; gap:0 6px }
-  .series b { font-size:15px }
   #contents + ul { column-gap:16px }
   .guide-entry { grid-template-columns:1fr; gap:5px }
 }
@@ -113,32 +62,18 @@ aside section:first-child svg { color:#557884 }
   #contents + ul>li:has(ul) { grid-column:1 / -1; padding:17px 0 }
   #contents + ul ul a { padding:6px 0 }
   #contents { font-size:26px; margin-bottom:15px }
-  .home-actions a { gap:6px; font-size:14px }
-  .plot { height:156px; margin:10px 0 12px }
-  .chart-note { font-size:12px }
-}
-@media(max-width:485px) {
-  .explorer { padding:13px 13px 9px }
-  .series { justify-content:space-between; gap:3px }
-  .series button { font-size:12px; grid-template-columns:11px auto; gap:0 4px; padding:1px }
-  .series b { font-size:14px }
-  .year-pick { font-size:13px }
-  .chart-readout { gap:6px }
-  .metric select { font-size:16px }
+  .home-actions { gap:9px }
+  .home-actions a { gap:6px; font-size:14px; padding:9px 14px }
 }
 @media(max-width:390px) {
-  .year-pick button { width:26px }
-  .series button { display:flex; flex-direction:column; justify-content:space-between; font-size:12px }
-  .series i { width:19px }
   .home-actions a { padding:9px 11px }
   .home-actions svg { display:none }
-  .chart-note { font-size:12px }
   #contents + ul { column-gap:8px }
   #contents + ul>li:not(:has(ul)) { font-size:14px }
 }
 @media print {
-  .hero-inner, #contents + ul { display:block }
+  #contents + ul { display:block }
   .hero-inner { padding:0 }
-  .home-actions,.explorer .download,.year-pick button,.contours { display:none }
-  .explorer,.guide-entry { break-inside:avoid }
+  .home-actions,.contours { display:none }
+  .guide-entry { break-inside:avoid }
 }

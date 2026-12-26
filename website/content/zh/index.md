@@ -1,5 +1,5 @@
 <div class="home-intro">
-<h1>基于体长数据的<br>渔业资源评估</h1>
+<h1>基于体长数据的渔业资源评估</h1>
 <p>用 ALSCL 软件包在 R 中分析渔业独立调查中各体长组的丰度指数，比较年龄结构模型（ACL）和年龄与体长结构模型（ALSCL）的估计结果。</p>
 <div class="home-actions"><a href="articles/getting-started.html">开始使用</a><a href="articles/case-fit-survey.html">拟合自己的调查数据</a></div>
 </div>
@@ -64,11 +64,9 @@ plot_compare_ts(a, b, se = TRUE)
 <h2 id="check-fit">检查与解释拟合</h2>
 
 ```r
-diagnose_model(x$data.CatL, b)
 plot_residuals(b, facet_by = "year")
 comparison <- compare_models(a, b, x$data.CatL)
-comparison$summary
-comparison$comparison
+comparison$comparison$eligible
 ```
 
 先读收敛码和收敛诊断（梯度、Hessian、边界、已到极限的参数），再看残差规律，然后看对自然死亡系数、调查可捕系数等固定输入的敏感性。[判断拟合是否可用](articles/diagnostics.html)逐项说明这些检查，[模型比较](articles/model-comparison.html)展示比较图形。
