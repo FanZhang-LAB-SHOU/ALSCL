@@ -277,7 +277,7 @@ ALSCL 在 RStudio 和 Windows 中使用 socket 进程。我们在同一个 macOS
 | ALSCL 的做法 | 出处 | ALSCL 自己的部分 |
 |---|---|---|
 | 按体长、年龄和时间步计算尾数 | [Zhang 和 Cadigan（2022）](https://doi.org/10.1111/faf.12673)，2.1 节，式 1 和 2 | 见[与论文的差别](model-theory.html#paper-differences) |
-| 先按年龄合计尾数，再计算生长（`algorithm = "length"`） | [Cronin-Fine 和 Punt（2021）](https://doi.org/10.1016/j.fishres.2021.105927)，第 3 页，式 1，给出合计后方程的形式 | 用这一合计来缩短拟合时间是[我们自己的推导](#algorithm) |
+| 先按年龄合计尾数，再计算生长（`"length"` 算法） | [Cronin-Fine 和 Punt（2021）](https://doi.org/10.1016/j.fishres.2021.105927)，第 3 页，式 1，给出合计后方程的形式 | 用这一合计来缩短拟合时间是[我们自己的推导](#algorithm) |
 | 用拉普拉斯近似计算边缘似然，用自动微分计算其梯度 | [Kristensen 等（2016）](https://arxiv.org/abs/1509.00660)，第 3 页，式 3，以及第 4 页 | 直接使用 TMB，没有改动 |
 | 用 delta 方法计算派生量的标准误 | [Kristensen 等（2016）](https://arxiv.org/abs/1509.00660)，第 4 页，式 5；[TMB 文档](https://kaskr.github.io/adcomp/_book/Appendix.html#theory-underlying-sdreport)，16.3 节 | 把各个量分给多个进程的程序是我们自己写的，结果与 `TMB::sdreport()` 完全相同 |
 | 由梯度之差计算 Hessian，每个参数一列 | [Braun（2017）](https://doi.org/10.18637/jss.v082.i10)，第 2 页；R 的 [`optimHess()`](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/optim.html) | `t0` 接近补充年龄时缩小步长 |
