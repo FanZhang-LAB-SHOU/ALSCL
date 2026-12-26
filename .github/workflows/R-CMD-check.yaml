@@ -17,7 +17,11 @@ jobs:
       # older R work on Windows. The Windows job is also much shorter than the
       # Ubuntu job.
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # GitHub often has no free macOS machine. It then cancels the job after
+        # about 15 minutes and marks the whole run as failed. A pull request is
+        # checked on macOS before the merge, so the push to main leaves it out.
+        # A run started by hand includes macOS.
+        os: ${{ fromJSON(github.event_name == 'push' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
         r: [release]
         include:
           # The checks of the documentation (help pages, plot export guards
@@ -26,12 +30,6 @@ jobs:
             r: release
             docs: true
             extra: 'any::rcmdcheck, any::roxygen2'
-          # macOS knitr and xfun binaries failed archive detection in CI.
-          # Use pak's dependency override; keep the complete package checks.
-          # https://pak.r-lib.org/reference/faq.html
-          - os: macos-latest
-            r: release
-            extra: 'any::rcmdcheck, knitr=?source, xfun=?source'
           - os: windows-latest
             r: oldrel-1
           # R 4.1 is the oldest R that DESCRIPTION allows. Two jobs check it:
@@ -87,7 +85,12 @@ jobs:
               sep = "", append = TRUE)
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: ${{ format('{0} {1}', matrix.extra || 'any::rcmdcheck', steps.minimum.outputs.refs) }}
+          # macOS knitr and xfun binaries failed archive detection in CI.
+          # Use pak's dependency override; keep the complete package checks.
+          # https://pak.r-lib.org/reference/faq.html
+          # An entry for macOS in the list of jobs above would start that job
+          # on every push, so its packages are named here.
+          extra-packages: ${{ format('{0} {1}', matrix.extra || (runner.os == 'macOS' && 'any::rcmdcheck, knitr=?source, xfun=?source') || 'any::rcmdcheck', steps.minimum.outputs.refs) }}
           dependencies: ${{ matrix.deptypes || '"all"' }}
           # The action's own check for pandoc resolves all dependency types
           # again, which fails on R 4.1 (readxl needs R 4.2). The package has
