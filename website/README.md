@@ -43,9 +43,17 @@ The export check executes the maintained plotting tutorials, creates their examp
 
 The pages show smaller copies of the figures, because the PNG files in `docs/figures` are up to 3,000 pixels wide and load slowly. During the build, `figures.py` makes two WebP copies of each file, 800 and 1,200 pixels wide, and keeps them in `website/.build/figures` for the next build; they are not committed. A copy has 256 colors when this changes no more than 1 pixel in 1,000 visibly, and all colors otherwise. The browser chooses the copy that suits the screen. Each figure links to its PNG file. The enlarged view shows that file as soon as it has loaded, and its Original button opens the file by itself.
 
+### Layout and colors
+
+The menu on the left lists the guides. On the pages of the case studies and of the functions it lists these as well. When the window is narrower than 980 pixels, the menu opens with the button at the top left, or stands above the text if scripts are off. The sections of a page are listed on the right from a width of 1,240 pixels and in a box above the text below that.
+
+`assets/site.css` starts with two sets of colors, for day and night. Every other rule uses their names, so a new color needs a value in both sets; `check.py` verifies that text has a contrast of at least 4.5 to 1 in both. Night mode follows the setting of the system. The button at the top right changes it, and the browser remembers the choice. A short script in the head of each page sets the colors before the page appears. Figures keep their white ground at night, and prints always use the light colors.
+
+`build.py` keeps numbers with their units, ranges such as 1.4-1.9 and the last characters of a Chinese paragraph on one line. It gives short table columns the room that their text needs, and lets long function names in tables break only after signs such as the underscore. On phones, a table with long texts shows each row as a block. `assets/site.js` marks the words in Chinese headings and labels, so that lines break between words. Safari and Chrome break lines by different rules, so look at a new table in both.
+
 ### Interactive documentation
 
-`fit_example.py` derives the ACL and ALSCL examples from the shared setup in each homepage. `assets/fit-example.js` selects the matching example and diagnostics. Keep the two-model comparison available in the HTML for readers who disable scripts. The selection uses `fit` in the URL. Long printed results start folded: on the home page to 6 lines when they have more than 8, on the other pages to 12 lines when they have more than 18. On the function index, `assets/reference.js` filters the current language's tables and contents by name, description and task. Links with `?task=fit` or `?q=run_alscl` can be shared. Switching language preserves those parameters. The site search accepts / and Ctrl+K or Command+K. Readers can enlarge a figure in place and press Escape to close it.
+`fit_example.py` derives the ACL and ALSCL examples from the shared setup in each homepage. `assets/fit-example.js` selects the matching example and diagnostics. Keep the two-model comparison available in the HTML for readers who disable scripts. The selection uses `fit` in the URL. Long printed results start folded: on the home page to 6 lines when they have more than 8, on the other pages to 12 lines when they have more than 18. The button below them opens all lines in a box of up to 440 pixels with a scroll bar. On the function index, `assets/reference.js` filters the current language's tables and contents by name, description and task. Links with `?task=fit` or `?q=run_alscl` can be shared. Switching language preserves those parameters. The site search accepts / and Ctrl+K or Command+K. Readers can enlarge a figure in place and press Escape to close it.
 
 In a code block, the first call of each exported function links to its help page in the language of the page (a help page does not link to itself). `build.py` adds these links without changing the text of the block, so the copied code and the search index stay the same, and `check.py` verifies that both languages link the same names.
 
@@ -59,20 +67,20 @@ NODE_PATH="$tools_dir/node_modules" node website/test_ui.cjs
 NODE_PATH="$tools_dir/node_modules" node website/test_ui.cjs http://127.0.0.1:8765/
 ```
 
-The browser checks cover English and Simplified Chinese, desktop and mobile layouts, the no-script fallback, the height of printed results, example and diagnostic selection, filtering, search, links and copying in code blocks, keyboard navigation, smaller copies of the figures and the enlarged original.
+The browser checks cover English and Simplified Chinese, desktop and mobile layouts, the no-script fallback, the menu, night mode, printed results that fold and scroll, example and diagnostic selection, filtering, search, links and copying in code blocks, keyboard navigation, smaller copies of the figures and the enlarged original.
 
 ## Content sources
 
 - `content/en/` and `content/zh/`: the tutorials, homepage and news, written in both languages with the same block structure. They are the only source of the tutorials: `scripts/build_manual.py` generates the bilingual manuals in `docs/` (USER_GUIDE.md, ASSESSMENT_WORKFLOWS.md, MODEL_VALIDATION.md, CASE_STUDIES.md, PLOT_STYLE.md, SPEED_GUIDE.md, ADVANCED_WORKFLOWS.md, CASES.md) from the article pairs, and `scripts/build_wiki.py` then builds the book and the Wiki from those manuals.
 - `articles.json`: matching routes and titles; keep both languages together when adding a chapter. `source` names the Wiki chapter generated from an article and is used to rewrite Wiki links. The "View source" link of a page opens the article file in `content/`, which is the file to edit; every generated manual, Wiki chapter and the book starts with a comment that names its sources.
-- `article-groups.json`: bilingual basic-function categories for homepage Contents and summaries. Each article belongs to exactly one category.
-- `cases.json`: problem-oriented case studies grouped in the Articles dropdown and index; separate from basic function guides.
+- `article-groups.json`: bilingual basic-function categories for the menu and for the Contents and summaries on the homepage. Each article belongs to exactly one category.
+- `cases.json`: problem-oriented case studies grouped in the menu and on the index; separate from basic function guides.
 - `reference-notes.json`: reviewed bilingual purposes, return values, interpretation notes and related articles for all public functions.
 - `docs/FUNCTION_REFERENCE.md`: bilingual argument descriptions and function examples.
 - `R/` and `NAMESPACE`: authoritative exported-function signatures and default expressions. `export_reference.R` parses function definitions without running package code.
 - `man/`: R help details for English references.
 - `docs/figures/` and `docs/data/`: existing figures and downloadable input data; the original directories are preserved. The CSV files in `docs/data/` also feed the data tables described below.
-- `assets/site.css`, `assets/site.js`: layout, responsive navigation, search, copy buttons, formula rendering, data tables and language switching.
+- `assets/site.css`, `assets/site.js`: colors, layout, menu, night mode, search, copy buttons, formula rendering, data tables and language switching. `assets/syntax.css` colors the R code, and `home.py` draws the icons.
 
 When changing a public API, update its descriptions in the reference Markdown and editorial notes. The build fails if documented argument names and actual formals disagree. For a new or removed exported function, update these sources: its section and index line in `docs/FUNCTION_REFERENCE.md` (anchor, usage block, argument table, return value and example), its entry in `reference-notes.json`, the `GROUPS` table in `build.py` (and `example_setup()` there when the example needs no fitted model), and the function counts in the first lines of `docs/FUNCTION_REFERENCE.md`, in `README.md` and in `README.zh-CN.md`; a new plotting function also changes the count in the first line of `docs/PLOT_GALLERY.md`. `check.py` prints the count it expects. Then rebuild the manuals, the Wiki and the site; `docs/BOOK.md` and `docs/wiki/` are generated and must not be edited by hand. Keep English and Chinese article structure aligned so same-section language switching remains meaningful. Except in the North Sea whiting case, which uses a real survey index, the figures show synthetic datasets and conditional fits; do not relabel them as new or empirical results.
 

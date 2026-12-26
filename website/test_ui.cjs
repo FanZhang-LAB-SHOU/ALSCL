@@ -52,6 +52,10 @@ async function run(browser, lang, width, js=true) {
   await page.goto(url('index.html'));
   await checkSize();
   assert.equal(await find('#contents + ul ul a').count(),articles.length);
+  assert.equal(await find('.site-nav details a').count(),articles.length);
+  const focused = selector => find(selector).evaluate(el => document.activeElement === el);
+  const ground = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  const theme = name => page.waitForFunction(name => document.documentElement.dataset.theme === name, name);
   if (js) {
     // A printed result is one short box until the reader opens it.
     const boxes = await find('main .r-output:visible').evaluateAll(all => all.map(el => el.getBoundingClientRect().height));
@@ -67,22 +71,48 @@ async function run(browser, lang, width, js=true) {
     await switchLanguage();
     assert.equal(await find('.fit-choice input:checked').inputValue(),'acl');
     await switchLanguage();
-    if (width <= 930) {
+    // The menu stands beside the page. On a narrow window it opens as a panel.
+    const side = find('#navigation');
+    if (width < 980) {
+      assert(!await side.isVisible());
       await find('.menu-toggle').click();
       assert.equal(await find('.menu-toggle').getAttribute('aria-expanded'),'true');
-    }
-    for (const [menu, count] of [['.guides-dropdown', articles.length], ['.cases-dropdown', 7]]) {
-      await find(menu + ' summary').click();
-      assert(await find(menu + ' .articles-menu').isVisible());
-      assert.equal(await find('.articles-menu:visible').count(), 1);
-      assert.equal(await find(menu + ' .menu-groups a').count(), count);
-      await checkSize();
+      assert(await focused('.menu-close'));
       await page.keyboard.press('Escape');
-      assert(!await find(menu + ' .articles-menu').isVisible());
+      await side.waitFor({state:'hidden'});
+      assert(await focused('.menu-toggle'));
+      await find('.menu-toggle').click();
+      await page.mouse.click(width - 8, 400);
+      await side.waitFor({state:'hidden'});
+      await find('.menu-toggle').click();
     }
-    if (width <= 930) {
-      await find('#search-open').focus();
-      assert(!await find('#navigation').isVisible());
+    const group = find('.site-nav details').nth(1);
+    assert(!await group.locator('a').first().isVisible());
+    await group.locator('summary').click();
+    assert(await group.locator('a').first().isVisible());
+    await checkSize();
+    if (width < 980) {
+      await find('.menu-close').click();
+      await side.waitFor({state:'hidden'});
+    }
+    // Night mode follows the system. A choice stays for the next pages, and prints stay light.
+    await theme('light');
+    assert.equal(await ground(),'rgb(255, 255, 255)');
+    await find('#theme-toggle').click();
+    assert.equal(await find('#theme-toggle').getAttribute('aria-pressed'),'true');
+    await page.goto(url('articles/glossary.html'));
+    await theme('dark');
+    assert.equal(await ground(),'rgb(26, 26, 28)');
+    await page.emulateMedia({media:'print'});
+    assert.equal(await ground(),'rgb(255, 255, 255)');
+    assert(!await find('#navigation').isVisible());
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    await page.emulateMedia({media:'screen'});
+    await find('#theme-toggle').click();
+    assert.equal(await page.evaluate(() => localStorage.getItem('alscl-theme')),null);
+    for (const colorScheme of ['dark', 'light']) {
+      await page.emulateMedia({colorScheme});
+      await theme(colorScheme);
     }
     await page.keyboard.press('/');
     await find('#search-input').fill('run_alscl');
@@ -113,22 +143,43 @@ async function run(browser, lang, width, js=true) {
     await page.keyboard.press('Escape');
     assert(await image.evaluate(el=>document.activeElement===el));
     await checkSize();
-    // Long results are folded, open completely and stay out of the copied code.
-    await page.goto(url('articles/diagnostics.html'));
-    const toggle = find('.fold-toggle').first();
-    const height = () => toggle.evaluate(el => el.previousElementSibling.getBoundingClientRect().height);
-    const folded = await height();
+    // Long results are folded and open in a box of limited height that scrolls.
+    // Names stay on one line in tables and in the menu. Beside the menu, tables need no scroll bar.
+    const broken = names => find(names).evaluateAll(all => all.filter(el =>
+      new Set([...el.getClientRects()].map(box => Math.round(box.y))).size > 1).map(el => el.textContent));
+    await page.goto(url('articles/fitting-controls.html'));
+    assert.deepEqual((await broken('main td code')).filter(name => name.length <= 20 && !/\s/.test(name)),[]);
+    if (width >= 980) assert.equal(await find('.table-scroll').evaluateAll(all => all.filter(el => el.scrollWidth > el.clientWidth + 1).length),0);
+    await page.goto(url('reference/plot_compare_selectivity.html'));
+    assert.deepEqual(await broken('.site-nav details[open] code'),[]);
+    await page.goto(url('articles/first-model.html'));
+    const longest = await find('.fold-toggle').evaluateAll(all => {
+      const lines = all.map(el => el.previousElementSibling.textContent.split('\n').length);
+      return lines.indexOf(Math.max(...lines));
+    });
+    const toggle = find('.fold-toggle').nth(longest);
+    const box = () => toggle.evaluate(el => {
+      const {clientHeight, scrollHeight, scrollTop, tabIndex} = el.previousElementSibling;
+      return {clientHeight, scrollHeight, scrollTop, tabIndex};
+    });
+    const folded = await box();
     assert.equal(await toggle.getAttribute('aria-expanded'),'false');
     await toggle.click();
     assert.equal(await toggle.getAttribute('aria-expanded'),'true');
-    assert(await height() > folded);
+    const opened = await box();
+    assert(opened.clientHeight > folded.clientHeight && opened.clientHeight <= 440);
+    assert(opened.scrollHeight > opened.clientHeight && opened.tabIndex === 0);
+    await toggle.locator('xpath=preceding-sibling::*[1]').hover();
+    await page.mouse.wheel(0, 120);
+    await page.waitForFunction(() => document.querySelector('.opened').scrollTop > 0);
+    await toggle.click();
+    assert.deepEqual(await box(),folded);
     assert.equal(await toggle.textContent(),'');
-    assert.equal(await find('.site-nav').isVisible(), width >= 1240);
+    assert.equal(await find('.site-nav').isVisible(), width >= 980);
     assert.equal(await find('.site-nav a[aria-current=page]').count(),1);
     assert.equal(await find('.breadcrumb a').count(),3);
     await checkSize();
     // Copying gives the code of the article, without links and results.
-    await page.goto(url('articles/first-model.html'));
     const block = find('main .highlight').first();
     assert(await block.locator('pre a').count() && await block.locator('.r-output').count());
     await page.evaluate(() => { navigator.clipboard.writeText = async text => { window.copied = text; }; });
@@ -144,7 +195,8 @@ async function run(browser, lang, width, js=true) {
     const plain = find('main p a:has(img)').first();
     assert.match(await plain.getAttribute('href'), /figures\/ytf\/compare_ts\.png\?v=/);
     assert(await find('#navigation').isVisible());
-    assert(!await find('#search-open').isVisible());
+    for (const button of ['#search-open', '#search-open-small', '#theme-toggle', '.menu-toggle', '.menu-close'])
+      assert(!await find(button).isVisible(), button);
     assert(!await find('.copy').first().isVisible());
     assert.equal(await find('main .highlight[data-fit-view]:visible').count(),2);
     assert(!await find('.fit-choice').isVisible());
@@ -175,14 +227,13 @@ async function run(browser, lang, width, js=true) {
 }
 
 (async()=>{
-  // The two languages run at the same time, each in a browser of its own.
-  const results = await Promise.allSettled(['', 'zh/'].map(async lang => {
-    const browser = await chromium.launch(process.env.CHROME ? {executablePath:process.env.CHROME} : {channel:'chrome'});
-    try {
-      await run(browser,lang,1280);
-      await run(browser,lang,360);
-      await run(browser,lang,390,false);
-    } finally { await browser.close(); }
-  }));
-  for (const {reason} of results) if (reason) throw reason;
+  const browser = await chromium.launch(process.env.CHROME ? {executablePath:process.env.CHROME} : {channel:'chrome'});
+  const runs = ['', 'zh/'].flatMap(lang => [[lang,1280],[lang,360],[lang,390,false]]);
+  try {
+    // From files, all windows run at the same time. A small preview server refuses that many connections.
+    if (endpoint.protocol === 'file:') {
+      const results = await Promise.allSettled(runs.map(settings => run(browser,...settings)));
+      for (const {reason} of results) if (reason) throw reason;
+    } else for (const settings of runs) await run(browser,...settings);
+  } finally { await browser.close(); }
 })().catch(error=>{ console.error(error); process.exitCode=1; });

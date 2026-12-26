@@ -32,7 +32,7 @@ async function check(lang, offline, missing = false) {
   const get = id => elements[id] ??= element();
   get('language-switch').href = root;
   const code = element(), sample = element(), menu = get('.menu-toggle');
-  const navigation = get('navigation'), articles = get('.articles-dropdown');
+  const navigation = get('navigation'), content = get('.content'), stored = {}, system = element();
   const source = 'a <- run_acl(x)\n  x$data.CatL\n';
   code.textContent = source;
   sample.nextElementSibling = code;
@@ -42,10 +42,12 @@ async function check(lang, offline, missing = false) {
   const clipboard = { async writeText(value) { copied = value; } };
   menu.setAttribute = (key, value) => { menu[key] = value; };
   menu.getAttribute = key => menu[key];
-  for (const node of [menu, navigation, articles]) node.contains = other => other === node;
+  for (const node of [menu, navigation]) node.contains = other => other === node;
+  system.matches = false;
   navigation.classList = { toggle(key, value) { expanded = value; } };
   const document = {
     ...element(), baseURI: root + page, body: { ...element(), dataset },
+    documentElement: { dataset: { theme: 'light' }, classList: { toggle() {} } },
     createTextNode: textContent => ({textContent}),
     getElementById: get, querySelector: get, createElement: element, head: element(),
     createRange: () => ({ selectNodeContents(el) { this.target = el; } }),
@@ -55,7 +57,10 @@ async function check(lang, offline, missing = false) {
   const context = vm.createContext({
     scrollY: 0, innerHeight: 800, requestAnimationFrame(fn) { fn(); return 1; },
     document, URL, navigator: { clipboard }, setTimeout() { return 1; }, clearTimeout() {},
-    window: { ...element(), matchMedia: element, location: new URL(document.baseURI), getSelection: () => selection },
+    localStorage: {
+      getItem: key => stored[key] ?? null, setItem(key, value) { stored[key] = value; }, removeItem(key) { delete stored[key]; }
+    },
+    window: { ...element(), matchMedia: query => query.includes('color') ? system : element(), location: new URL(document.baseURI), getSelection: () => selection },
     async fetch(url, options) {
       assert.equal(offline, false);
       assert.equal(url.href, root + 'search.json');
@@ -81,9 +86,26 @@ async function check(lang, offline, missing = false) {
   assert.match(get('copy-status').textContent, /Selected|已选中/);
   await menu.emit('click');
   assert.equal(expanded, true);
+  assert.equal(content.inert, true);
   await document.emit('click', { target: code });
   assert.equal(expanded, false);
+  assert.equal(content.inert, false);
   assert.equal(menu['aria-expanded'], 'false');
+
+  // Night mode follows the system. Only a choice that differs from it is stored.
+  const night = get('theme-toggle'), shown = document.documentElement.dataset;
+  const setSystem = dark => { system.matches = dark; return system.emit('change'); };
+  await setSystem(true);
+  assert.equal(shown.theme, 'dark');
+  await setSystem(false);
+  assert.equal(shown.theme, 'light');
+  await night.emit('click');
+  assert.deepEqual([shown.theme, night['aria-pressed'], stored['alscl-theme']], ['dark', 'true', 'dark']);
+  await setSystem(true);
+  await setSystem(false);
+  assert.equal(shown.theme, 'dark');
+  await night.emit('click');
+  assert.deepEqual([shown.theme, night['aria-pressed'], stored['alscl-theme']], ['light', 'false', undefined]);
 
   const input = get('search-input'), results = get('search-results'), status = get('search-status');
   const run = value => { input.value = value; return input.emit('input'); };

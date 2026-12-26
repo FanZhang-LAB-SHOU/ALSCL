@@ -1,79 +1,52 @@
 /* Home: the title, a short introduction and the two ways to start. */
-.hero { position:relative; isolation:isolate; background:linear-gradient(105deg,#f7fbfc 0%,#edf7f7 83%,#e5f4f3); border-bottom:1px solid #dbe9ea; overflow:hidden }
-.contours { position:absolute; inset:0; width:100%; height:100%; z-index:-1; color:#519fa3; opacity:.16; pointer-events:none }
-.hero-inner { padding-block:44px 48px }
-.hero-kicker { display:flex; align-items:center; gap:10px; color:var(--link); font-size:13px; line-height:1.4; font-weight:650; text-transform:uppercase; letter-spacing:.105em; margin-bottom:18px }
-.home-intro h1 { font-size:clamp(34px,3.7vw,50px); font-weight:680; line-height:1.12; letter-spacing:-.03em; text-wrap:balance }
-.home-intro p { max-width:690px; font-size:clamp(16px,1.33vw,18px); line-height:1.63; color:#385569; margin:15px 0 24px; text-wrap:pretty }
-.home-actions { display:flex; gap:13px; flex-wrap:wrap }
-.home-actions a { display:inline-flex; justify-content:center; align-items:center; gap:10px; background:#fff; border:1px solid #b1c8cc; padding:10px 18px; min-height:46px; color:var(--ink); text-decoration:none; font-weight:600; font-size:15px; border-radius:8px }
-.home-actions a:first-child { background:var(--link); border-color:var(--link); color:#fff }
-[data-language=zh] .home-intro h1 { letter-spacing:0; font-size:clamp(33px,3.5vw,47px); line-height:1.26 }
-[data-language=zh] .home-intro p { line-height:1.8; font-size:16px }
-[data-language=zh] .hero-kicker { letter-spacing:.05em; font-size:14px }
+.home-intro { padding:14px 0 6px }
+.home-intro h1 { font-size:clamp(31px,3.3vw,40px); line-height:1.18 }
+.home-intro p { max-width:640px; margin:14px 0 22px; font-size:17px }
+.home-actions { display:flex; flex-wrap:wrap; gap:10px }
+.home-actions a { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:7px 18px; border-radius:20px; background:var(--card); color:var(--ink); font-size:15px; font-weight:600; text-decoration:none; white-space:nowrap }
+.home-actions a:first-child { background:var(--solid); color:var(--on-solid) }
 
-/* Results take little space here: only the last line shown fades, and figures are as wide as in an article. */
+/* Results take little space here: only the last line shown fades. */
 [data-page=home] .folded { --fade:26px }
-[data-page=home] main :is(.open-figure,.example-figure) { max-width:756px; margin-inline:auto }
 
-/* Topic list and package information */
-#contents { margin:0 0 22px; font-size:30px; line-height:1.2 }
-#contents + ul { list-style:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:36px; padding:0; margin-bottom:48px }
-#contents + ul>li { margin:0 }
-#contents + ul>li:has(ul) { padding:21px 0; border-top:1px solid var(--line) }
-#contents + ul>li:has(ul)>a { font-weight:620; font-size:17px; line-height:1.32; letter-spacing:-.012em; color:var(--ink); display:flex; align-items:center; gap:10px }
-#contents + ul svg { color:var(--link) }
-#contents + ul ul { margin:9px 0 0; padding-left:30px; list-style:none; font-size:15px }
-#contents + ul ul li { line-height:1.45; margin:0 }
-#contents + ul ul a { display:inline-block; padding:4px 0 }
-#contents + ul a:not(:hover), .guide-entry h3 a:not(:hover), [data-page=home] aside a:not(:hover) { text-decoration:none }
-#contents + ul>li:not(:has(ul)) { font-size:15px; padding:3px 0 }
-#contents + ul>li:nth-child(3), #contents + ul>li:nth-child(4) { margin-bottom:18px }
-#contents + ul>li:not(:has(ul))>a::after { content:" ↓"; font-size:13px; margin-left:4px }
-.article-group { margin:26px 0 }
-.article-group>p { color:var(--muted) }
-.guide-entry { display:grid; grid-template-columns:minmax(165px,32%) 1fr; gap:20px; padding:14px 0; border-bottom:1px solid var(--line) }
-.guide-entry h3 { margin:0; font-size:17px; line-height:1.5; letter-spacing:0 }
-.guide-entry p { margin:0; color:var(--muted); font-size:15px }
-[data-page=home] aside { font-size:15px; padding-top:3px }
-aside section { margin-bottom:22px; padding-bottom:20px; border-bottom:1px solid var(--line) }
-aside section:last-child { border:none }
-aside p { margin-bottom:8px }
-aside p:last-child { margin-bottom:0 }
-aside small { display:block; font-size:13px; color:var(--muted) }
-aside section:first-child a { display:flex; gap:10px; align-items:center }
-aside section:first-child svg { color:#557884 }
-.dev-status img { display:inline-block; max-width:100%; height:20px; vertical-align:middle }
+/* One card for each group of guides */
+#contents { margin-top:40px }
+#contents + ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:0; padding:0; list-style:none }
+#contents + ul>li { margin:0; padding:15px 18px 12px; border-radius:14px; background:var(--card) }
+#contents + ul>li>a { display:flex; align-items:center; gap:10px; color:var(--ink); font-size:15.5px; font-weight:620; line-height:1.4; text-decoration:none }
+#contents + ul svg { color:var(--muted) }
+#contents + ul ul { margin:7px 0 0; padding-left:30px; list-style:none }
+#contents + ul ul li { margin:0; line-height:1.45 }
+#contents + ul ul a { display:inline-block; padding:4px 0; color:var(--body); font-size:14px; text-decoration:none }
+
+/* All guides with a description, as grouped lists */
+.article-group { margin:26px 0 0 }
+.article-group h3 { margin:0 0 2px; font-size:16.5px }
+.article-group>p { margin:0 0 10px; color:var(--muted); font-size:14px }
+
+/* Package information beside the text */
+aside section { margin-bottom:24px }
+aside section ul { margin:0; padding:0; list-style:none; font-size:14px }
+aside section li { margin:0; padding:3px 0; line-height:1.5 }
+aside section li>a { display:flex; align-items:center; gap:9px; color:var(--body); text-decoration:none }
+aside section svg { color:var(--muted) }
+aside small { display:block; color:var(--muted); font-size:12.5px }
+.dev-status img { display:block; height:20px }
 @media(hover:hover) {
-  .home-actions a:hover { background:var(--tint) }
-  .home-actions a:first-child:hover { background:#00575b }
+  .home-actions a:hover { background:var(--row) }
+  .home-actions a:first-child:hover { background:var(--solid-hover) }
+  :is(#contents + ul,aside section) a:not(.orcid-link):hover { color:var(--ink); text-decoration:underline }
 }
-@media(max-width:930px) {
-  .hero-inner { padding-block:34px 36px }
-  .hero-kicker { font-size:12px; margin-bottom:12px }
-  [data-page=home] aside { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:22px; margin-top:34px; padding-top:26px; border-top:1px solid var(--line) }
-  aside section { margin:0; padding:0; border:none }
-}
-@media(max-width:760px) {
-  #contents + ul { column-gap:16px }
-  .guide-entry { grid-template-columns:1fr; gap:5px }
+@media(max-width:1239px) {
+  [data-page=home] aside { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:24px; margin-top:40px; padding-top:28px; border-top:1px solid var(--line) }
+  aside section { margin:0 }
 }
 @media(max-width:620px) {
-  #contents + ul>li:has(ul) { grid-column:1 / -1; padding:17px 0 }
-  #contents + ul ul a { padding:6px 0 }
-  #contents { font-size:26px; margin-bottom:15px }
-  .home-actions { gap:9px }
-  .home-actions a { gap:6px; font-size:14px; padding:9px 14px }
-}
-@media(max-width:390px) {
-  .home-actions a { padding:9px 11px }
-  .home-actions svg { display:none }
-  #contents + ul { column-gap:8px }
-  #contents + ul>li:not(:has(ul)) { font-size:14px }
+  #contents + ul { grid-template-columns:1fr }
+  #contents + ul ul a { padding:6px 0; font-size:15px }
+  .home-intro p { font-size:16px }
 }
 @media print {
   #contents + ul { display:block }
-  .hero-inner { padding:0 }
-  .home-actions,.contours { display:none }
-  .guide-entry { break-inside:avoid }
+  .home-actions { display:none }
 }

@@ -59,6 +59,31 @@ for row in inventory:
     asset=ROOT/row['path']
     if not asset.exists() or hashlib.sha256(asset.read_bytes()).hexdigest()!=row['sha256']:
         errors.append('Manual figure inventory is stale: '+row['path'])
+# Text must stay readable in both color sets of site.css.
+def luminance(color):
+    parts=[v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4 for v in color]
+    return .2126*parts[0]+.7152*parts[1]+.0722*parts[2]
+def contrast(text,*grounds):
+    """Contrast of a text color on a ground, below any translucent layers on it."""
+    base=(1,1,1)
+    for value in grounds:
+        value=value[1:]
+        if len(value)==3:value=''.join(c*2 for c in value)
+        *color,alpha=[int(value[i:i+2],16)/255 for i in range(0,len(value),2)]+[1]*(len(value)==6)
+        base=[c*alpha+b*(1-alpha) for c,b in zip(color,base)]
+    text=''.join(c*2 for c in text[1:]) if len(text)==4 else text[1:]
+    low,high=sorted([luminance(base),luminance([int(text[i:i+2],16)/255 for i in (0,2,4)])])
+    return (high+.05)/(low+.05)
+sheet=(ROOT/'website/assets/site.css').read_text(encoding='utf-8')
+read=lambda start:dict(re.findall(r'--([a-z-]+):(#[0-9a-fA-F]+)',sheet[sheet.index(start):].split('}')[0]))
+day=read(':root {')
+for mode,colors in (('day',day),('night',{**day,**read(':root[data-theme=dark] {')})):
+    for text,grounds in {'ink':'page card side inset control row mark side+selected','body':'page card side inset stripe row page+hover',
+                         'muted':'page card side inset page+hover page+selected','link':'page card inset page+hover',
+                         'function':'card','string':'card','value':'card','on-solid':'solid solid-hover'}.items():
+        for ground in grounds.split():
+            ratio=contrast(colors[text],*(colors[layer] for layer in ground.split('+')))
+            if ratio<4.5:errors.append(f'site.css: {text} on {ground} has a contrast of {ratio:.1f} in {mode} mode; use at least 4.5')
 blocks=[]
 for path,soup in pages.items():
     name=path.relative_to(SITE).as_posix()
@@ -124,6 +149,12 @@ for path,soup in pages.items():
         if after is not None and getattr(after,'name',None)!='span' and not str(after).strip('\n'):after=after.next_sibling
         if getattr(after,'name',None)=='span' and 'r-output' in after.get('class',[]):
             errors.append(f'{name}: a printed result is split into several boxes at {box.get_text()[:60]!r}');break
+    # The menu marks the entry of the page. The colors are set before the style sheets load.
+    marked=soup.select('.site-nav a[aria-current="page"]')
+    if len(marked)!=(path.name!='404.html'):errors.append(f'{name}: {len(marked)} menu entries are marked as this page')
+    head=str(soup.head)
+    if not -1<head.find('alscl-theme')<head.find('rel="stylesheet"'):
+        errors.append(f'{name}: night mode must be set before the style sheets')
     if not soup.select_one('#copy-status[role="status"]'):
         errors.append(f'{name}: missing announcement for copy actions')
     for table in soup.select('main table'):

@@ -6,13 +6,7 @@
 
 <h2 id="contents">目录</h2>
 
-- [安装](#installation)
-- [模型比较](#models)
-- [基本使用](#basic-use)
-- [拟合诊断](#check-fit)
 <!-- ARTICLE_CONTENTS -->
-- [获取帮助](#help)
-- [引用](#citation)
 
 <h2 id="installation">安装</h2>
 

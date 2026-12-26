@@ -1,0 +1,6 @@
+/* Colors of R code. The classes come from Pygments; site.css gives the colors of both modes. */
+.highlight .nf { color:var(--function) }
+.highlight :is(.s,.s1,.s2) { color:var(--string) }
+.highlight :is(.m,.mi,.mf,.kc,.bp) { color:var(--value) }
+.highlight :is(.kr,.k) { color:var(--value); font-weight:600 }
+.highlight :is(.c1,.o) { color:var(--muted) }

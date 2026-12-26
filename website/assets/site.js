@@ -2,53 +2,84 @@
   'use strict';
   const zh = document.body.dataset.language === 'zh';
   const home = document.body.dataset.page === 'home';
+  // Night mode follows the system until the reader chooses with the button. The page
+  // sets the colors before the first paint (build.py). A choice that equals the
+  // system is not stored, so that the page follows the system again.
+  const root = document.documentElement;
+  const system = window.matchMedia('(prefers-color-scheme: dark)');
+  const night = document.getElementById('theme-toggle');
+  const setTheme = dark => {
+    root.dataset.theme = dark ? 'dark' : 'light';
+    night.setAttribute('aria-pressed', String(dark));
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#1a1a1c' : '#ffffff';
+  };
+  const stored = () => { try { return localStorage.getItem('alscl-theme'); } catch { return null; } };
+  setTheme(root.dataset.theme === 'dark');
+  night.addEventListener('click', () => {
+    const dark = root.dataset.theme !== 'dark';
+    setTheme(dark);
+    try {
+      if (dark === system.matches) localStorage.removeItem('alscl-theme');
+      else localStorage.setItem('alscl-theme', dark ? 'dark' : 'light');
+    } catch { /* The choice then lasts for this page only. */ }
+  });
+  system.addEventListener('change', () => { if (!stored()) setTheme(system.matches); });
+  window.addEventListener('storage', () => setTheme((stored() || (system.matches ? 'dark' : 'light')) === 'dark'));
+
+  // The menu stands beside the page. On a narrow window it is a panel over the page.
   const menu = document.querySelector('.menu-toggle');
-  const dropdowns = [...document.querySelectorAll('.articles-dropdown')];
-  const closeDropdowns = except => dropdowns.forEach(menu => { if (menu !== except) menu.open = false; });
   const navigation = document.getElementById('navigation');
+  const content = document.querySelector('.content');
+  const isOpen = () => menu.getAttribute('aria-expanded') === 'true';
   function setMenu(expanded) {
     menu.setAttribute('aria-expanded', String(expanded));
     navigation.classList.toggle('open', expanded);
-    if (!expanded) closeDropdowns();
+    content.inert = expanded;
   }
-  document.addEventListener('click', event => {
-    closeDropdowns(dropdowns.find(dropdown => dropdown.contains(event.target)));
-    if (menu.getAttribute('aria-expanded') === 'true' && !navigation.contains(event.target) && !menu.contains(event.target)) {
-      setMenu(false);
-    }
-  });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !event.defaultPrevented && !dialog.open && menu.getAttribute('aria-expanded') === 'true') {
-      setMenu(false);
-      menu.focus();
-    }
-  });
-  for (const dropdown of dropdowns) {
-    dropdown.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && dropdown.open) {
-        event.preventDefault();
-        dropdown.open = false;
-        dropdown.querySelector('summary').focus();
-      }
-    });
-    dropdown.addEventListener('focusout', event => {
-      if (!dropdown.contains(event.relatedTarget)) dropdown.open = false;
-    });
-  }
-  // Keep the entry of this page in view in the list of all pages.
-  document.querySelectorAll('.site-nav a[aria-current]').forEach(link => {
+  const showCurrent = () => document.querySelectorAll('.site-nav a[aria-current]').forEach(link => {
+    // Keep the entry of this page in view in the menu.
     const list = link.closest('.site-nav');
     const offset = link.getBoundingClientRect().top - list.getBoundingClientRect().top;
     if (offset > list.clientHeight - 60) list.scrollTop = offset - list.clientHeight / 2;
   });
-  navigation.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setMenu(false)));
-  menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') !== 'true'));
-  // Two independent menus share a compact header on narrow screens.
-  window.matchMedia('(max-width: 930px)').addEventListener('change', () => setMenu(false));
-  document.addEventListener('focusin', event => {
-    if (menu.getAttribute('aria-expanded') === 'true' && !navigation.contains(event.target) && event.target !== menu)
-      setMenu(false);
+  showCurrent();
+  menu.addEventListener('click', () => {
+    setMenu(!isOpen());
+    if (isOpen()) { showCurrent(); document.querySelector('.menu-close').focus(); }
   });
+  document.querySelector('.menu-close').addEventListener('click', () => { setMenu(false); menu.focus(); });
+  document.addEventListener('click', event => {
+    if (isOpen() && !navigation.contains(event.target) && !menu.contains(event.target)) setMenu(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !dialog.open && isOpen()) {
+      setMenu(false);
+      menu.focus();
+    }
+  });
+  navigation.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setMenu(false)));
+  window.matchMedia('(max-width: 979px)').addEventListener('change', () => setMenu(false));
+
+  // Chinese has no spaces between words. Mark the words of labels, so that a label
+  // that needs two lines breaks between words. Site.css keeps the characters of a word
+  // together; Safari then breaks at spaces and at these marks only.
+  if (zh && window.Intl?.Segmenter) {
+    const words = new Intl.Segmenter('zh', {granularity: 'word'});
+    const labels = 'main :is(h1,h2,h3,h4,th,td:first-child,.label,.home-intro p), .toc a, .mobile-toc a, .site-nav a, .site-nav summary, .article-pagination span, #contents + ul a';
+    for (const label of document.querySelectorAll(labels)) {
+      if (label.closest('.data-table') || !/[\u3400-\u9fff]{2}/.test(label.textContent)) continue;
+      label.classList.add('words');
+      const texts = document.createTreeWalker(label, NodeFilter.SHOW_TEXT), nodes = [];
+      while (texts.nextNode()) if (/[\u3400-\u9fff]/.test(texts.currentNode.data)) nodes.push(texts.currentNode);
+      for (const node of nodes) {
+        // A word may start a line after a Chinese word, comma or closing bracket.
+        const pieces = [...words.segment(node.data)].flatMap(({segment, isWordLike}, i, all) =>
+          i && isWordLike && /[\u3400-\u9fff、，；：。？！）》”’」】]$/.test(all[i - 1].segment)
+            ? [document.createElement('wbr'), segment] : [segment]);
+        node.replaceWith(...pieces);
+      }
+    }
+  }
   const language = document.getElementById('language-switch');
   const updateLanguageHash = () => {
     const target = new URL(language.href);
@@ -68,7 +99,7 @@
   language.addEventListener('click', () => {
     updateLanguageHash();
     if (home || !document.querySelector('.toc') || window.scrollY < 100) return;
-    const y = document.querySelector('.navbar').getBoundingClientRect().bottom + 45;
+    const y = document.querySelector('.toolbar').getBoundingClientRect().bottom + 45;
     const section = [...document.querySelectorAll('main :is(h2,h3)[id]')].reverse()
       .find(h => h.getClientRects().length && h.getBoundingClientRect().top <= y);
     if (section) language.hash = section.id;
@@ -79,8 +110,9 @@
     image.addEventListener('error', fallback, {once:true});
     if (image.complete && !image.naturalWidth) fallback();
   }
-  // Long results and signatures start folded. The label of the button is drawn by
-  // CSS, so that it is neither copied nor found as part of the code.
+  // Long results and signatures start folded. The button opens them in a box with a
+  // scroll bar, so that the text below stays close. The label of the button is drawn
+  // by CSS, so that it is neither copied nor found as part of the code.
   // On the home page, the first lines give the outcome of the checks.
   const folding = home ? {limit: 8, shown: 6} : {limit: 18, shown: 12};
   document.querySelectorAll('.r-output, #usage + .highlight pre').forEach((node, i) => {
@@ -94,6 +126,14 @@
     node.style.setProperty('--fold', `calc(${folding.shown} * 1lh + 12px)`);
     const fold = folded => {
       node.classList.toggle('folded', folded);
+      node.classList.toggle('opened', !folded);
+      node.scrollTop = 0;
+      const scrolls = !folded && node.scrollHeight > node.clientHeight + 1;
+      for (const [name, value] of [['tabindex', '0'], ['role', 'region'],
+                                   ['aria-label', zh ? '全部结果，可上下滚动' : 'All lines, scrollable']]) {
+        if (scrolls) node.setAttribute(name, value);
+        else node.removeAttribute(name);
+      }
       toggle.setAttribute('aria-expanded', String(!folded));
       toggle.dataset.label = folded ? (zh ? `显示全部 ${lines} 行` : `Show all ${lines} lines`)
                                     : (zh ? '收起' : 'Show fewer lines');
@@ -119,6 +159,7 @@
         // Copy the code without the recorded results.
         await navigator.clipboard.writeText(code.textContent.replace(/^#>.*\n?/gm, ''));
         button.textContent = zh ? '已复制' : 'Copied';
+        button.setAttribute('data-done', '');
       } catch {
         // Local files and browsers without clipboard permission still support selection.
         const selection = window.getSelection();
@@ -130,9 +171,13 @@
         }
         button.textContent = selection ? (zh ? '已选中，请手动复制' : 'Selected. Copy manually')
                                        : (zh ? '请选择代码复制' : 'Select code to copy');
+        button.setAttribute('data-done', '');
       }
       copyStatus.textContent = button.textContent;
-      timer = setTimeout(() => { button.textContent = label; }, 2400);
+      timer = setTimeout(() => {
+        button.textContent = label;
+        button.removeAttribute('data-done');
+      }, 2400);
     });
   });
   document.querySelectorAll('.table-scroll').forEach(wrapper => {
@@ -174,7 +219,7 @@
     function trackSection() {
       frame = null;
       if (!toc.getClientRects().length) return;
-      const threshold = document.querySelector('.navbar').getBoundingClientRect().bottom + 36;
+      const threshold = document.querySelector('.toolbar').getBoundingClientRect().bottom + 36;
       let next;
       const visible = sections.filter(({heading}) => !heading.hidden);
       for (const {link, heading} of visible) {
@@ -309,14 +354,18 @@
   top.setAttribute('aria-label', top.title);
   top.addEventListener('click', () => {
     window.scrollTo(0, 0);
-    document.querySelector('.brand a').focus({preventScroll:true});
+    [...document.querySelectorAll('.brand')].find(link => link.getClientRects().length)?.focus({preventScroll:true});
     if (location.hash) {
       try { history.replaceState(history.state, '', location.pathname + location.search); } catch { /* file preview */ }
       updateLanguageHash();
     }
   });
   document.body.append(top);
-  const updateTop = () => { top.hidden = scrollY < Math.max(640, innerHeight); };
+  const updateTop = () => {
+    top.hidden = scrollY < Math.max(640, innerHeight);
+    // The toolbar gets a ground of its own as soon as the text moves below it.
+    root.classList.toggle('scrolled', scrollY > 4);
+  };
   window.addEventListener('scroll', updateTop, {passive:true});
   updateTop();
   const input = document.getElementById('search-input');
@@ -406,12 +455,12 @@
       });
     } catch {
       if (request === searchId) {
-        status.textContent = zh ? '搜索暂时无法载入，请使用函数参考或教程菜单。' : 'Search could not load. Browse Reference or Guides instead.';
+        status.textContent = zh ? '搜索暂时无法载入，请从菜单中选择页面。' : 'Search could not load. Choose a page from the menu instead.';
       }
     }
   }
   function openSearch() { setMenu(false); dialog.showModal(); input.focus(); input.select(); search(); }
-  document.getElementById('search-open').addEventListener('click', openSearch);
+  for (const id of ['search-open', 'search-open-small']) document.getElementById(id).addEventListener('click', openSearch);
   document.getElementById('search-close').addEventListener('click', () => dialog.close());
   input.addEventListener('input', search);
   input.addEventListener('keydown', event => {
