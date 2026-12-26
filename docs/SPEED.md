@@ -144,7 +144,7 @@ Since 2.6.0, ALSCL compares the two calculations on the user's computer. Before 
 
 ### Weekly check with the newest TMB
 
-The workflow [weekly-check.yaml](../.github/workflows/weekly-check.yaml) runs `scripts/check_speed.R` every Monday on Linux, macOS and Windows with the newest packages from CRAN. Two more jobs on Linux use the build of OpenBLAS with OpenMP threads and the development version of TMB. The script fits `YTF_example` with both models and the whiting series of 1983-2002 with ALSCL. The check fails when
+The workflow [weekly-check.yaml](../.github/workflows/weekly-check.yaml) runs `scripts/check_speed.R` every Monday on Linux and Windows with the newest packages from CRAN. It includes macOS only when it is started by hand, because GitHub often has no free macOS machine. Two more jobs on Linux use the build of OpenBLAS with OpenMP threads and the development version of TMB. The script fits `YTF_example` with both models and the whiting series of 1983-2002 with ALSCL. The check fails when
 
 - a fit does not pass the convergence diagnostics;
 - parallel standard errors differ from those of one core, or an objective function differs by more than 1 × 10⁻⁶ from the recorded value;

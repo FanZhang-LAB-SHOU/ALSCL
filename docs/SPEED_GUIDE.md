@@ -163,9 +163,9 @@ Where forked processes are safe (R or `Rscript` in a terminal on macOS or Linux,
 
 The parallel calculation follows the steps of `TMB::sdreport()` and uses functions internal to TMB, which a new version of TMB can change. ALSCL therefore checks it on your computer. Before the first parallel calculation of a session, it computes the standard errors of a small model in both ways, once for each model and method, and continues in parallel only if the results are identical. If they are not, or if the comparison fails, the standard errors of that model are computed sequentially for the rest of the session. The comparison took about 0.1 s with forked processes and 0.6 s with socket workers. A new version of TMB therefore does not switch the parallel calculation off unless it changes the results.
 
-此外，每周一会自动运行一次[每周检查](https://github.com/FanZhang-LAB-SHOU/ALSCL/actions/workflows/weekly-check.yaml)，在 Linux、macOS 和 Windows 上用最新版本的 TMB 拟合两个模型，并比较结果和耗时。如果 TMB 的改动使拟合变慢，也能及时发现。
+此外，每周一会自动运行一次[每周检查](https://github.com/FanZhang-LAB-SHOU/ALSCL/actions/workflows/weekly-check.yaml)，在 Linux 和 Windows 上用最新版本的 TMB 拟合两个模型，并比较结果和耗时。如果 TMB 的改动使拟合变慢，也能及时发现。
 
-Every Monday, an automatic [weekly check](https://github.com/FanZhang-LAB-SHOU/ALSCL/actions/workflows/weekly-check.yaml) also fits both models on Linux, macOS and Windows with the newest version of TMB. It compares results and fit times, so that a change in TMB that makes fits slower is noticed as well.
+Every Monday, an automatic [weekly check](https://github.com/FanZhang-LAB-SHOU/ALSCL/actions/workflows/weekly-check.yaml) also fits both models on Linux and Windows with the newest version of TMB. It compares results and fit times, so that a change in TMB that makes fits slower is noticed as well.
 
 默认并行计算对每项任务复现顺序计算的算术过程。Hessian 各列采用 `stats::optimHess()` 的参数扰动方式，每次梯度计算从同一点开始随机效应的内层优化。软件包的测试用 `identical()` 将结果与 `TMB::sdreport()` 比较，覆盖 CppAD 和 TMBad 下的 ACL 与 ALSCL；进程复制在 macOS 和 Linux 上测试，socket 进程还在 Windows 上测试。这些测试和每个会话中的比较，检查的都是相同拟合参数和自动微分库下的标准误计算方法。报告结果时，请同时记录 `alscl_speed_info()` 和 `sessionInfo()`。
 
