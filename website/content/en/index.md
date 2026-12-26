@@ -6,13 +6,7 @@
 
 <h2 id="contents">Contents</h2>
 
-- [Installation](#installation)
-- [Compare models](#models)
-- [Basic use](#basic-use)
-- [Check a fit](#check-fit)
 <!-- ARTICLE_CONTENTS -->
-- [Getting help](#help)
-- [Citation](#citation)
 
 <h2 id="installation">Installation</h2>
 

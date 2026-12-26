@@ -12,13 +12,13 @@ import shutil
 import struct
 import subprocess
 import sys
+import unicodedata
 import urllib.parse
 
 import markdown
 from bs4 import BeautifulSoup, NavigableString, Tag
-from pygments.formatters import HtmlFormatter
 from vendor import prepare_katex
-from home import contours, icon
+from home import icon
 from fit_example import add_fit_example
 from example_output import Results, with_results, without_results
 
@@ -45,14 +45,27 @@ UI = {
                related='See also', argument='Argument', default='Default', description='Description',
                required='required', home='Home', copy='Copy', copied='Copied', previous='Previous', next='Next',
                skip='Skip to contents', menu='Menu', noresults='No results. Try a function name or topic.',
-               close='Close', functions='Function reference', setup='Example setup'),
+               close='Close', functions='Function reference', setup='Example setup',
+               night='Night mode', path='Breadcrumb', site='Site navigation'),
     'zh': dict(reference='函数参考', guides='教程', articles='专题案例', start='开始使用', news='更新日志',
                search='搜索文档', contents='本页目录', source='查看源代码',
                usage='用法', arguments='参数', returns='返回值', details='使用说明', examples='示例',
                related='相关内容', argument='参数', default='默认值', description='说明',
                required='必填', home='首页', copy='复制', copied='已复制', previous='上一篇', next='下一篇',
                skip='跳转到正文', menu='菜单', noresults='没有找到结果，请尝试函数名或其他关键词。',
-               close='关闭', functions='函数参考', setup='示例准备')}
+               close='关闭', functions='函数参考', setup='示例准备',
+               night='夜间模式', path='当前位置', site='网站导航')}
+
+# Runs before the first paint, so that a page does not flash in the wrong colors.
+# Night mode follows the system until the reader chooses with the button (site.js).
+THEME = ('(()=>{let t;try{t=localStorage.getItem("alscl-theme")}catch{}'
+         'if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";'
+         'document.documentElement.dataset.theme=t})()')
+GITHUB_MARK = ('M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.12.68-3.78-1.33-3.78-1.33-.51-1.29-1.24-1.64-1.24-1.64'
+               '-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.72.39-1.22.71-1.5-2.49-.28-5.11-1.25'
+               '-5.11-5.54 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.08 1.15a10.72 10.72 0 0 1 5.6 0c2.14-1.45'
+               ' 3.08-1.15 3.08-1.15.61 1.55.23 2.7.12 2.98.72.79 1.15 1.79 1.15 3.02 0 4.3-2.62 5.25-5.12 5.53.4.35.76 1.03.76 2.08'
+               'v3.1c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z')
 
 GROUPS = [
     ('workflow', 'Prepare data and inspect parameters', '准备数据与检查参数', ['read_survey_csv', 'read_survey_excel', 'prepare_alscl_data', 'check_alscl_data', 'inspect_parameters']),
@@ -147,19 +160,19 @@ def orcid_link(route, name, identifier):
             f'aria-label="{label}" title="{label}">'
             f'<img src="{icon}" width="16" height="16" alt="ORCID iD" aria-hidden="true"></a>')
 
-def article_sections(lang, home=False):
+def guide_list(pages, lang, folder='', prefix=''):
+    """Links to guides or case studies with their descriptions."""
+    return '<ul class="guide-list">' + ''.join(
+        '<li' + (f' id="{prefix}{page["slug"]}"' if prefix else '')
+        + f'><a href="{folder}{page["slug"]}.html">{html.escape(page["title"][lang])}</a>'
+        + f'<span>{html.escape(page["description"][lang])}</span></li>' for page in pages) + '</ul>'
+
+def article_sections(lang):
+    """All guides with their descriptions, one list for each group, at the end of the home page."""
     sections = []
     for group in ARTICLE_GROUPS:
-        tag = 'h2'
-        anchor = 'guide-' + group['id'] if home else group['id']
-        items = ''
-        for slug in group['articles']:
-            article = ARTICLES_BY_SLUG[slug]
-            href = ('articles/' if home else '') + slug + '.html'
-            items += (f'<div class="guide-entry"><h3 id="basic-{slug}"><a href="{href}">'
-                      f'{html.escape(article["title"][lang])}</a></h3>'
-                      f'<p>{html.escape(article["description"][lang])}</p></div>')
-        sections.append(f'<section class="article-group"><{tag} id="{anchor}">{html.escape(group["title"][lang])}</{tag}>'
+        items = guide_list([ARTICLES_BY_SLUG[slug] for slug in group['articles']], lang, 'articles/', 'basic-')
+        sections.append(f'<section class="article-group"><h3 id="guide-{group["id"]}">{html.escape(group["title"][lang])}</h3>'
                         f'<p>{html.escape(group["description"][lang])}</p>{items}</section>')
     return '\n'.join(sections)
 
@@ -234,7 +247,7 @@ def show_copies(soup, img, route, asset):
                        for name, width, version in FIGURE_COPIES[asset.relative_to(ROOT / 'docs/figures').as_posix()])
     picture = img.wrap(soup.new_tag('picture'))
     picture.insert(0, soup.new_tag('source', attrs={
-        'type': 'image/webp', 'srcset': copies, 'sizes': '(min-width: 931px) 756px, 100vw'}))
+        'type': 'image/webp', 'srcset': copies, 'sizes': '(min-width: 980px) 760px, 100vw'}))
     link = img.find_parent('a') or picture.wrap(soup.new_tag('a', href=img['src']))
     if link['href'] == img['src']:
         link['class'] = 'open-figure'
@@ -285,6 +298,138 @@ def link_calls(soup, route, route_base, lang):
         if pre.get_text() != text:
             raise SystemExit(f'{route}: links to the help pages changed the text of a code block')
 
+def text_width(text):
+    """Width of a text in half-width characters. A Chinese character counts as two."""
+    return sum(2 if unicodedata.east_asian_width(c) in 'WF' else 1 for c in text)
+
+def fit_tables(soup):
+    """Give the columns of a table the room that their text needs.
+
+    Browsers share the width of a table by the longest cell of each column. Next
+    to a long column, a label of six characters then breaks into two lines. Cells
+    marked `narrow` never break, `label` cells only on narrow windows, and `wide`
+    labels also on windows of a middle size. On phones, a `stacked` table shows
+    each row as a block with the column titles in it.
+    """
+    for table in soup.select('table:not(.arguments, .reference-index)'):
+        if table.find_parent(class_='data-table-scroll') or table.select('[colspan], [rowspan]'): continue
+        titles = [cell.get_text(' ', strip=True) for cell in table.select('thead th')]
+        rows = [row.find_all(['th', 'td']) for row in table.select('tbody tr')]
+        if not rows: continue
+        columns = range(min(map(len, rows)))
+        # The longest cell of each column, and the longest word of its title.
+        words = [max(map(text_width, re.split(r'[\s，、（）()/-]+', title))) for title in titles] + [0] * len(rows[0])
+        widths = [max(text_width(row[i].get_text(' ', strip=True)) for row in rows) for i in columns]
+        def room(kept):
+            """Width in pixels when the other columns get up to 24 characters."""
+            padding = 28 if len(widths) < 6 else 18
+            return sum(max(width if i in kept else min(width, 24), words[i]) * 7.8 + padding for i, width in enumerate(widths))
+        kept = {i: ['narrow'] for i in columns if widths[i] <= 12}
+        # The text is 760 pixels wide, and at least 620 when the menu stands beside it.
+        for limit, name in (620, ['label']), (760, ['label', 'wide']):
+            for i in sorted(columns, key=widths.__getitem__):
+                if i not in kept and widths[i] <= 34 and room({*kept, i}) <= limit: kept[i] = name
+        for row in rows:
+            for i, name in kept.items(): row[i]['class'] = [*row[i].get('class', []), *name]
+        if sum(width > 14 for width in widths) >= 2 and sum(widths) > 44 and max(widths[1:]) > 24:
+            table['class'] = [*table.get('class', []), 'stacked']
+            for row in rows:
+                for cell, title in list(zip(row, titles))[1:]:
+                    if title and cell.get_text(strip=True): cell['data-label'] = title
+
+INLINE = ['a', 'b', 'code', 'em', 'i', 'kbd', 'span', 'strong', 'sub', 'sup']
+
+def name_parts(name):
+    """Parts of a name in code that may stand on lines of their own: plot_compare_, selectivity(). Names of up to 20 characters have one."""
+    if len(name) <= 20: return [name]
+    parts = []
+    for part in re.findall(r'[^_.$(/,:]*[_.$(/,:]+|[^_.$(/,:]+', name):
+        if parts and min(len(parts[-1]), len(part)) < 4: parts[-1] += part
+        else: parts.append(part)
+    return parts
+
+def break_names(soup):
+    """Let long names in tables break between their parts, and Chinese lists of names or quoted values after every comma.
+
+    Browsers do not break a line before a quotation mark, and Safari not before a name
+    in a label (site.js). A long list then makes its table too wide.
+    """
+    def mark(text, parts):
+        if len(parts) > 1: text.replace_with(*[node for part in parts for node in (soup.new_tag('wbr'), part)][1:])
+    for text in soup.find_all(string=re.compile('[、，；：](?:["“]|$)')):
+        if type(text) is not NavigableString or text.find_parent(['pre', 'code', 'script', 'style']): continue
+        named = text.endswith(('、', '，', '；', '：')) and isinstance(text.next_sibling, Tag) and text.next_sibling.name in INLINE
+        mark(text, re.split('(?<=[、，；：])(?=["“])', text) + [''] * named)
+    for code in soup.select('td code, th code'):
+        for text in code.find_all(string=re.compile(r'\S{21}')):
+            mark(text, re.sub(r'\S{21,}', lambda name: '\0'.join(name_parts(name[0])), text).split('\0'))
+
+# A number stays on the line of its unit, and a version on the line of its program.
+UNITS = r'(?:cm|mm|km|kg|g|m|s|ms|min|h|KB|MB|GB|px|dpi)(?![A-Za-z])'
+JOINED = [(re.compile(rf'(\d) (?={UNITS}|[\u3400-\u9fff])'), '\\1\u00a0'),
+          (re.compile(r'(\d) × (?=\d)'), '\\1\u00a0×\u00a0'),
+          (re.compile(r'(第|\b(?:ALSCL|TMB|R|macOS|page|Table|Figure|Section|Step|step)) (?=\d)'), '\\1\u00a0')]
+# A range such as 1.4-1.9. Browsers may break a line after its hyphen.
+RANGE = re.compile(r'((?<![\w./-])\d[\d.,]*-\d+(?:[.,]\d+)*%?(?![\w/-]))')
+
+def join_numbers(soup):
+    for text in soup.find_all(string=re.compile(r'\d')):
+        if type(text) is not NavigableString or text.find_parent(['pre', 'code', 'script', 'style']) \
+                or text.find_parent(class_=['math-display', 'math-inline', 'data-table-scroll']): continue
+        joined = str(text)
+        for pattern, replacement in JOINED: joined = pattern.sub(replacement, joined)
+        parts = RANGE.split(joined)
+        if len(parts) > 1:
+            for i in range(1, len(parts), 2):
+                span = soup.new_tag('span', attrs={'class': 'together'})
+                span.string = parts[i]
+                parts[i] = span
+            text.replace_with(*[part for part in parts if part])
+        elif joined != text: text.replace_with(joined)
+    # The same for a number at the end of a name in code.
+    for code in soup.select('code'):
+        after = code.next_sibling
+        if type(after) is NavigableString and re.match(' [\u3400-\u9fff]', after) and re.search(r'\d$', code.get_text()):
+            after.replace_with('\u00a0' + after[1:])
+
+BLOCKS = ['p', 'ul', 'ol', 'dl', 'div', 'table', 'pre', 'figure', 'blockquote', 'details', 'section', 'h2', 'h3', 'h4']
+
+def keep_endings(soup):
+    """Keep the last characters of a Chinese paragraph together, so that no line holds one or two characters only.
+
+    Browsers do this for words between spaces (text-wrap: pretty), which Chinese does not have.
+    """
+    def keep(node, least, most):
+        """Join the end of a text, or a short link or name with the full stop after it."""
+        text = str(node)
+        for count in range(least, 1, -1):
+            tail = re.search(r'(?:[\u3400-\u9fff][^\u3400-\u9fff]*){%d}$' % count, text)
+            if tail and text_width(tail[0]) <= 2 * count + 4: break
+        else:
+            before = node.previous_sibling
+            if not isinstance(before, Tag) or before.name in BLOCKS or not re.search('[\u3400-\u9fff]', before.get_text() + text): return
+            if text_width(before.get_text() + text) <= most:
+                span = before.wrap(soup.new_tag('span', attrs={'class': 'together'}))
+                span.append(node.extract())
+            elif before.string: keep(before.string, least, most)
+            return
+        if tail.start() == 0: return
+        span = soup.new_tag('span', attrs={'class': 'together'})
+        span.string = tail[0]
+        node.replace_with(text[:tail.start()], span)
+    for block in soup.select('p, li, td, dd, figcaption, .guide-list span'):
+        # The script marks the words of these labels (site.js).
+        if block.find_parent('ul') and block.find_parent('ul').find_previous_sibling(id='contents') or 'label' in block.get('class', []): continue
+        inline = []
+        for child in block.children:
+            if isinstance(child, Tag) and child.name in BLOCKS: break
+            inline.append(child)
+        while inline and not inline[-1].get_text().strip(): inline.pop()
+        if not inline or text_width(''.join(node.get_text() for node in inline)) < 16: continue
+        last = inline[-1]
+        while isinstance(last, Tag) and last.name in ('a', 'em', 'strong', 'span') and last.contents: last = last.contents[-1]
+        if isinstance(last, NavigableString): keep(last, *((3, 12) if block.name == 'td' or block.find_parent('td') else (5, 24)))
+
 def page_group(kind, route_base, lang):
     """Title and address of the group that a page belongs to: a group of guides, cases or functions."""
     slug = Path(route_base).stem
@@ -299,41 +444,46 @@ def page_group(kind, route_base, lang):
             if slug in names: return (en if lang == 'en' else zh), 'reference/index.html#' + key
     return None
 
-def menu_lists(route, route_base, lang, kind):
-    """Links to every page of one kind ('guide', 'case' or 'reference'), as (group title, group key, <li> items)."""
-    def item(target, label):
-        current = {'aria_current': 'page'} if target == route_base else {}
-        return '<li>' + link(route, lang_route(lang, target), label, **current) + '</li>'
-    if kind == 'guide':
-        return [(group['title'][lang], group['id'],
-                 ''.join(item(f'articles/{slug}.html', html.escape(ARTICLES_BY_SLUG[slug]['title'][lang]))
-                         for slug in group['articles'])) for group in ARTICLE_GROUPS]
-    if kind == 'case':
-        return [(next(case['group_title'][lang] for case in CASES if case['group'] == key), key,
-                 ''.join(item(f'articles/{case["slug"]}.html', html.escape(case['title'][lang]))
-                         for case in CASES if case['group'] == key)) for key in case_groups()]
-    return [(en if lang == 'en' else zh, key,
-             ''.join(item(f'reference/{name}.html', f'<code>{name}()</code>') for name in names))
-            for key, en, zh, names in GROUPS]
-
 def site_nav(route, route_base, lang, kind):
-    """The list of all guides and cases, or of all functions, beside a page on wide screens."""
+    """The menu beside every page. On a narrow window it is a panel that the menu button opens.
+
+    The guides are listed on every page. The cases and the functions are listed
+    on their own pages, below the entry that leads to them.
+    """
     ui = UI[lang]
+    def entry(target, label, glyph=''):
+        current = {'aria_current': 'page'} if target == route_base else {}
+        return '<li>' + link(route, lang_route(lang, target), glyph + f'<span>{label}</span>', **current) + '</li>'
+    def group(title, items, glyph='', opened=None):
+        opened = 'aria-current' in items if opened is None else opened
+        return (f'<li><details{" open" if opened else ""}><summary>{glyph}<span>{html.escape(title)}</span></summary>'
+                f'<ul>{items}</ul></details></li>')
+    start = 'articles/getting-started.html'
+    guides = ''
+    for item in ARTICLE_GROUPS:
+        # The first group is open on the home page and on the page of the first fit,
+        # which has an entry of its own above the groups.
+        items = ''.join(entry(f'articles/{slug}.html', html.escape(ARTICLES_BY_SLUG[slug]['title'][lang]))
+                        for slug in item['articles'])
+        first = 'getting-started' in item['articles'] and route_base in ('index.html', start)
+        if route_base == start: items = items.replace(' aria-current="page"', '')
+        guides += group(item['title'][lang], items, icon(item['id']), first or None)
+    cases = functions = ''
+    if kind == 'case':
+        cases = '<ul>' + ''.join(entry(f'articles/{case["slug"]}.html', html.escape(case['title'][lang]))
+                                 for key in case_groups() for case in CASES if case['group'] == key) + '</ul>'
     if kind == 'reference':
-        parts = ''
-        for title, key, items in menu_lists(route, route_base, lang, 'reference'):
-            is_open = ' open' if 'aria-current' in items else ''
-            parts += f'<details{is_open}><summary>{html.escape(title)}</summary><ul>{items}</ul></details>'
-        label = ui['functions']
-        body = f'<p class="site-nav-title">{link(route, lang_route(lang, "reference/index.html"), label)}</p>{parts}'
-    else:
-        label = ui['guides'] + (' and ' if lang == 'en' else '与') + (ui['articles'].lower() if lang == 'en' else ui['articles'])
-        body = ''
-        for part, index in (('guide', 'index.html#contents'), ('case', 'articles/index.html')):
-            body += f'<p class="site-nav-title">{link(route, lang_route(lang, index), ui["guides" if part == "guide" else "articles"])}</p>'
-            body += ''.join(f'<p class="site-nav-group">{html.escape(title)}</p><ul>{items}</ul>'
-                            for title, key, items in menu_lists(route, route_base, lang, part))
-    return f'<nav class="site-nav" aria-label="{label}">{body}</nav>'
+        functions = '<ul>' + ''.join(
+            group(en if lang == 'en' else zh, ''.join(entry(f'reference/{name}.html', f'<code>{"<wbr>".join(name_parts(name + "()"))}</code>') for name in names))
+            for key, en, zh, names in GROUPS) + '</ul>'
+    def section(target, label, glyph, pages):
+        return entry(target, label, icon(glyph)).removesuffix('</li>') + pages + '</li>'
+    return (f'<nav class="site-nav" aria-label="{ui["site"]}"><ul>{entry("index.html", ui["home"], icon("home"))}'
+            f'{entry(start, ui["start"], icon("play"))}</ul>'
+            f'<p class="site-nav-title">{ui["guides"]}</p><ul>{guides}</ul>'
+            f'<ul class="site-nav-more">{section("articles/index.html", ui["articles"], "folder", cases)}'
+            f'{section("reference/index.html", ui["functions"], "code", functions)}'
+            f'{entry("news/index.html", ui["news"], icon("tag"))}</ul></nav>')
 
 def pagination(entries, i, lang):
     """Links to the previous and the next guide or case."""
@@ -367,6 +517,8 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
         if not heading.has_attr('id'): heading['id'] = f'section-{i+1}'
         # The changelog has the same few subheadings under every version.
         if kind == 'news' and heading.name != 'h2': continue
+        # The home page lists the guides twice in its text already.
+        if kind == 'home' and (heading.name != 'h2' or heading['id'] == 'contents'): continue
         toc.append(f'<li class="level-{heading.name}"><a href="#{heading["id"]}">{html.escape(heading.get_text(" ", strip=True))}</a></li>')
     soup = rewrite_links(soup, route, lang)
     box_results(soup)
@@ -380,14 +532,24 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
     # Ignore table values and copy buttons. Preserve R expressions such as
     # x$data.CatL across the individual tokens emitted by the highlighter.
     searchable = copy.deepcopy(soup)
-    for node in searchable.select('.data-table-scroll'): node.decompose()
+    for node in searchable.select('.data-table-scroll, .article-pagination'): node.decompose()
     # Recorded results are not searchable text either.
     for pre in searchable.select('pre'): pre.replace_with(without_results(pre.get_text()))
-    plain = ' '.join(searchable.get_text(' ', strip=True).split())
+    # A space between blocks and between links that stand side by side, none within a sentence.
+    def apart(tag):
+        return tag.name not in INLINE or not any(isinstance(node, NavigableString) and node.strip() for node in tag.parent.children)
+    for node in searchable.find_all(apart):
+        node.insert_before(' ')
+        node.insert_after(' ')
+    plain = ' '.join(searchable.get_text().split())
     section_label = {'reference':ui['reference'], 'case':ui['articles'],
                      'news':ui['news'], 'home':ui['home']}.get(kind, ui['guides'])
     if route_base != '404.html':
         SEARCH[lang].append({'title':title, 'url':route_base, 'type':section_label, 'text':plain})
+    fit_tables(soup)
+    break_names(soup)
+    join_numbers(soup)
+    keep_endings(soup)
     # Reserve the horizontal scroll box before first paint and without JS.
     for table in soup.select('table'):
         if table.find_parent(class_='data-table-scroll') is None:
@@ -396,47 +558,45 @@ def render_page(out, route_base, lang, title, body, source='', kind='article', d
         button = soup.new_tag('button', attrs={'type':'button','class':'copy','aria-label':('复制代码' if lang=='zh' else 'Copy code')})
         button.string = ui['copy']
         pre.insert_before(button)
-    def dropdown(part, label, all_pages, all_label):
-        lists = ''.join(f'<section><p class="dropdown-heading">{html.escape(title)}</p><ul>{items}</ul></section>'
-                        for title, key, items in menu_lists(route, route_base, lang, part))
-        active = ' is-active' if kind == {'guide': 'article'}.get(part, part) and route_base not in (
-            '404.html', 'articles/getting-started.html') else ''
-        return (f'<details class="articles-dropdown {part}s-dropdown{active}"><summary>{label}<span class="caret" aria-hidden="true"></span></summary>'
-                f'<div class="articles-menu"><div class="menu-groups">{lists}</div><div class="all-articles">'
-                f'{link(route, lang_route(lang, all_pages), all_label)}</div></div></details>')
-    menus = (dropdown('guide', ui['guides'], 'index.html#contents', 'All guides' if lang=='en' else '全部教程')
-             + dropdown('case', ui['articles'], 'articles/index.html', 'All case studies' if lang=='en' else '全部专题案例'))
-    nav = link(route, lang_route(lang, 'articles/getting-started.html'), ui['start'],
-               **({'aria_current': 'page'} if route_base == 'articles/getting-started.html' else {}))
-    nav += menus
-    nav += link(route, lang_route(lang, 'reference/index.html'), ui['reference'],
-                **({'aria_current': 'page'} if route_base == 'reference/index.html' else
-                   {'aria_current': 'true'} if kind == 'reference' else {}))
-    nav += link(route, lang_route(lang, 'news/index.html'), ui['news'], **({'aria_current':'page'} if route_base=='news/index.html' else {}))
     other = 'zh' if lang=='en' else 'en'
-    switch = link(route, lang_route(other, route_base), '简体中文' if lang=='en' else 'English', id='language-switch', hreflang='zh-Hans' if other=='zh' else 'en', lang='zh-Hans' if other=='zh' else 'en')
-    sidebar = '<nav class="toc" aria-label="'+ui['contents']+'"><h2>'+ui['contents']+'</h2><ul>'+''.join(toc)+'</ul></nav>'
+    switch = link(route, lang_route(other, route_base), icon('language', 16) + ('简体中文' if lang=='en' else 'English'),
+                  id='language-switch', hreflang='zh-Hans' if other=='zh' else 'en', lang='zh-Hans' if other=='zh' else 'en')
+    sidebar = '<nav class="toc" aria-label="'+ui['contents']+'"><h2>'+ui['contents']+'</h2><ul>'+''.join(toc)+'</ul></nav>' if toc else ''
     mobile_toc = ''
-    if kind != 'home' and toc:
+    if toc:
         mobile_toc = (f'<details class="mobile-toc"><summary>{ui["contents"]}</summary>'
                       f'<nav aria-label="{ui["contents"]}"><ul>'
                       + ''.join(item for item in toc if item.startswith('<li class="level-h2">'))
                       + '</ul></nav></details>')
     if kind=='home':
-        sidebar = f'''<section><h2>{'Resources' if lang=='en' else '资源'}</h2>
-        <p><a href="{REPO}">{'GitHub repository' if lang=='en' else 'GitHub 代码库'}</a></p>
-        <p><a href="{REPO}/issues">{'Report a bug' if lang=='en' else '问题反馈'}</a></p>
-        <p>{link(route, lang_route(lang,'articles/data-preparation.html'), 'Data and Excel templates' if lang=='en' else '数据与 Excel 模板')}</p></section>
-        <section><h2>{'License' if lang=='en' else '许可证'}</h2><a href="{REPO}/blob/main/LICENSE">GPL-3</a></section>
-        <section><h2>{'Citation' if lang=='en' else '引用'}</h2><p>{link(route, lang_route(lang, 'articles/sources.html'), 'Methods and data sources' if lang=='en' else '方法与数据来源')}</p><p><a href="#citation">{'Zhang and Cadigan (2022)' if lang=='en' else 'Zhang 和 Cadigan (2022)'}</a></p><p><a href="#citation">Lin et al. ({package_year(lang)})</a></p><p><a href="#krill-paper">Dong et al. (2025)</a></p></section>
-        <section><h2>{'Developers' if lang=='en' else '开发者'}</h2>
-        <p><span class="author-name">Hongyu Lin {orcid_link(route, 'Hongyu Lin', '0000-0001-6226-179X')}</span><small>{'Author, maintainer' if lang=='en' else '作者、维护者'}</small></p>
-        <p><span class="author-name">Fan Zhang {orcid_link(route, 'Fan Zhang', '0000-0003-0214-1790')}</span><small>{'Author' if lang=='en' else '作者'}</small></p>
-        <p>Sisong Dong<small>{'Author, contributor' if lang=='en' else '作者、贡献者'}</small></p></section>
-        <section class="dev-status"><h2>{'Dev status' if lang=='en' else '开发状态'}</h2>
-        <p><a href="{REPO}/actions/workflows/R-CMD-check.yaml?query=branch%3Amain"><img src="{REPO}/actions/workflows/R-CMD-check.yaml/badge.svg?branch=main" alt="{'R package check status' if lang=='en' else 'R 包检查状态'}" height="20"></a></p>
-        <p><a href="{REPO}/actions/workflows/documentation.yaml?query=branch%3Amain"><img src="{REPO}/actions/workflows/documentation.yaml/badge.svg?branch=main" alt="{'Documentation build and deployment status' if lang=='en' else '文档构建与部署状态'}" height="20"></a></p></section>'''
-    source_link = f'<a class="source-link" href="{REPO}/blob/main/{source}">{ui["source"]} ↗</a>' if source else ''
+        def rows(*items): return '<ul>' + ''.join(f'<li>{item}</li>' for item in items) + '</ul>'
+        def person(name, role, orcid=''):
+            return f'<span class="author-name">{name} {orcid_link(route, name, orcid) if orcid else ""}</span><small>{role}</small>'
+        def badge(workflow, label):
+            page = f'{REPO}/actions/workflows/{workflow}.yaml'
+            return f'<a href="{page}?query=branch%3Amain"><img src="{page}/badge.svg?branch=main" alt="{label}" height="20"></a>'
+        en = lang == 'en'
+        facts = [
+            ('Resources' if en else '资源', rows(
+                f'<a href="{REPO}">{icon("code", 17)}{"GitHub repository" if en else "GitHub 代码库"}</a>',
+                f'<a href="{REPO}/issues">{icon("bug", 17)}{"Report a bug" if en else "问题反馈"}</a>',
+                link(route, lang_route(lang, 'articles/data-preparation.html'), icon('table', 17) + ('Data and Excel templates' if en else '数据与 Excel 模板')),
+                link(route, lang_route(lang, 'articles/case-model-validation.html'), icon('diagnostics', 17) + ('Check a fitted model' if en else '检验拟合结果')))),
+            ('Citation' if en else '引用', rows(
+                link(route, lang_route(lang, 'articles/sources.html'), 'Methods and data sources' if en else '方法与数据来源'),
+                '<a href="#citation">' + ('Zhang and Cadigan (2022)' if en else 'Zhang 和 Cadigan (2022)') + '</a>',
+                f'<a href="#citation">Lin et al. ({package_year(lang)})</a>', '<a href="#krill-paper">Dong et al. (2025)</a>')),
+            ('Developers' if en else '开发者', rows(
+                person('Hongyu Lin', 'Author, maintainer' if en else '作者、维护者', '0000-0001-6226-179X'),
+                person('Fan Zhang', 'Author' if en else '作者', '0000-0003-0214-1790'),
+                person('Sisong Dong', 'Author, contributor' if en else '作者、贡献者'))),
+            ('License' if en else '许可证', rows(f'<a href="{REPO}/blob/main/LICENSE">GPL-3</a>')),
+            ('Dev status' if en else '开发状态', rows(
+                badge('R-CMD-check', 'R package check status' if en else 'R 包检查状态'),
+                badge('documentation', 'Documentation build and deployment status' if en else '文档构建与部署状态')))]
+        sidebar = ''.join(f'<section{" class=" + chr(34) + "dev-status" + chr(34) if i == len(facts) - 1 else ""}><h2>{title}</h2>{body}</section>'
+                          for i, (title, body) in enumerate(facts)) + sidebar
+    source_link = f' · <a class="source-link" href="{REPO}/blob/main/{source}">{ui["source"]} ↗</a>' if source else ''
     description = description or plain[:180]
     canonical = BASE + route
     # Pages serves the same 404 document at missing URLs of any depth. Resolve
@@ -453,13 +613,13 @@ if (!location.pathname.startsWith("{prefix}")) {{
 }}
 </script>"""
     logo_file = rel(route, 'assets/logo.png') + '?v=' + ASSET_VERSION['logo.png']
-    logo = f'<img class="package-logo" src="{logo_file}" alt="ALSCL" width="44" height="44">'
-    page_heading = f'<div class="page-header"><h1>{html.escape(title)}</h1>{source_link}</div>'
+    def brand(extra=''):
+        return (f'<a class="brand{extra}" href="{rel(route, lang_route(lang, "index.html"))}" aria-label="ALSCL · {ui["home"]}">'
+                f'<img class="package-logo" src="{logo_file}" alt="ALSCL" width="44" height="44">ALSCL</a>')
+    page_heading = f'<div class="page-header"><h1>{html.escape(title)}</h1></div>'
     features = []
-    hero = ''
     if kind == 'home':
         features.extend(['home', 'fit-example'])
-        page_heading = ''
         intro = soup.select_one('.home-intro').extract()
         intro.h1['id'] = 'home-title'
         for a, glyph in zip(intro.select('.home-actions a'), ['arrow', 'table']):
@@ -468,24 +628,10 @@ if (!location.pathname.startsWith("{prefix}")) {{
                 a.insert(0, sign)
             else:
                 a.append(sign)
-        title_tag = 'R 软件包文档' if lang == 'zh' else 'R package documentation'
-        hero = (f'<header class="hero" aria-labelledby="home-title">{contours()}<div class="hero-inner">'
-                f'<div class="hero-kicker">{icon("waves", 22)} {title_tag}</div>{intro}</div></header>')
+        page_heading = str(intro)
         for group in ARTICLE_GROUPS:
             a = soup.select_one('#contents + ul a[href="#guide-' + group['id'] + '"]')
             a.insert(0, BeautifulSoup(icon(group['id'], 20), 'html.parser').svg)
-        resources = BeautifulSoup(sidebar, 'html.parser')
-        first = resources.section
-        for caption, href in [('检验拟合结果' if lang == 'zh' else 'Check a fitted model', 'articles/case-model-validation.html'),
-                              ('本页源码' if lang == 'zh' else 'Page source', REPO+'/blob/main/'+source)]:
-            row = resources.new_tag('p')
-            anchor = resources.new_tag('a', href=href)
-            anchor.string = caption
-            row.append(anchor)
-            first.append(row)
-        for a, glyph in zip(first.select('p a'), ['code', 'bug', 'table', 'diagnostics', 'book']):
-            a.insert(0, BeautifulSoup(icon(glyph), 'html.parser').svg)
-        sidebar = str(resources)
     elif route_base == 'reference/index.html':
         features.append('reference')
     def asset(name):
@@ -499,8 +645,8 @@ if (!location.pathname.startsWith("{prefix}")) {{
     group = page_group(kind, route_base, lang)
     if group:
         section_label += ' <span>/</span> ' + link(route, lang_route(lang, group[1]), html.escape(group[0]))
-    breadcrumb = '' if kind=='home' else f'<div class="breadcrumb">{link(route,lang_route(lang,"index.html"),ui["home"])} <span>/</span> {section_label}</div>'
-    pages = '' if kind == 'home' or route_base == '404.html' else site_nav(route, route_base, lang, kind)
+    breadcrumb = '' if kind=='home' or route_base=='404.html' else (f'<nav class="breadcrumb" aria-label="{ui["path"]}">{link(route,lang_route(lang,"index.html"),ui["home"])} '
+                                          f'<span>/</span> {section_label}</nav>')
     page_title = title
     if kind == 'home':
         page_title = '基于体长数据的渔业资源评估' if lang == 'zh' else 'Stock assessment from length data'
@@ -510,30 +656,32 @@ if (!location.pathname.startsWith("{prefix}")) {{
 <meta name="description" content="{html.escape(description, quote=True)}"><meta name="theme-color" content="#ffffff">
 <link rel="canonical" href="{canonical}"><link rel="alternate" hreflang="en" href="{BASE+route_base}">
 <link rel="alternate" hreflang="zh-Hans" href="{BASE+'zh/'+route_base}"><link rel="alternate" hreflang="x-default" href="{BASE+route_base}">
-<link rel="icon" href="{logo_file}">
+<link rel="icon" href="{logo_file}"><script>{THEME}</script>
 <link rel="stylesheet" href="{rel(route,'assets/site.css')}?v={ASSET_VERSION['site.css']}"><link rel="stylesheet" href="{rel(route,'assets/syntax.css')}?v={ASSET_VERSION['syntax.css']}">
 <link rel="stylesheet" href="{rel(route,'assets/katex/katex.min.css')}">{styles}
 <noscript><style>
-#search-open,.menu-toggle,.copy{{display:none!important}}
-@media(max-width:930px){{.navbar{{position:static}}.nav-inner{{flex-wrap:wrap;gap:4px;padding-block:8px}}
-.navigation{{display:flex;order:5;flex-wrap:wrap;position:static;gap:2px 16px;border:none;box-shadow:none;padding:0}}
-.navigation a,.navigation summary{{font-size:14px;padding:6px 0}}.articles-dropdown[open]{{flex-basis:100%}}}}
+#search-open,#search-open-small,.menu-toggle,.copy,#theme-toggle{{display:none!important}}.toolbar::before{{opacity:1}}
+@media(max-width:979px){{.sidebar{{position:static;visibility:visible;transform:none;width:auto;border:0}}.sidebar .brand-row{{display:none}}.site-nav{{overflow:visible}}}}
 </style></noscript>
 <script defer src="{rel(route,'assets/katex/katex.min.js')}"></script>
 <script defer src="{rel(route,'assets/site.js')}?v={ASSET_VERSION['site.js']}"></script>{scripts}</head>
 <body data-page="{kind}" data-language="{lang}" data-root="{rel(route,lang_route(lang,'index.html')).removesuffix('index.html')}" data-search="{rel(route,lang_route(lang,'search.json'))}">
 <a class="skip-link" href="#main">{ui['skip']}</a>
-<header class="navbar"><nav class="nav-inner" aria-label="{'Site navigation' if lang=='en' else '网站导航'}">
-<div class="brand"><a href="{rel(route, lang_route(lang, 'index.html'))}" aria-label="ALSCL · {ui['home']}">{logo}ALSCL</a><span>{VERSION}</span></div>
-<button class="menu-toggle" aria-expanded="false" aria-controls="navigation" aria-label="{ui['menu']}"><span>{ui['menu']}</span> <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><path d="M2 4h16M2 10h16M2 16h16" stroke="currentColor" stroke-width="1.7"/></svg></button>
-<div id="navigation" class="navigation">{nav}</div>
-<div class="nav-tools"><button id="search-open" aria-keyshortcuts="/ Control+k Meta+k" aria-label="{ui['search']}"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg> {'Search' if lang=='en' else '搜索'} <kbd>/</kbd></button><span class="language">{icon('language', 17)}{switch}</span><a class="github" href="{REPO}" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.12.68-3.78-1.33-3.78-1.33-.51-1.29-1.24-1.64-1.24-1.64-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.22 3.27.93.1-.72.39-1.22.71-1.5-2.49-.28-5.11-1.25-5.11-5.54 0-1.23.44-2.23 1.16-3.02-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.08 1.15a10.72 10.72 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.55.23 2.7.12 2.98.72.79 1.15 1.79 1.15 3.02 0 4.3-2.62 5.25-5.12 5.53.4.35.76 1.03.76 2.08v3.1c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z"/></svg></a></div></nav></header>
-{hero}<div class="layout">{pages}<main id="main">{breadcrumb}{page_heading}
+<div class="sidebar" id="navigation">
+<div class="brand-row">{brand()}<span class="version">{VERSION}</span><button class="menu-close" type="button" aria-label="{ui['close']}">×</button></div>
+<button id="search-open" class="search-open" type="button" aria-keyshortcuts="/ Control+k Meta+k" aria-label="{ui['search']}">{icon('search', 16)}<span>{'Search' if lang=='en' else '搜索'}</span><kbd>/</kbd></button>
+{site_nav(route, route_base, lang, kind)}</div>
+<div class="content"><header class="toolbar"><div class="frame">
+<button class="menu-toggle" type="button" aria-expanded="false" aria-controls="navigation" aria-label="{ui['menu']}">{icon('menu', 20)}</button>{brand(' brand-small')}
+<div class="tools"><button id="search-open-small" class="search-open" type="button" aria-label="{ui['search']}">{icon('search', 19)}</button>{switch}
+<button id="theme-toggle" type="button" aria-pressed="false" aria-label="{ui['night']}" title="{ui['night']}">{icon('moon', 17)}{icon('sun', 17)}</button>
+<a class="github" href="{REPO}" aria-label="GitHub"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="{GITHUB_MARK}"/></svg></a></div></div></header>
+{breadcrumb}<div class="layout frame"><main id="main">{page_heading}
 {mobile_toc}{soup}</main><aside>{sidebar}</aside></div>
-<footer><span>{'Developed by' if lang=='en' else '开发者'} <span class="author-name">Hongyu Lin {orcid_link(route, "Hongyu Lin", "0000-0001-6226-179X")}</span>, <span class="author-name">Fan Zhang {orcid_link(route, "Fan Zhang", "0000-0003-0214-1790")}</span>, Sisong Dong.</span><span>ALSCL {VERSION} · <a href="{REPO}">{'Source & documentation' if lang=='en' else '源代码与文档'}</a></span></footer>
+<footer class="frame"><span>{'Developed by' if lang=='en' else '开发者'} <span class="author-name">Hongyu Lin {orcid_link(route, "Hongyu Lin", "0000-0001-6226-179X")}</span>, <span class="author-name">Fan Zhang {orcid_link(route, "Fan Zhang", "0000-0003-0214-1790")}</span>, Sisong Dong.</span><span>ALSCL {VERSION}{source_link}</span></footer></div>
 <div id="copy-status" class="sr-only" role="status"></div>
-<dialog id="search-dialog" aria-labelledby="search-title"><div class="search-head"><h2 id="search-title">{ui['search']}</h2><button id="search-close" aria-label="{ui['close']}">×</button></div>
-<label class="sr-only" for="search-input">{ui['search']}</label><input id="search-input" type="search" autocomplete="off" placeholder="{'Function, argument or topic…' if lang=='en' else '函数、参数或主题…'}">
+<dialog id="search-dialog" aria-labelledby="search-title"><h2 id="search-title" class="sr-only">{ui['search']}</h2>
+<div class="search-head">{icon('search', 20)}<label class="sr-only" for="search-input">{ui['search']}</label><input id="search-input" type="search" autocomplete="off" placeholder="{'Function, argument or topic' if lang=='en' else '函数、参数或主题'}"><button id="search-close" type="button" aria-label="{ui['close']}">esc</button></div>
 <p id="search-status" aria-live="polite"></p><div id="search-results"></div></dialog>
 </body></html>'''
     path = out / route; path.parent.mkdir(parents=True, exist_ok=True); path.write_text(document, encoding='utf-8')
@@ -697,7 +845,6 @@ def build(out):
     for folder in ['figures','data']:
         shutil.copytree(ROOT/'docs'/folder,out/'assets/manual'/folder,dirs_exist_ok=True)
     FIGURE_COPIES.update(make_copies(ROOT/'docs/figures', out/'assets/manual/figures', WEB/'.build/figures'))
-    (out/'assets/syntax.css').write_text(HtmlFormatter(style='friendly').get_style_defs('.highlight'), encoding='utf-8')
     # A documentation-only deployment can change scripts without changing the R version.
     ASSET_VERSION = {name: hashlib.sha256((out/'assets'/name).read_bytes()).hexdigest()[:12]
                      for name in ('logo.png', 'site.css', 'syntax.css', 'site.js', 'home.css',
@@ -709,7 +856,7 @@ def build(out):
             category_contents += '- [' + group['title'][lang] + '](#guide-' + group['id'] + ')\n'
             category_contents += ''.join('    - [' + ARTICLES_BY_SLUG[slug]['title'][lang] + '](articles/' + slug + '.html)\n' for slug in group['articles'])
         home = home.replace('<!-- ARTICLE_CONTENTS -->\n', category_contents)
-        home_body = with_results(home, 'index', lang, md).replace('<!-- ARTICLE_GUIDE -->', article_sections(lang, home=True))
+        home_body = with_results(home, 'index', lang, md).replace('<!-- ARTICLE_GUIDE -->', article_sections(lang))
         render_page(out,'index.html',lang,'ALSCL',home_body,'website/content/'+lang+'/index.md','home')
         for i,article in enumerate(ARTICLES):
             text=(WEB/'content'/lang/'articles'/(article['slug']+'.md')).read_text(encoding='utf-8')
@@ -724,9 +871,8 @@ def build(out):
         case_index = md('Worked cases organized around a concrete question, with inputs, steps and interpretation. For individual tools and basic usage, start with the [homepage Contents](../index.html#contents).' if lang=='en' else '围绕具体问题组织的案例，逐步说明输入、操作与结果解释。各项工具与基本使用方法见 [首页目录](../index.html#contents)。')
         for group in case_groups():
             cases = [case for case in CASES if case['group']==group]
-            case_index += f'<h2 id="{group}">{html.escape(cases[0]["group_title"][lang])}</h2>'
+            case_index += f'<h2 id="{group}">{html.escape(cases[0]["group_title"][lang])}</h2>' + guide_list(cases, lang)
             for case in cases:
-                case_index += f'<h3><a href="{case["slug"]}.html">{html.escape(case["title"][lang])}</a></h3><p>{html.escape(case["description"][lang])}</p>'
                 text = (WEB/'content'/lang/'articles'/(case['slug']+'.md')).read_text(encoding='utf-8')
                 body = with_results(re.sub(r'^# [^\n]+\n','',text),'articles/'+case['slug'],lang,lambda t:article_html(t,lang))
                 body += pagination(ordered_cases, ordered_cases.index(case), lang)
