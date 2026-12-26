@@ -35,7 +35,7 @@ ALSCL 是一个 R 软件包，利用渔业独立调查的体长数据做资源�
 </p>
 
 - **TMBad**：与 CppAD 相比，四个模拟案例的 ALSCL 拟合快 1.9-2.7 倍，北海牙鳕快 1.7 倍。
-- **先把各年龄的尾数相加**（`algorithm = "length"`，2.5.5 起）：同样的拟合分别快 3.8-6.2 倍和 1.8 倍。
+- **先把各年龄的尾数相加**（`"length"` 算法，2.5.5 起）：同样的拟合分别快 3.8-6.2 倍和 1.8 倍。
 - **保留编译好的模型**：新开 R 会话时不用再编译。
 
 在 53 组通过收敛诊断的配对拟合中，两种库给出的估计值和标准误的相对差都小于 1 × 10⁻⁸。能快多少取决于数据和处理器；在部分 AMD EPYC 处理器上，牙鳕拟合用 TMBad 反而更慢。ACL 仍用 CppAD；`alscl_speed(framework = "CppAD")` 可以让 ALSCL 改回 CppAD。[速度设置](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/speed.html)一文给出其他计算机上的耗时和每项加速的出处。

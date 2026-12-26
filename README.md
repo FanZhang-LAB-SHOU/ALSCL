@@ -35,7 +35,7 @@ Since version 2.6.0, ALSCL models are compiled with [TMBad](https://cran.r-proje
 </p>
 
 - **TMBad** makes ALSCL fits 1.9-2.7 times faster than CppAD in four simulated cases and 1.7 times faster for North Sea whiting.
-- **Numbers summed over ages** (`algorithm = "length"`, since 2.5.5) make the same fits 3.8-6.2 and 1.8 times faster.
+- **Numbers summed over ages** (the `"length"` algorithm, since 2.5.5) make the same fits 3.8-6.2 and 1.8 times faster.
 - **Compiled models are kept**, so a new R session no longer starts with a compilation.
 
 With the two libraries, estimates and standard errors differed by less than 1 × 10⁻⁸ (relative) in 53 pairs of fits that passed the convergence diagnostics. The gain depends on the data and the processor. On some AMD EPYC processors the whiting fit took longer with TMBad. ACL stays with CppAD, and `alscl_speed(framework = "CppAD")` returns ALSCL to it. [Speed settings](https://fanzhang-lab-shou.github.io/ALSCL/articles/speed.html) gives the times on other computers and the source of each method.
