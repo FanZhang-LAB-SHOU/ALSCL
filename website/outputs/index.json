@@ -124,65 +124,18 @@
   {
    "id": "3",
    "lines": [
-    "diagnose_model(x$data.CatL, b)",
     "plot_residuals(b, facet_by = \"year\")",
     "comparison <- compare_models(a, b, x$data.CatL)",
-    "comparison$summary",
-    "comparison$comparison"
+    "comparison$comparison$eligible"
    ],
    "results": [
     {
      "after": 1,
-     "text": [
-      "Optimizer convergence code: 0",
-      "Maximum absolute gradient: 0.000000000008141",
-      "Positive-definite Hessian: TRUE",
-      "Parameter boundary hit: FALSE",
-      "Convergence diagnostics: TRUE",
-      "Natural-scale boundary: FALSE",
-      "Additional Newton steps: gradient_tolerance",
-      "Parameters at their limit in practice: 0",
-      "Plausibility notes: 0",
-      " Metric                                Value",
-      " MSE                                               19.15",
-      " MAE                                               2.751",
-      " MAD                                               11.64",
-      " MASE                                             0.6365",
-      " RMSE                                              4.376",
-      " Rsquared                                         0.9124",
-      " MAPE                                              12.34",
-      " SMAPE                                             12.38",
-      " Explained Variance Score                         0.9126",
-      " Max Error                                         23.53",
-      " AIC                                              -47.19",
-      " BIC                                              -26.53",
-      " Parameter boundary hit                            FALSE",
-      " Optimizer converged                                TRUE",
-      " Maximum absolute gradient             0.000000000008141",
-      " Positive-definite Hessian                          TRUE",
-      " Convergence diagnostics passed                     TRUE",
-      " Natural-scale boundary                            FALSE",
-      " Covariance condition number                       19.28",
-      " Highly correlated parameter pairs                     0",
-      " Parameters at their limit in practice                 0",
-      " Plausibility notes                                    0",
-      "MSE, RMSE: mean squared error and its square root; MAE: mean absolute error;",
-      "  MAD: mean absolute deviation of the observations from their mean; MASE: MAE",
-      "  divided by the mean absolute change between adjacent time steps; Rsquared:",
-      "  coefficient of determination; MAPE, SMAPE: mean absolute percentage error and",
-      "  its symmetric form; Explained Variance Score: one minus the variance of the",
-      "  errors divided by the variance of the observations; Max Error: largest",
-      "  absolute error; AIC, BIC: Akaike and Bayesian information criteria. The",
-      "  errors compare observed and fitted survey indices; see ?diagnose_model."
-     ]
-    },
-    {
-     "after": 2,
      "figure": "index-1.png",
      "code": "plot_residuals(b, facet_by = \"year\")"
     },
     {
-     "after": 3,
+     "after": 2,
      "text": [
       "",
       " ============================================================",
@@ -202,7 +155,7 @@
       "       Delta AIC                      0 (ref)                       613.09",
       "       Delta BIC                      0 (ref)                       613.09",
       "  Max |Gradient|               0.000000005606            0.000000000008141",
-      "  Run Time Ratio                    1.0 (ref)                       2.6902",
+      "  Run Time Ratio                    1.0 (ref)                       2.2074",
       "",
       "--- Growth and observation error parameters, by model ---",
       "ACL:",
@@ -230,46 +183,9 @@
      "more": 53
     },
     {
-     "after": 4,
+     "after": 3,
      "text": [
-      "            Metric                          ACL                        ALSCL",
-      "1       Model Type                          ACL                        ALSCL",
-      "2      Convergence code 0, relative convergence code 0, relative convergence",
-      "3     Boundary Hit                        FALSE                        FALSE",
-      "4  Objective (NLL)                      -335.14                       -28.59",
-      "5     N Parameters                            5                            5",
-      "6   N Observations                          460                          460",
-      "7              AIC                      -660.27                       -47.19",
-      "8              BIC                      -639.62                       -26.53",
-      "9        Delta AIC                      0 (ref)                       613.09",
-      "10       Delta BIC                      0 (ref)                       613.09",
-      "11  Max |Gradient|               0.000000005606            0.000000000008141",
-      "12  Run Time Ratio                    1.0 (ref)                       2.6902"
-     ]
-    },
-    {
-     "after": 5,
-     "text": [
-      "$data_verified",
-      "[1] TRUE",
-      "",
-      "$eligible",
-      "[1] TRUE",
-      "",
-      "$preferred",
-      "[1] \"ACL\"",
-      "",
-      "$issues",
-      "character(0)",
-      "",
-      "$delta_aic",
-      "[1] 613.0852",
-      "",
-      "$aic_threshold",
-      "[1] 2",
-      "",
-      "$reason",
-      "[1] NA"
+      "[1] TRUE"
      ]
     }
    ]

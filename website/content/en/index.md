@@ -1,5 +1,5 @@
 <div class="home-intro">
-<h1>Stock assessment<br>from length data</h1>
+<h1>Stock assessment from length data</h1>
 <p>Fit two models in R using fishery-independent survey indices by length. ACL tracks fish by age. ALSCL tracks them by both age and length.</p>
 <div class="home-actions"><a href="articles/getting-started.html">Get started</a><a href="articles/case-fit-survey.html">Fit your own data</a></div>
 </div>
@@ -64,11 +64,9 @@ The example fixes selected biological and process parameters. Its uncertainty in
 <h2 id="check-fit">Check and interpret the fit</h2>
 
 ```r
-diagnose_model(x$data.CatL, b)
 plot_residuals(b, facet_by = "year")
 comparison <- compare_models(a, b, x$data.CatL)
-comparison$summary
-comparison$comparison
+comparison$comparison$eligible
 ```
 
 Read the convergence code and the convergence diagnostics first (gradient, Hessian, bounds, parameters at their limit), then the residual patterns, then the sensitivity to the fixed inputs such as natural mortality and survey catchability. [Judge whether a fit can be used](articles/diagnostics.html) walks through these checks and [Model comparisons](articles/model-comparison.html) shows the comparison figures.

@@ -32,6 +32,10 @@
     window.dispatchEvent(new Event('alscl:location'));
   });
 
+  // Load the plots of the other choices when the reader moves to the selector.
+  for (const event of ['pointerenter', 'focusin']) choice.addEventListener(event, () => {
+    for (const image of document.querySelectorAll('[data-fit-view] img')) image.loading = 'eager';
+  }, {once:true});
   window.addEventListener('popstate', restore);
   restore();
   choice.hidden = false;

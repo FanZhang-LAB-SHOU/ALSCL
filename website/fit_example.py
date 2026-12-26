@@ -3,13 +3,12 @@ from bs4 import BeautifulSoup
 from example_output import Results
 
 SETUP = 'library(ALSCL)\ndata("YTF_example")\nx <- YTF_example\n'
-# The code shown for one model: the fit, then its checks in the same session.
+# The code shown for one model: the fit and its checks, then the residuals in the same session.
 SINGLE_MODEL = {
     key: (SETUP + f'''{fit} <- run_{key}(x, silent = TRUE)
 diagnose_model(x$data.CatL, {fit})
 plot_SSB({fit}, se = TRUE)''',
-          f'''diagnose_model(x$data.CatL, {fit})
-plot_residuals({fit}, facet_by = "year")''')
+          f'plot_residuals({fit}, facet_by = "year")')
     for key, fit in [('acl', 'a'), ('alscl', 'b')]}
 
 

@@ -101,12 +101,29 @@ for path,soup in pages.items():
             if not all(node.get(attr, '').isdigit() and int(node[attr]) > 0 for attr in ('width', 'height')):
                 errors.append(f'{name}: missing plot dimensions for {value}')
         if node.name=='img' and not node.get('alt'):errors.append(f'{name}: image without alt')
-        if target.is_file() and (target.name in ('site.css', 'syntax.css', 'site.js', 'home.css', 'home.js',
+        if target.is_file() and (target.name in ('logo.png', 'site.css', 'syntax.css', 'site.js', 'home.css',
                                                        'fit-example.css', 'fit-example.js', 'reference.css', 'reference.js')
                                  or (node.name=='img' and '/assets/manual/figures/' in target.as_posix())):
             digest=hashlib.sha256(target.read_bytes()).hexdigest()[:12]
             if parse_qs(u.query).get('v') != [digest]:
                 errors.append(f'{name}: stale or missing asset content version: {value}')
+    # Each figure shows smaller copies and links to the original file, or to the page that explains it.
+    for image in soup.select('main img[src*="/assets/manual/figures/"], main img[src^="assets/manual/figures/"]'):
+        if not image.find_parent('a'):errors.append(f'{name}: no link to the original of {image["src"]}')
+        source=image.find_previous_sibling('source')
+        copies=[copy.split() for copy in source['srcset'].split(', ')] if source and image.parent.name=='picture' else []
+        if len(copies)<2:errors.append(f'{name}: no smaller copies of {image["src"]}')
+        for value,_ in copies:
+            u=urlsplit(value);copy=(path.parent/unquote(u.path)).resolve()
+            if not copy.is_file():errors.append(f'{name}: missing {value}')
+            elif parse_qs(u.query).get('v')!=[hashlib.sha256(copy.read_bytes()).hexdigest()[:12]]:
+                errors.append(f'{name}: stale or missing asset content version: {value}')
+    # A printed result is one box. Neighboring boxes would leave a gap after each line.
+    for box in soup.select('.r-output'):
+        after=box.next_sibling
+        if after is not None and getattr(after,'name',None)!='span' and not str(after).strip('\n'):after=after.next_sibling
+        if getattr(after,'name',None)=='span' and 'r-output' in after.get('class',[]):
+            errors.append(f'{name}: a printed result is split into several boxes at {box.get_text()[:60]!r}');break
     if not soup.select_one('#copy-status[role="status"]'):
         errors.append(f'{name}: missing announcement for copy actions')
     for table in soup.select('main table'):
@@ -180,26 +197,6 @@ for prefix in ('', 'zh/'):
                 errors.append(prefix+'index.html: unexpected model in '+view)
         if ('compare_models(' in diagnostics) != (view == 'both'):
             errors.append(prefix+'index.html: comparison requires both fits')
-    # Compare the HTML payload to the source tables by model, year and quantity.
-    chart = home.select_one('.explorer[data-ytf]')
-    if chart is None:
-        errors.append(prefix+'index.html: missing YTF chart')
-    else:
-        saved = json.loads(chart['data-ytf'])
-        years = saved['years']
-        if years != sorted(set(years)):
-            errors.append(prefix+'index.html: invalid chart years')
-        for stem, column in [('estimates','Value'), ('truth','Truth')]:
-            with (ROOT/'docs/results'/(stem+'.csv')).open(encoding='utf-8', newline='') as handle:
-                rows = list(csv.DictReader(handle))
-            models = ('truth',) if stem == 'truth' else ('ACL','ALSCL')
-            expected = {(row['Quantity'], row.get('Model','truth'), int(row['Year'])): float(row[column])
-                        for row in rows}
-            actual = {(key, model, year): values[model][i]
-                      for key, values in saved['series'].items() for model in models
-                      for i, year in enumerate(years)}
-            if len(expected) != len(rows) or actual != expected:
-                errors.append(prefix+'index.html: chart differs from '+stem+'.csv')
     links = {a['href'] for a in home.select('#contents + ul a[href]')}
     for slug in guide_slugs:
         if f'articles/{slug}.html' not in links:

@@ -39,11 +39,13 @@ Rscript scripts/test_plot_exports.R
 
 The export check executes the maintained plotting tutorials, creates their example fits when no cache is supplied, and writes example exports to a temporary directory. It checks all returned panels for visible gridlines. Use the equivalent virtual-environment Python path on Windows. The build installs no ALSCL package and does not fit models. KaTeX 0.16.22 is downloaded from the npm registry with a pinned SHA-256 and copied, with its MIT license and fonts, into the generated site. The published site requires no external fonts, analytics, translation service or JavaScript CDN. Search and mathematics work from the bundled files. You can also open `_site/index.html` or `_site/zh/index.html` directly. The first search loads `search.json` on a web server or `search.js` for a local file. The site check verifies that both contain the same pages and that each function example has the setup it needs.
 
+### Figures on the pages
+
+The pages show smaller copies of the figures, because the PNG files in `docs/figures` are up to 3,000 pixels wide and load slowly. During the build, `figures.py` makes two WebP copies of each file, 800 and 1,200 pixels wide, and keeps them in `website/.build/figures` for the next build; they are not committed. A copy has 256 colors when this changes no more than 1 pixel in 1,000 visibly, and all colors otherwise. The browser chooses the copy that suits the screen. Each figure links to its PNG file. The enlarged view shows that file as soon as it has loaded, and its Original button opens the file by itself.
+
 ### Interactive documentation
 
-The landing page uses three quantities from the simulated yellowtail flounder example. `scripts/ytf_workflow.R` writes the ACL and ALSCL point estimates in `docs/results/estimates.csv` and the generating values in `docs/results/truth.csv`. Regenerate both files together when changing the example. `home.py` checks for duplicate or missing year keys and embeds the values in each home page. No fitting takes place in the browser. Clicking the plot selects a year. With the plot in focus, the arrow keys move one year and Home or End selects an endpoint. The legend changes which lines are shown. The download always contains all quantities, years and series at the precision of the saved estimates.
-
-`fit_example.py` derives the ACL and ALSCL examples from the shared setup in each homepage. `assets/fit-example.js` selects the matching example and diagnostics. Keep the two-model comparison available in the HTML for readers who disable scripts. The chart and example selections use `metric`, `year`, `show` and `fit` in the URL. On the function index, `assets/reference.js` filters the current language's tables and contents by name, description and task. Links with `?task=fit` or `?q=run_alscl` can be shared. Switching language preserves those parameters. The site search accepts / and Ctrl+K or Command+K. Readers can enlarge a figure in place and press Escape to close it.
+`fit_example.py` derives the ACL and ALSCL examples from the shared setup in each homepage. `assets/fit-example.js` selects the matching example and diagnostics. Keep the two-model comparison available in the HTML for readers who disable scripts. The selection uses `fit` in the URL. Long printed results start folded: on the home page to 6 lines when they have more than 8, on the other pages to 12 lines when they have more than 18. On the function index, `assets/reference.js` filters the current language's tables and contents by name, description and task. Links with `?task=fit` or `?q=run_alscl` can be shared. Switching language preserves those parameters. The site search accepts / and Ctrl+K or Command+K. Readers can enlarge a figure in place and press Escape to close it.
 
 In a code block, the first call of each exported function links to its help page in the language of the page (a help page does not link to itself). `build.py` adds these links without changing the text of the block, so the copied code and the search index stay the same, and `check.py` verifies that both languages link the same names.
 
@@ -53,11 +55,11 @@ After the static checks, optionally test the rendered pages in Chrome. This test
 tools_dir=$(mktemp -d)
 npm install --prefix "$tools_dir" --ignore-scripts --no-fund --no-audit playwright-core@1.66.1
 NODE_PATH="$tools_dir/node_modules" node website/test_ui.cjs
-# With a preview server running, also check the HTTP search and download paths.
+# With a preview server running, also check the HTTP search path.
 NODE_PATH="$tools_dir/node_modules" node website/test_ui.cjs http://127.0.0.1:8765/
 ```
 
-The browser checks cover English and Simplified Chinese, desktop and mobile layouts, the no-script fallback, CSV values, example and diagnostic selection, filtering, search, links and copying in code blocks, keyboard navigation and figure enlargement.
+The browser checks cover English and Simplified Chinese, desktop and mobile layouts, the no-script fallback, the height of printed results, example and diagnostic selection, filtering, search, links and copying in code blocks, keyboard navigation, smaller copies of the figures and the enlarged original.
 
 ## Content sources
 
@@ -96,7 +98,7 @@ python3 scripts/inventory_manual_figures.py
 
 Install the checkout first, as described above. Run the script again after any change to displayed code and before each release, because `check.py` fails when the code of a page differs from the code that was run. Two pages take long: `articles/case-north-sea-whiting` fits a real survey series from several sets of starting values, and `articles/speed` should run alone so that its times are not affected by other jobs. The script works in temporary copies of the data and deletes no files; when a page no longer draws a figure, `check.py` names the unused file.
 
-At the end the script runs `scripts/shrink_figures.py`, which stores the new figures with 256 colors and the same pixels. This makes them about 60% smaller. It needs the Python package Pillow (`ALSCL_DOCS_PYTHON` names the Python to use) and keeps a figure unchanged when the difference would be visible. Messages longer than 88 characters are wrapped on the page; tables are not.
+At the end the script runs `scripts/shrink_figures.py`, which stores the new figures with 256 colors and the same pixels. This makes them about 60% smaller. It needs the Python package Pillow, which `website/requirements.txt` installs (`ALSCL_DOCS_PYTHON` names the Python to use) and keeps a figure unchanged when the difference would be visible. Messages longer than 88 characters are wrapped on the page; tables are not.
 
 `website/outputs/plan.json` holds the exceptions. For each page:
 

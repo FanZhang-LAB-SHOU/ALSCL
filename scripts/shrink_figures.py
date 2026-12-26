@@ -14,16 +14,24 @@ import sys
 from PIL import Image, ImageChops
 
 
+def reduce_colors(image, refine=0):
+    """The image with at most 256 colors, and the share of its pixels that change visibly.
+
+    `refine` is the kmeans argument of Pillow, which moves the 256 colors closer to those of the image.
+    """
+    small = image.quantize(256, method=Image.Quantize.MEDIANCUT, kmeans=refine, dither=Image.Dither.NONE)
+    changed = Image.new('L', image.size)
+    for band in ImageChops.difference(image, small.convert('RGB')).split():
+        changed = ImageChops.lighter(changed, band)
+    return small, sum(changed.histogram()[17:]) / (image.width * image.height)
+
+
 def shrink(path):
     with Image.open(path) as source:
         if source.mode == 'P':
             return
         dpi, image = source.info.get('dpi'), source.convert('RGB')
-    small = image.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-    changed = Image.new('L', image.size)
-    for band in ImageChops.difference(image, small.convert('RGB')).split():
-        changed = ImageChops.lighter(changed, band)
-    visible = sum(changed.histogram()[17:]) / (image.width * image.height)
+    small, visible = reduce_colors(image)
     data = io.BytesIO()
     small.save(data, 'PNG', optimize=True, **({'dpi': dpi} if dpi else {}))
     if visible > .001:

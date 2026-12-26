@@ -145,7 +145,7 @@ main .highlight pre a { color:inherit; text-decoration-style:dotted; text-decora
 main .highlight pre a:focus-visible { color:var(--link); text-decoration-style:solid; text-decoration-color:currentColor; outline-width:2px; outline-offset:1px }
 .results-note { color:var(--muted); font-size:14px }
 /* Long results and signatures show their first lines until the reader opens them (site.js). */
-.folded { max-height:var(--fold); overflow:hidden; -webkit-mask-image:linear-gradient(#000 calc(100% - 64px),#0003); mask-image:linear-gradient(#000 calc(100% - 64px),#0003) }
+.folded { --shade:linear-gradient(#000 calc(100% - var(--fade,64px)),#0003); max-height:var(--fold); overflow:hidden; -webkit-mask-image:var(--shade); mask-image:var(--shade) }
 .fold-toggle { display:block; margin:0 0 12px; padding:5px 11px; border:1px solid #c9d8df; border-radius:6px; background:#fff; color:var(--link); font:500 13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans CJK SC",sans-serif }
 .fold-toggle::before { content:attr(data-label) }
 .highlight>.fold-toggle { margin:8px 20px 14px }
@@ -175,7 +175,7 @@ main img { max-width:100%; height:auto }
 main .open-figure:focus-visible { outline-offset:1px }
 main>p:has(img) { margin:24px 0 }
 .example-figure { margin:19px 0 28px }
-.example-figure img, main>p>img { display:block; margin:auto; border-radius:5px; outline:1px solid oklch(0 0 0 / .1); outline-offset:-1px }
+.example-figure img { display:block; margin:auto; border-radius:5px; outline:1px solid oklch(0 0 0 / .1); outline-offset:-1px }
 .example-figure figcaption { color:var(--muted); font-size:14px; margin-top:8px }
 .math-display { overflow:auto; padding:15px 5px; font-family:serif; white-space:pre-wrap }
 .math-inline { font-family:serif }
@@ -309,16 +309,23 @@ dialog::backdrop { background:#0b273f75; backdrop-filter:blur(3px) }
 .figure-viewer { max-width:none; width:min(1380px,96vw); padding:0; max-height:94dvh }
 .figure-viewer>div:first-child { display:flex; align-items:center; padding:12px 16px; gap:10px; border-bottom:1px solid var(--line); font-size:14px }
 .figure-viewer span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin-right:auto; overflow-wrap:anywhere }
-.figure-viewer button { white-space:nowrap; flex:none }
-.figure-size { background:white; color:var(--link); border:1px solid var(--line); padding:6px 10px; border-radius:6px }
+.figure-viewer :is(button,a) { white-space:nowrap; flex:none }
+.figure-size, .figure-original { background:white; color:var(--link); border:1px solid var(--line); padding:6px 10px; border-radius:6px; line-height:1.5; text-decoration:none }
+.figure-original small { color:var(--muted); font-size:12px; margin-left:3px }
 .figure-canvas { max-height:calc(93dvh - 88px); overflow:auto; overscroll-behavior:contain; outline-offset:-3px }
-.figure-canvas img { display:block; margin:auto; max-height:calc(93dvh - 88px); max-width:100%; cursor:zoom-in }
-.figure-canvas.expanded img { width:200%; max-width:none; max-height:none; cursor:zoom-out }
+/* The size does not depend on the file, which changes from the copy to the original. */
+.figure-canvas img { display:block; margin:auto; width:min(100%,(93dvh - 88px)*var(--ratio,1)); height:auto; cursor:zoom-in }
+.figure-canvas.expanded img { width:200%; max-width:none; cursor:zoom-out }
 .back-top { position:fixed; z-index:10; bottom:22px; right:16px; width:42px; height:42px; padding:0; font-size:21px; background:white; color:var(--link); border:1px solid #c6d9dc; border-radius:50%; box-shadow:0 4px 16px #15324c19 }
 #search-results mark { background:#d4f1e9; color:inherit; border-radius:2px }
 @media(hover:hover) {
   .open-figure>span { opacity:0 }
   .open-figure:is(:hover,:focus-visible)>span { opacity:1 }
-  .figure-viewer button:hover, .back-top:hover { background:var(--tint) }
+  .figure-viewer :is(button,a):hover, .back-top:hover { background:var(--tint) }
+}
+@media(max-width:620px) {
+  .figure-viewer>div:first-child { flex-wrap:wrap }
+  .figure-viewer>div:first-child>span { flex-basis:100% }
+  .figure-close { margin-left:auto }
 }
 @media print { .open-figure>span { display:none } }
