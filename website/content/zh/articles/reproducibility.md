@@ -58,7 +58,7 @@ a4$workers
 | `fit_scenarios()`、`hindcast_model()` | 各项任务：每个情景或每个训练折 | 同上 |
 | `sim_model()`、`sim_acl()`、`sim_alscl()` | 各个重复 | `nstarts`，默认为一组 |
 
-由于 `nstarts` 默认等于 `ncores`，比较耗时时请同时设置两者。后续各组初值由第一组加上固定的扰动得到，最后保留目标函数值最低的一次优化，因此无论 `ncores` 为多少，结果都相同；`a4$start_diagnostics` 记录每次优化。其他函数不使用输入列表中的 `ncores`，每次拟合只用一个进程。在并行工作进程上运行的拟合用一个核计算标准误；`ncores = 1` 时拟合在主会话中运行，使用会话的 `sd_cores` 设置，结果完全相同。如果用多个进程反而更慢，可能是 BLAS 库在每个进程中都运行多个线程；ALSCL 只把 OpenBLAS 限制为一个线程，不限制其他库（见 [BLAS 库的线程](speed.html#blas-threads)）。
+由于 `nstarts` 默认等于 `ncores`，比较耗时时请同时设置两者。后续各组初值由第一组加上固定的扰动得到，最后保留目标函数值最低的一次优化，因此无论 `ncores` 为多少，结果都相同；`a4$start_diagnostics` 记录每次优化。其他函数不使用输入列表中的 `ncores`，每次拟合只用一个进程。在并行工作进程上运行的拟合用一个核计算标准误；`ncores = 1` 时拟合在主会话中运行，使用会话的 `sd_cores` 设置，结果完全相同。如果用多个进程反而更慢，可能是 BLAS 库在每个进程中都运行多个线程；ALSCL 只把 OpenBLAS 限制为一个线程，不限制其他库（见 [BLAS 库的线程](speed.html#blas-threads)）。每个进程所需的内存与单独运行一次拟合相同，所以用几个进程拟合较长的时间序列时，可能超出计算机的内存；[用 TMBad 拟合所需的内存](speed.html#memory)一节给出实例，并说明怎样限制。
 
 一次拟合内部计算标准误所用的核数是另一项设置，`alscl_speed(sd_cores = ...)`，结果与顺序计算完全相同；[速度设置](speed.html)有说明。
 

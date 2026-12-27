@@ -23,9 +23,9 @@ All 18 fits passed the checks of the script, and the number of workers did not c
 
 [Summary](results/parallel/260/summary.csv) · [All timed runs](results/parallel/260/runs.csv) · [Per-start PID/CPU/timing](results/parallel/260/starts.csv) · [Environment](results/parallel/260/environment.txt) · [Source hashes](results/parallel/260/source_hashes.csv)
 
-The hashes are those of the timed files. Since then only comments in `R/speed.R` have changed.
+The hashes are those of the timed files. In 2.6.0 only comments in `R/speed.R` changed after the timing. Version 2.6.1 changed the code of both models, which makes fits with TMBad shorter ([Memory of a fit with TMBad](SPEED.md#memory-of-a-fit-with-tmbad)), and R files that fit them. The times above were not measured again.
 
-校验和对应计时所用的文件。此后 `R/speed.R` 只改动过注释。
+校验和对应计时所用的文件。计时之后，2.6.0 只改动过 `R/speed.R` 的注释；2.6.1 改动了两个模型的代码，使 TMBad 拟合用时更短（见 [SPEED.md](SPEED.md#memory-of-a-fit-with-tmbad)），也改动了拟合所用的 R 文件。上表没有重新计时。
 
 ## ALSCL 2.0.0, first benchmark / 第一次测试
 

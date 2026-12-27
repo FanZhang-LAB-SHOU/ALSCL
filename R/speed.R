@@ -54,24 +54,27 @@
 #'   \code{"auto"} uses TMBad for ALSCL and CppAD for ACL. CppAD is the default
 #'   library of TMB, and TMBad is the newer one, added in TMB 1.8.0 (argument
 #'   \code{framework} of \code{\link[TMB]{compile}}). On an Apple M2 Pro, TMBad
-#'   made ALSCL fits 1.7 to 2.7 times faster than CppAD in five test cases, and
-#'   1.1 to 1.5 times faster when M or survey catchability varied with age. The
-#'   gain depends on the processor, and ACL fits were slower with TMBad on most
-#'   other computers that we tried
+#'   made ALSCL fits 1.5 to 3.1 times faster than CppAD and ACL fits 1.4 to 1.6
+#'   times faster. The gain depends on the data and on the processor. On most
+#'   computers without an Apple processor ACL fits took longer with TMBad when
+#'   we timed version 2.6.0
 #'   (\url{https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md}).
 #'   The results of the two libraries are not identical. We fitted ALSCL with
 #'   both libraries to 62 data sets and model settings.
 #'   In the fits that passed the convergence diagnostics, estimates and standard
-#'   errors differed by less than 1 x 10^-8 (relative). Without the additional
-#'   Newton steps (\code{polish = FALSE}) estimates differed by up to
-#'   3 x 10^-8.
+#'   errors differed by at most 1.2 x 10^-8 (relative). In the fit to
+#'   \code{YTF_example} the differences were below 1 x 10^-12, but up to
+#'   2.2 x 10^-8 without the additional Newton steps (\code{polish = FALSE}).
 #'   \code{"auto"} uses CppAD for both models with TMB before version 1.9.18,
 #'   because \code{TMB::sdreport()} was very slow with TMBad (news of TMB
 #'   1.9.18). A change takes effect at the next fit, which compiles the model
 #'   if it was not compiled with that library before. A fit keeps its library:
 #'   \code{\link{refit_model}}, \code{\link{profile_model}} and
-#'   \code{\link{self_test}} use the library of the original fit. Letter case
-#'   does not matter.
+#'   \code{\link{self_test}} use the library of the original fit. To choose the
+#'   library for one call, use the argument \code{framework} of
+#'   \code{\link{run_acl}}, \code{\link{run_alscl}},
+#'   \code{\link{retro_model}} or \code{\link{sim_model}}, which comes before
+#'   this setting. Letter case does not matter.
 #' @details
 #' TMB computes the Laplace approximation, its gradient and the delta-method
 #' standard errors (Kristensen et al. 2016). Each column of the Hessian of the
@@ -114,6 +117,25 @@
 #' threads of other BLAS libraries are not changed. Limit them before R starts,
 #' for example with \code{MKL_NUM_THREADS=1} for Intel MKL, when you run
 #' several fits at the same time.
+#'
+#' ## Memory of a fit
+#'
+#' Every step of the inner optimization computes the Hessian of the random
+#' effects, and TMB records this calculation in memory. With TMBad the record
+#' grows with the length of the time series and with the number of length bins,
+#' and it is larger with \code{algorithm = "original"}, which is used when M or
+#' survey catchability varies with age, than with \code{"length"}. TMB can keep
+#' it in a compressed form, which it calls experimental (news of TMB 1.9.18).
+#' This form needs much less memory but makes the fit take 2 to 3 times as
+#' long. A fit with TMBad uses it when it would otherwise need more than 8 GB
+#' for the record. \code{options(ALSCL.hessian_memory = 4)} sets the limit to 4
+#' GB, 0 always uses the compressed form and \code{Inf} never does. In our
+#' tests the results agreed to rounding. \code{fit$hessian_info} holds the
+#' expected memory, the limit and whether the compressed form was used. Fits
+#' that run at the same time (\code{ncores}) need this memory each, so use
+#' fewer workers or a lower limit when the memory of the computer is not enough
+#' for all of them. With CppAD, or with TMB before version 1.9.18, the option
+#' has no effect.
 #'
 #' ## Compiled models
 #'
@@ -235,13 +257,16 @@ alscl_speed_info <- function() {
     sprintf("up to %d forked processes, limited by the number of free fixed effects", cores)
     else "sequential"
   comparison <- if (cores <= 1L && delta != "blocked") "not needed with one core" else .acl_comparison_text()
+  limit <- .acl_hessian_limit()
   folder <- .acl_cache_folder()
   if (folder$default && isTRUE(.acl_default_folder$failed)) folder$path <- .acl_session_folder()
   info <- data.frame(stringsAsFactors = FALSE,
     item = c("sd_cores setting", "cores for standard errors", "standard errors computed by",
              "Hessian, additional Newton steps", "reason", "comparison with TMB::sdreport()", "framework",
-             "folder for compiled models", "cross-version numerical identity", "TMB version"),
+             "memory limit for the Hessian", "folder for compiled models", "cross-version numerical identity",
+             "TMB version"),
     value = c(format(setting), sd_cores, method, refinement, reason, comparison, framework,
+              if (is.finite(limit)) paste(format(limit), "GB for each fit with TMBad") else "none",
               paste0(.acl_short_path(folder$path), if (.acl_session_only(folder$path)) " (this session only)"),
               "not guaranteed across package versions (the additional Newton steps can change estimates at numerical precision)",
               as.character(utils::packageVersion("TMB"))))
@@ -256,9 +281,11 @@ print.alscl_speed_info <- function(x, ...) {
   invisible(x)
 }
 
-# The setting of the automatic-differentiation library, read from
-# options(ALSCL.framework = ).
-.acl_framework_setting <- function() {
+# The setting of the automatic-differentiation library: the framework argument
+# of a fit, or options(ALSCL.framework = ) when the argument is NULL.
+.acl_framework_setting <- function(framework = NULL) {
+  if (!is.null(framework))
+    return(.acl_match_choice(framework, c("auto", "CppAD", "TMBad"), "framework", partial = TRUE))
   choice <- getOption("ALSCL.framework", "auto")
   position <- .acl_choice_position(choice, c("auto", "CppAD", "TMBad"), partial = TRUE)
   if (!is.character(choice) || length(choice) != 1L || is.na(choice) || position == 0L)
@@ -272,11 +299,54 @@ print.alscl_speed_info <- function(x, ...) {
 # version 1.9.18 of TMB, TMB::sdreport() computed the variances of the random
 # effects very slowly with TMBad (news of TMB 1.9.18), so "auto" is then CppAD
 # for both models.
-.acl_framework <- function(model, tmb = utils::packageVersion("TMB")) {
-  setting <- .acl_framework_setting()
+.acl_framework <- function(model, tmb = utils::packageVersion("TMB"), framework = NULL) {
+  setting <- .acl_framework_setting(framework)
   if (setting != "auto") return(setting)
   if (toupper(model) == "ALSCL" && tmb >= "1.9.18") "TMBad" else "CppAD"
 }
+
+# Memory for the Hessian of the random effects. The inner optimization computes
+# this Hessian in every step, so TMB records its calculation once. TMBad then
+# needs much memory for a long time series: the matrix has one row for each
+# random effect, and the calculation of each row can be as long as that of the
+# whole gradient. TMB can record one calculation for each block of rows instead
+# (its setting tmbad.sparse_hessian_compress). This compressed form needed less
+# than 1 GB in the fits that we tried, but the fits took 2-3 times as long
+# (docs/SPEED.md). A fit uses it only when it would otherwise need more memory
+# than the limit in options(ALSCL.hessian_memory = ), in GB. The limit does not
+# depend on the computer or on the number of workers, so that the results do
+# not depend on them either.
+.acl_hessian_limit <- function(limit = getOption("ALSCL.hessian_memory", 8)) {
+  if (!is.numeric(limit) || length(limit) != 1L || is.na(limit) || limit < 0)
+    stop("options(ALSCL.hessian_memory = ) must be one number of GB, 0 or larger.", call. = FALSE)
+  as.numeric(limit)
+}
+
+# Memory in GB that TMBad needs to record the Hessian of the random effects of
+# `obj`: 44 bytes for each random effect and each input of an operation of the
+# recorded gradient. Twelve fits of both models to series of 10-44 years needed
+# 35-52 bytes. NA with CppAD, which does not report this size.
+.acl_hessian_memory <- function(obj) {
+  env <- obj$env
+  inputs <- tryCatch(
+    .Call(getNativeSymbolInfo("InfoADFunObject", PACKAGE = env$DLL), env$ADGrad$ptr)$inputs_size,
+    error = function(e) NULL)
+  if (length(inputs) != 1L) return(NA_real_)
+  44 * length(env$random) * as.numeric(inputs) / 2^30
+}
+
+# The form of the Hessian in the fit of `obj`. The compressed form was improved
+# in TMB 1.9.18 (news of that version), so earlier versions do not use it here.
+.acl_hessian_info <- function(obj, tmb = utils::packageVersion("TMB")) {
+  memory <- .acl_hessian_memory(obj)
+  limit <- .acl_hessian_limit()
+  list(memory = memory, limit = limit, compressed = isTRUE(memory > limit) && tmb >= "1.9.18")
+}
+
+# Turn the compressed form on (1) or off (0, the default of TMB) in the compiled
+# model `dll` that this process has loaded.
+.acl_set_compression <- function(dll, value)
+  invisible(TMB::config(tmbad.sparse_hessian_compress = value, DLL = dll))
 
 # Settings for socket workers that fit models themselves: the same AD
 # library as the main process, and sequential standard errors, because the
@@ -333,6 +403,7 @@ print.alscl_speed_info <- function(x, ...) {
   .acl_se_level()
   .acl_delta_method()
   .acl_socket_threshold()
+  .acl_hessian_limit()
   invisible(TRUE)
 }
 

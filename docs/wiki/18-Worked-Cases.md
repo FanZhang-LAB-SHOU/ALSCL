@@ -4,7 +4,7 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/17-Model-Validation) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.6.0 · 简体中文 / English**
+**ALSCL 2.6.1 · 简体中文 / English**
 
 [使用指南 / User guide](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md) · [首页 / Home](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/README.md)
 
@@ -414,9 +414,9 @@ quick$diagnostics$numerical_ok
 
 `whiting_example` is an input list. It holds the survey index table `data.CatL`, the weight table `data.wgt` and the maturity table `data.mat` for 18 length bins and 44 years, the settings in `fit_args` and `fit_config`, and the tables that steps 5 and 6 use for checks. `short` keeps the `LengthBin` column and the first 20 years, 1983-2002, with the same settings. It is a subset for speed. With it you can run the code of this page in a few minutes before you start the complete series.
 
-`check_alscl_data()` 应显示 18 个体长组、20 个时间步、360 个正观测和 13 个待估计的固定效应参数。在记录的这次运行中，三组初值得到相同的目标函数值（负对数似然）245.56，`numerical_ok` 为 `TRUE`。三组初值在三个核上并行，共用 63 秒，其中约 25 秒用于编译模型，以后的拟合不再需要这一步。核数较少时减小 `ncores`，从各组初值开始的优化依次运行。后面各步的结果来自完整序列 `x`，与 `short` 的结果不同。
+`check_alscl_data()` 应显示 18 个体长组、20 个时间步、360 个正观测和 13 个待估计的固定效应参数。在记录的这次运行中，三组初值得到相同的目标函数值（负对数似然）245.56，`numerical_ok` 为 `TRUE`。在 Apple M2 Pro 上，三组初值在三个核上并行，共用 52 秒，其中约 25 秒用于编译模型，以后的拟合不再需要这一步。核数较少时减小 `ncores`，从各组初值开始的优化依次运行。后面各步的结果来自完整序列 `x`，与 `short` 的结果不同。
 
-`check_alscl_data()` should show 18 length bins, 20 time steps, 360 positive observations and 13 free fixed-effect parameters. In the recorded run the optimizations from the three sets of starting values ended at the same objective (the negative log-likelihood), 245.56, and `numerical_ok` was `TRUE`. The fit took 63 seconds with three sets of starting values on three cores. About 25 of these seconds went into compiling the model, which later fits do not repeat. With fewer cores, lower `ncores`; the optimization runs then follow one another. The results in the following steps are those of the complete series `x` and differ from those of `short`.
+`check_alscl_data()` should show 18 length bins, 20 time steps, 360 positive observations and 13 free fixed-effect parameters. In the recorded run the optimizations from the three sets of starting values ended at the same objective (the negative log-likelihood), 245.56, and `numerical_ok` was `TRUE`. On an Apple M2 Pro the fit took 52 seconds with three sets of starting values on three cores. About 25 of these seconds went into compiling the model, which later fits do not repeat. With fewer cores, lower `ncores`; the optimization runs then follow one another. The results in the following steps are those of the complete series `x` and differ from those of `short`.
 
 还可以用同一段 20 年的数据拟合 ACL。如果电脑无法启动并行进程，可将两次拟合的 `ncores` 都设为 `1`，保留三组初值。
 
@@ -486,7 +486,7 @@ The heat map shows the log10 survey index by year and length bin. The index summ
 #### 3. 用多组初值拟合完整序列 / Fit the complete series from several sets of starting values
 
 ```r
-b <- run_alscl(x, nstarts = 5, ncores = 5, start_spread = 0.5)
+b <- run_alscl(x, nstarts = 5, ncores = 2, start_spread = 0.5)
 b$start_diagnostics[, c("start_id", "objective", "convergence")]
 b$start_summary[c("converged", "agree_with_best", "objective_range")]
 b$diagnostics[c("numerical_ok", "issues", "advice")]
@@ -494,13 +494,17 @@ b$diagnostics$plausibility
 plot_residuals(b, facet_by = "length", facet_ncol = 6)
 ```
 
-`nstarts = 5` 从五组不同的初值出发各拟合一次，`ncores = 5` 让它们并行运行。`start_spread = 0.5` 是在优化时使用的变换尺度（对数或 logit 尺度）上加到第二组及以后各组初值上的正态随机数的标准差，默认值为 0.15。拟合保留目标函数值最低的那次优化的结果。
+`nstarts = 5` 从五组不同的初值出发各拟合一次，`ncores = 2` 每次同时运行其中两组。`start_spread = 0.5` 是在优化时使用的变换尺度（对数或 logit 尺度）上加到第二组及以后各组初值上的正态随机数的标准差，默认值为 0.15。拟合保留目标函数值最低的那次优化的结果。
 
-`nstarts = 5` runs the optimization from five sets of starting values, and `ncores = 5` does the five runs in parallel. `start_spread = 0.5` is the standard deviation of the normal deviates that are added to the second and later sets of starting values on the working scale (log or logit); the default is 0.15. The fit keeps the run with the lowest objective.
+`nstarts = 5` runs the optimization from five sets of starting values, and `ncores = 2` does two of these runs at a time. `start_spread = 0.5` is the standard deviation of the normal deviates that are added to the second and later sets of starting values on the working scale (log or logit); the default is 0.15. The fit keeps the run with the lowest objective.
 
-四组初值得到的目标函数值均为 722.59。另一组停在 755.72，生长增量的变异系数 cv_grow 落在下界 0.01，这个解无法通过收敛诊断。五组初值用五个核并行计算共需 3.9 分钟。
+每组初值的优化约需 5 GB 内存，所以这一次调用共需约 10 GB。如果有约 24 GB 空闲内存，可以用 `ncores = 5` 让五组同时运行，用时更短。结果与进程数无关（见[用 TMBad 拟合所需的内存](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md#speed-memory)）。
 
-Four runs reached 722.59. The other stopped at 755.72 with the coefficient of variation of the growth increment, cv_grow, at its lower bound of 0.01. This last solution would have failed the convergence diagnostics. The five runs took 3.9 minutes on five cores.
+Each run needs about 5 GB of memory, so this call needs about 10 GB. With about 24 GB of free memory, `ncores = 5` does all five runs at once and takes less time. The results do not depend on the number of workers ([Memory of a fit with TMBad](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md#speed-memory)).
+
+四组初值得到的目标函数值均为 722.59。另一组停在 755.72，生长增量的变异系数 cv_grow 落在下界 0.01，这个解无法通过收敛诊断。在 Apple M2 Pro 上用两个进程时，这次拟合用了 6.6 分钟。
+
+Four runs reached 722.59. The other stopped at 755.72 with the coefficient of variation of the growth increment, cv_grow, at its lower bound of 0.01. This last solution would have failed the convergence diagnostics. With two workers the fit took 6.6 minutes on an Apple M2 Pro.
 
 `b$diagnostics$issues` 中的 “runs from different starting values reached different optima” 表示不同初值得到的解存在分歧。最终保留的解通过了收敛诊断（`numerical_ok` 为 `TRUE`）。`advice` 和 `plausibility` 均为空。
 
@@ -682,9 +686,13 @@ b_M <- run_alscl(x, M = M_ices, nstarts = 3, ncores = 3, start_spread = 0.5)
 q_dome <- survey_catchability(x$fit_args$len_mid, "dome", L50 = 10, L95 = 14,
                               L50_desc = 29.5, L95_desc = 22, minimum = 0.22)
 b_q <- run_alscl(x, survey_q = q_dome, sel_L50 = NULL, sel_L95 = NULL,
-                 nstarts = 3, ncores = 3, start_spread = 0.5)
+                 nstarts = 3, ncores = 2, start_spread = 0.5)
 c(M_ices = b_M$diagnostics$numerical_ok, q_dome = b_q$diagnostics$numerical_ok)
 ```
+
+M 随年龄变化时，第一个拟合的每组初值预计需要约 10 GB 内存，超过 8 GB 的上限，所以 ALSCL 改用 TMB 的压缩形式，所需内存不到 1 GB，但用时更长。第二个拟合的每组初值约需 5 GB，所以只让两组同时运行。
+
+With M by age, each run of the first fit would need about 10 GB of memory. This is more than the limit of 8 GB, so ALSCL uses a compressed form of TMB that needs less than 1 GB and takes longer. Each run of the second fit needs about 5 GB, so only two of them run at the same time.
 
 **改变自然死亡系数。** 基准模型是第 3 步的 ALSCL 拟合 `b`，本页报告的就是它的结果。用 `x$ices$M` 中多物种模型估计的分年龄、分年份的自然死亡系数替代其中固定不变的 M（[ICES 2026，表 22.15](https://doi.org/10.17895/ices.pub.32676345.v2)）。矩阵每个年龄组一行，每年一列。6 至 10 龄取 6 龄及以上合并组的值。1983 至 2022 年的平均 M 在 1 龄为每年 1.18，2 龄为 0.66，6 龄及以上为 0.40。
 

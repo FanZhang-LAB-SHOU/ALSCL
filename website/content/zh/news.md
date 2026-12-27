@@ -1,3 +1,21 @@
+## ALSCL 2.6.1
+
+### 拟合
+
+- `run_acl()`、`run_alscl()`、`retro_model()` 和 `sim_model()` 新增参数 `framework`，用来为一次调用中的拟合选择自动微分库，例如 `run_acl(x, framework = "TMBad")` 或 `run_alscl(x, framework = "CppAD")`。以前只能用 `alscl_speed()` 选择，而它会改变会话中以后的全部拟合。`retro_acl()`、`retro_alscl()`、`hindcast_model()`、`fit_scenarios()`、`sim_acl()`、`sim_alscl()` 和 `refit_model()` 也接受这个参数，输入列表也可以保存它。
+- 不给出这个参数时沿用会话的设置，所以原有代码使用的库不变：ALSCL 用 TMBad，ACL 用 CppAD。
+- `fit$framework` 给出一次拟合所用的库。
+- 用 TMBad 时，ALSCL 拟合所需的内存和时间都减少了，因为生长转移矩阵与各体长组尾数的每次相乘现在记录为一步运算。M 或调查可捕系数随年龄变化时要用原算法，这时减少得最多：在 Apple M2 Pro 上用原算法拟合 `YTF_example`，现在用 24 秒和 3.8 GB，以前用 52 秒和 17.1 GB。结果与 2.6.0 只差舍入误差：在 11 组拟合中，估计值的相对差最大 1.5 × 10⁻¹⁰，标准误最大 3.1 × 10⁻⁹。
+- 用 TMBad 拟合时，如果随机效应的 Hessian 预计需要超过 8 GB 内存，现在改用 TMB 的压缩形式。这时所需内存不到 1 GB，但耗时是原来的 2-3 倍。`options(ALSCL.hessian_memory = )` 可以改变上限，`alscl_speed_info()` 显示上限，`fit$hessian_info` 记录预计的内存和所用的形式。
+- 两个模型的代码都有改动，所以每个模型第一次拟合时会重新编译。按默认设置的 ACL 拟合，结果与 2.6.0 逐位相同。
+
+### 文档
+
+- [速度设置](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/speed.html#tmbad)一文说明怎样为单次拟合选择库，以及怎样用两种库给两个模型计时。在 Apple M2 Pro 上，ACL 拟合用 TMBad 快 1.4-1.6 倍；在多数非 Apple 处理器的计算机上，2.6.0 版的 ACL 拟合用 TMBad 反而更慢。
+- [用 TMBad 拟合所需的内存](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/speed.html#memory)一节给出 20 年和 44 年序列的拟合耗时与内存，并说明怎样限制内存。[北海牙鳕案例](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/case-north-sea-whiting.html)注明各次拟合需要多少内存；其中最大的 ALSCL 拟合改用 2 个进程，约需 10 GB，以前最多用 5 个。
+- README 和速度设置一文的来源表曾把较快的设置写成 `algorithm = "length"`，而 `run_alscl()` 不接受这个取值。默认的 `algorithm = "auto"` 在条件满足时采用这种算法，此时 `fit$algorithm` 显示 `"length"`。
+- 新增一项测试，用 R 按 Zhang 和 Cadigan (2022) 的方程计算 ACL 和 ALSCL 的似然。编译后的模型与之只差舍入误差，ALSCL 的两种算法都是如此。[软件包与论文的差别](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/model-theory.html#paper-differences)一节说明这项核对，并补充：ACL 默认固定对数 F 的两个相关系数，而论文估计它们。
+
 ## ALSCL 2.6.0
 
 ### 速度

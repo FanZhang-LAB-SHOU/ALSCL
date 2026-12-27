@@ -4,7 +4,7 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/01-Start) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/03-Data-and-Excel)
 
-**ALSCL 2.6.0 · 简体中文 / English**
+**ALSCL 2.6.1 · 简体中文 / English**
 
 [Zhang 和 Cadigan (2022)](https://doi.org/10.1111/faf.12673) 在正文介绍 ALSCL，在附录 S1B 介绍用于比较的年龄结构模型 ACL。下列方程采用软件包的时间单位和参数化方式。第 1 步用[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)中的 ALSCL 拟合对象 `b` 检查年龄-体长转换矩阵和生长转移矩阵（growth transition matrix）。第 2 步将年死亡系数换算为模型每个时间步的死亡系数。
 
@@ -342,6 +342,10 @@ TMB uses automatic differentiation and a Laplace approximation for the random ef
 
 The five comparisons below use the main text and Appendix S1 of [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673) and the package's TMB templates. Some equations use different parameterizations. Other choices, such as the two lengths in the growth increment, are left open by the paper. The comparison concerns the published model description. The authors' original code was not checked.
 
+其余方程与论文相同。软件包的[测试](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/tests/testthat/test-paper-equations.R)用 R 按论文的式 1 至 3 和式 5 至 12 逐个年龄组计算 ALSCL 的似然，按附录 S1B 计算 ACL 的似然。编译后的模型与之只差舍入误差，ALSCL 的[两种算法](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md#speed-algorithm)都是如此。论文没有说明的三处，测试采用软件包的做法：式 6 中两个体长的取值、短于一年的时间步，以及体长不缩短（落到更小体长组的概率计入原体长组）。第一个时间步的偏差按式 11 和软件包的默认形式分别核对。
+
+The other equations are those of the paper. A [test of the package](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/tests/testthat/test-paper-equations.R) calculates the likelihood of ALSCL in R from Equations 1-3 and 5-12 of the paper, one age class at a time, and that of ACL from Appendix S1B. The compiled models agree with it to rounding, ALSCL with [both algorithms](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md#speed-algorithm). In three places where the paper leaves the choice open, the test follows the package: the values of the two lengths in Equation 6, time steps shorter than a year, and no shrinkage (the probability of ending in a smaller length bin is added to the bin of origin). The deviations of the first time step are checked in the form of Equation 11 and in the default form of the package.
+
 <a id="model-theory-difference-sd"></a>
 
 #### F 过程和补充量过程的标准差 / Standard deviations of the F and recruitment processes
@@ -378,6 +382,10 @@ Section 2.1, after Equation 7, lists the variance of the ALSCL log F process amo
 两个模型的默认 `map` 都把边缘标准差固定在初值上。参数以对数尺度保存，在 ALSCL 中为 `log_sigma_log_F`，在 ACL 中为 `log_std_log_F`。未指定物种预设时，`create_parameters()` 将标准差设为 ALSCL 的 1 和 ACL 的 0.8。两个模型的 `"flatfish"`、`"tuna"` 和 `"krill"` 预设依次取 0.8、0.5 和 1。`YTF_example` 单独设为 0.302。
 
 The package's default `map` fixes the marginal standard deviation at its starting value in both models (`log_sigma_log_F` in ALSCL and `log_std_log_F` in ACL, stored on the log scale). Without a species preset, `create_parameters()` sets the standard deviation to 1 for ALSCL and 0.8 for ACL. For both models the presets use 0.8 for `"flatfish"`, 0.5 for `"tuna"` and 1 for `"krill"`. `YTF_example` has its own setting of 0.302.
+
+论文把对数 F 的两个相关系数也列为待估参数。ALSCL 默认估计它们。ACL 默认把它们固定在初值 0.75 上（`logit_log_F_a` 和 `logit_log_F_y`），没有保存 `map` 时，用 `map = list(logit_log_F_a = NULL, logit_log_F_y = NULL)` 可以改为估计。
+
+The paper also lists the two correlations of log F among the parameters to estimate. ALSCL estimates them by default. ACL fixes them at their starting value of 0.75 (`logit_log_F_a` and `logit_log_F_y`). Without a stored `map`, `map = list(logit_log_F_a = NULL, logit_log_F_y = NULL)` estimates them.
 
 这一默认设置保留了以往的拟合结果。[Stock 和 Miller (2021)](https://doi.org/10.1016/j.fishres.2021.105967) 用 WHAM 分析五个种群时发现，数据能在多大程度上支持过程方差的估计，取决于种群和模型。[Punt (2023，第 2.3 节)](https://doi.org/10.1016/j.fishres.2023.106642) 指出，同时估计过多随机过程时，部分方差可能被估计为零。因此应检查结果对固定值的敏感性。
 

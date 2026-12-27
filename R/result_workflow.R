@@ -1,5 +1,9 @@
 # Attach plain inputs rather than retaining a caller environment or TMB pointer.
+# The library is kept in settings and not in args: settings names the library
+# that was used, also when the argument was "auto" or NULL.
 .acl_attach_recipe <- function(result, model, args) {
+  framework <- .acl_framework(model, framework = args$framework)
+  args$framework <- NULL
   result$recipe <- list(schema_version = 1L, model = tolower(model), args = .acl_drop_t0_sources(args),
     versions = list(ALSCL = as.character(utils::packageVersion("ALSCL")),
                     TMB = as.character(utils::packageVersion("TMB")),
@@ -7,7 +11,7 @@
     implementation = .acl_implementation(model),
     # The library that was used, not the setting "auto", so that refits,
     # profiles and self-tests of this fit keep it.
-    settings = list(ALSCL.framework = .acl_framework(model),
+    settings = list(ALSCL.framework = framework,
                     ALSCL.sd_cores = getOption("ALSCL.sd_cores", "auto")))
   class(result) <- c("alscl_fit", "list")
   result
@@ -1270,7 +1274,7 @@ save_assessment <- function(fit, file, x = NULL, overwrite = FALSE) {
     # Current source metadata cannot establish which implementation fitted legacy results.
     fit$recipe$implementation <- NULL
     # Fits without a recipe come from versions before 2.3.0, whose default library was CppAD.
-    if (.acl_framework_setting() == "auto") fit$recipe$settings$ALSCL.framework <- "CppAD"
+    if (.acl_framework_setting(args$framework) == "auto") fit$recipe$settings$ALSCL.framework <- "CppAD"
     fit$recipe$provenance <- paste(c("User-supplied recipe for legacy fit; original biology, weights, maturity, maps, bounds, starting values, software and computational settings unverified.",
       if (length(unknown)) paste0("Observation checks incomplete: ", paste(unknown, collapse = "; "), ".") else "Stored observations match supplied observations.",
       filled$notes), collapse = " ")
@@ -1348,15 +1352,16 @@ read_assessment <- function(file) {
 #'   corresponding whole list, and explicit NULL is preserved. Output file writing
 #'   is disabled unless output = TRUE is explicitly requested.
 #' @return A fresh fitted result with a live TMB object and an updated recipe.
-#' @details The recorded framework and standard-error settings are applied
-#'   during the fit and restored afterwards. The refit starts from the
-#'   recorded original starting values, and a refit with other software can
-#'   give other results. When `parameters` replaces the starting values, the
-#'   bounds that a fit derives from its starting values (the upper bound of
-#'   log_init_Z for a large M and, in ACL, the bounds of Linf; see [run_acl()])
-#'   are derived with the recorded starting values and the inputs of the refit
-#'   and written into parameters.L and parameters.U of the refit, so new
-#'   starting values alone do not change the bounds. Bounds given in
+#' @details The refit uses the automatic-differentiation library of the fit,
+#'   unless the call gives another `framework`, and the recorded setting for
+#'   standard errors. The settings of the session are restored afterwards. The
+#'   refit starts from the recorded original starting values, and a refit with
+#'   other software can give other results. When `parameters` replaces the
+#'   starting values, the bounds that a fit derives from its starting values
+#'   (the upper bound of log_init_Z for a large M and, in ACL, the bounds of
+#'   Linf; see [run_acl()]) are derived with the recorded starting values and
+#'   the inputs of the refit and written into parameters.L and parameters.U of
+#'   the refit, so new starting values alone do not change the bounds. Bounds given in
 #'   parameters.L or parameters.U are used as given. When the recipe records
 #'   them, a change in the hashes of the model or R sources, in the source
 #'   revision or in the version of ALSCL, TMB, Matrix or RcppEigen gives a

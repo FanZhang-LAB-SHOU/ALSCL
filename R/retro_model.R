@@ -290,6 +290,9 @@ utils::globalVariables(c("Variable", "RetrospectiveYear", "Screen", "Label"))
 #' @param bounds Passed to the full model and every peel of ACL; see
 #'   [run_acl()]. An input list's own setting is used unless this is given in
 #'   the call. ALSCL has no such argument.
+#' @param framework Automatic-differentiation library for the full model and
+#'   every peel; see [run_acl()]. An input list's own setting is used unless
+#'   this is given in the call.
 #' @param plot Logical. TRUE adds the plot to the result (default FALSE).
 #'   When no fit has finite estimates, `plot` is NULL with a warning, and
 #'   `fit_diagnostics` and `errors` are still returned.
@@ -409,7 +412,7 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
                         model = NULL, peel_step = 1, structure = list(), start_spread = 0.15, t0_lower = 0,
                         survey_q = NULL, survey_q_age = NULL,
                         bounds = c("default", "wide"),
-                        retro_end = c("last_observed", "last_step"), ...) {
+                        retro_end = c("last_observed", "last_step"), framework = NULL, ...) {
   .acl_check_flag(plot, "plot")
   .acl_check_flag(silent, "silent")
   # Checked before fitting, so that a wrong value does not stop the call
@@ -463,6 +466,8 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
   }
   fit_args[c("ncores", "silent", "output")] <- list(1L, TRUE, FALSE)
   if (!"nstarts" %in% names(fit_args)) fit_args$nstarts <- 1L
+  # Checked before any fit. The full model and all peels use the same library.
+  fit_args$framework <- .acl_framework(model_type, framework = fit_args$framework)
   if (!is.data.frame(fit_args$data.CatL) && !is.matrix(fit_args$data.CatL))
     stop("data.CatL must be a data frame, matrix or input list.", call. = FALSE)
   # Checked before any fit, with the message of the fits.
@@ -540,7 +545,8 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
                      toupper(model_type), nyear, ncores_use))
     batch <- .acl_cluster_lapply(seq.int(0L, nyear), .acl_retro_fit, ncores_use, model_type,
                                  fit_args = fit_args, model_type = model_type,
-                                 silent = TRUE, peel_step = peel_step)
+                                 silent = TRUE, peel_step = peel_step,
+                                 .frameworks = fit_args$framework)
     full <- batch[[1L]]
     peels <- batch[-1L]
     # Messages from socket workers do not reach this session.
@@ -693,9 +699,9 @@ retro_model <- function(nyear = 5, data.CatL, data.wgt, data.mat,
 #' @param plot,line_size,point_size,point_shape,facet_scales,facet_ncol,facet_nrow,title,xlab,ylab,font_family,title_size,axis_title_size,axis_text_size,strip_text_size,legend_text_size,x_breaks,base_theme,title_hjust,rho_digits,rho_position,rho_size
 #'   The plot returned with `plot = TRUE`; see [plot_retro()].
 #' @param ... Other arguments of [retro_model()], for example `nstarts`,
-#'   `F_structure`, `structure`, `bounds`, `retro_end` or `silent`. A `model` or
-#'   `model_type` that names ACL is ignored, and one that names ALSCL is an
-#'   error.
+#'   `F_structure`, `structure`, `bounds`, `framework`, `retro_end` or
+#'   `silent`. A `model` or `model_type` that names ACL is ignored, and one
+#'   that names ALSCL is an error.
 #' @return The list that [retro_model()] returns.
 #' @seealso [retro_model()], [retro_alscl()], [plot_retro()]
 #' @examples
@@ -728,9 +734,9 @@ retro_acl <- function(nyear = 5, data.CatL, data.wgt, data.mat, rec.age, nage, M
 #'   weight and maturity tables and the settings of [run_alscl()], needed
 #'   only when `data.CatL` is a table.
 #' @param ... Other arguments of [retro_model()], for example `nstarts`,
-#'   `F_structure`, `structure`, `t0_lower`, `retro_end`, `plot` or `silent`. A `model` or
-#'   `model_type` that names ALSCL is ignored, and one that names ACL is an
-#'   error.
+#'   `F_structure`, `structure`, `t0_lower`, `framework`, `retro_end`, `plot`
+#'   or `silent`. A `model` or `model_type` that names ALSCL is ignored, and
+#'   one that names ACL is an error.
 #' @return The list that [retro_model()] returns.
 #' @seealso [retro_model()], [retro_acl()], [plot_retro()]
 #' @examples

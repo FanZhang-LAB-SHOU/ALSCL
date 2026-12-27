@@ -161,6 +161,17 @@
 #'   Entries of `parameters.L` and `parameters.U` replace these bounds. When an
 #'   ACL fit stops at one of the default upper bounds, `diagnostics$advice` and
 #'   the message of the fit name this argument. Letter case does not matter.
+#' @param framework Automatic-differentiation library that TMB compiles the
+#'   model with for this fit: `"auto"`, `"CppAD"` or `"TMBad"`. NULL (default)
+#'   follows the setting of the session, which is `"auto"` unless
+#'   [alscl_speed()] changed it. `"auto"` is CppAD for ACL and TMBad for ALSCL.
+#'   The argument does not change the setting of the session. ACL fits were
+#'   1.4-1.6 times faster with TMBad on an Apple M2 Pro. On most computers
+#'   without an Apple processor they took longer when we timed version 2.6.0.
+#'   The first fit with a library compiles the model with it, and
+#'   [refit_model()] keeps the library of a fit. The help of [alscl_speed()]
+#'   says how closely the results of the two libraries agree. Letter case does
+#'   not matter.
 #' @details M and F are rates per time step, and vbk is a rate per year. The
 #'   first and last length bins take in the tails of the length
 #'   distribution. The first fit compiles the model, and later sessions use
@@ -342,7 +353,8 @@
 #'   optimizer result), obj (the TMB object), vcov, pdHess, gradient,
 #'   max_abs_gradient (also final_outer_mgc), convergence_code, bound_hit,
 #'   diagnostics (the convergence diagnostics), year, age, the length-bin
-#'   metadata, growth_step and elapsed. start_diagnostics holds for the run
+#'   metadata, growth_step, elapsed and framework (the automatic-differentiation
+#'   library of the fit). start_diagnostics holds for the run
 #'   from each set of starting values the process ID, the Unix start and end
 #'   times, the elapsed and CPU seconds, the objective and the convergence
 #'   code; workers holds the number of workers and nstarts the number of sets
@@ -354,8 +366,11 @@
 #'   convergence diagnostics, and the error when the optimization fails from
 #'   every set of starting values, give their number. sd_info records how the
 #'   standard errors were computed (the method, the cores, the elapsed seconds
-#'   and a note; see [alscl_speed()]), and recipe the inputs and software
-#'   settings that [refit_model()] uses. obj can be evaluated in the same
+#'   and a note; see [alscl_speed()]), hessian_info the memory in GB that the
+#'   Hessian of the random effects was expected to need (NA with CppAD), the
+#'   limit and whether the compressed form was used (see "Memory of a fit" in
+#'   [alscl_speed()]), and recipe the inputs and software settings that
+#'   [refit_model()] uses. obj can be evaluated in the same
 #'   session and describes the fitted state; refit a result read from a file
 #'   before you use obj.
 #' @seealso [summary.alscl_fit()], [diagnose_model()], [extract_parameters()],
@@ -370,6 +385,10 @@
 #' # Two sets of starting values; compare their objectives
 #' fit <- run_acl(x, nstarts = 2, silent = TRUE)
 #' fit$start_diagnostics[, c("start_id", "objective", "convergence")]
+#'
+#' # Use the library TMBad for this fit only
+#' fit <- run_acl(x, framework = "TMBad", silent = TRUE)
+#' fit$framework
 #' }
 #' @export
 run_acl <- function(data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50 = NULL, sel_L95 = NULL,
@@ -379,15 +398,18 @@ run_acl <- function(data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50 = N
                     zero_action = c("missing", "error"), control = list(), nstarts = ncores,
                       F_structure = c("group_year", "year"), polish = TRUE,
                     structure = list(), start_spread = 0.15,
-                    survey_q = NULL, survey_q_age = NULL, bounds = c("default", "wide")) {
+                    survey_q = NULL, survey_q_age = NULL, bounds = c("default", "wide"),
+                    framework = NULL) {
   if (is.list(data.CatL) && !is.data.frame(data.CatL))
     return(.acl_fit_bundle(data.CatL, "acl", match.call(), environment()))
+  framework <- .acl_framework("acl", framework = framework)
   prepared <- .acl_prepare_data(data.CatL, data.wgt, data.mat, rec.age, nage, M,
     sel_L50, sel_L95, growth_step, len_mid, len_border, zero_action = zero_action,
     structure = structure, start_spread = start_spread,
     survey_q = survey_q, survey_q_age = survey_q_age, bounds = bounds)
   result <- .acl_fit("ACL", prepared, parameters, parameters.L, parameters.U, map,
-           train_times, ncores, silent, output, control, nstarts, F_structure, polish)
+           train_times, ncores, silent, output, control, nstarts, F_structure, polish,
+           framework = framework)
   .acl_attach_recipe(result, model = "acl",
     args = mget(names(formals(run_acl)), envir = environment(), inherits = FALSE))
 }

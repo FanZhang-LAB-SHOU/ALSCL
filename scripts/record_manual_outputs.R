@@ -16,6 +16,8 @@
 # temporary folder). Each R process starts with a copy of the two models of the
 # default settings, in a folder that takes the place of the user's folder for
 # compiled models, so that a page shows the same files in any order of the pages.
+# Reference pages also have the models of the library that is not the default, so
+# that their results are free of compiler output.
 # In the recorded text this folder has the name of the default folder on macOS.
 #
 # Writes website/outputs/<page>.json and docs/figures/manual/*.png (300 dpi),
@@ -153,7 +155,8 @@ if (child) {
   # The folder is outside the temporary folder of this process, as the user's folder is.
   user_cache <- tempfile("user-cache-", tmpdir = dirname(args[2]))
   dir.create(user_cache)
-  file.copy(file.path(dirname(args[2]), "models", "R"), user_cache, recursive = TRUE)
+  models <- if (all(startsWith(args[-(1:2)], "reference/"))) "models-reference" else "models"
+  file.copy(file.path(dirname(args[2]), models, "R"), user_cache, recursive = TRUE)
   Sys.setenv(R_USER_CACHE_DIR = user_cache)
   failed <- FALSE
   for (page in args[-(1:2)]) tryCatch(record_page(page, pages[[page]], plan[[page]]), error = function(e) {
@@ -176,10 +179,15 @@ reference <- grepl("^reference/", wanted)
 groups <- c(as.list(wanted[!reference]),
             unname(split(wanted[reference], ceiling(seq_len(sum(reference)) / 14))))
 options(ALSCL.tmb.cache = Sys.getenv("ALSCL_MANUAL_CACHE", tempfile("cache-")))
-models <- vapply(c("ACL", "ALSCL"), function(model) dirname(ALSCL:::.acl_compile(model)$dll_path), "")
-copies <- file.path(tempdir(), "models", "R", "ALSCL")
-dir.create(copies, recursive = TRUE)
-if (!all(file.copy(models, copies, recursive = TRUE))) stop("Could not copy the compiled models.")
+compiled <- function(...) dirname(ALSCL:::.acl_compile(...)$dll_path)
+copy_models <- function(folder, models) {
+  copies <- file.path(tempdir(), folder, "R", "ALSCL")
+  dir.create(copies, recursive = TRUE)
+  if (!all(file.copy(models, copies, recursive = TRUE))) stop("Could not copy the compiled models.")
+}
+defaults <- c(compiled("ACL"), compiled("ALSCL"))
+copy_models("models", defaults)
+if (any(reference)) copy_models("models-reference", c(defaults, compiled("ACL", "TMBad"), compiled("ALSCL", "CppAD")))
 logs <- file.path(tempdir(), sprintf("log-%d.txt", seq_along(groups)))
 status <- unlist(parallel::mclapply(seq_along(groups), function(i) system2(file.path(R.home("bin"), "Rscript"),
   shQuote(c("scripts/record_manual_outputs.R", "--child", listing, groups[[i]])),

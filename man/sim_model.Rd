@@ -22,7 +22,8 @@ sim_model(
   nstarts = 1,
   allow_M_mismatch = FALSE,
   structure = list(),
-  t0_lower = NULL
+  t0_lower = NULL,
+  framework = NULL
 )
 }
 \arguments{
@@ -112,6 +113,10 @@ cumulative initial deviations.}
 \item{t0_lower}{ALSCL only. Lower limit of t0, as in \code{\link[=run_alscl]{run_alscl()}}; NULL
 (default) uses 0. Set a negative value, for example -1, to fit
 replicates generated with a negative t0.}
+
+\item{framework}{Automatic-differentiation library for the fits of all
+replicates; see \code{\link[=run_acl]{run_acl()}}. NULL (default) follows the setting of the
+session.}
 }
 \value{
 A list containing the results of the stock assessment model. Failed

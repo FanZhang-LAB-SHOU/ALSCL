@@ -33,7 +33,8 @@ run_acl(
   start_spread = 0.15,
   survey_q = NULL,
   survey_q_age = NULL,
-  bounds = c("default", "wide")
+  bounds = c("default", "wide"),
+  framework = NULL
 )
 }
 \arguments{
@@ -218,6 +219,18 @@ that ALSCL has for five parameters, which \code{\link[=create_parameters]{create
 Entries of \code{parameters.L} and \code{parameters.U} replace these bounds. When an
 ACL fit stops at one of the default upper bounds, \code{diagnostics$advice} and
 the message of the fit name this argument. Letter case does not matter.}
+
+\item{framework}{Automatic-differentiation library that TMB compiles the
+model with for this fit: \code{"auto"}, \code{"CppAD"} or \code{"TMBad"}. NULL (default)
+follows the setting of the session, which is \code{"auto"} unless
+\code{\link[=alscl_speed]{alscl_speed()}} changed it. \code{"auto"} is CppAD for ACL and TMBad for ALSCL.
+The argument does not change the setting of the session. ACL fits were
+1.4-1.6 times faster with TMBad on an Apple M2 Pro. On most computers
+without an Apple processor they took longer when we timed version 2.6.0.
+The first fit with a library compiles the model with it, and
+\code{\link[=refit_model]{refit_model()}} keeps the library of a fit. The help of \code{\link[=alscl_speed]{alscl_speed()}}
+says how closely the results of the two libraries agree. Letter case does
+not matter.}
 }
 \value{
 A list of class alscl_fit. Its main elements are report (the
@@ -225,7 +238,8 @@ fitted quantities), est_std (estimates and standard errors), opt (the
 optimizer result), obj (the TMB object), vcov, pdHess, gradient,
 max_abs_gradient (also final_outer_mgc), convergence_code, bound_hit,
 diagnostics (the convergence diagnostics), year, age, the length-bin
-metadata, growth_step and elapsed. start_diagnostics holds for the run
+metadata, growth_step, elapsed and framework (the automatic-differentiation
+library of the fit). start_diagnostics holds for the run
 from each set of starting values the process ID, the Unix start and end
 times, the elapsed and CPU seconds, the objective and the convergence
 code; workers holds the number of workers and nstarts the number of sets
@@ -237,8 +251,11 @@ step. These warnings are not shown; the message of a fit that fails the
 convergence diagnostics, and the error when the optimization fails from
 every set of starting values, give their number. sd_info records how the
 standard errors were computed (the method, the cores, the elapsed seconds
-and a note; see \code{\link[=alscl_speed]{alscl_speed()}}), and recipe the inputs and software
-settings that \code{\link[=refit_model]{refit_model()}} uses. obj can be evaluated in the same
+and a note; see \code{\link[=alscl_speed]{alscl_speed()}}), hessian_info the memory in GB that the
+Hessian of the random effects was expected to need (NA with CppAD), the
+limit and whether the compressed form was used (see "Memory of a fit" in
+\code{\link[=alscl_speed]{alscl_speed()}}), and recipe the inputs and software settings that
+\code{\link[=refit_model]{refit_model()}} uses. obj can be evaluated in the same
 session and describes the fitted state; refit a result read from a file
 before you use obj.
 }
@@ -441,6 +458,10 @@ fit
 # Two sets of starting values; compare their objectives
 fit <- run_acl(x, nstarts = 2, silent = TRUE)
 fit$start_diagnostics[, c("start_id", "objective", "convergence")]
+
+# Use the library TMBad for this fit only
+fit <- run_acl(x, framework = "TMBad", silent = TRUE)
+fit$framework
 }
 }
 \seealso{

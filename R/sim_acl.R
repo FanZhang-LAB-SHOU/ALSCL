@@ -45,6 +45,9 @@
 #' @param t0_lower ALSCL only. Lower limit of t0, as in [run_alscl()]; NULL
 #'   (default) uses 0. Set a negative value, for example -1, to fit
 #'   replicates generated with a negative t0.
+#' @param framework Automatic-differentiation library for the fits of all
+#'   replicates; see [run_acl()]. NULL (default) follows the setting of the
+#'   session.
 #'
 #' @inheritParams run_acl
 #' @return A list containing the results of the stock assessment model. Failed
@@ -111,13 +114,14 @@ sim_model <- function(iter_range = 4:100, sim_data_path = ".", output_dir = ".",
                     map = NULL, M = NULL, ncores = 1, train_times = 1, control = list(),
                     F_structure = c("group_year", "year"), polish = TRUE,
                     model = c("acl", "alscl"), nstarts = 1, allow_M_mismatch = FALSE,
-                    structure = list(), t0_lower = NULL) {
+                    structure = list(), t0_lower = NULL, framework = NULL) {
   model <- .acl_match_choice(model, partial = TRUE)
   if (!is.null(t0_lower) && model == "acl")
     stop("t0_lower applies to ALSCL only; the ACL parameter t0 is on the natural scale and can be negative.",
          call. = FALSE)
   .acl_structure(structure, toupper(model))
   F_structure <- .acl_match_choice(F_structure, partial = TRUE)
+  framework <- .acl_framework(model, framework = framework)
   ncores <- .acl_positive_integer(ncores, "ncores")
   nstarts <- .acl_positive_integer(nstarts, "nstarts")
   if (!is.numeric(iter_range) || !length(iter_range) || any(!is.finite(iter_range)) ||
@@ -140,11 +144,11 @@ sim_model <- function(iter_range = 4:100, sim_data_path = ".", output_dir = ".",
     if (!is.null(s)) .acl_simulation_M(s, M, allow_M_mismatch, .acl_replicate_id(iter))
   }
   dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
-  .acl_compile(toupper(model)) # compile once in the parent before any worker starts
+  .acl_compile(toupper(model), framework) # compile once in the parent before any worker starts
   fit_args <- list(parameters = parameters, parameters.L = parameters.L,
     parameters.U = parameters.U, map = map, train_times = train_times,
     control = control, silent = TRUE, F_structure = F_structure, polish = polish,
-    ncores = 1L, nstarts = nstarts)
+    ncores = 1L, nstarts = nstarts, framework = framework)
   # Passed only when it is set, so that default fits are called as before.
   if (length(structure)) fit_args$structure <- structure
   if (!is.null(t0_lower)) fit_args$t0_lower <- t0_lower
@@ -173,7 +177,7 @@ sim_model <- function(iter_range = 4:100, sim_data_path = ".", output_dir = ".",
     .acl_save_simulation_result(result, file.path(output_dir, paste0("result_rep_", id)))
     result
   }
-  results <- .acl_cluster_lapply(iter_range, fit_one, ncores, model)
+  results <- .acl_cluster_lapply(iter_range, fit_one, ncores, model, .frameworks = framework)
   names(results) <- paste0("result_rep_", .acl_replicate_id(iter_range))
   results
 }
@@ -204,11 +208,11 @@ sim_acl <- function(iter_range = 4:100, sim_data_path = ".", output_dir = ".",
                     parameters = NULL, parameters.L = NULL, parameters.U = NULL,
                     map = NULL, M = NULL, ncores = 1, train_times = 1, control = list(),
                     F_structure = c("group_year", "year"), polish = TRUE,
-                    nstarts = 1, allow_M_mismatch = FALSE, structure = list()) {
+                    nstarts = 1, allow_M_mismatch = FALSE, structure = list(), framework = NULL) {
   sim_model(iter_range, sim_data_path, output_dir, parameters, parameters.L,
     parameters.U, map, M, ncores, train_times, control, F_structure, polish,
     model = "acl", nstarts = nstarts, allow_M_mismatch = allow_M_mismatch,
-    structure = structure)
+    structure = structure, framework = framework)
 }
 
 #' Fit simulation replicates with ALSCL

@@ -4,7 +4,7 @@
 GitHub shows a README without its own styles or scripts, so the links that look like
 buttons and the figure of the pinned news item are SVG files. Each file holds the colors
 for the light and the dark theme and has a ground of its own, so that it can be read on
-both. The figure reads its fit times from docs/results/speed/algorithms_260.csv.
+both. The figure reads its fit times from docs/results/speed/algorithms_261.csv.
 
 Usage: python3 scripts/build_readme_images.py [--check]
 With --check the files are compared with a new drawing and nothing is written.
@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'docs/readme'
-TIMES = ROOT / 'docs/results/speed/algorithms_260.csv'
+TIMES = ROOT / 'docs/results/speed/algorithms_261.csv'
 FONT = ('-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,"PingFang SC",'
         '"Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif')
 # Signs of the buttons, on a grid of 24 by 24, as in website/home.py.

@@ -10,7 +10,7 @@
 # Usage, from the repository root (needs pkgload):
 #   Rscript scripts/benchmark_algorithms.R [output.csv] [rounds] [jobs]
 # Defaults: output/speed-algorithms.csv, 2 rounds, 1 fit at a time. The second
-# round runs the fits in reverse order. docs/results/speed/algorithms_260.csv
+# round runs the fits in reverse order. docs/results/speed/algorithms_261.csv
 # holds the records that docs/SPEED.md reports (2 rounds, 2 jobs). The column
 # compile_seconds gives the time to compile the model with the library used.
 #

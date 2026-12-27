@@ -23,7 +23,7 @@ quick$diagnostics$numerical_ok
 
 `whiting_example` 是一个输入列表，包含 18 个体长组、44 年的调查指数表 `data.CatL`、体重表 `data.wgt` 和成熟比例表 `data.mat`，`fit_args` 和 `fit_config` 中的设置，以及第 5、6 步核对时用到的表。`short` 保留 `LengthBin` 列和前 20 年（1983-2002），设置不变。它只是为了节省时间而截取的子集。先用几分钟把本页的代码跑通，再开始拟合完整序列。
 
-`check_alscl_data()` 应显示 18 个体长组、20 个时间步、360 个正观测和 13 个待估计的固定效应参数。在记录的这次运行中，三组初值得到相同的目标函数值（负对数似然）245.56，`numerical_ok` 为 `TRUE`。三组初值在三个核上并行，共用 63 秒，其中约 25 秒用于编译模型，以后的拟合不再需要这一步。核数较少时减小 `ncores`，从各组初值开始的优化依次运行。后面各步的结果来自完整序列 `x`，与 `short` 的结果不同。
+`check_alscl_data()` 应显示 18 个体长组、20 个时间步、360 个正观测和 13 个待估计的固定效应参数。在记录的这次运行中，三组初值得到相同的目标函数值（负对数似然）245.56，`numerical_ok` 为 `TRUE`。在 Apple M2 Pro 上，三组初值在三个核上并行，共用 52 秒，其中约 25 秒用于编译模型，以后的拟合不再需要这一步。核数较少时减小 `ncores`，从各组初值开始的优化依次运行。后面各步的结果来自完整序列 `x`，与 `short` 的结果不同。
 
 还可以用同一段 20 年的数据拟合 ACL。如果电脑无法启动并行进程，可将两次拟合的 `ncores` 都设为 `1`，保留三组初值。
 
@@ -73,7 +73,7 @@ as.list(x$provenance$citation)
 <h2 id="fit">3. 用多组初值拟合完整序列</h2>
 
 ```r
-b <- run_alscl(x, nstarts = 5, ncores = 5, start_spread = 0.5)
+b <- run_alscl(x, nstarts = 5, ncores = 2, start_spread = 0.5)
 b$start_diagnostics[, c("start_id", "objective", "convergence")]
 b$start_summary[c("converged", "agree_with_best", "objective_range")]
 b$diagnostics[c("numerical_ok", "issues", "advice")]
@@ -81,9 +81,11 @@ b$diagnostics$plausibility
 plot_residuals(b, facet_by = "length", facet_ncol = 6)
 ```
 
-`nstarts = 5` 从五组不同的初值出发各拟合一次，`ncores = 5` 让它们并行运行。`start_spread = 0.5` 是在优化时使用的变换尺度（对数或 logit 尺度）上加到第二组及以后各组初值上的正态随机数的标准差，默认值为 0.15。拟合保留目标函数值最低的那次优化的结果。
+`nstarts = 5` 从五组不同的初值出发各拟合一次，`ncores = 2` 每次同时运行其中两组。`start_spread = 0.5` 是在优化时使用的变换尺度（对数或 logit 尺度）上加到第二组及以后各组初值上的正态随机数的标准差，默认值为 0.15。拟合保留目标函数值最低的那次优化的结果。
 
-四组初值得到的目标函数值均为 722.59。另一组停在 755.72，生长增量的变异系数 cv_grow 落在下界 0.01，这个解无法通过收敛诊断。五组初值用五个核并行计算共需 3.9 分钟。
+每组初值的优化约需 5 GB 内存，所以这一次调用共需约 10 GB。如果有约 24 GB 空闲内存，可以用 `ncores = 5` 让五组同时运行，用时更短。结果与进程数无关（见[用 TMBad 拟合所需的内存](speed.html#memory)）。
+
+四组初值得到的目标函数值均为 722.59。另一组停在 755.72，生长增量的变异系数 cv_grow 落在下界 0.01，这个解无法通过收敛诊断。在 Apple M2 Pro 上用两个进程时，这次拟合用了 6.6 分钟。
 
 `b$diagnostics$issues` 中的 “runs from different starting values reached different optima” 表示不同初值得到的解存在分歧。最终保留的解通过了收敛诊断（`numerical_ok` 为 `TRUE`）。`advice` 和 `plausibility` 均为空。
 
@@ -209,9 +211,11 @@ b_M <- run_alscl(x, M = M_ices, nstarts = 3, ncores = 3, start_spread = 0.5)
 q_dome <- survey_catchability(x$fit_args$len_mid, "dome", L50 = 10, L95 = 14,
                               L50_desc = 29.5, L95_desc = 22, minimum = 0.22)
 b_q <- run_alscl(x, survey_q = q_dome, sel_L50 = NULL, sel_L95 = NULL,
-                 nstarts = 3, ncores = 3, start_spread = 0.5)
+                 nstarts = 3, ncores = 2, start_spread = 0.5)
 c(M_ices = b_M$diagnostics$numerical_ok, q_dome = b_q$diagnostics$numerical_ok)
 ```
+
+M 随年龄变化时，第一个拟合的每组初值预计需要约 10 GB 内存，超过 8 GB 的上限，所以 ALSCL 改用 TMB 的压缩形式，所需内存不到 1 GB，但用时更长。第二个拟合的每组初值约需 5 GB，所以只让两组同时运行。
 
 **改变自然死亡系数。** 基准模型是第 3 步的 ALSCL 拟合 `b`，本页报告的就是它的结果。用 `x$ices$M` 中多物种模型估计的分年龄、分年份的自然死亡系数替代其中固定不变的 M（[ICES 2026，表 22.15](https://doi.org/10.17895/ices.pub.32676345.v2)）。矩阵每个年龄组一行，每年一列。6 至 10 龄取 6 龄及以上合并组的值。1983 至 2022 年的平均 M 在 1 龄为每年 1.18，2 龄为 0.66，6 龄及以上为 0.40。
 

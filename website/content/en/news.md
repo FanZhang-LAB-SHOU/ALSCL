@@ -1,3 +1,21 @@
+## ALSCL 2.6.1
+
+### Fitting
+
+- `run_acl()`, `run_alscl()`, `retro_model()` and `sim_model()` have the new argument `framework`, which chooses the automatic-differentiation library for the fits of one call, for example `run_acl(x, framework = "TMBad")` or `run_alscl(x, framework = "CppAD")`. Before, `alscl_speed()` was the only way to choose, and it changed all later fits of the session. `retro_acl()`, `retro_alscl()`, `hindcast_model()`, `fit_scenarios()`, `sim_acl()`, `sim_alscl()` and `refit_model()` accept the argument as well, and an input list can store it.
+- Without the argument, a call follows the setting of the session, so existing code uses the same libraries as before: TMBad for ALSCL and CppAD for ACL.
+- `fit$framework` names the library of a fit.
+- ALSCL fits need less memory and time with TMBad, because each product of the growth transition matrix and the numbers at length is now recorded as one operation. The gain is large when M or survey catchability varies with age, which needs the original algorithm. With this algorithm, a fit to `YTF_example` on an Apple M2 Pro takes 24 s and 3.8 GB instead of 52 s and 17.1 GB. The results agree with those of 2.6.0 to rounding: in 11 fits, estimates differed by at most 1.5 × 10⁻¹⁰ and standard errors by at most 3.1 × 10⁻⁹ (relative).
+- A fit with TMBad that would need more than 8 GB for the Hessian of the random effects now uses a compressed form of TMB. It then needs less than 1 GB, but takes 2-3 times as long. `options(ALSCL.hessian_memory = )` changes the limit, `alscl_speed_info()` shows it, and `fit$hessian_info` records the expected memory and the form.
+- The code of both models has changed, so the first fit of each model compiles it again. ACL fits with the default settings give exactly the results of 2.6.0.
+
+### Documentation
+
+- [Speed settings](https://fanzhang-lab-shou.github.io/ALSCL/articles/speed.html#tmbad) shows how to choose the library for one fit and how to time both models with both libraries. On an Apple M2 Pro, ACL fits were 1.4-1.6 times faster with TMBad. On most computers without an Apple processor they took longer in version 2.6.0.
+- [Memory of a fit with TMBad](https://fanzhang-lab-shou.github.io/ALSCL/articles/speed.html#memory) gives the time and memory of fits to series of 20 and 44 years and shows how to limit the memory. The [North Sea whiting case](https://fanzhang-lab-shou.github.io/ALSCL/articles/case-north-sea-whiting.html) says how much memory its fits need, and its largest ALSCL fits now use two workers, which need about 10 GB, instead of up to five.
+- The READMEs and the source table of the speed article gave `algorithm = "length"` as the faster setting, a value that `run_alscl()` does not accept. The default `algorithm = "auto"` uses this algorithm where it applies, and `fit$algorithm` then shows `"length"`.
+- A new test calculates the likelihoods of ACL and ALSCL in R from the equations of Zhang and Cadigan (2022). The compiled models agree with it to rounding, ALSCL with both algorithms. [Differences between the package and the paper](https://fanzhang-lab-shou.github.io/ALSCL/articles/model-theory.html#paper-differences) describes this check and adds that ACL fixes the two correlations of log F by default, which the paper estimates.
+
 ## ALSCL 2.6.0
 
 ### Speed

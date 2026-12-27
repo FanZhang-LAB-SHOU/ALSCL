@@ -20,7 +20,7 @@ library(ALSCL)
 
 拟合时会编译软件包内的 TMB 模型，因此需要与 R 匹配的 C++ 工具链。各操作系统的说明见[安装与编译](articles/getting-started.html)。
 
-网站对应 ALSCL 2.6.0；各版本变化见[更新日志](news/index.html)。
+网站对应 ALSCL 2.6.1；各版本变化见[更新日志](news/index.html)。
 
 <h2 id="models">两种模型结构</h2>
 
@@ -43,7 +43,7 @@ library(ALSCL)
 data("YTF_example")
 x <- YTF_example
 a <- run_acl(x, silent = TRUE)    # 年龄结构模型；第一次拟合时编译
-b <- run_alscl(x, silent = TRUE)  # 年龄与体长联合结构模型；约需 15 秒
+b <- run_alscl(x, silent = TRUE)  # 年龄与体长联合结构模型；约需 11 秒
 diagnose_model(x$data.CatL, a)    # 先看收敛诊断，应为 Convergence diagnostics: TRUE
 diagnose_model(x$data.CatL, b)
 plot_compare_ts(a, b, se = TRUE)

@@ -24,15 +24,16 @@ rebuild the TMB object of a fit saved with \code{\link[=save_assessment]{save_as
 one setting, such as M, and keep all others.
 }
 \details{
-The recorded framework and standard-error settings are applied
-during the fit and restored afterwards. The refit starts from the
-recorded original starting values, and a refit with other software can
-give other results. When \code{parameters} replaces the starting values, the
-bounds that a fit derives from its starting values (the upper bound of
-log_init_Z for a large M and, in ACL, the bounds of Linf; see \code{\link[=run_acl]{run_acl()}})
-are derived with the recorded starting values and the inputs of the refit
-and written into parameters.L and parameters.U of the refit, so new
-starting values alone do not change the bounds. Bounds given in
+The refit uses the automatic-differentiation library of the fit,
+unless the call gives another \code{framework}, and the recorded setting for
+standard errors. The settings of the session are restored afterwards. The
+refit starts from the recorded original starting values, and a refit with
+other software can give other results. When \code{parameters} replaces the
+starting values, the bounds that a fit derives from its starting values
+(the upper bound of log_init_Z for a large M and, in ACL, the bounds of
+Linf; see \code{\link[=run_acl]{run_acl()}}) are derived with the recorded starting values and
+the inputs of the refit and written into parameters.L and parameters.U of
+the refit, so new starting values alone do not change the bounds. Bounds given in
 parameters.L or parameters.U are used as given. When the recipe records
 them, a change in the hashes of the model or R sources, in the source
 revision or in the version of ALSCL, TMB, Matrix or RcppEigen gives a

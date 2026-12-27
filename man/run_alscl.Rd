@@ -36,7 +36,8 @@ run_alscl(
   t0_lower = 0,
   survey_q = NULL,
   survey_q_age = NULL,
-  algorithm = "auto"
+  algorithm = "auto",
+  framework = NULL
 )
 }
 \arguments{
@@ -237,6 +238,18 @@ same for all ages within each length bin and time step and
 Use \code{"original"} to follow each age separately in every fit. The results
 agree to rounding error; the Details of \code{\link[=alscl_speed]{alscl_speed()}} give the source
 of the sum over ages.}
+
+\item{framework}{Automatic-differentiation library that TMB compiles the
+model with for this fit: \code{"auto"}, \code{"CppAD"} or \code{"TMBad"}. NULL (default)
+follows the setting of the session, which is \code{"auto"} unless
+\code{\link[=alscl_speed]{alscl_speed()}} changed it. \code{"auto"} is CppAD for ACL and TMBad for ALSCL.
+The argument does not change the setting of the session. ACL fits were
+1.4-1.6 times faster with TMBad on an Apple M2 Pro. On most computers
+without an Apple processor they took longer when we timed version 2.6.0.
+The first fit with a library compiles the model with it, and
+\code{\link[=refit_model]{refit_model()}} keeps the library of a fit. The help of \code{\link[=alscl_speed]{alscl_speed()}}
+says how closely the results of the two libraries agree. Letter case does
+not matter.}
 }
 \value{
 A list of class alscl_fit with the elements that \code{\link[=run_acl]{run_acl()}}

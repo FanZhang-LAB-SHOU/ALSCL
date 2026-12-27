@@ -59,24 +59,27 @@ model with: \code{"auto"} (default), \code{"CppAD"} or \code{"TMBad"}.
 \code{"auto"} uses TMBad for ALSCL and CppAD for ACL. CppAD is the default
 library of TMB, and TMBad is the newer one, added in TMB 1.8.0 (argument
 \code{framework} of \code{\link[TMB]{compile}}). On an Apple M2 Pro, TMBad
-made ALSCL fits 1.7 to 2.7 times faster than CppAD in five test cases, and
-1.1 to 1.5 times faster when M or survey catchability varied with age. The
-gain depends on the processor, and ACL fits were slower with TMBad on most
-other computers that we tried
+made ALSCL fits 1.5 to 3.1 times faster than CppAD and ACL fits 1.4 to 1.6
+times faster. The gain depends on the data and on the processor. On most
+computers without an Apple processor ACL fits took longer with TMBad when
+we timed version 2.6.0
 (\url{https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md}).
 The results of the two libraries are not identical. We fitted ALSCL with
 both libraries to 62 data sets and model settings.
 In the fits that passed the convergence diagnostics, estimates and standard
-errors differed by less than 1 x 10^-8 (relative). Without the additional
-Newton steps (\code{polish = FALSE}) estimates differed by up to
-3 x 10^-8.
+errors differed by at most 1.2 x 10^-8 (relative). In the fit to
+\code{YTF_example} the differences were below 1 x 10^-12, but up to
+2.2 x 10^-8 without the additional Newton steps (\code{polish = FALSE}).
 \code{"auto"} uses CppAD for both models with TMB before version 1.9.18,
 because \code{TMB::sdreport()} was very slow with TMBad (news of TMB
 1.9.18). A change takes effect at the next fit, which compiles the model
 if it was not compiled with that library before. A fit keeps its library:
 \code{\link{refit_model}}, \code{\link{profile_model}} and
-\code{\link{self_test}} use the library of the original fit. Letter case
-does not matter.}
+\code{\link{self_test}} use the library of the original fit. To choose the
+library for one call, use the argument \code{framework} of
+\code{\link{run_acl}}, \code{\link{run_alscl}},
+\code{\link{retro_model}} or \code{\link{sim_model}}, which comes before
+this setting. Letter case does not matter.}
 }
 \value{
 The previous settings, invisibly, so that \code{options(old)}
@@ -130,6 +133,26 @@ variable \code{OPENBLAS_NUM_THREADS} to their number before R starts. The
 threads of other BLAS libraries are not changed. Limit them before R starts,
 for example with \code{MKL_NUM_THREADS=1} for Intel MKL, when you run
 several fits at the same time.
+}
+
+\subsection{Memory of a fit}{
+
+Every step of the inner optimization computes the Hessian of the random
+effects, and TMB records this calculation in memory. With TMBad the record
+grows with the length of the time series and with the number of length bins,
+and it is larger with \code{algorithm = "original"}, which is used when M or
+survey catchability varies with age, than with \code{"length"}. TMB can keep
+it in a compressed form, which it calls experimental (news of TMB 1.9.18).
+This form needs much less memory but makes the fit take 2 to 3 times as
+long. A fit with TMBad uses it when it would otherwise need more than 8 GB
+for the record. \code{options(ALSCL.hessian_memory = 4)} sets the limit to 4
+GB, 0 always uses the compressed form and \code{Inf} never does. In our
+tests the results agreed to rounding. \code{fit$hessian_info} holds the
+expected memory, the limit and whether the compressed form was used. Fits
+that run at the same time (\code{ncores}) need this memory each, so use
+fewer workers or a lower limit when the memory of the computer is not enough
+for all of them. With CppAD, or with TMB before version 1.9.18, the option
+has no effect.
 }
 
 \subsection{Compiled models}{

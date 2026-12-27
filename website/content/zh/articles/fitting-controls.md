@@ -21,6 +21,7 @@
 | `train_times` | 从每组初值开始连续优化的轮数（默认 1） | 调用 |
 | `polish` | `nlminb()` 优化结束后，从最佳一次优化的终点再做最多五步牛顿（Newton）迭代，每一步通过第 7 步所列的检查才保留（默认 `TRUE`） | 调用 |
 | `control` | `nlminb()` 的控制参数，如 `iter.max`；软件包设为 `iter.max = 2000` 和 `eval.max = 10000`，其他设置保持 `nlminb()` 的默认值（第 7 步） | 调用 |
+| `framework` | 自动微分库：`"CppAD"`（ACL 的默认值）或 `"TMBad"`（ALSCL 的默认值）。它影响拟合的耗时和结果的末几位（[速度设置](speed.html#tmbad)） | 调用，或 `x$fit_config$acl`、`x$fit_config$alscl` |
 | `silent`、`output` | 不显示进度信息；把诊断和图写入 `output/` | 调用 |
 
 调用中给出的值只在本次调用中覆盖保存的值。调用中的 `parameters` 列表会替换保存的列表，拟合会列出不再使用的保存值。希望之后的每项分析（回溯性分析、情景、后向预报检验）都使用某个选择时，把它存入 `x`，做法见第 8 步。

@@ -23,7 +23,7 @@ quick$diagnostics$numerical_ok
 
 `whiting_example` is an input list. It holds the survey index table `data.CatL`, the weight table `data.wgt` and the maturity table `data.mat` for 18 length bins and 44 years, the settings in `fit_args` and `fit_config`, and the tables that steps 5 and 6 use for checks. `short` keeps the `LengthBin` column and the first 20 years, 1983-2002, with the same settings. It is a subset for speed. With it you can run the code of this page in a few minutes before you start the complete series.
 
-`check_alscl_data()` should show 18 length bins, 20 time steps, 360 positive observations and 13 free fixed-effect parameters. In the recorded run the optimizations from the three sets of starting values ended at the same objective (the negative log-likelihood), 245.56, and `numerical_ok` was `TRUE`. The fit took 63 seconds with three sets of starting values on three cores. About 25 of these seconds went into compiling the model, which later fits do not repeat. With fewer cores, lower `ncores`; the optimization runs then follow one another. The results in the following steps are those of the complete series `x` and differ from those of `short`.
+`check_alscl_data()` should show 18 length bins, 20 time steps, 360 positive observations and 13 free fixed-effect parameters. In the recorded run the optimizations from the three sets of starting values ended at the same objective (the negative log-likelihood), 245.56, and `numerical_ok` was `TRUE`. On an Apple M2 Pro the fit took 52 seconds with three sets of starting values on three cores. About 25 of these seconds went into compiling the model, which later fits do not repeat. With fewer cores, lower `ncores`; the optimization runs then follow one another. The results in the following steps are those of the complete series `x` and differ from those of `short`.
 
 For an optional check, fit ACL to the same 20 years. If your computer cannot start parallel workers, set `ncores = 1` in both calls and keep all three sets of starting values.
 
@@ -73,7 +73,7 @@ The heat map shows the log10 survey index by year and length bin. The index summ
 <h2 id="fit">3. Fit the complete series from several sets of starting values</h2>
 
 ```r
-b <- run_alscl(x, nstarts = 5, ncores = 5, start_spread = 0.5)
+b <- run_alscl(x, nstarts = 5, ncores = 2, start_spread = 0.5)
 b$start_diagnostics[, c("start_id", "objective", "convergence")]
 b$start_summary[c("converged", "agree_with_best", "objective_range")]
 b$diagnostics[c("numerical_ok", "issues", "advice")]
@@ -81,9 +81,11 @@ b$diagnostics$plausibility
 plot_residuals(b, facet_by = "length", facet_ncol = 6)
 ```
 
-`nstarts = 5` runs the optimization from five sets of starting values, and `ncores = 5` does the five runs in parallel. `start_spread = 0.5` is the standard deviation of the normal deviates that are added to the second and later sets of starting values on the working scale (log or logit); the default is 0.15. The fit keeps the run with the lowest objective.
+`nstarts = 5` runs the optimization from five sets of starting values, and `ncores = 2` does two of these runs at a time. `start_spread = 0.5` is the standard deviation of the normal deviates that are added to the second and later sets of starting values on the working scale (log or logit); the default is 0.15. The fit keeps the run with the lowest objective.
 
-Four runs reached 722.59. The other stopped at 755.72 with the coefficient of variation of the growth increment, cv_grow, at its lower bound of 0.01. This last solution would have failed the convergence diagnostics. The five runs took 3.9 minutes on five cores.
+Each run needs about 5 GB of memory, so this call needs about 10 GB. With about 24 GB of free memory, `ncores = 5` does all five runs at once and takes less time. The results do not depend on the number of workers ([Memory of a fit with TMBad](speed.html#memory)).
+
+Four runs reached 722.59. The other stopped at 755.72 with the coefficient of variation of the growth increment, cv_grow, at its lower bound of 0.01. This last solution would have failed the convergence diagnostics. With two workers the fit took 6.6 minutes on an Apple M2 Pro.
 
 The message “runs from different starting values reached different optima” in `b$diagnostics$issues` refers to the differences among these runs. The retained solution passed the checks (`numerical_ok` was `TRUE`). Both `advice` and `plausibility` were empty.
 
@@ -209,9 +211,11 @@ b_M <- run_alscl(x, M = M_ices, nstarts = 3, ncores = 3, start_spread = 0.5)
 q_dome <- survey_catchability(x$fit_args$len_mid, "dome", L50 = 10, L95 = 14,
                               L50_desc = 29.5, L95_desc = 22, minimum = 0.22)
 b_q <- run_alscl(x, survey_q = q_dome, sel_L50 = NULL, sel_L95 = NULL,
-                 nstarts = 3, ncores = 3, start_spread = 0.5)
+                 nstarts = 3, ncores = 2, start_spread = 0.5)
 c(M_ices = b_M$diagnostics$numerical_ok, q_dome = b_q$diagnostics$numerical_ok)
 ```
+
+With M by age, each run of the first fit would need about 10 GB of memory. This is more than the limit of 8 GB, so ALSCL uses a compressed form of TMB that needs less than 1 GB and takes longer. Each run of the second fit needs about 5 GB, so only two of them run at the same time.
 
 **Vary natural mortality.** The base model is the ALSCL fit `b` of step 3, whose results this page reports. Replace its constant M with the multispecies estimates in `x$ices$M` ([ICES 2026, Table 22.15](https://doi.org/10.17895/ices.pub.32676345.v2)). The matrix has one row per age class and one column per year. Use the 6+ values for ages 6 to 10. Over 1983 to 2022, mean M was 1.18 per year at age 1, 0.66 at age 2 and 0.40 at ages 6 and older.
 

@@ -20,7 +20,8 @@ sim_acl(
   polish = TRUE,
   nstarts = 1,
   allow_M_mismatch = FALSE,
-  structure = list()
+  structure = list(),
+  framework = NULL
 )
 }
 \arguments{
@@ -103,6 +104,10 @@ the parameter list that generated the replicates. A different value
 fits a model with another structure, for example
 \code{list(initial_deviations = "independent")} for data simulated with
 cumulative initial deviations.}
+
+\item{framework}{Automatic-differentiation library for the fits of all
+replicates; see \code{\link[=run_acl]{run_acl()}}. NULL (default) follows the setting of the
+session.}
 }
 \value{
 The named list of replicate fits or error records returned by sim_model().

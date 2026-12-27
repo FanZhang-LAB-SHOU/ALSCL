@@ -224,6 +224,8 @@ TMB uses automatic differentiation and a Laplace approximation for the random ef
 
 The five comparisons below use the main text and Appendix S1 of [Zhang and Cadigan (2022)](https://doi.org/10.1111/faf.12673) and the package's TMB templates. Some equations use different parameterizations. Other choices, such as the two lengths in the growth increment, are left open by the paper. The comparison concerns the published model description. The authors' original code was not checked.
 
+The other equations are those of the paper. A [test of the package](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/tests/testthat/test-paper-equations.R) calculates the likelihood of ALSCL in R from Equations 1-3 and 5-12 of the paper, one age class at a time, and that of ACL from Appendix S1B. The compiled models agree with it to rounding, ALSCL with [both algorithms](speed.html#algorithm). In three places where the paper leaves the choice open, the test follows the package: the values of the two lengths in Equation 6, time steps shorter than a year, and no shrinkage (the probability of ending in a smaller length bin is added to the bin of origin). The deviations of the first time step are checked in the form of Equation 11 and in the default form of the package.
+
 <h3 id="difference-sd">Standard deviations of the F and recruitment processes</h3>
 
 In the package, $`\sigma_F`$ and $`\sigma_R`$ are marginal standard deviations of the [log F deviations](#fishing) and [log recruitment deviations](#recruitment). Equation 7 of the paper gives the covariance of log F over length and time in ALSCL. Appendix S1B gives the corresponding form over age and time in ACL. The text after Equation 8 gives the stationary variance for recruitment. With subscript p denoting the paper's innovation scale, the conversion is
@@ -244,6 +246,8 @@ To compare a standard deviation with a value in the paper, multiply an estimate 
 Section 2.1, after Equation 7, lists the variance of the ALSCL log F process among the parameters to estimate. Appendix S1B gives the corresponding process for ACL. Its covariance equation uses an F subscript, although the list of parameters uses Z subscripts for the mean and variance.
 
 The package's default `map` fixes the marginal standard deviation at its starting value in both models (`log_sigma_log_F` in ALSCL and `log_std_log_F` in ACL, stored on the log scale). Without a species preset, `create_parameters()` sets the standard deviation to 1 for ALSCL and 0.8 for ACL. For both models the presets use 0.8 for `"flatfish"`, 0.5 for `"tuna"` and 1 for `"krill"`. `YTF_example` has its own setting of 0.302.
+
+The paper also lists the two correlations of log F among the parameters to estimate. ALSCL estimates them by default. ACL fixes them at their starting value of 0.75 (`logit_log_F_a` and `logit_log_F_y`). Without a stored `map`, `map = list(logit_log_F_a = NULL, logit_log_F_y = NULL)` estimates them.
 
 The default preserves earlier fits. How well the data support estimation of process variances depends on the stock and model, as [Stock and Miller (2021)](https://doi.org/10.1016/j.fishres.2021.105967) found in their WHAM analysis of five stocks. [Punt (2023, Section 2.3)](https://doi.org/10.1016/j.fishres.2023.106642) notes that estimating too many random processes can lead to estimates of zero for some variances. These findings motivate a sensitivity check.
 

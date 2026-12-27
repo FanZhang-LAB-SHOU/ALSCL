@@ -263,7 +263,7 @@
 }
 
 .acl_fit_start <- function(i, data, params, mapping, random, dll, bounds,
-                           train_times, control, obj = NULL, start_spread = .15) {
+                           train_times, control, obj = NULL, start_spread = .15, compress = FALSE) {
   started_at <- as.numeric(Sys.time())
   clock <- proc.time()
   # Identical starting points regardless of worker count; sequential
@@ -280,9 +280,12 @@
   }
   start <- pmax(bounds$lower, pmin(bounds$upper, start))
   opt <- tryCatch({
-    if (is.null(obj)) obj <- TMB::MakeADFun(data, params, random = random,
-      map = mapping, DLL = dll, inner.control = list(trace = FALSE, maxit = 500), silent = TRUE)
-    else .acl_reset_obj(obj)
+    if (is.null(obj)) {
+      # A worker has its own copy of the compiled model and of its settings.
+      if (compress) .acl_set_compression(dll, 1L)
+      obj <- TMB::MakeADFun(data, params, random = random,
+        map = mapping, DLL = dll, inner.control = list(trace = FALSE, maxit = 500), silent = TRUE)
+    } else .acl_reset_obj(obj)
     .acl_optimize(obj, start, bounds$lower, bounds$upper, train_times, control)
   }, error = function(e) list(objective = Inf, message = conditionMessage(e), convergence = 1L))
   elapsed <- proc.time() - clock
@@ -468,7 +471,7 @@
 .acl_fit <- function(model, prepared, parameters, parameters.L, parameters.U, map,
                      train_times, ncores, silent, output, control, nstarts = ncores,
                      F_structure = c("group_year", "year"), polish = TRUE,
-                     algorithm = "original") {
+                     algorithm = "original", framework = .acl_framework(model)) {
   F_structure <- .acl_match_choice(F_structure, partial = TRUE)
   start_spread <- .acl_start_spread(if (is.null(prepared$start_spread)) .15 else prepared$start_spread)
   .acl_check_fit_flags(polish, silent, output)
@@ -499,8 +502,8 @@
     message(prepared$zero_observations, " zero survey observation(s) are treated as missing (zero_action = \"missing\"). ",
             "Length bins with many zeros are then informed only by their positive values.")
   if (silent) {
-    invisible(utils::capture.output(info <- .acl_compile(model, silent = silent)))
-  } else info <- .acl_compile(model, silent = silent)
+    invisible(utils::capture.output(info <- .acl_compile(model, framework, silent = silent)))
+  } else info <- .acl_compile(model, framework, silent = silent)
   # Select the objective after setup, so every worker sees the same data.
   # On a retry, rebuild from the same starts, never from the suspect mode.
   attempt <- function(data) .acl_fit_attempt(data, setup, prepared, info, model,
@@ -524,6 +527,7 @@
     result$algorithm <- if (use_length) "length" else "original"
     result$algorithm_fallback <- reason
   }
+  result$framework <- framework
   # Warn only about the result returned to the caller. A failed first
   # attempt may have been replaced by a fit with complete uncertainty.
   if (length(result$sd_error))
@@ -602,6 +606,17 @@
   make_obj <- function() TMB::MakeADFun(d, p, random = random, map = mapping,
     DLL = info$dll_name, inner.control = list(trace = FALSE, maxit = 500), silent = TRUE)
   obj <- make_obj(); bounds <- .acl_bounds(obj$par, config)
+  hessian_info <- .acl_hessian_info(obj)
+  if (hessian_info$compressed) {
+    # TMB records the Hessian when it is first needed, so the setting stays on
+    # until the end of the fit.
+    .acl_set_compression(info$dll_name, 1L)
+    on.exit(.acl_set_compression(info$dll_name, 0L), add = TRUE)
+    if (!silent) message("The fit would need about ", signif(hessian_info$memory, 2),
+      " GB of memory for the Hessian of the random effects, more than the limit of ", hessian_info$limit,
+      " GB. It uses the compressed form of TMB, which needs less memory and more time ",
+      "(options(ALSCL.hessian_memory = ) changes the limit).")
+  }
   if (!length(obj$par)) stop("At least one fixed-effect parameter must remain free.", call. = FALSE)
   if (!silent) message("Fitting ", model, " from ", nstarts, " set(s) of starting values on ", workers, " worker(s).")
   if (workers == 1L) {
@@ -616,7 +631,7 @@
     starts <- parallel::parLapply(cl, seq_len(nstarts), .acl_fit_start,
        data = d, params = p, mapping = mapping, random = random, dll = info$dll_name,
        bounds = bounds, train_times = train_times, control = control,
-       start_spread = start_spread)
+       start_spread = start_spread, compress = hessian_info$compressed)
     parallel::stopCluster(cl)
     cl <- NULL
   }
@@ -669,7 +684,8 @@
   nan_evaluations <- .acl_nan_total(starts)
   result <- list(obj = obj, opt = opt, report = report, est_std = est_std,
     vcov = covariance, pdHess = if (is.null(sdresult)) NA else isTRUE(sdresult$pdHess),
-    sd_info = sd_info, gradient = gradient, max_abs_gradient = mgc, final_outer_mgc = mgc,
+    sd_info = sd_info, hessian_info = hessian_info,
+    gradient = gradient, max_abs_gradient = mgc, final_outer_mgc = mgc,
     bound_hit = any(distances <= 1e-7), bound_check = distances,
     converge = opt$message, convergence_code = opt$convergence,
     par_low_up = cbind(estimate = opt$par, lower = bounds$lower, upper = bounds$upper),

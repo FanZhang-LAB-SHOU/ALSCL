@@ -1,7 +1,7 @@
 {
  "page": "articles/case-retrospective-bias",
  "environment": {
-  "ALSCL": "2.6.0",
+  "ALSCL": "2.6.1",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -23,10 +23,10 @@
      "after": 5,
      "text": [
       "  Peel RetrospectiveYear elapsed error convergence_code     max_abs_gradient",
-      "1    0              2019  14.942                      0 0.000000000046611603",
-      "2    1              2018  12.927                      0 0.000000000014473200",
-      "3    2              2017  11.250                      0 0.000000000009254930",
-      "4    3              2016   9.579                      0 0.000000000007124967",
+      "1    0              2019  16.256                      0 0.000000000045968895",
+      "2    1              2018  13.355                      0 0.000000000014337642",
+      "3    2              2017  11.347                      0 0.000000000009493517",
+      "4    3              2016   9.120                      0 0.000000000007114309",
       "  pdHess bound_hit natural_boundary numerical_ok issues",
       "1   TRUE     FALSE            FALSE         TRUE",
       "2   TRUE     FALSE            FALSE         TRUE",
@@ -43,7 +43,7 @@
       "3 relative convergence (4); relative convergence (4) gradient_tolerance",
       "4 relative convergence (4); relative convergence (4) gradient_tolerance",
       "  refinement_steps pre_refinement_max_gradient warnings positive_removed",
-      "1                1              0.000059537687                         0",
+      "1                1              0.000059559380                         0",
       "2                1              0.000034964769                        23",
       "3                1              0.000002596948                        23",
       "4                1              0.000015263832                        23",
@@ -79,10 +79,10 @@
      "after": 2,
      "text": [
       "  Peel RetrospectiveYear elapsed error convergence_code    max_abs_gradient",
-      "1    0              2019   5.948                      0 0.00000000043584732",
-      "2    1              2018   4.703                      0 0.00000000001542076",
-      "3    2              2017   4.015                      0 0.00000000027930299",
-      "4    3              2016   3.688                      0 0.00000000022359581",
+      "1    0              2019   8.092                      0 0.00000000043584732",
+      "2    1              2018   6.486                      0 0.00000000001542076",
+      "3    2              2017   4.932                      0 0.00000000027930299",
+      "4    3              2016   5.468                      0 0.00000000022359581",
       "  pdHess bound_hit natural_boundary numerical_ok issues",
       "1   TRUE     FALSE            FALSE         TRUE",
       "2   TRUE     FALSE            FALSE         TRUE",
