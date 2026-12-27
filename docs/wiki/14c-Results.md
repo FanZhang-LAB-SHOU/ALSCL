@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.6.0 · 简体中文 / English**
+**ALSCL 2.6.1 · 简体中文 / English**
 
 [extract_parameters](#fn-extract_parameters) · [extract_estimates](#fn-extract_estimates) · [length_at_age](#fn-length_at_age) · [ssb_at_age](#fn-ssb_at_age) · [relative_catch](#fn-relative_catch) · [save_assessment](#fn-save_assessment) · [read_assessment](#fn-read_assessment) · [refit_model](#fn-refit_model)
 
@@ -359,11 +359,11 @@ refit_model (fit, ...)
 
 A new fit with a TMB object in the current session, whose stored inputs and settings include the arguments given.
 
-重新拟合从保存的初值出发，使用保存的输入以及记录的速度和标准误设置；结束后恢复会话原来的速度选项。用 `parameters` 替换初值时，拟合由初值导出的上下界（M 较大时 log_init_Z 的上界，以及 ACL 中 Linf 的上下界）按保存的初值和本次重新拟合的输入导出，并写入 parameters.L 和 parameters.U，因此只改初值不会改变上下界；parameters.L 或 parameters.U 中给出的上下界照原样使用。除非给出 `output = TRUE`，否则不写文件。保存的 map 中，为模型所没有的参数给出的具名 NULL 项在重新拟合之前去掉，除非调用中给出了 `map`。
+重新拟合从保存的初值出发，使用保存的输入、原拟合的自动微分库（调用中给出 `framework` 时除外）以及记录的标准误设置；结束后恢复会话原来的速度选项。用 `parameters` 替换初值时，拟合由初值导出的上下界（M 较大时 log_init_Z 的上界，以及 ACL 中 Linf 的上下界）按保存的初值和本次重新拟合的输入导出，并写入 parameters.L 和 parameters.U，因此只改初值不会改变上下界；parameters.L 或 parameters.U 中给出的上下界照原样使用。除非给出 `output = TRUE`，否则不写文件。保存的 map 中，为模型所没有的参数给出的具名 NULL 项在重新拟合之前去掉，除非调用中给出了 `map`。
 
 拟合记录了软件信息（`recipe$implementation`）时，模型或 R 源文件的摘要、源码提交号，或 ALSCL、TMB、Matrix、RcppEigen 的版本有变化，都会在拟合前给出警告。换用其他软件版本重新拟合，数值可能略有不同；记录相同也不保证在另一平台上得到相同的数值。
 
-The refit starts from the stored starting values and uses the stored inputs and the recorded speed and standard-error settings; the speed options of the session are restored afterwards. When `parameters` replaces the starting values, the bounds that a fit derives from its starting values (the upper bound of log_init_Z for a large M and, in ACL, the bounds of Linf) are derived with the stored starting values and the inputs of the refit and written into parameters.L and parameters.U, so new starting values alone do not change the bounds; bounds given in parameters.L or parameters.U are used as given. No files are written unless `output = TRUE` is given. A named NULL entry of the stored map for a parameter that the model does not have is dropped before refitting, unless `map` is given in the call.
+The refit starts from the stored starting values and uses the stored inputs, the automatic-differentiation library of the fit (unless the call gives `framework`) and the recorded setting for standard errors; the speed options of the session are restored afterwards. When `parameters` replaces the starting values, the bounds that a fit derives from its starting values (the upper bound of log_init_Z for a large M and, in ACL, the bounds of Linf) are derived with the stored starting values and the inputs of the refit and written into parameters.L and parameters.U, so new starting values alone do not change the bounds; bounds given in parameters.L or parameters.U are used as given. No files are written unless `output = TRUE` is given. A named NULL entry of the stored map for a parameter that the model does not have is dropped before refitting, unless `map` is given in the call.
 
 When the fit records its software (`recipe$implementation`), a change in the model or R source hashes, the source revision or the versions of ALSCL, TMB, Matrix or RcppEigen gives a warning before fitting. A refit with other software versions can give slightly different numbers, and the same records do not guarantee the same numbers on another platform.
 

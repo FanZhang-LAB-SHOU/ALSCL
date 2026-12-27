@@ -183,4 +183,20 @@ matrix<Type> growth_matrix(vector<Type> len_mid, vector<Type> len_border, Type L
   }
   return G;
 }
+
+// Matrix product. With TMBad, TMB records it as one operation (atomic::matmul),
+// not as one operation for each multiplication and addition. The fits are then
+// shorter, and the recorded Hessian of the random effects needs less memory.
+// With CppAD the fits take longer that way (docs/SPEED.md), so the product is
+// computed column by column with ordinary operations.
+template<class Type>
+matrix<Type> matrix_product(const matrix<Type> &a, const matrix<Type> &b) {
+#ifdef TMBAD_FRAMEWORK
+  return atomic::matmul(a, b);
+#else
+  matrix<Type> product(a.rows(), b.cols());
+  for (int j = 0; j < b.cols(); ++j) product.col(j) = a * b.col(j);
+  return product;
+#endif
+}
 #endif

@@ -14,8 +14,8 @@
 # Usage, from the repository root (needs pkgload):
 #   Rscript scripts/benchmark_frameworks.R [output.csv] [jobs] [case ...]
 # Defaults: output/speed-frameworks.csv, 1 case at a time, all cases. The
-# record of docs/results/speed/frameworks_260.csv took about two hours with
-# three cases at a time on a computer that ran other programs as well.
+# record of docs/results/speed/frameworks_261.csv took 45 minutes with three
+# cases at a time on an Apple M2 Pro.
 args <- commandArgs(trailingOnly = TRUE)
 simulated <- paste0("sim", 1:4)
 cases <- list(

@@ -183,7 +183,8 @@ Type objective_function<Type>::operator() ()
 
   // compute number at length
   for(int i=0; i<Y; ++i){
-	NL.col(i) = pla * NA.col(i);
+	matrix<Type> at_age = NA.col(i);
+	NL.col(i) = matrix_product(pla, at_age);
 	N(i)=NA.col(i).sum();
   }
   log_NL= log(NL.array() + Type(1e-300));

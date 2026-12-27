@@ -29,9 +29,9 @@ weight and maturity tables and the settings of \code{\link[=run_alscl]{run_alscl
 only when \code{data.CatL} is a table.}
 
 \item{...}{Other arguments of \code{\link[=retro_model]{retro_model()}}, for example \code{nstarts},
-\code{F_structure}, \code{structure}, \code{t0_lower}, \code{retro_end}, \code{plot} or \code{silent}. A \code{model} or
-\code{model_type} that names ALSCL is ignored, and one that names ACL is an
-error.}
+\code{F_structure}, \code{structure}, \code{t0_lower}, \code{framework}, \code{retro_end}, \code{plot}
+or \code{silent}. A \code{model} or \code{model_type} that names ALSCL is ignored, and
+one that names ACL is an error.}
 }
 \value{
 The list that \code{\link[=retro_model]{retro_model()}} returns.

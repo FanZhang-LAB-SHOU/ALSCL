@@ -6,7 +6,7 @@ suppressMessages(pkgload::load_all('.', quiet = TRUE, export_all = FALSE))
 source('scripts/plot_helpers.R')
 suppressMessages(acl_theme_reset())
 args <- commandArgs(trailingOnly = TRUE)
-d <- read.csv(if (length(args)) args[1] else 'docs/results/speed/algorithms_260.csv')
+d <- read.csv(if (length(args)) args[1] else 'docs/results/speed/algorithms_261.csv')
 out <- if (length(args) > 1) args[2] else 'docs/figures/speed/algorithms.png'
 settings <- c(reference = 'Settings of 2.0.0', original = 'algorithm = "original"',
               cppad = 'framework = "CppAD"', tmbad = 'framework = "TMBad"', one_core = 'sd_cores = 1',

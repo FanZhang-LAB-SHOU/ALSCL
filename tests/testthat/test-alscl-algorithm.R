@@ -86,6 +86,44 @@ test_that("both objective functions have matching values and derivatives", {
   }
 })
 
+test_that("both libraries give the same likelihood, derivatives and report", {
+  # TMBad records the matrix products of the models as one operation each,
+  # CppAD every multiplication and addition (matrix_product() in model_math.hpp).
+  skip_on_cran()
+  withr::local_seed(2611)
+  expect_close <- function(a, b, tolerance) {
+    a <- as.numeric(a); b <- as.numeric(b)
+    expect_true(all(is.finite(a)))
+    expect_lte(max(abs(a - b)), tolerance * max(1, abs(a)))
+  }
+  for (model in c("ACL", "ALSCL")) {
+    dll <- vapply(c("CppAD", "TMBad"), function(library) .acl_compile(model, library)$dll_name, "")
+    # With two age classes the plus group follows directly on the first age.
+    for (n in c(2L, 5L)) for (kind in c("constant", "M", "q_age")) {
+      f <- fixture_frames()
+      f$nage <- n
+      if (kind == "M") f$M <- matrix(runif(n * 5, .1, .4), n, 5)
+      if (kind == "q_age") f$survey_q_age <- seq(.4, 1, length.out = n)
+      s <- .acl_model_setup(model, do.call(.acl_prepare_data, f))
+      for (by_length in 0:(model == "ALSCL" && kind == "constant")) {
+        if (by_length) s$data$index_by_length <- 1L
+        both <- lapply(dll, function(d) TMB::MakeADFun(s$data, s$parameters, random = s$random,
+                                                       map = s$map, DLL = d, silent = TRUE))
+        # All parameters, the random effects included.
+        at <- both[[1]]$env$par
+        at <- at + rnorm(length(at), sd = .1)
+        joint <- lapply(both, function(obj) list(value = obj$env$f(at), gradient = obj$env$f(at, order = 1),
+          hessian = as.matrix(obj$env$spHess(at, random = TRUE)), report = obj$report(at)))
+        for (part in c("value", "gradient", "hessian"))
+          expect_close(joint[[1]][[part]], joint[[2]][[part]], 1e-10)
+        expect_identical(names(joint[[1]]$report), names(joint[[2]]$report))
+        for (quantity in names(joint[[1]]$report))
+          expect_close(joint[[1]]$report[[quantity]], joint[[2]]$report[[quantity]], 1e-10)
+      }
+    }
+  }
+})
+
 test_that("the default uses the shorter likelihood and retains full uncertainty", {
   withr::local_options(list(ALSCL.framework = "CppAD", ALSCL.sd_cores = 1L, ALSCL.delta_method = "exact",
                             ALSCL.se_level = "full"))

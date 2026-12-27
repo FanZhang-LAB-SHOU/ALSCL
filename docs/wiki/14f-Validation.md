@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.6.0 · 简体中文 / English**
+**ALSCL 2.6.1 · 简体中文 / English**
 
 [simulate_fit](#fn-simulate_fit) · [self_test](#fn-self_test) · [plot_self_test](#fn-plot_self_test) · [hindcast_model](#fn-hindcast_model) · [sim_model](#fn-sim_model) · [sim_acl](#fn-sim_acl) · [sim_alscl](#fn-sim_alscl) · [summarize_simulations](#fn-summarize_simulations)
 
@@ -270,7 +270,8 @@ head(validation$predictions)
 sim_model (iter_range = 4:100, sim_data_path = ".", output_dir = ".", parameters = NULL,
     parameters.L = NULL, parameters.U = NULL, map = NULL, M = NULL, ncores = 1, train_times = 1,
     control = list(), F_structure = c("group_year", "year"), polish = TRUE, model = c("acl",
-        "alscl"), nstarts = 1, allow_M_mismatch = FALSE, structure = list(), t0_lower = NULL)
+        "alscl"), nstarts = 1, allow_M_mismatch = FALSE, structure = list(), t0_lower = NULL,
+    framework = NULL)
 ```
 
 | 参数 / Argument | 默认值 / Default | 中文说明 | English |
@@ -293,6 +294,7 @@ sim_model (iter_range = 4:100, sim_data_path = ".", output_dir = ".", parameters
 | `allow_M_mismatch` | `FALSE` | 逻辑值。FALSE（默认）在给定的 M 与重复文件记录的自然死亡系数不同时停止。TRUE 按给定的 M 拟合，用于研究自然死亡系数设定有误的情形。 | Logical. FALSE (default) stops when a supplied M differs from the natural mortality rate recorded in a replicate file. TRUE fits the supplied M, for a study of misspecified natural mortality. |
 | `structure` | `list()` | 拟合模型的可选结构，与 `run_acl()` 和 `run_alscl()` 中相同。默认（空列表）为原始结构。取值不必等于生成模拟重复的参数列表中的 `structure`；取不同的值就是拟合另一种结构的模型，例如对初始年龄结构偏差沿年龄累加的模拟数据使用 `list(initial_deviations = "independent")`。 | Optional model structures of the fitted model, as in `run_acl()` and `run_alscl()`. The default, an empty list, is the original structure. The value need not equal the `structure` element of the parameter list that generated the replicates. A different value fits a model with another structure, for example `list(initial_deviations = "independent")` for data simulated with cumulative initial log-number-at-age deviations. |
 | `t0_lower` | `NULL` | 仅用于 ALSCL。t0 的下限，与 `run_alscl()` 相同；NULL（默认）取 0。设为负值（例如 -1）即可拟合用负 t0 生成的重复。 | ALSCL only. Lower limit of t0, as in `run_alscl()`; NULL (default) uses 0. Set a negative value, for example -1, to fit replicates generated with a negative t0. |
+| `framework` | `NULL` | 拟合所有重复所用的自动微分库，取值见 `run_acl()`。NULL（默认）沿用会话的设置。 | Automatic-differentiation library for the fits of all replicates; see `run_acl()`. NULL (default) follows the setting of the session. |
 
 **返回 / Returns:** 具名列表，每项是一个重复的拟合结果或错误记录，都含 iter 和 elapsed；每个结果（包括失败的）同时替换对应的 `result_rep_<id>` 文件。失败的拟合属于 `alscl_fit_error` 类，包含 converge = "FAILED"、error 和 iter；缺少重复文件时，error 为 `Simulation file sim_rep2 not found in <folder>.` 这样的信息。成功的结果保留核心拟合的 nstarts、workers 和 start_diagnostics（从每组初值出发的优化结果、进程与耗时）。解析了自然死亡系数的结果（包括所有拟合和拟合失败）在 `simulation_M` 中记录实际使用的自然死亡系数（`used`）、重复文件中记录的值（`recorded`，没有时为 NA）和所用值的来源（`source`）；重复文件缺失、无法读取，或无法由其构造数据表或调查可捕系数时，错误记录没有此项。
 
@@ -329,7 +331,7 @@ sapply(fits, function(fit) fit$diagnostics$numerical_ok)
 sim_acl (iter_range = 4:100, sim_data_path = ".", output_dir = ".", parameters = NULL,
     parameters.L = NULL, parameters.U = NULL, map = NULL, M = NULL, ncores = 1, train_times = 1,
     control = list(), F_structure = c("group_year", "year"), polish = TRUE, nstarts = 1,
-    allow_M_mismatch = FALSE, structure = list())
+    allow_M_mismatch = FALSE, structure = list(), framework = NULL)
 ```
 
 | 参数 / Argument | 默认值 / Default | 中文说明 | English |
@@ -350,6 +352,7 @@ sim_acl (iter_range = 4:100, sim_data_path = ".", output_dir = ".", parameters =
 | `nstarts` | `1` | 每个模拟重复所用初值的组数，在重复内部依次从各组初值出发优化；ncores 决定并行拟合的重复数。 | Number of sets of starting values per replicate, from which the optimization runs one after another within the replicate; ncores sets how many replicates are fitted in parallel. |
 | `allow_M_mismatch` | `FALSE` | 逻辑值。FALSE（默认）在给定的 M 与重复文件记录的自然死亡系数不同时停止。TRUE 按给定的 M 拟合，用于研究自然死亡系数设定有误的情形。 | Logical. FALSE (default) stops when a supplied M differs from the natural mortality rate recorded in a replicate file. TRUE fits the supplied M, for a study of misspecified natural mortality. |
 | `structure` | `list()` | 拟合模型的可选结构，与 `run_acl()` 和 `run_alscl()` 中相同。默认（空列表）为原始结构。取值不必等于生成模拟重复的参数列表中的 `structure`；取不同的值就是拟合另一种结构的模型，例如对初始年龄结构偏差沿年龄累加的模拟数据使用 `list(initial_deviations = "independent")`。 | Optional model structures of the fitted model, as in `run_acl()` and `run_alscl()`. The default, an empty list, is the original structure. The value need not equal the `structure` element of the parameter list that generated the replicates. A different value fits a model with another structure, for example `list(initial_deviations = "independent")` for data simulated with cumulative initial log-number-at-age deviations. |
+| `framework` | `NULL` | 拟合所有重复所用的自动微分库，取值见 `run_acl()`。NULL（默认）沿用会话的设置。 | Automatic-differentiation library for the fits of all replicates; see `run_acl()`. NULL (default) follows the setting of the session. |
 
 **返回 / Returns:** 具名列表，每项是一个重复的拟合结果或错误记录，都含 iter 和 elapsed；每个结果（包括失败的）同时替换对应的 `result_rep_<id>` 文件。失败的拟合属于 `alscl_fit_error` 类，包含 converge = "FAILED"、error 和 iter；缺少重复文件时，error 为 `Simulation file sim_rep2 not found in <folder>.` 这样的信息。成功的结果保留核心拟合的 nstarts、workers 和 start_diagnostics（从每组初值出发的优化结果、进程与耗时）。解析了自然死亡系数的结果（包括所有拟合和拟合失败）在 `simulation_M` 中记录实际使用的自然死亡系数（`used`）、重复文件中记录的值（`recorded`，没有时为 NA）和所用值的来源（`source`）；重复文件缺失、无法读取，或无法由其构造数据表或调查可捕系数时，错误记录没有此项。
 

@@ -22,26 +22,27 @@ ALSCL is an R package for stock assessment from fishery-independent survey data 
   <a href="https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki"><img src="docs/readme/en-wiki.svg" height="36" alt="Wiki"></a>
 </p>
 
-**Package version 2.6.0** · [News](#news) · [All changes](NEWS.md)
+**Package version 2.6.1** · [News](#news) · [All changes](NEWS.md)
 
 ## News
 
 ### 📌 ALSCL now fits with TMBad
 
-Since version 2.6.0, ALSCL models are compiled with [TMBad](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#compile), the newer of the two automatic-differentiation libraries of TMB. This is the default, so your code stays the same. On an Apple M2 Pro, one ALSCL fit to the bundled example takes 14 s with the default settings. It takes 27 s if you change only the library back to CppAD, and 95 s with the settings of version 2.0.0.
+Since version 2.6.0, ALSCL models are compiled with [TMBad](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#compile), the newer of the two automatic-differentiation libraries of TMB. This is the default, so your code stays the same. On an Apple M2 Pro, one ALSCL fit to the bundled example takes 11 s with the default settings. It takes 25 s if you change only the library back to CppAD, and 83 s with the settings of version 2.0.0.
 
 <p>
-  <img src="docs/readme/en-speed.svg" width="440" alt="Time of one ALSCL fit to the bundled example: 95 s with the settings of 2.0.0, 27 s with CppAD and 14 s with TMBad">
+  <img src="docs/readme/en-speed.svg" width="440" alt="Time of one ALSCL fit to the bundled example: 83 s with the settings of 2.0.0, 25 s with CppAD and 11 s with TMBad">
 </p>
 
-- **TMBad** makes ALSCL fits 1.9-2.7 times faster than CppAD in four simulated cases and 1.7 times faster for North Sea whiting.
-- **Numbers summed over ages** (the `"length"` algorithm, since 2.5.5) make the same fits 3.8-6.2 and 1.8 times faster.
+- **TMBad** makes ALSCL fits 2.3-3.1 times faster than CppAD in four simulated cases and 1.9 times faster for North Sea whiting.
+- **Numbers summed over ages** (the `"length"` algorithm, since 2.5.5) make the same fits 2.1-2.6 and 1.9 times faster.
 - **Compiled models are kept**, so a new R session no longer starts with a compilation.
 
-With the two libraries, estimates and standard errors differed by less than 1 × 10⁻⁸ (relative) in 53 pairs of fits that passed the convergence diagnostics. The gain depends on the data and the processor. On some AMD EPYC processors the whiting fit took longer with TMBad. ACL stays with CppAD, and `alscl_speed(framework = "CppAD")` returns ALSCL to it. [Speed settings](https://fanzhang-lab-shou.github.io/ALSCL/articles/speed.html) gives the times on other computers and the source of each method.
+With the two libraries, estimates and standard errors differed by at most 1.2 × 10⁻⁸ (relative) in 53 pairs of fits that passed the convergence diagnostics. The gain depends on the data and the processor. On some AMD EPYC processors the whiting fit took longer with TMBad in version 2.6.0. ACL stays with CppAD by default. The argument `framework` chooses the library for one fit, for example `run_acl(x, framework = "TMBad")` or `run_alscl(x, framework = "CppAD")`, and `alscl_speed()` for the whole session. [Speed settings](https://fanzhang-lab-shou.github.io/ALSCL/articles/speed.html) gives the times on other computers and the source of each method.
 
 ### Releases
 
+- **2026-12-27** · [2.6.1](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.6.1) · Choose the automatic-differentiation library for one fit, also for ACL: `run_acl(x, framework = "TMBad")`. ALSCL fits need less memory and time.
 - **2026-12-25** · [2.6.0](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.6.0) · ALSCL uses TMBad, and compiled models are kept between R sessions. A new page helps you [check whether ALSCL suits your data](https://fanzhang-lab-shou.github.io/ALSCL/articles/suitable-data.html).
 - **2026-12-24** · [2.5.10](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.5.10) · The speed article gives the source of each speed-up. Fit times were measured again, with North Sea whiting added.
 - **2026-12-24** · [2.5.9](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.5.9) · Technical terms follow published sources, listed in [Terms and their sources](https://fanzhang-lab-shou.github.io/ALSCL/articles/glossary.html).
@@ -106,7 +107,7 @@ ACL gives all fish of one age the same mortality. ALSCL lets mortality depend on
 install.packages("remotes")
 remotes::install_github("FanZhang-LAB-SHOU/ALSCL")  # main branch
 # To install this exact release instead
-# remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.6.0")
+# remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.6.1")
 ```
 
 If you already have the dependencies and a source archive, run `install.packages(file.choose(), repos = NULL, type = "source")` and select the `.tar.gz` file. Restart R and check `packageVersion("ALSCL")`.
@@ -129,7 +130,7 @@ plot_compare_ts(a, b, se = TRUE)   # estimates of the two models
 save_assessment(a, file.path(tempdir(), "ytf_acl.rds"), overwrite = TRUE)
 ```
 
-The first `run_acl()` and `run_alscl()` calls on a computer compile the models and print the commands of the compiler. ALSCL keeps the compiled models, and later sessions use them again ([where they are kept](https://fanzhang-lab-shou.github.io/ALSCL/articles/reproducibility.html#compile)). On an Apple M2 Pro with R 4.6.0, compiling took about 15 s for ACL and 27 s for ALSCL, and the fits of the example about 5 s and 15 s. The last line saves the ACL fit with its settings in the temporary folder of the R session. To keep the file, give a folder of your own.
+The first `run_acl()` and `run_alscl()` calls on a computer compile the models and print the commands of the compiler. ALSCL keeps the compiled models, and later sessions use them again ([where they are kept](https://fanzhang-lab-shou.github.io/ALSCL/articles/reproducibility.html#compile)). On an Apple M2 Pro with R 4.6.0, compiling took about 13 s for ACL and 24 s for ALSCL, and the fits of the example about 5 s and 11 s. The last line saves the ACL fit with its settings in the temporary folder of the R session. To keep the file, give a folder of your own.
 
 ![Spawning stock biomass, recruitment, total biomass, total abundance and catch in numbers estimated by ACL and ALSCL](docs/figures/ytf/compare_ts.png)
 
@@ -193,7 +194,7 @@ Cite the model paper and the package. `citation("ALSCL")` prints both references
 
 Zhang, F. and Cadigan, N. G. (2022). An age- and length-structured statistical catch-at-length model for hard-to-age fisheries stocks. *Fish and Fisheries*, 23(5), 1121-1135. [doi:10.1111/faf.12673](https://doi.org/10.1111/faf.12673)
 
-Lin, H., Zhang, F. and Dong, S. (2026). *ALSCL: Age- and Length-Structured Statistical Catch-at-Length Models*. R package version 2.6.0. [https://github.com/FanZhang-LAB-SHOU/ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL)
+Lin, H., Zhang, F. and Dong, S. (2026). *ALSCL: Age- and Length-Structured Statistical Catch-at-Length Models*. R package version 2.6.1. [https://github.com/FanZhang-LAB-SHOU/ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL)
 
 Dong et al. (2025) estimated total mortality (Z) for Antarctic krill, assuming negligible fishing mortality. In this package you supply natural mortality (M) and the model estimates fishing mortality (F). The two analyses therefore estimate different quantities. [Methods and data sources](docs/ADVANCED_WORKFLOWS.md#sources).
 
@@ -213,7 +214,7 @@ Dong, S., Zhang, F. and Zhu, G. (2025). Length-dependent growth and mortality wi
 @Manual{lin2026alscl,
   title={{ALSCL}: Age- and Length-Structured Statistical Catch-at-Length Models},
   author={Lin, Hongyu and Zhang, Fan and Dong, Sisong},
-  note={R package version 2.6.0}, year={2026},
+  note={R package version 2.6.1}, year={2026},
   url={https://github.com/FanZhang-LAB-SHOU/ALSCL}
 }
 

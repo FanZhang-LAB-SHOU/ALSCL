@@ -21,6 +21,7 @@ The settings fall into three groups: the biology and data settings in `x$fit_arg
 | `train_times` | Successive optimizer passes from each set of starting values (default 1) | The call |
 | `polish` | After `nlminb()`, take up to five additional Newton steps from the end point of the best run, each kept only if it passes the checks in step 7 (default `TRUE`) | The call |
 | `control` | `nlminb()` controls such as `iter.max`; the package sets `iter.max = 2000` and `eval.max = 10000`, and the other settings keep the `nlminb()` defaults (step 7) | The call |
+| `framework` | Automatic-differentiation library: `"CppAD"`, the default for ACL, or `"TMBad"`, the default for ALSCL. It changes the time of a fit and the last digits of the results ([Speed settings](speed.html#tmbad)) | The call, or `x$fit_config$acl` or `x$fit_config$alscl` |
 | `silent`, `output` | Hide progress messages; write diagnostics and plots to `output/` | The call |
 
 Values in the call override the stored ones for that call only. A `parameters` list in the call replaces the stored list, and the fit names the stored values that are no longer used. Store a choice in `x` when every later analysis (retrospectives, scenarios, hindcast cross-validation) should use it; step 8 shows how.

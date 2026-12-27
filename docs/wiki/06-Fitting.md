@@ -4,7 +4,7 @@
 
 [← 上一章 · Previous](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/05-Simulation) · [目录 · Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki) · [下一章 · Next →](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/07-Diagnostics)
 
-**ALSCL 2.6.0 · 简体中文 / English**
+**ALSCL 2.6.1 · 简体中文 / English**
 
 本页帮你决定模型估计哪些参数、固定哪些参数、捕捞死亡系数采用什么结构，以及优化器如何运行。你需要一个输入列表 `x`（[准备调查数据](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#excel)），并且最好已读过[理解第一次拟合](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/USER_GUIDE.md#builtin)，其中的检查会告诉你哪项设置需要调整。
 
@@ -33,6 +33,7 @@ The settings fall into three groups: the biology and data settings in `x$fit_arg
 | `train_times` | 从每组初值开始连续优化的轮数（默认 1） / Successive optimizer passes from each set of starting values (default 1) | 调用 / The call |
 | `polish` | `nlminb()` 优化结束后，从最佳一次优化的终点再做最多五步牛顿（Newton）迭代，每一步通过第 7 步所列的检查才保留（默认 `TRUE`） / After `nlminb()`, take up to five additional Newton steps from the end point of the best run, each kept only if it passes the checks in step 7 (default `TRUE`) | 调用 / The call |
 | `control` | `nlminb()` 的控制参数，如 `iter.max`；软件包设为 `iter.max = 2000` 和 `eval.max = 10000`，其他设置保持 `nlminb()` 的默认值（第 7 步） / `nlminb()` controls such as `iter.max`; the package sets `iter.max = 2000` and `eval.max = 10000`, and the other settings keep the `nlminb()` defaults (step 7) | 调用 / The call |
+| `framework` | 自动微分库：`"CppAD"`（ACL 的默认值）或 `"TMBad"`（ALSCL 的默认值）。它影响拟合的耗时和结果的末几位（[速度设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md#speed-tmbad)） / Automatic-differentiation library: `"CppAD"`, the default for ACL, or `"TMBad"`, the default for ALSCL. It changes the time of a fit and the last digits of the results ([Speed settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED_GUIDE.md#speed-tmbad)) | 调用，或 `x$fit_config$acl`、`x$fit_config$alscl` / The call, or `x$fit_config$acl` or `x$fit_config$alscl` |
 | `silent`、`output` / `silent`, `output` | 不显示进度信息；把诊断和图写入 `output/` / Hide progress messages; write diagnostics and plots to `output/` | 调用 / The call |
 
 调用中给出的值只在本次调用中覆盖保存的值。调用中的 `parameters` 列表会替换保存的列表，拟合会列出不再使用的保存值。希望之后的每项分析（回溯性分析、情景、后向预报检验）都使用某个选择时，把它存入 `x`，做法见第 8 步。

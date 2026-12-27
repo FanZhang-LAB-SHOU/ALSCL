@@ -298,13 +298,13 @@ Type objective_function<Type>::operator()()
 		for (int a=0; a<A; ++a)
 			for (int l=0; l<L; ++l) index_NL(l,0) += NLA(l,a,0);
 		for (int t=1; t<Y; ++t) {
-			vector<Type> survivors(L);
+			matrix<Type> survivors(L,1);
 			for (int l=0; l<L; ++l) {
 				Type z = M_varies ? FL(l,t-1) + M_at(l,0,t-1) : ZL(l,t-1);
-				survivors(l) = index_NL(l,t-1) * exp(-z);
+				survivors(l,0) = index_NL(l,t-1) * exp(-z);
 			}
-			vector<Type> grown = G * survivors;
-			for (int l=0; l<L; ++l) index_NL(l,t) = grown(l) + pla(l,0)*Rec(t);
+			matrix<Type> grown = matrix_product(G, survivors);
+			for (int l=0; l<L; ++l) index_NL(l,t) = grown(l,0) + pla(l,0)*Rec(t);
 		}
 	}
 
@@ -313,34 +313,27 @@ Type objective_function<Type>::operator()()
 		// Recruitment: stationary length distribution
 		NLA.col(i).col(0) = pla.col(0) * Rec(i);
 
-		// Ages 2 to A-1: survive then grow through G
-		for(int j = 1;j < (A-1);++j){
-			vector<Type> previous = NLA.col(i-1).col(j-1);
-			if (!M_varies) {
-				vector<Type> survival = previous * exp(-ZL.col(i-1).array());
-				NLA.col(i).col(j) = G * survival;
-			} else {
-				vector<Type> survival(L);
-				for (int k=0; k<L; ++k)
-					survival(k) = previous(k) * exp(-(FL(k,i-1) + M_at(k,j-1,i-1)));
-				NLA.col(i).col(j) = G * survival;
+		// Ages 2 to A: survive then grow through G. The last column of survivors
+		// is for the plus group, which receives the survivors of ages A-1 and A.
+		matrix<Type> survivors(L,A-1);
+		for(int j = 1;j < A;++j){
+			bool plus_group = j == A-1;
+			for(int k=0; k<L; ++k){
+				if (!M_varies) {
+					Type previous = NLA(k,j-1,i-1);
+					if (plus_group) previous += NLA(k,A-1,i-1);
+					survivors(k,j-1) = previous * exp(-ZL(k,i-1));
+				} else {
+					// The two source ages have their own natural mortality rates.
+					survivors(k,j-1) = NLA(k,j-1,i-1) * exp(-(FL(k,i-1) + M_at(k,j-1,i-1)));
+					if (plus_group)
+						survivors(k,j-1) += NLA(k,A-1,i-1) * exp(-(FL(k,i-1) + M_at(k,A-1,i-1)));
+				}
 			}
 		}
-
-		// Plus group: accumulate A-1 and A survivors
-		vector<Type> previous_1 = NLA.col(i-1).col(A-2);
-		vector<Type> previous_2 = NLA.col(i-1).col(A-1);
-		if (!M_varies) {
-			vector<Type> survival = (previous_1 + previous_2) * exp(-ZL.col(i-1).array());
-			NLA.col(i).col(A-1) = G * survival;
-		} else {
-			// The two source ages have their own natural mortality rates.
-			vector<Type> survival(L);
-			for (int k=0; k<L; ++k)
-				survival(k) = previous_1(k) * exp(-(FL(k,i-1) + M_at(k,A-2,i-1))) +
-				              previous_2(k) * exp(-(FL(k,i-1) + M_at(k,A-1,i-1)));
-			NLA.col(i).col(A-1) = G * survival;
-		}
+		matrix<Type> grown = matrix_product(G, survivors);
+		for(int j = 1;j < A;++j)
+			for(int k=0; k<L; ++k) NLA(k,j,i) = grown(k,j-1);
 	}
 
 	// With M by length, age and time step, total mortality at length is not a

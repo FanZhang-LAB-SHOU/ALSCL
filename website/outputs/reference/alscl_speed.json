@@ -1,7 +1,7 @@
 {
  "page": "reference/alscl_speed",
  "environment": {
-  "ALSCL": "2.6.0",
+  "ALSCL": "2.6.1",
   "R": "4.6.0",
   "TMB": "1.9.25",
   "system": "macOS"
@@ -34,6 +34,7 @@
       "  reason:                            one core for standard errors, so no parallel workers are started",
       "  comparison with TMB::sdreport():   not needed with one core",
       "  framework:                         CppAD",
+      "  memory limit for the Hessian:      8 GB for each fit with TMBad",
       "  folder for compiled models:        ~/Library/Caches/org.R-project.R/R/ALSCL",
       "  cross-version numerical identity:  not guaranteed across package versions (the additional Newton steps can change estimates at numerical precision)",
       "  TMB version:                       1.9.25"

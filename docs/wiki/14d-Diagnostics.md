@@ -4,7 +4,7 @@
 
 [第 14 章函数索引 / Function index](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki/14-Function-Reference) · [目录 / Contents](https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki)
 
-**ALSCL 2.6.0 · 简体中文 / English**
+**ALSCL 2.6.1 · 简体中文 / English**
 
 [check_fit](#fn-check_fit) · [diagnose_model](#fn-diagnose_model) · [diagnostic_metrics](#fn-diagnostic_metrics) · [compare_models](#fn-compare_models) · [retro_model](#fn-retro_model) · [retro_acl](#fn-retro_acl) · [retro_alscl](#fn-retro_alscl) · [plot_retro](#fn-plot_retro)
 
@@ -211,7 +211,7 @@ retro_model (nyear = 5, data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50
         "year"), polish = TRUE, zero_action = c("missing", "error"), control = list(),
     nstarts = 1, model = NULL, peel_step = 1, structure = list(), start_spread = 0.15,
     t0_lower = 0, survey_q = NULL, survey_q_age = NULL, bounds = c("default", "wide"),
-    retro_end = c("last_observed", "last_step"), ...)
+    retro_end = c("last_observed", "last_step"), framework = NULL, ...)
 ```
 
 | 参数 / Argument | 默认值 / Default | 中文说明 | English |
@@ -274,6 +274,7 @@ retro_model (nyear = 5, data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50
 | `survey_q_age` | `NULL` | 传给使用全部数据的拟合和每一轮拟合的各年龄组的调查选择性（与各体长组的调查可捕系数相乘的数值），含义见 `run_alscl()`；没有在调用中给出时使用输入列表中的设置。 | Survey selectivity at age (values that multiply survey catchability at length), passed to the full model and to every peel; see `run_alscl()`. The setting of an input list is used unless this argument is given in the call. |
 | `bounds` | `c("default", "wide")` | 对 ACL，传给使用全部数据的拟合和每一轮拟合，含义见 `run_acl()`；没有在调用中给出时使用输入列表中的设置。ALSCL 没有这个参数。 | Passed to the full model and to every peel of ACL; see `run_acl()`. The setting of an input list is used unless this argument is given in the call. ALSCL has no such argument. |
 | `retro_end` | `c("last_observed", "last_step")` | 默认从最后一个有正调查观测值的时间步开始回溯。"last_step" 从输入表的最后一个时间步开始。 | Start at the last time step with positive survey observations (default) or at the final time step in the input tables ("last_step"). |
+| `framework` | `NULL` | 使用全部数据的拟合和每一轮拟合所用的自动微分库，取值见 `run_acl()`；没有在调用中给出时使用输入列表中的设置。 | Automatic-differentiation library for the full model and every peel; see `run_acl()`. The setting of an input list is used unless this argument is given in the call. |
 | `...` | 可选 / optional | 旧参数名 facet_col、facet_row，仍可使用但会给出警告。 | The former argument names facet_col and facet_row, accepted with a warning. |
 
 **返回 / Returns:** 列表，含 results（使用全部数据的拟合和各轮的估计值，带 NumericalOK 和 RawRho 标记）、last_points（各轮的最后一个估计值）、rho_by_peel（每个量、每一轮的 Rho、RawRho 和 Valid）、rho_text（每个量的 Mohn's rho，列为 Variable、Rho、Year、Valid、ValidPeels 和 RequestedPeels；Year 是图中标注的横坐标位置，不是年份）和 raw_rho_text（RawRho 的均值，仅供诊断）。fit_diagnostics 为使用全部数据的拟合（Peel = 0）和每一轮各一行，含收敛诊断（梯度、Hessian 和协方差矩阵、边界，以及是否有参数实际上已到极限）、优化器信息和各优化轮次、优化结束后再做的牛顿（Newton）迭代的状态以及每次拟合的警告；errors 列出拟合错误。model_type、workers（实际使用的 socket 工作进程数）、nstarts（每次拟合所用初值的组数）和 peel_step（每一轮删除的时间步数）记录设置。plot = TRUE 时 plot 为图，没有可绘制的有限估计值时为 NULL。
@@ -393,7 +394,7 @@ retro_acl (nyear = 5, data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50, 
 | `rho_position` | `"top_right"` | Mohn's rho 标注的位置，"top_right"（默认）、"top_left"、"bottom_right" 或 "bottom_left"。不区分大小写。 | Character. Position of the Mohn's rho label, "top_right" (default), "top_left", "bottom_right" or "bottom_left". Letter case does not matter. |
 | `rho_size` | `3.5` | Mohn's rho 标注的文字大小，默认 3.5。 | Numeric. Text size of the Mohn's rho label. Default 3.5. |
 | `ncores` | `1` | 使用全部数据的拟合和各轮回溯使用的 socket 工作进程数，默认 1。多于一个时，使用全部数据的拟合与各轮在同一批中运行，估计值与单进程相同。输入列表中拟合用的 ncores 不用于回溯，须在调用中给出；每次拟合内部依次从其 nstarts 组初值出发优化。 | Integer. Number of socket workers for the full model (the fit to all time steps) and the peels. Default 1. With more than one worker, the full model and the peels run in one batch, with the same estimates as with one worker. The ncores stored in an input list is not used, so give this argument in the call. Each fit runs the optimization from its nstarts sets of starting values one after another. |
-| `...` | 可选 / optional | 传给 `retro_model()` 的其他参数，例如 `retro_end`、`peel_step`、`nstarts` 或 `silent`。给出的 model 或 model_type 与本函数的模型相同时被忽略，指向另一个模型时报错。 | Other arguments of `retro_model()`, such as `retro_end`, `peel_step`, `nstarts` or `silent`. A model or model_type that names the model of this function is ignored; one that names the other model is an error. |
+| `...` | 可选 / optional | 传给 `retro_model()` 的其他参数，例如 `retro_end`、`peel_step`、`nstarts`、`framework` 或 `silent`。给出的 model 或 model_type 与本函数的模型相同时被忽略，指向另一个模型时报错。 | Other arguments of `retro_model()`, such as `retro_end`, `peel_step`, `nstarts`, `framework` or `silent`. A model or model_type that names the model of this function is ignored; one that names the other model is an error. |
 
 **返回 / Returns:** 与 `retro_model()` 返回的列表相同，含 results、last_points、rho_by_peel、rho_text、raw_rho_text、fit_diagnostics、errors、model_type、workers、nstarts、peel_step，`plot = TRUE` 时还有 plot；各元素的含义见 `retro_model()`。
 
@@ -452,7 +453,7 @@ retro_alscl (nyear = 5, data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50
 | `sel_L50` | `必填 / required` | 调查可捕系数达到 0.5 的体长。 | Length at 50 percent survey catchability. |
 | `sel_L95` | `必填 / required` | 调查可捕系数达到 0.95 的体长，必须大于 sel_L50。 | Length at 95 percent survey catchability, greater than sel_L50. |
 | `growth_step` | `NULL` | 每个时间步包含的年数（季度数据为 0.25）；NULL 时，rec.age 小于 1 取 rec.age，否则取 1，与 `run_alscl()` 相同；输入列表给出它自己的值。 | Length of a time step in years (0.25 for quarterly data). NULL uses rec.age when it is below 1, otherwise 1, as in `run_alscl()`; an input list supplies its own value. |
-| `...` | 可选 / optional | 传给 `retro_model()` 的其他参数，例如 `retro_end`、`peel_step`、`nstarts` 或 `silent`。给出的 model 或 model_type 与本函数的模型相同时被忽略，指向另一个模型时报错。 | Other arguments of `retro_model()`, such as `retro_end`, `peel_step`, `nstarts` or `silent`. A model or model_type that names the model of this function is ignored; one that names the other model is an error. |
+| `...` | 可选 / optional | 传给 `retro_model()` 的其他参数，例如 `retro_end`、`peel_step`、`nstarts`、`framework` 或 `silent`。给出的 model 或 model_type 与本函数的模型相同时被忽略，指向另一个模型时报错。 | Other arguments of `retro_model()`, such as `retro_end`, `peel_step`, `nstarts`, `framework` or `silent`. A model or model_type that names the model of this function is ignored; one that names the other model is an error. |
 
 **返回 / Returns:** 与 `retro_model()` 返回的列表相同，含 results、last_points、rho_by_peel、rho_text、raw_rho_text、fit_diagnostics、errors、model_type、workers、nstarts、peel_step，`plot = TRUE` 时还有 plot；各元素的含义见 `retro_model()`。
 

@@ -10,9 +10,10 @@
 # Usage, from the repository root (needs pkgload):
 #   Rscript scripts/benchmark_evaluations.R [output.csv] [rounds] [jobs]
 # Defaults: output/speed-evaluations.csv, 3 rounds, 1 R process at a time.
-# docs/results/speed/evaluations_259.csv and evaluations_260.csv hold the
-# records that docs/SPEED.md reports (3 rounds, 2 jobs): the median over the
-# rounds of the mean time, without and with the compiler option of 2.6.0.
+# docs/results/speed/evaluations_259.csv, evaluations_260.csv and
+# evaluations_261.csv hold the records that docs/SPEED.md reports (3 rounds,
+# 2 jobs): the median over the rounds of the mean time, without and with the
+# compiler option of 2.6.0, and with the matrix product of 2.6.1.
 args <- commandArgs(trailingOnly = TRUE)
 
 # ---- One search, in a child process -----------------------------------------

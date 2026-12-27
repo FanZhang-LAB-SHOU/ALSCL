@@ -252,15 +252,17 @@ run_alscl <- function(data.CatL, data.wgt, data.mat, rec.age, nage, M, sel_L50 =
                       zero_action = c("missing", "error"), control = list(), nstarts = ncores,
                       F_structure = c("group_year", "year"), polish = TRUE,
                     structure = list(), start_spread = 0.15, t0_lower = 0,
-                    survey_q = NULL, survey_q_age = NULL, algorithm = "auto") {
+                    survey_q = NULL, survey_q_age = NULL, algorithm = "auto", framework = NULL) {
   if (is.list(data.CatL) && !is.data.frame(data.CatL))
     return(.acl_fit_bundle(data.CatL, "alscl", match.call(), environment()))
   algorithm <- .acl_algorithm(algorithm)
+  framework <- .acl_framework("alscl", framework = framework)
   prepared <- .acl_prepare_data(data.CatL, data.wgt, data.mat, rec.age, nage, M,
     sel_L50, sel_L95, growth_step, len_mid, len_border, len_lower, len_upper, zero_action,
     structure, start_spread, t0_lower, survey_q, survey_q_age)
   result <- .acl_fit("ALSCL", prepared, parameters, parameters.L, parameters.U, map,
-           train_times, ncores, silent, output, control, nstarts, F_structure, polish, algorithm)
+           train_times, ncores, silent, output, control, nstarts, F_structure, polish, algorithm,
+           framework = framework)
   .acl_attach_recipe(result, model = "alscl",
     args = mget(names(formals(run_alscl)), envir = environment(), inherits = FALSE))
 }

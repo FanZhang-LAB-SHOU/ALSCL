@@ -22,26 +22,27 @@ ALSCL 是一个 R 软件包，利用渔业独立调查的体长数据做资源�
   <a href="https://github.com/FanZhang-LAB-SHOU/ALSCL/wiki"><img src="docs/readme/zh-wiki.svg" height="36" alt="Wiki"></a>
 </p>
 
-**软件包版本 2.6.0** · [新闻](#新闻) · [全部更新记录](NEWS.md)
+**软件包版本 2.6.1** · [新闻](#新闻) · [全部更新记录](NEWS.md)
 
 ## 新闻
 
 ### 📌 ALSCL 已支持 TMBad 加速
 
-从 2.6.0 起，ALSCL 模型用 [TMBad](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#compile) 编译，它是 TMB 两种自动微分库中较新的一种。这是默认设置，代码不用改。在 Apple M2 Pro 上，按默认设置，内置示例的一次 ALSCL 拟合用 14 秒；只把库改回 CppAD 时用 27 秒，按 2.0.0 的设置则用 95 秒。
+从 2.6.0 起，ALSCL 模型用 [TMBad](https://cran.r-project.org/web/packages/TMB/refman/TMB.html#compile) 编译，它是 TMB 两种自动微分库中较新的一种。这是默认设置，代码不用改。在 Apple M2 Pro 上，按默认设置，内置示例的一次 ALSCL 拟合用 11 秒；只把库改回 CppAD 时用 25 秒，按 2.0.0 的设置则用 83 秒。
 
 <p>
-  <img src="docs/readme/zh-speed.svg" width="440" alt="内置示例的一次 ALSCL 拟合耗时：按 2.0.0 的设置用 95 秒，用 CppAD 时 27 秒，用 TMBad 时 14 秒">
+  <img src="docs/readme/zh-speed.svg" width="440" alt="内置示例的一次 ALSCL 拟合耗时：按 2.0.0 的设置用 83 秒，用 CppAD 时 25 秒，用 TMBad 时 11 秒">
 </p>
 
-- **TMBad**：与 CppAD 相比，四个模拟案例的 ALSCL 拟合快 1.9-2.7 倍，北海牙鳕快 1.7 倍。
-- **先把各年龄的尾数相加**（`"length"` 算法，2.5.5 起）：同样的拟合分别快 3.8-6.2 倍和 1.8 倍。
+- **TMBad**：与 CppAD 相比，四个模拟案例的 ALSCL 拟合快 2.3-3.1 倍，北海牙鳕快 1.9 倍。
+- **先把各年龄的尾数相加**（`"length"` 算法，2.5.5 起）：同样的拟合分别快 2.1-2.6 倍和 1.9 倍。
 - **保留编译好的模型**：新开 R 会话时不用再编译。
 
-在 53 组通过收敛诊断的配对拟合中，两种库给出的估计值和标准误的相对差都小于 1 × 10⁻⁸。能快多少取决于数据和处理器；在部分 AMD EPYC 处理器上，牙鳕拟合用 TMBad 反而更慢。ACL 仍用 CppAD；`alscl_speed(framework = "CppAD")` 可以让 ALSCL 改回 CppAD。[速度设置](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/speed.html)一文给出其他计算机上的耗时和每项加速的出处。
+在 53 组通过收敛诊断的配对拟合中，两种库给出的估计值和标准误的相对差最大为 1.2 × 10⁻⁸。能快多少取决于数据和处理器；在部分 AMD EPYC 处理器上，2.6.0 版的牙鳕拟合用 TMBad 反而更慢。ACL 默认仍用 CppAD。参数 `framework` 为单次拟合选择库，例如 `run_acl(x, framework = "TMBad")` 或 `run_alscl(x, framework = "CppAD")`；`alscl_speed()` 则改变整个会话的设置。[速度设置](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/speed.html)一文给出其他计算机上的耗时和每项加速的出处。
 
 ### 版本更新
 
+- **2026-12-27** · [2.6.1](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.6.1) · 可以为单次拟合选择自动微分库，ACL 也可以：`run_acl(x, framework = "TMBad")`。ALSCL 拟合所需的内存和时间都更少。
 - **2026-12-25** · [2.6.0](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.6.0) · ALSCL 改用 TMBad，编译好的模型在 R 会话之间保留。新增[判断 ALSCL 是否适合你的数据](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/suitable-data.html)一页。
 - **2026-12-24** · [2.5.10](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.5.10) · 速度设置一文列出每项加速的出处。重新测量拟合耗时，并加入北海牙鳕。
 - **2026-12-24** · [2.5.9](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.5.9) · 专有名词改用已发表文献中的说法，见[术语与出处](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/glossary.html)。
@@ -106,7 +107,7 @@ ACL 让同一年龄的所有个体死亡系数相同。ALSCL 让同一年龄内�
 install.packages("remotes")
 remotes::install_github("FanZhang-LAB-SHOU/ALSCL")  # main 分支
 # 如果需要固定使用本版，可改用下一行命令
-# remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.6.0")
+# remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.6.1")
 ```
 
 如果已安装依赖包并持有源码包，可运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `.tar.gz` 文件。重启 R 后用 `packageVersion("ALSCL")` 核对版本。
@@ -129,7 +130,7 @@ plot_compare_ts(a, b, se = TRUE)   # 两个模型的估计值
 save_assessment(a, file.path(tempdir(), "ytf_acl.rds"), overwrite = TRUE)
 ```
 
-在一台计算机上第一次调用 `run_acl()` 和 `run_alscl()` 时会编译模型，并打印编译器命令。ALSCL 保留编译好的模型，以后的会话直接使用（[存放位置](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/reproducibility.html#compile)）。在 Apple M2 Pro 和 R 4.6.0 上，编译 ACL 约需 15 秒，ALSCL 约需 27 秒；示例的 ACL 拟合约需 5 秒，ALSCL 拟合约需 15 秒。最后一行把 ACL 拟合连同设置保存到本次 R 会话的临时文件夹。要保留这个文件，请改用自己的文件夹。
+在一台计算机上第一次调用 `run_acl()` 和 `run_alscl()` 时会编译模型，并打印编译器命令。ALSCL 保留编译好的模型，以后的会话直接使用（[存放位置](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/reproducibility.html#compile)）。在 Apple M2 Pro 和 R 4.6.0 上，编译 ACL 约需 13 秒，ALSCL 约需 24 秒；示例的 ACL 拟合约需 5 秒，ALSCL 拟合约需 11 秒。最后一行把 ACL 拟合连同设置保存到本次 R 会话的临时文件夹。要保留这个文件，请改用自己的文件夹。
 
 ![ACL 与 ALSCL 估计的产卵生物量、补充量、总生物量、总丰度和渔获尾数](docs/figures/ytf/compare_ts.png)
 
@@ -193,7 +194,7 @@ ALSCL 在本仓库开发。每个版本在以它命名的分支上准备，例�
 
 Zhang, F. and Cadigan, N. G. (2022). An age- and length-structured statistical catch-at-length model for hard-to-age fisheries stocks. *Fish and Fisheries*, 23(5), 1121-1135. [doi:10.1111/faf.12673](https://doi.org/10.1111/faf.12673)
 
-Lin, H., Zhang, F. and Dong, S. (2026). *ALSCL: Age- and Length-Structured Statistical Catch-at-Length Models*. R package version 2.6.0. [https://github.com/FanZhang-LAB-SHOU/ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL)
+Lin, H., Zhang, F. and Dong, S. (2026). *ALSCL: Age- and Length-Structured Statistical Catch-at-Length Models*. R package version 2.6.1. [https://github.com/FanZhang-LAB-SHOU/ALSCL](https://github.com/FanZhang-LAB-SHOU/ALSCL)
 
 Dong 等（2025）假设南极磷虾的捕捞死亡系数可以忽略，估计的是总死亡系数（Z）。本包由用户给定自然死亡系数（M），由模型估计捕捞死亡系数（F）。解读结果时要区分这两个估计量。 [方法与数据来源](docs/ADVANCED_WORKFLOWS.md#sources)。
 
@@ -213,7 +214,7 @@ Dong, S., Zhang, F. and Zhu, G. (2025). Length-dependent growth and mortality wi
 @Manual{lin2026alscl,
   title={{ALSCL}: Age- and Length-Structured Statistical Catch-at-Length Models},
   author={Lin, Hongyu and Zhang, Fan and Dong, Sisong},
-  note={R package version 2.6.0}, year={2026},
+  note={R package version 2.6.1}, year={2026},
   url={https://github.com/FanZhang-LAB-SHOU/ALSCL}
 }
 

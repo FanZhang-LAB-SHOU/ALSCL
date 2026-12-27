@@ -1,13 +1,15 @@
 # Apply FUN over X on socket workers (or sequentially for one worker). Shared by
 # the scenario, profile, hindcast, retrospective and simulation batches. The
-# model is compiled in the parent so that workers never write the same cache.
+# model is compiled in the parent so that workers never write the same cache,
+# once with each automatic-differentiation library in `.frameworks` (NULL: the
+# library of the session's setting).
 # With one worker the fits run in this process and keep the session's setting
 # for standard errors (ALSCL.sd_cores). Socket workers compute standard errors
 # on one core each (.acl_worker_options()), so processes do not multiply. The
 # results are identical in both cases. Workers also receive the caller's
 # standard-error level (see .acl_se_level()), so that a workflow that scopes
 # options(ALSCL.se_level = ) gets the same level in both modes.
-.acl_cluster_lapply <- function(X, FUN, ncores, model, ..., .pool = NULL) {
+.acl_cluster_lapply <- function(X, FUN, ncores, model, ..., .pool = NULL, .frameworks = NULL) {
   ncores <- .acl_workers(min(.acl_positive_integer(ncores, "ncores"), length(X)))
   if (ncores == 1L) {
     # The fits run in this process: notes about default behaviour are shown
@@ -21,10 +23,12 @@
   # verification can request full standard errors after a Hessian-only search.
   cl <- .pool$cl
   if (is.null(cl)) {
-    info <- .acl_compile(toupper(model))
+    for (framework in .frameworks %||% .acl_framework(model))
+      info <- .acl_compile(toupper(model), framework)
     cl <- .acl_start_fit_workers(ncores, cache = dirname(dirname(info$cpp_path)),
       settings = c(.acl_worker_options(), list(ALSCL.se_level = .acl_se_level(),
-                                               ALSCL.delta_method = .acl_delta_method())))
+                                               ALSCL.delta_method = .acl_delta_method(),
+                                               ALSCL.hessian_memory = .acl_hessian_limit())))
     if (is.null(.pool)) {
       on.exit(parallel::stopCluster(cl), add = TRUE)
     } else {
@@ -79,7 +83,17 @@
     for (args in settings)
       if (!isTRUE(args$silent) && .acl_t0_lower_start_note(
           .acl_t0_lower_start(args$t0_lower, args$parameters, model, .acl_t0_sources(args)), FALSE)) break
-  .acl_cluster_lapply(settings, .acl_batch_fit, ncores, model, model = model, .pool = .pool)
+  .acl_cluster_lapply(settings, .acl_batch_fit, ncores, model, model = model, .pool = .pool,
+                      .frameworks = .acl_batch_frameworks(settings, model))
+}
+
+# The automatic-differentiation libraries that a batch of fits uses. The fit
+# with an invalid framework argument stops and is recorded as an error, so its
+# value is left out here.
+.acl_batch_frameworks <- function(settings, model) {
+  unique(unlist(lapply(settings, function(args)
+    tryCatch(.acl_framework(model, framework = args$framework), error = function(e) NULL)),
+    use.names = FALSE))
 }
 
 .acl_batch_status <- function(results) {

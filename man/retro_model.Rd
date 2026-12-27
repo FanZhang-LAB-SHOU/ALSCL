@@ -63,6 +63,7 @@ retro_model(
   survey_q_age = NULL,
   bounds = c("default", "wide"),
   retro_end = c("last_observed", "last_step"),
+  framework = NULL,
   ...
 )
 }
@@ -205,6 +206,10 @@ excludes time steps after the last positive survey index before fitting.
 \code{"last_step"} uses the last time step of the input tables, as in
 earlier versions, and retains peels that remove no additional positive
 observations in the calculation of Mohn's rho. Letter case does not matter.}
+
+\item{framework}{Automatic-differentiation library for the full model and
+every peel; see \code{\link[=run_acl]{run_acl()}}. An input list's own setting is used unless
+this is given in the call.}
 
 \item{...}{The deprecated argument names facet_col and facet_row,
 accepted with a warning.}
