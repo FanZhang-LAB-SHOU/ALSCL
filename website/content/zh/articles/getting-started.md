@@ -21,6 +21,8 @@
 
 如果没有编译器，第 4 步的第一次拟合会报错，错误信息中会出现编译器或 `TMB::compile` 字样。安装工具后重启 R，再运行一次拟合。
 
+Windows 可以直接运行 ALSCL。要在同一台电脑上测试 Linux，可在 WSL2 的 Ubuntu 中另装 R、Linux 编译器和 R 包。把项目副本放在 Linux 用户的主目录中，让两个系统各自编译模型。两边安装同一版本，在各自的 R 会话中用 `packageVersion("ALSCL")` 和 `alscl_speed_info()` 核对版本和计算设置。批量拟合前可参考 [Windows、Ubuntu 和 Mac mini 的实测耗时](speed.html#platforms)。
+
 <h2 id="install">2. 安装软件包</h2>
 
 ```r
@@ -33,6 +35,8 @@ remotes::install_github("FanZhang-LAB-SHOU/ALSCL")
 ALSCL 发布在 GitHub 而不是 CRAN，因此用 `remotes` 安装，它会一并安装依赖包，其中包括 TMB 1.9.17 或更高版本和 ggplot2 4.0.0 或更高版本。有新版本时重新运行这两行即可；[更新日志](../news/index.html)列出每个版本的变化。
 
 上面的命令从 `main` 分支安装最新正式版。如需安装本手册使用的版本，请运行 `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.6.1")`。如果已安装依赖包并持有源码包，可运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `.tar.gz` 文件。重启 R 后用 `packageVersion("ALSCL")` 核对版本。
+
+如果从 GitHub 下载时超时，可在同一 R 会话运行 `options(timeout = max(600, getOption("timeout")))` 后重试。已安装编译器和依赖包的电脑也可按上一步所述使用本地源码包。
 
 在 Windows 和 macOS 上，R 尽量安装现成的二进制包。如果它询问是否从源码安装软件包（`Do you want to install from sources the packages which need compilation?`），按下表中你的 R 版本回答：
 

@@ -1,0 +1,8 @@
+case,model,setting,framework,windows_s_round1,windows_se_round1,windows_s_round2,windows_se_round2,ubuntu_s_round1,ubuntu_se_round1,ubuntu_s_round2,ubuntu_se_round2,mac_s_min,mac_s_max,mac_se,max_objective_abs,max_parameters_rel,max_std_errors_rel
+YTF,ACL,default,CppAD,5.430,sequential,5.410,sequential,3.537,forked processes,3.599,forked processes,5.345,5.407,forked processes,0,4.13204338213638e-15,5.36628683800444e-13
+YTF,ALSCL,default,TMBad,15.590,sequential,17.020,socket workers (delta method),10.356,forked processes,10.484,forked processes,10.978,11.034,forked processes,0,1.33988845698409e-15,9.25725304638554e-13
+whiting,ALSCL,default,TMBad,23.890,sequential,24.210,sequential,19.070,forked processes,19.422,forked processes,19.482,19.504,forked processes,8.5265128291212e-12,1.48369486328112e-12,5.36517648111398e-10
+YTF,ACL,one_core,CppAD,5.580,sequential,5.410,sequential,4.052,sequential,4.116,sequential,6.322,6.360,sequential,0,4.13204338213638e-15,5.36628683800444e-13
+YTF,ALSCL,one_core,TMBad,15.560,sequential,17.200,sequential,12.643,sequential,12.614,sequential,14.109,14.410,sequential,0,1.33988845698409e-15,9.25725304638554e-13
+whiting,ALSCL,one_core,TMBad,24.310,sequential,24.190,sequential,20.983,sequential,21.530,sequential,22.619,22.696,sequential,8.5265128291212e-12,1.48369486328112e-12,5.36517648111398e-10
+YTF,ACL,tmbad,TMBad,5.220,sequential,4.610,sequential,3.906,forked processes,3.949,forked processes,3.670,3.678,forked processes,0,3.02605917222441e-15,4.18100995831235e-13

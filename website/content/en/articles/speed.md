@@ -255,6 +255,26 @@ All 92 fits passed the convergence diagnostics. One core, four forked processes 
 
 The gain from more cores grows with the number of estimated fixed-effect parameters (more Hessian columns) and of ADREPORT quantities (longer time series, more length bins). Socket workers shorten only the delta method, and ALSCL starts them only when it would take more than about 3 seconds. The simulated ALSCL cases ran at most 1.1 times faster with them than with one core. The delta method of the whiting fit and of the ACL fits was too short to start workers, and these fits were no faster. The [record of the speed changes](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md) holds the earlier benchmark against ALSCL 2.0.0.
 
+<h3 id="platforms">Windows, Ubuntu under WSL2 and a Mac mini</h3>
+
+How long should you allow for one fit? The table gives the two observed times as a range in seconds, with default settings. Each fit ran in a fresh R process, with up to two fits running at once. The second round reversed the order. Times include standard errors and exclude compilation. The whiting series covers 1983-2002.
+
+| Data and model | Windows 11 | Ubuntu 24.04 (WSL2) | Mac mini (M2 Pro) |
+|---|---:|---:|---:|
+| YTF · ACL | 5.410-5.430 | 3.537-3.599 | 5.345-5.407 |
+| YTF · ALSCL | 15.590-17.020 | 10.356-10.484 | 10.978-11.034 |
+| North Sea whiting · ALSCL | 23.890-24.210 | 19.070-19.422 | 19.482-19.504 |
+
+On 27 December 2026 we ran ALSCL 2.6.1 ([a267cac](https://github.com/FanZhang-LAB-SHOU/ALSCL/commit/a267cac08e24160cd70f1673b3f3098d95bf622d)) on one Intel Core Ultra 7 265K with R 4.6.2 and TMB 1.9.27. Windows used the BLAS supplied with R. Ubuntu used OpenBLAS 0.3.26. The [earlier Mac mini measurements](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/speed/algorithms_261.csv) used the same package release with R 4.6.0 and TMB 1.9.25. They do not identify the BLAS library.
+
+Ubuntu took less time in all three rows. The default fits used forked processes for standard errors in the Ubuntu and Mac terminals. Windows used sequential calculations, except for one YTF fit with ALSCL that used socket workers for the delta method. With two rounds and differences in libraries, parallel execution and load, we cannot isolate the effect of the operating system.
+
+**Check the fit as well as the time.** The [seven settings](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/speed/platforms_261.csv) include one-core fits and ACL with TMBad. All 14 pairs of Windows and Ubuntu fits passed the convergence diagnostics without switching algorithms. Comparing each pair before rounding, the largest absolute difference in the objective was 8.53 × 10⁻¹². The largest relative differences in fixed-effect estimates and standard errors were 1.48 × 10⁻¹² and 5.37 × 10⁻¹⁰, respectively. These comparisons cover the two Intel environments.
+
+**Time batches separately.** With the installed package, run `Rscript scripts/check_speed.R` from the repository root. The [separate speed check](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/speed/platform_checks_261.csv) passed for 13 settings on Windows and 17 on Ubuntu, including four extra fork settings. It timed one default ALSCL fit to YTF on its own (14.000 s on Windows and 9.073 s on Ubuntu). For four independent ACL fits, two workers reduced total time from 18.730 to 11.840 s on Windows and from 13.559 to 11.872 s on Ubuntu. Try `ncores = 2` in `fit_scenarios()` on your data before increasing the number of workers.
+
+**Test coverage.** Both source runs covered the same 164 files and 1,072 test cases with no failures, errors or warnings. Of the 14 cases skipped on Windows, 12 explicitly skip Windows, one needed the optional RhpcBLASctl package and one needed a multithreaded OpenBLAS. Ubuntu passed 13 of these in the source run. The remaining case checks saving a plot to a non-ASCII path in a session without UTF-8. It required an installed library and passed separately on Ubuntu. See the [test counts and comparison method](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md).
+
 <h3 id="other-computers">Fit times on other computers</h3>
 
 The [weekly check](#section-6) times fits on computers of GitHub Actions. These times are of version 2.6.0; since then, fits with TMBad have become shorter ([Memory of a fit with TMBad](#memory)). Seconds per fit on one core, for `YTF_example` with both models and for the short series of North Sea whiting (1983-2002) with ALSCL:

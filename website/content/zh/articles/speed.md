@@ -255,6 +255,26 @@ ALSCL 在 RStudio 和 Windows 中使用 socket 进程。我们在同一个 macOS
 
 估计的固定效应参数越多（Hessian 的列越多）、ADREPORT 量越多（时间序列越长、体长组越多），多核的提升越大。socket 进程只缩短 delta 方法的时间，而且只有当 delta 方法预计超过约 3 秒时 ALSCL 才启动它们。使用 socket 进程时，模拟案例的 ALSCL 拟合最多比单核快 1.1 倍；牙鳕拟合和 ACL 拟合的 delta 方法耗时太短，没有启动 socket 进程，因此没有变快。与 ALSCL 2.0.0 比较的早期基准测试见[速度改动记录](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md)。
 
+<h3 id="platforms">Windows、WSL2 中的 Ubuntu 和 Mac mini</h3>
+
+一次拟合需要多长时间？下表列出默认设置下两轮实测耗时的范围，单位为秒。每次拟合使用新的 R 进程，最多同时运行两项拟合，第二轮倒序执行。计时包含标准误计算，扣除编译时间。北海牙鳕采用 1983-2002 年的调查序列。
+
+| 数据与模型 | Windows 11 | Ubuntu 24.04 (WSL2) | Mac mini (M2 Pro) |
+|---|---:|---:|---:|
+| YTF · ACL | 5.410-5.430 | 3.537-3.599 | 5.345-5.407 |
+| YTF · ALSCL | 15.590-17.020 | 10.356-10.484 | 10.978-11.034 |
+| 北海牙鳕 · ALSCL | 23.890-24.210 | 19.070-19.422 | 19.482-19.504 |
+
+2026 年 12 月 27 日，在同一台 Intel Core Ultra 7 265K 电脑上用 R 4.6.2 和 TMB 1.9.27 运行 ALSCL 2.6.1（[a267cac](https://github.com/FanZhang-LAB-SHOU/ALSCL/commit/a267cac08e24160cd70f1673b3f3098d95bf622d)）。Windows 使用 R 自带的 BLAS，Ubuntu 使用 OpenBLAS 0.3.26。[Mac mini 历史记录](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/speed/algorithms_261.csv)使用同一版 ALSCL、R 4.6.0 和 TMB 1.9.25，未记录 BLAS 库。
+
+表中三组拟合在 Ubuntu 上用时都较短。默认设置下，Ubuntu 和 Mac 终端用 fork 进程计算标准误。Windows 采用串行计算，仅有一轮 YTF 的 ALSCL 拟合用 socket 进程计算 delta 方法。本次只测了两轮，数学库、并行方式和运行负载都有差异，无法单独判断操作系统的影响。
+
+**同时核对结果。** [七组设置](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/speed/platforms_261.csv)还包括单核拟合和改用 TMBad 的 ACL 拟合。Windows 与 Ubuntu 的 14 对拟合全部通过收敛诊断，都没有切换算法。逐对比较舍入前的数值，目标函数最大绝对差为 8.53 × 10⁻¹²，固定效应估计值和标准误的最大相对差分别为 1.48 × 10⁻¹² 和 5.37 × 10⁻¹⁰。数值核对仅涉及这台 Intel 电脑的两个环境。
+
+**单独测量批量任务。** 安装软件包后，在仓库根目录运行 `Rscript scripts/check_speed.R`。[单独测速](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/results/speed/platform_checks_261.csv)在 Windows 上通过 13 组设置，在 Ubuntu 上通过 17 组，包括额外的 4 组 fork 设置。该脚本单独运行 YTF 的默认 ALSCL 拟合，Windows 用时 14.000 秒，Ubuntu 用时 9.073 秒。四次独立 ACL 拟合改用两个进程后，Windows 总用时从 18.730 秒降至 11.840 秒，Ubuntu 从 13.559 秒降至 11.872 秒。可先用自己的数据在 `fit_scenarios()` 中试用 `ncores = 2`，再决定是否增加进程。
+
+**测试覆盖范围。** 两套系统的源码测试都运行了相同的 164 个文件、1,072 个用例，均无失败、错误或警告。Windows 跳过 14 个用例，其中 12 个明确跳过 Windows，1 个需要可选包 RhpcBLASctl，1 个需要多线程 OpenBLAS。Ubuntu 源码测试通过其中 13 个。剩下的用例检查在非 UTF-8 会话中向含非 ASCII 字符的路径保存图片，要求加载已安装的包，在 Ubuntu 单独补测通过。详见[测试统计与比较方法](https://github.com/FanZhang-LAB-SHOU/ALSCL/blob/main/docs/SPEED.md)。
+
 <h3 id="other-computers">其他计算机上的拟合耗时</h3>
 
 [每周检查](#section-6)在 GitHub Actions 的计算机上为拟合计时。这些耗时是用 2.6.0 测得的，此后 TMBad 拟合用时更短（见[用 TMBad 拟合所需的内存](#memory)）。下表是单核上每次拟合的秒数：两个模型拟合 `YTF_example`，ALSCL 另外拟合北海牙鳕的短序列（1983-2002 年）。

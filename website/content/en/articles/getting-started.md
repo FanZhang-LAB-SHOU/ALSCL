@@ -21,6 +21,8 @@ The two models are written in C++ for Template Model Builder (TMB). The first fi
 
 If the compiler is missing, the first fit in step 4 stops with an error that mentions the compiler or `TMB::compile`. Install the tools, restart R and run the fit again.
 
+You can run ALSCL directly on Windows. To test Linux on the same computer, use a separate Ubuntu environment under WSL2. Install R, the Linux compiler and the R packages inside Ubuntu. Keep the working copy in the Linux home directory and let each system compile its own models. Use the same release on both systems and check `packageVersion("ALSCL")` and `alscl_speed_info()` in each R session. See [Windows, Ubuntu and Mac mini timings](speed.html#platforms) before choosing how to run a batch.
+
 <h2 id="install">2. Install the package</h2>
 
 ```r
@@ -33,6 +35,8 @@ On R 4.1, install the package S7 0.2.2 between these two lines, with `remotes::i
 ALSCL is published on GitHub, not on CRAN, so `remotes` installs it together with the packages it depends on, among them TMB 1.9.17 or later and ggplot2 4.0.0 or later. Run the same two lines again when a new release appears; the [changelog](../news/index.html) lists what changed.
 
 The command above installs the latest release from `main`. To install the version used in this manual, run `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.6.1")`. If you already have the dependencies and a source archive, run `install.packages(file.choose(), repos = NULL, type = "source")` and select the `.tar.gz` file. Restart R and check `packageVersion("ALSCL")`.
+
+If downloading from GitHub times out, run `options(timeout = max(600, getOption("timeout")))` in the same R session and retry. On a computer with a compiler and the dependencies already installed, you can also use a local source archive as described above.
 
 On Windows and macOS, R installs ready-made binary packages where it can. If it asks whether to install packages from sources (`Do you want to install from sources the packages which need compilation?`), answer as the table says for your version of R:
 

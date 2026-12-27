@@ -381,6 +381,40 @@ All 92 fits passed the convergence diagnostics. One core, four forked processes 
 
 The gain from more cores grows with the number of estimated fixed-effect parameters (more Hessian columns) and of ADREPORT quantities (longer time series, more length bins). Socket workers shorten only the delta method, and ALSCL starts them only when it would take more than about 3 seconds. The simulated ALSCL cases ran at most 1.1 times faster with them than with one core. The delta method of the whiting fit and of the ACL fits was too short to start workers, and these fits were no faster. The [record of the speed changes](SPEED.md) holds the earlier benchmark against ALSCL 2.0.0.
 
+<a id="speed-platforms"></a>
+
+#### Windows、WSL2 中的 Ubuntu 和 Mac mini / Windows, Ubuntu under WSL2 and a Mac mini
+
+一次拟合需要多长时间？下表列出默认设置下两轮实测耗时的范围，单位为秒。每次拟合使用新的 R 进程，最多同时运行两项拟合，第二轮倒序执行。计时包含标准误计算，扣除编译时间。北海牙鳕采用 1983-2002 年的调查序列。
+
+How long should you allow for one fit? The table gives the two observed times as a range in seconds, with default settings. Each fit ran in a fresh R process, with up to two fits running at once. The second round reversed the order. Times include standard errors and exclude compilation. The whiting series covers 1983-2002.
+
+| 数据与模型 / Data and model | Windows 11 | Ubuntu 24.04 (WSL2) | Mac mini (M2 Pro) |
+|---|---:|---:|---:|
+| YTF · ACL | 5.410-5.430 | 3.537-3.599 | 5.345-5.407 |
+| YTF · ALSCL | 15.590-17.020 | 10.356-10.484 | 10.978-11.034 |
+| 北海牙鳕 · ALSCL / North Sea whiting · ALSCL | 23.890-24.210 | 19.070-19.422 | 19.482-19.504 |
+
+2026 年 12 月 27 日，在同一台 Intel Core Ultra 7 265K 电脑上用 R 4.6.2 和 TMB 1.9.27 运行 ALSCL 2.6.1（[a267cac](https://github.com/FanZhang-LAB-SHOU/ALSCL/commit/a267cac08e24160cd70f1673b3f3098d95bf622d)）。Windows 使用 R 自带的 BLAS，Ubuntu 使用 OpenBLAS 0.3.26。[Mac mini 历史记录](results/speed/algorithms_261.csv)使用同一版 ALSCL、R 4.6.0 和 TMB 1.9.25，未记录 BLAS 库。
+
+On 27 December 2026 we ran ALSCL 2.6.1 ([a267cac](https://github.com/FanZhang-LAB-SHOU/ALSCL/commit/a267cac08e24160cd70f1673b3f3098d95bf622d)) on one Intel Core Ultra 7 265K with R 4.6.2 and TMB 1.9.27. Windows used the BLAS supplied with R. Ubuntu used OpenBLAS 0.3.26. The [earlier Mac mini measurements](results/speed/algorithms_261.csv) used the same package release with R 4.6.0 and TMB 1.9.25. They do not identify the BLAS library.
+
+表中三组拟合在 Ubuntu 上用时都较短。默认设置下，Ubuntu 和 Mac 终端用 fork 进程计算标准误。Windows 采用串行计算，仅有一轮 YTF 的 ALSCL 拟合用 socket 进程计算 delta 方法。本次只测了两轮，数学库、并行方式和运行负载都有差异，无法单独判断操作系统的影响。
+
+Ubuntu took less time in all three rows. The default fits used forked processes for standard errors in the Ubuntu and Mac terminals. Windows used sequential calculations, except for one YTF fit with ALSCL that used socket workers for the delta method. With two rounds and differences in libraries, parallel execution and load, we cannot isolate the effect of the operating system.
+
+**同时核对结果。** [七组设置](results/speed/platforms_261.csv)还包括单核拟合和改用 TMBad 的 ACL 拟合。Windows 与 Ubuntu 的 14 对拟合全部通过收敛诊断，都没有切换算法。逐对比较舍入前的数值，目标函数最大绝对差为 8.53 × 10⁻¹²，固定效应估计值和标准误的最大相对差分别为 1.48 × 10⁻¹² 和 5.37 × 10⁻¹⁰。数值核对仅涉及这台 Intel 电脑的两个环境。
+
+**Check the fit as well as the time.** The [seven settings](results/speed/platforms_261.csv) include one-core fits and ACL with TMBad. All 14 pairs of Windows and Ubuntu fits passed the convergence diagnostics without switching algorithms. Comparing each pair before rounding, the largest absolute difference in the objective was 8.53 × 10⁻¹². The largest relative differences in fixed-effect estimates and standard errors were 1.48 × 10⁻¹² and 5.37 × 10⁻¹⁰, respectively. These comparisons cover the two Intel environments.
+
+**单独测量批量任务。** 安装软件包后，在仓库根目录运行 `Rscript scripts/check_speed.R`。[单独测速](results/speed/platform_checks_261.csv)在 Windows 上通过 13 组设置，在 Ubuntu 上通过 17 组，包括额外的 4 组 fork 设置。该脚本单独运行 YTF 的默认 ALSCL 拟合，Windows 用时 14.000 秒，Ubuntu 用时 9.073 秒。四次独立 ACL 拟合改用两个进程后，Windows 总用时从 18.730 秒降至 11.840 秒，Ubuntu 从 13.559 秒降至 11.872 秒。可先用自己的数据在 `fit_scenarios()` 中试用 `ncores = 2`，再决定是否增加进程。
+
+**Time batches separately.** With the installed package, run `Rscript scripts/check_speed.R` from the repository root. The [separate speed check](results/speed/platform_checks_261.csv) passed for 13 settings on Windows and 17 on Ubuntu, including four extra fork settings. It timed one default ALSCL fit to YTF on its own (14.000 s on Windows and 9.073 s on Ubuntu). For four independent ACL fits, two workers reduced total time from 18.730 to 11.840 s on Windows and from 13.559 to 11.872 s on Ubuntu. Try `ncores = 2` in `fit_scenarios()` on your data before increasing the number of workers.
+
+**测试覆盖范围。** 两套系统的源码测试都运行了相同的 164 个文件、1,072 个用例，均无失败、错误或警告。Windows 跳过 14 个用例，其中 12 个明确跳过 Windows，1 个需要可选包 RhpcBLASctl，1 个需要多线程 OpenBLAS。Ubuntu 源码测试通过其中 13 个。剩下的用例检查在非 UTF-8 会话中向含非 ASCII 字符的路径保存图片，要求加载已安装的包，在 Ubuntu 单独补测通过。详见[测试统计与比较方法](SPEED.md)。
+
+**Test coverage.** Both source runs covered the same 164 files and 1,072 test cases with no failures, errors or warnings. Of the 14 cases skipped on Windows, 12 explicitly skip Windows, one needed the optional RhpcBLASctl package and one needed a multithreaded OpenBLAS. Ubuntu passed 13 of these in the source run. The remaining case checks saving a plot to a non-ASCII path in a session without UTF-8. It required an installed library and passed separately on Ubuntu. See the [test counts and comparison method](SPEED.md).
+
 <a id="speed-other-computers"></a>
 
 #### 其他计算机上的拟合耗时 / Fit times on other computers

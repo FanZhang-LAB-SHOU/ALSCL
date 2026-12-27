@@ -46,6 +46,33 @@ Rscript scripts/benchmark_algorithms.R output/speed-algorithms.csv 2 2
 Rscript scripts/plot_algorithms_benchmark.R output/speed-algorithms.csv output/speed-algorithms.png
 ```
 
+### Windows and Ubuntu under WSL2 on the same computer
+
+These are local measurements of ALSCL 2.6.1 ([a267cac](https://github.com/FanZhang-LAB-SHOU/ALSCL/commit/a267cac08e24160cd70f1673b3f3098d95bf622d)) on 27 December 2026. The [bilingual guide](SPEED_GUIDE.md#speed-platforms) gives the observed ranges for the three default fits. The 2.6.0 GitHub Actions timings in the next section have a different workload.
+
+| Environment | R | TMB | BLAS |
+|---|---|---|---|
+| Windows 11, Core Ultra 7 265K | 4.6.2 | 1.9.27 | Shipped with R, LAPACK 3.12.1 |
+| Ubuntu 24.04.5 on WSL2, same CPU | 4.6.2 | 1.9.27 | OpenBLAS 0.3.26 pthread, LAPACK 3.12.0 |
+| Mac mini, Apple M2 Pro, earlier run | 4.6.0 | 1.9.25 | Unrecorded in the timing data |
+
+The two Intel environments used Matrix 1.7-6 and RcppEigen 0.5.0.1-1. Hardware, libraries, background load and the way R computes standard errors can all affect elapsed time. Two rounds show the variation observed here and do not give a confidence interval or a general ranking.
+
+**Two rounds with concurrent fits.** [platforms_261.csv](results/speed/platforms_261.csv) pairs the same case, model, setting and AD library with the [Mac records](results/speed/algorithms_261.csv). We ran the child process of `scripts/benchmark_algorithms.R` in fresh R sessions on the Intel computer. Take the rows of the Mac file in their original order for YTF with settings `default`, `one_core` and `tmbad` where present, and for whiting with `default` and `one_core`. Use up to two simultaneous fits, then reverse the order. Times in seconds include standard errors and exclude compilation. The columns with `se` in their names identify the standard-error method. The Mac file retains only the two endpoints of each range.
+
+For each row, the last three columns give the larger discrepancy across the two pairs of Windows and Ubuntu fits. We compared the unrounded fits from the same round after checking the model, algorithm, parameter names, order and convergence. The maximum absolute objective difference was 8.53 × 10⁻¹². The largest relative differences in fixed effects and standard errors were 1.48 × 10⁻¹² and 5.37 × 10⁻¹⁰. Each absolute difference was divided by the absolute Windows value, with exact agreement required at zero. All 28 fits passed the diagnostics and used the requested algorithm. We had no paired Mac fits for this numerical check.
+
+**Separate speed check.** With the release installed, run `Rscript scripts/check_speed.R speed-check.csv` in the checkout. All 13 Windows and 17 Ubuntu settings passed, including the objective check against the reference values (absolute tolerance 10⁻⁶). [platform_checks_261.csv](results/speed/platform_checks_261.csv) records seconds to three decimals. The last two columns repeat a single batch measurement for each platform. Four ACL fits through `fit_scenarios()` took 18.730 s in turn and 11.840 s with two workers on Windows, 13.559 s and 11.872 s on Ubuntu. The separate default YTF fit with ALSCL took 14.000 s and 9.073 s respectively. This test runs one setting at a time, so these times cannot be pooled with the two-round benchmark.
+
+**Source tests.** We ran `testthat::test_local()` with `NOT_CRAN=true` and testthat 3.3.2. File contents and test names matched across the two systems. Both runs had zero failures, warnings and errors.
+
+| Environment | Files | Cases | Passed expectations | Skipped cases | Elapsed |
+|---|---:|---:|---:|---:|---:|
+| Windows | 164 | 1,072 | 21,988 | 14 | 14 min 22 s |
+| Ubuntu on WSL2 | 164 | 1,072 | 22,265 | 1 | 13 min 54 s |
+
+Of the Windows skips, 12 have a Windows guard (10 process or parallel execution checks and two non-UTF-8 path checks). The other two required RhpcBLASctl and multithreaded OpenBLAS respectively. Ubuntu ran 13 of the 14. For the remaining image-path case in `test-round2-theme-254.R`, we ran `testthat::test_dir("tests/testthat", filter = "^round2-theme-254$", load_package = "installed", package = "ALSCL")` in a fresh Ubuntu session with the release installed. Its three expectations passed. The table keeps the original source counts and excludes this supplementary run. The historical Mac timing file contains no comparable test log.
+
 ### Fit times on other computers
 
 The [weekly check](#weekly-check-with-the-newest-tmb) also records the fit times of the computers that GitHub Actions provides. These times are of version 2.6.0. Fits with TMBad are shorter since 2.6.1 ([Memory of a fit with TMBad](#memory-of-a-fit-with-tmbad)). The table gives the seconds of one fit for each processor that the check met in December 2026, or the median where a processor was timed more than once. The fits are those to `YTF_example` with both models, to the whiting series of 1983-2002 with ALSCL, and to `YTF_example` with the original algorithm of ALSCL, each on one core. The last three columns hold the ALSCL fit to `YTF_example` with all defaults and four ACL fits to `YTF_example`, one after another and with two workers. The computers have three (macOS) or four logical cores and use R 4.6.2 and TMB 1.9.27.
