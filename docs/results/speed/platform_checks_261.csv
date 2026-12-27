@@ -1,0 +1,31 @@
+platform,case,model,framework,algorithm,backend,sd_cores,standard_errors,objective,seconds,sd_seconds,four_fits_in_turn,four_fits_two_workers
+Windows,YTF,ACL,CppAD,auto,one core,1,sequential,-335.1356038139,5.140,1.050,18.730,11.840
+Windows,YTF,ACL,TMBad,auto,one core,1,sequential,-335.1356038139,4.250,0.730,18.730,11.840
+Windows,YTF,ACL,CppAD,auto,socket,2,socket workers (delta method),-335.1356038139,5.760,2.000,18.730,11.840
+Windows,YTF,ACL,TMBad,auto,socket,2,socket workers (delta method),-335.1356038139,5.350,1.810,18.730,11.840
+Windows,YTF,ALSCL,CppAD,auto,one core,1,sequential,-28.5929886361,26.000,6.700,18.730,11.840
+Windows,YTF,ALSCL,TMBad,auto,one core,1,sequential,-28.5929886361,13.670,3.750,18.730,11.840
+Windows,YTF,ALSCL,CppAD,auto,socket,2,socket workers (delta method),-28.5929886361,25.360,6.340,18.730,11.840
+Windows,YTF,ALSCL,TMBad,auto,socket,2,socket workers (delta method),-28.5929886361,13.970,4.030,18.730,11.840
+Windows,YTF,ALSCL,auto,auto,default,1,sequential,-28.5929886361,14.000,3.970,18.730,11.840
+Windows,YTF,ALSCL,CppAD,original,one core,1,sequential,-28.5929886361,70.530,15.210,18.730,11.840
+Windows,YTF,ALSCL,TMBad,original,one core,1,sequential,-28.5929886361,32.530,6.840,18.730,11.840
+Windows,whiting,ALSCL,CppAD,auto,one core,1,sequential,245.5589813964,35.220,5.500,18.730,11.840
+Windows,whiting,ALSCL,TMBad,auto,one core,1,sequential,245.5589813964,21.550,3.210,18.730,11.840
+Ubuntu-WSL2,YTF,ACL,CppAD,auto,one core,1,sequential,-335.1356038139,3.486,0.704,13.559,11.872
+Ubuntu-WSL2,YTF,ACL,TMBad,auto,one core,1,sequential,-335.1356038139,3.709,0.585,13.559,11.872
+Ubuntu-WSL2,YTF,ACL,CppAD,auto,fork,2,forked processes,-335.1356038139,6.633,0.640,13.559,11.872
+Ubuntu-WSL2,YTF,ACL,TMBad,auto,fork,2,forked processes,-335.1356038139,3.462,0.512,13.559,11.872
+Ubuntu-WSL2,YTF,ACL,CppAD,auto,socket,2,socket workers (delta method),-335.1356038139,4.531,1.803,13.559,11.872
+Ubuntu-WSL2,YTF,ACL,TMBad,auto,socket,2,socket workers (delta method),-335.1356038139,4.872,1.763,13.559,11.872
+Ubuntu-WSL2,YTF,ALSCL,CppAD,auto,one core,1,sequential,-28.5929886361,24.490,9.653,13.559,11.872
+Ubuntu-WSL2,YTF,ALSCL,TMBad,auto,one core,1,sequential,-28.5929886361,12.796,3.486,13.559,11.872
+Ubuntu-WSL2,YTF,ALSCL,CppAD,auto,fork,2,forked processes,-28.5929886361,22.292,3.766,13.559,11.872
+Ubuntu-WSL2,YTF,ALSCL,TMBad,auto,fork,2,forked processes,-28.5929886361,10.100,2.040,13.559,11.872
+Ubuntu-WSL2,YTF,ALSCL,CppAD,auto,socket,2,socket workers (delta method),-28.5929886361,23.201,8.524,13.559,11.872
+Ubuntu-WSL2,YTF,ALSCL,TMBad,auto,socket,2,socket workers (delta method),-28.5929886361,11.458,3.568,13.559,11.872
+Ubuntu-WSL2,YTF,ALSCL,auto,auto,default,4,forked processes,-28.5929886361,9.073,1.283,13.559,11.872
+Ubuntu-WSL2,YTF,ALSCL,CppAD,original,one core,1,sequential,-28.5929886361,62.608,12.567,13.559,11.872
+Ubuntu-WSL2,YTF,ALSCL,TMBad,original,one core,1,sequential,-28.5929886361,30.584,5.558,13.559,11.872
+Ubuntu-WSL2,whiting,ALSCL,CppAD,auto,one core,1,sequential,245.5589813964,26.344,6.913,13.559,11.872
+Ubuntu-WSL2,whiting,ALSCL,TMBad,auto,one core,1,sequential,245.5589813964,15.194,2.407,13.559,11.872

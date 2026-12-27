@@ -53,6 +53,10 @@ The two models are written in C++ for Template Model Builder (TMB). The first fi
 
 If the compiler is missing, the first fit in step 4 stops with an error that mentions the compiler or `TMB::compile`. Install the tools, restart R and run the fit again.
 
+Windows 可以直接运行 ALSCL。要在同一台电脑上测试 Linux，可在 WSL2 的 Ubuntu 中另装 R、Linux 编译器和 R 包。把项目副本放在 Linux 用户的主目录中，让两个系统各自编译模型。两边安装同一版本，在各自的 R 会话中用 `packageVersion("ALSCL")` 和 `alscl_speed_info()` 核对版本和计算设置。批量拟合前可参考 [Windows、Ubuntu 和 Mac mini 的实测耗时](SPEED_GUIDE.md#speed-platforms)。
+
+You can run ALSCL directly on Windows. To test Linux on the same computer, use a separate Ubuntu environment under WSL2. Install R, the Linux compiler and the R packages inside Ubuntu. Keep the working copy in the Linux home directory and let each system compile its own models. Use the same release on both systems and check `packageVersion("ALSCL")` and `alscl_speed_info()` in each R session. See [Windows, Ubuntu and Mac mini timings](SPEED_GUIDE.md#speed-platforms) before choosing how to run a batch.
+
 <a id="getting-started-install"></a>
 
 ### 2. 安装软件包 / Install the package
@@ -73,6 +77,10 @@ ALSCL is published on GitHub, not on CRAN, so `remotes` installs it together wit
 上面的命令从 `main` 分支安装最新正式版。如需安装本手册使用的版本，请运行 `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.6.1")`。如果已安装依赖包并持有源码包，可运行 `install.packages(file.choose(), repos = NULL, type = "source")`，选择 `.tar.gz` 文件。重启 R 后用 `packageVersion("ALSCL")` 核对版本。
 
 The command above installs the latest release from `main`. To install the version used in this manual, run `remotes::install_github("FanZhang-LAB-SHOU/ALSCL@v2.6.1")`. If you already have the dependencies and a source archive, run `install.packages(file.choose(), repos = NULL, type = "source")` and select the `.tar.gz` file. Restart R and check `packageVersion("ALSCL")`.
+
+如果从 GitHub 下载时超时，可在同一 R 会话运行 `options(timeout = max(600, getOption("timeout")))` 后重试。已安装编译器和依赖包的电脑也可按上一步所述使用本地源码包。
+
+If downloading from GitHub times out, run `options(timeout = max(600, getOption("timeout")))` in the same R session and retry. On a computer with a compiler and the dependencies already installed, you can also use a local source archive as described above.
 
 在 Windows 和 macOS 上，R 尽量安装现成的二进制包。如果它询问是否从源码安装软件包（`Do you want to install from sources the packages which need compilation?`），按下表中你的 R 版本回答：
 

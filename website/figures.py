@@ -32,25 +32,36 @@ def make_copies(folder, out, saved):
     The folder `saved` keeps the copies between builds, without those of earlier figures.
     """
     saved.mkdir(parents=True, exist_ok=True)
-    used = set()
+    # Different articles can contain byte-identical PNGs. Give each cache
+    # key a single worker, including the first build with an empty cache.
+    groups = {}
+    for path in sorted(folder.rglob('*.png')):
+        key = hashlib.sha256(METHOD + path.read_bytes()).hexdigest()[:24]
+        groups.setdefault(key, []).append(path.relative_to(folder))
 
-    def copies(path):
-        name, source, made = path.relative_to(folder), path.read_bytes(), []
+    def copies(group):
+        key, names = group
+        made = {name.as_posix(): [] for name in names}
         for width in WIDTHS:
-            kept = saved / f'{hashlib.sha256(METHOD + source).hexdigest()[:24]}-{width}.webp'
+            kept = saved / f'{key}-{width}.webp'
             if not kept.exists():
                 part = kept.with_suffix('.part')
-                part.write_bytes(smaller_copy(path, width))
+                part.write_bytes(smaller_copy(folder / names[0], width))
                 part.replace(kept)
-            used.add(kept)
-            contents, target = kept.read_bytes(), name.with_name(f'{name.stem}-{width}.webp')
-            (out / target).write_bytes(contents)
-            made.append((target.as_posix(), width, hashlib.sha256(contents).hexdigest()[:12]))
-        return name.as_posix(), made
+            contents = kept.read_bytes()
+            version = hashlib.sha256(contents).hexdigest()[:12]
+            for name in names:
+                target = name.with_name(f'{name.stem}-{width}.webp')
+                (out / target).write_bytes(contents)
+                made[name.as_posix()].append((target.as_posix(), width, version))
+        return made
 
+    made = {}
     with ThreadPoolExecutor(4) as pool:
-        made = dict(pool.map(copies, sorted(folder.rglob('*.png'))))
-    for old in set(saved.iterdir()) - used:
+        for group in pool.map(copies, groups.items()):
+            made.update(group)
+    used = {saved / f'{key}-{width}.webp' for key in groups for width in WIDTHS}
+    for old in set(saved.glob('*.webp')) - used:
         old.unlink()
     return made
 

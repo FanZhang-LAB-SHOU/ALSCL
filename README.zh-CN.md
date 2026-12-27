@@ -114,6 +114,8 @@ remotes::install_github("FanZhang-LAB-SHOU/ALSCL")  # main 分支
 
 ALSCL 通过 GitHub 发布。它需要 R 4.1 或更高版本、TMB 1.9.17 或更高版本，以及与 R 匹配的 C++ 编译器：Windows 装 Rtools，macOS 装 Xcode Command Line Tools，Linux 装 C++ 编译器和 make。使用 RcppEigen 0.5.0 或更高版本时，TMB 必须是 1.9.25 或更高版本。[安装 ALSCL 并完成第一次拟合](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/getting-started.html)逐步说明安装过程，包括在 R 4.3 及更早版本上 R 提示从源码安装软件包时如何回答，以及 R 4.1 和 4.2 上需要的额外步骤。软件包检查在 Linux、macOS 和 Windows 上用当前的 R 版本运行，在 Windows 上也用上一个 R 版本运行，在 Linux 上还用 R 4.1 分别配合依赖包的当前版本和允许的最早版本运行。
 
+Windows 可以直接运行 ALSCL。若同时使用 WSL2 中的 Ubuntu，请在其中单独安装 Linux 编译工具和软件包。拟合耗时和数值一致性核对见[与 Mac mini 的两轮对照](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/speed.html#platforms)。
+
 ## 快速开始
 
 ```r

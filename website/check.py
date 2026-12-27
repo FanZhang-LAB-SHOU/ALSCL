@@ -21,6 +21,7 @@ for stream in (sys.stdout,sys.stderr):
 errors=[]
 for command in [
     [sys.executable, str(ROOT/'scripts/test_manual_builder.py')],
+    [sys.executable, str(ROOT/'scripts/test_figure_cache.py')],
     [sys.executable, str(ROOT/'scripts/build_manual.py'), '--check'],
     [sys.executable, str(ROOT/'scripts/build_wiki.py'), '--check'],
     [sys.executable, str(ROOT/'scripts/build_readme_images.py'), '--check'],
