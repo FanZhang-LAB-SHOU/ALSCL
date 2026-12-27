@@ -42,7 +42,7 @@ With the two libraries, estimates and standard errors differed by at most 1.2 ×
 
 ### Releases
 
-- **2026-12-26** · [2.6.1](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.6.1) · Choose the automatic-differentiation library for one fit, also for ACL: `run_acl(x, framework = "TMBad")`. ALSCL fits need less memory and time.
+- **2026-12-27** · [2.6.1](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.6.1) · Choose the automatic-differentiation library for one fit, also for ACL: `run_acl(x, framework = "TMBad")`. ALSCL fits need less memory and time.
 - **2026-12-25** · [2.6.0](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.6.0) · ALSCL uses TMBad, and compiled models are kept between R sessions. A new page helps you [check whether ALSCL suits your data](https://fanzhang-lab-shou.github.io/ALSCL/articles/suitable-data.html).
 - **2026-12-24** · [2.5.10](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.5.10) · The speed article gives the source of each speed-up. Fit times were measured again, with North Sea whiting added.
 - **2026-12-24** · [2.5.9](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.5.9) · Technical terms follow published sources, listed in [Terms and their sources](https://fanzhang-lab-shou.github.io/ALSCL/articles/glossary.html).

@@ -42,7 +42,7 @@ ALSCL 是一个 R 软件包，利用渔业独立调查的体长数据做资源�
 
 ### 版本更新
 
-- **2026-12-26** · [2.6.1](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.6.1) · 可以为单次拟合选择自动微分库，ACL 也可以：`run_acl(x, framework = "TMBad")`。ALSCL 拟合所需的内存和时间都更少。
+- **2026-12-27** · [2.6.1](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.6.1) · 可以为单次拟合选择自动微分库，ACL 也可以：`run_acl(x, framework = "TMBad")`。ALSCL 拟合所需的内存和时间都更少。
 - **2026-12-25** · [2.6.0](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.6.0) · ALSCL 改用 TMBad，编译好的模型在 R 会话之间保留。新增[判断 ALSCL 是否适合你的数据](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/suitable-data.html)一页。
 - **2026-12-24** · [2.5.10](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.5.10) · 速度设置一文列出每项加速的出处。重新测量拟合耗时，并加入北海牙鳕。
 - **2026-12-24** · [2.5.9](https://github.com/FanZhang-LAB-SHOU/ALSCL/releases/tag/v2.5.9) · 专有名词改用已发表文献中的说法，见[术语与出处](https://fanzhang-lab-shou.github.io/ALSCL/zh/articles/glossary.html)。
